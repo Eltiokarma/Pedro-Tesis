@@ -118,7 +118,9 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
 
 ### Tareas, en orden
 
-- [ ] **A1 Tablas de vapor IAPWS-IF97.** Módulo `steam_tables.py` (regiones
+- [~] **A1 Tablas de vapor IAPWS-IF97.** (2026-12-11: hecho en la rama
+  `claude/nice-carson-n7qncf`, 24/24 valores oficiales; falta PR y merge. Ver
+  `docs/LAZO_VAPOR_PILOTO_LACTEO.md`.) Módulo `steam_tables.py` (regiones
   1, 2, 4; h, s, v, T_sat, P_sat). Usar la librería `iapws` o implementación
   propia, pero **verificada contra las tablas de verificación oficiales de
   IAPWS-IF97** en un `gate_steam_tables.py`. Medir cuánto se desvía el
