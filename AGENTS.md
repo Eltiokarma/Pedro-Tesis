@@ -15,3 +15,5 @@
 - Al cerrar una tarea: márcala en el roadmap y agrega una línea a la bitácora,
   en el mismo PR.
 - Escribe documentación y mensajes de commit en español.
+- `CLAUDE.md` solo apunta aquí: las reglas viven en este archivo para que
+  todos los agentes lean las mismas.
