@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablero del simulador</title>
+<meta name="claude:search" content="Tablero de planeación del simulador industrial: frentes de trabajo con su porcentaje de avance, un diagrama de tareas con sus dependencias, la siguiente tarea, las preguntas abiertas y la bitácora. Se rellena solo leyendo el roadmap y la bitácora del repositorio. Parecido a un tablero kanban o a un diagrama de Gantt sin fechas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8eaf0);--soft:light-dark(#5b6170,#9aa1b2);
+--line:light-dark(#d9dce3,#2a2f3a);--card:light-dark(#f6f7f9,#161a22);
+--done:light-dark(#0b4f8a,#5aa0e6);--doing:light-dark(#c1121f,#ff5c66);--wait:light-dark(#9aa0ac,#5c6372)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:600;margin:0 0 8px}
+h2{font-size:24px;line-height:1.2;font-weight:600;margin:48px 0 12px}
+p{max-width:70ch}
+.sub{color:var(--soft);margin:0}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end;border-bottom:3px solid var(--ink);padding-bottom:20px}
+.big{font-size:clamp(56px,10vw,104px);line-height:.9;font-weight:600;color:var(--done)}
+.big small{font-size:.35em;color:var(--soft);font-weight:400;display:block;text-align:end}
+.next{margin-top:16px;padding:14px 16px;border-inline-start:4px solid var(--doing);background:var(--card)}
+.next b{color:var(--doing)}
+.frentes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:20px}
+.f{background:var(--card);padding:14px;display:flex;flex-direction:column;gap:6px}
+.f h3{margin:0;font-size:17px;line-height:1.25}
+.f .k{color:var(--soft);font-size:14px}
+.bar{height:10px;background:var(--line);display:flex}
+.bar i{display:block;height:100%}
+.bar .d{background:var(--done)}.bar .c{background:var(--doing)}
+.pct{font-size:28px;font-weight:600;line-height:1}
+.f p{font-size:14px;color:var(--soft);margin:0}
+.diag{position:relative;margin-top:8px}
+.lanes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;position:relative;z-index:1}
+.lane h3{font-size:15px;margin:0 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.lane ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.n{width:100%;text-align:start;font:inherit;font-size:14px;line-height:1.3;color:var(--ink);background:var(--bg);border:2px solid var(--wait);padding:8px 10px;cursor:pointer;min-height:44px;display:block;overflow-wrap:anywhere}
+.n code{font-family:inherit;font-weight:600;margin-inline-end:6px}
+.n.hija{margin-inline-start:14px;width:calc(100% - 14px)}
+.n.hecha{border-color:var(--done);background:var(--done);color:var(--bg)}
+.n.encurso{border-color:var(--doing);box-shadow:inset 4px 0 0 var(--doing)}
+.n.lista{border-color:var(--ink)}
+.n.bloq{border-style:dashed;color:var(--soft)}
+.n.sig{outline:3px solid var(--doing);outline-offset:2px}
+.n.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.n.rel{border-color:var(--doing)}
+.n:focus-visible{outline:3px solid var(--done);outline-offset:2px}
+svg.arcs{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
+svg.arcs path{fill:none;stroke:var(--wait);stroke-width:1.2;opacity:.3}
+svg.arcs path.hot{stroke:var(--doing);stroke-width:2.2;opacity:1}
+.ley{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--soft);margin:0 0 14px}
+.ley span::before{content:"";display:inline-block;width:14px;height:14px;margin-inline-end:6px;vertical-align:-2px;border:2px solid var(--wait)}
+.ley .a::before{background:var(--done);border-color:var(--done)}
+.ley .b::before{border-color:var(--doing);box-shadow:inset 3px 0 0 var(--doing)}
+.ley .c::before{border-color:var(--ink)}
+.ley .e::before{border-style:dashed}
+#det{margin-top:18px;background:var(--card);padding:16px;min-height:96px}
+#det h3{margin:0 0 6px;font-size:19px}
+#det .meta{font-size:14px;color:var(--soft)}
+#det button{font:inherit;font-size:14px;background:none;border:1px solid var(--line);color:var(--ink);padding:6px 10px;min-height:36px;cursor:pointer;margin:4px 4px 0 0}
+ul.q,ul.bit{padding-inline-start:20px}
+ul.q li,ul.bit li{margin-bottom:10px;max-width:80ch}
+.bit time{font-weight:600}
+.pie{margin-top:48px;border-top:1px solid var(--line);padding-top:12px;font-size:14px;color:var(--soft)}
+.err{color:var(--doing)}
+@media(max-width:900px){.lanes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.lanes{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}.big small{text-align:start}}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .4s}}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+  <div>
+    <h1 id="titulo">Tablero del simulador</h1>
+    <p class="sub" id="fuente">Leyendo el roadmap…</p>
+  </div>
+  <div class="big" id="global">–<small>avance total</small></div>
+</header>
+<div class="next" id="next" hidden></div>
+<section class="frentes" id="frentes" aria-label="Frentes"></section>
+
+<h2>Tareas y dependencias</h2>
+<p class="ley"><span class="a">hecha</span><span class="b">en curso</span><span class="c">lista para empezar</span><span class="e">esperando otra tarea</span></p>
+<div class="diag" id="diag">
+  <svg class="arcs" id="arcs" aria-hidden="true"></svg>
+  <div class="lanes" id="lanes"></div>
+</div>
+<div id="det" aria-live="polite"><p class="sub">Toca una tarea para ver qué pide, de qué depende y qué destraba.</p></div>
+
+<h2>Preguntas abiertas para Karma</h2>
+<ul class="q" id="preg"></ul>
+
+<h2>Bitácora</h2>
+<ul class="bit" id="bit"></ul>
+
+<h2>Últimos cambios en main</h2>
+<ul class="bit" id="commits"><li class="sub">Cargando…</li></ul>
+
+<p class="pie">Esta página no se edita a mano: lee <code>docs/ROADMAP.md</code> y <code>docs/BITACORA.md</code>. Para que cambie, actualiza el roadmap (regla 5) y la bitácora en tu PR.</p>
+</main>
+<script src="tablero_parser.js"></script>
+<script>
+{
+const REPO = 'Eltiokarma/pedro-tesis';
+const RAW = `https://raw.githubusercontent.com/${REPO}/main/docs/`;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+const clase = t => t.estado === 'hecha' ? 'hecha' : t.estado === 'en curso' ? 'encurso' : t.lista ? 'lista' : 'bloq';
+let datos = null, activo = '';
+
+async function leer(nombre) {
+  // 1) junto a la página (GitHub Pages, servidor local); 2) main en GitHub.
+  for (const [url, origen] of [[nombre, 'local'], [RAW + nombre + '?t=' + Date.now(), 'main en GitHub']]) {
+    try {
+      const r = await fetch(url, {cache: 'no-store'});
+      if (r.ok) return {texto: await r.text(), origen};
+    } catch (e) { /* sigue con la otra fuente */ }
+  }
+  throw new Error('No pude leer ' + nombre);
+}
+
+function pintar(d, origen) {
+  datos = d;
+  const g = d.global;
+  $('global').innerHTML = `${g.porcentaje}%<small>${g.hechas} de ${g.total} tareas hechas</small>`;
+  $('fuente').textContent = `Leído de ${origen} el ${new Date().toLocaleDateString('es-PE')} a las ${new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'})} · ${g.enCurso} en curso, ${g.pendientes} pendientes.`;
+  const sig = d.tareas.find(t => t.codigo === d.siguiente);
+  const n = $('next');
+  if (sig) { n.hidden = false; n.innerHTML = `<b>Siguiente tarea según el ritual:</b> ${esc(sig.codigo)} · ${esc(sig.titulo)}`; }
+  $('frentes').innerHTML = d.frentes.map(f => `
+    <article class="f">
+      <span class="k">${f.clave === '0' ? 'Fase 0' : 'Frente ' + esc(f.clave)}${f.nota ? ' · ' + esc(f.nota) : ''}</span>
+      <h3>${esc(f.nombre)}</h3>
+      <span class="pct">${f.porcentaje}%</span>
+      <div class="bar" role="img" aria-label="${f.hechas} hechas y ${f.enCurso} en curso de ${f.total}">
+        <i class="d" style="width:${f.total ? 100 * f.hechas / f.total : 0}%"></i><i class="c" style="width:${f.total ? 100 * f.enCurso / f.total : 0}%"></i>
+      </div>
+      <p>${f.hechas}/${f.total} hechas${f.siguiente ? ' · sigue ' + esc(f.siguiente) : ''}</p>
+      ${f.descripcion ? `<p>${esc(f.descripcion.length > 220 ? f.descripcion.slice(0, 218) + '…' : f.descripcion)}</p>` : ''}
+    </article>`).join('');
+  $('lanes').innerHTML = d.frentes.map(f => `
+    <section class="lane"><h3>${f.clave === '0' ? 'Fase 0' : esc(f.clave)} · ${esc(f.nombre)}</h3><ol>
+    ${f.tareas.map(t => `<li><button type="button" class="n ${clase(t)}${t.padre ? ' hija' : ''}${t.codigo === d.siguiente ? ' sig' : ''}" data-c="${esc(t.codigo)}" id="t-${esc(t.codigo).replace('.', '_')}"><code>${esc(t.codigo)}</code>${esc(t.titulo)}</button></li>`).join('')}
+    </ol></section>`).join('');
+  $('preg').innerHTML = d.preguntas.length ? d.preguntas.map(q => `<li>${esc(q)}</li>`).join('') : '<li class="sub">Ninguna abierta.</li>';
+  arcos();
+}
+
+function nodo(c) { return document.querySelector(`.n[data-c="${CSS.escape(c)}"]`); }
+
+function arcos() {
+  if (!datos) return;
+  const svg = $('arcs'), base = $('diag').getBoundingClientRect();
+  const rel = new Set();
+  if (activo) {
+    const t = datos.tareas.find(x => x.codigo === activo);
+    t.requiere.concat(t.desbloquea).forEach(c => rel.add(c));
+  }
+  let p = '';
+  for (const t of datos.tareas) for (const r of t.requiere) {
+    const a = nodo(r), b = nodo(t.codigo);
+    if (!a || !b) continue;
+    const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    const misma = Math.abs(ra.left - rb.left) < 30;
+    const x1 = (misma ? ra.right : (ra.left < rb.left ? ra.right : ra.left)) - base.left;
+    const y1 = ra.top + ra.height / 2 - base.top;
+    const x2 = (misma ? rb.right : (ra.left < rb.left ? rb.left : rb.right)) - base.left;
+    const y2 = rb.top + rb.height / 2 - base.top;
+    const dx = misma ? 28 : (x2 - x1) / 2;
+    const hot = activo && (t.codigo === activo || r === activo) ? ' class="hot"' : '';
+    p += `<path${hot} d="M${x1},${y1} C${x1 + dx},${y1} ${x2 - (misma ? -28 : dx)},${y2} ${x2},${y2}"/>`;
+  }
+  svg.innerHTML = p;
+  document.querySelectorAll('.n').forEach(n => {
+    n.classList.toggle('on', n.dataset.c === activo);
+    n.classList.toggle('rel', rel.has(n.dataset.c));
+  });
+}
+
+function detalle(c) {
+  activo = activo === c ? '' : c;
+  arcos();
+  if (!activo) return;
+  const t = datos.tareas.find(x => x.codigo === c);
+  const enlaces = l => l.length ? l.map(x => `<button type="button" data-ir="${esc(x)}">${esc(x)}</button>`).join('') : '—';
+  $('det').innerHTML = `
+    <h3>${esc(t.codigo)} · ${esc(t.titulo)}</h3>
+    <p class="meta">Estado: ${esc(t.estado)}${t.lista ? ' (lista para empezar)' : ''}${t.faltan.length ? ' · espera a ' + esc(t.faltan.join(', ')) : ''}${t.fecha ? ' · cerrada el ' + esc(t.fecha) : ''}${t.pr ? ' · PR #' + esc(t.pr) : ''}</p>
+    <p>${esc(t.texto)}</p>
+    <p class="meta">Depende de: ${enlaces(t.requiere)}</p>
+    <p class="meta">Destraba: ${enlaces(t.desbloquea)}</p>`;
+}
+
+document.addEventListener('click', e => {
+  const n = e.target.closest('.n'), ir = e.target.closest('[data-ir]');
+  if (n) detalle(n.dataset.c);
+  else if (ir) { const x = nodo(ir.dataset.ir); activo = ''; detalle(ir.dataset.ir); x && x.focus(); }
+});
+const obs = new ResizeObserver(arcos);
+obs.observe($('diag'));
+
+(async () => {
+  try {
+    const rm = await leer('ROADMAP.md');
+    pintar(TableroParser.parseRoadmap(rm.texto), rm.origen === 'local' ? 'docs/ROADMAP.md' : 'docs/ROADMAP.md (main en GitHub)');
+  } catch (e) {
+    $('fuente').innerHTML = '<span class="err">No pude leer docs/ROADMAP.md. Abre la página desde GitHub Pages, un servidor local (<code>python -m http.server</code> en <code>docs/</code>) o con conexión a internet.</span>';
+  }
+  try {
+    const b = TableroParser.parseBitacora((await leer('BITACORA.md')).texto);
+    $('bit').innerHTML = b.map(x => `<li><time>${esc(x.fecha)}</time> · ${esc(x.tarea)} · ${esc(x.pr)}<br>${esc(x.detalle.replace(/`/g, ''))}</li>`).join('') || '<li class="sub">Vacía.</li>';
+  } catch (e) { $('bit').innerHTML = '<li class="err">No pude leer la bitácora.</li>'; }
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/commits?sha=main&per_page=8`);
+    if (!r.ok) throw new Error(r.status);
+    const cs = await r.json();
+    $('commits').innerHTML = cs.map(c => `<li><time>${esc(c.commit.committer.date.slice(0, 10))}</time> · <a href="${esc(c.html_url)}">${esc(c.sha.slice(0, 7))}</a> · ${esc(c.commit.message.split('\n')[0])}</li>`).join('');
+  } catch (e) { $('commits').innerHTML = '<li class="sub">Sin conexión con GitHub: no se muestran los últimos commits.</li>'; }
+})();
+}
+</script>
+</body>
+</html>

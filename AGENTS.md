@@ -17,3 +17,6 @@
 - Escribe documentación y mensajes de commit en español.
 - `CLAUDE.md` solo apunta aquí: las reglas viven en este archivo para que
   todos los agentes lean las mismas.
+- `docs/tablero.html` muestra el avance leyendo el roadmap y la bitácora; no
+  se edita a mano. Respeta el formato de tareas de la regla 5 del roadmap
+  (`tests/test_tablero.py` lo vigila).

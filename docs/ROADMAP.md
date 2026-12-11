@@ -76,7 +76,7 @@
   disparaba solo en PR hacia tres ramas `codex/*` ya mergeadas y hacia la
   antigua rama por defecto. Ahora corre en PR hacia `main` y en cada push a
   `main`.
-- [x] ✅ 2026-12-11 **0.3 (decisión de Karma)** `main` se adelantó por
+- [x] ✅ 2026-12-11 **0.3 Rama por defecto (decisión de Karma).** `main` se adelantó por
   fast-forward a la antigua rama por defecto más este roadmap y quedó como
   rama por defecto del repo.
 - [~] **0.4 Limpieza:** listar las ramas remotas ya mergeadas (más de 80) en
@@ -145,8 +145,8 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
     entrada, descarga a venteo, presión de ajuste y capacidad declarada.
     Va **antes de A4** para que el ejemplo nazca con su seguridad puesta
     donde corresponde y no se parche después.
-  - [ ] A3.8 Mirilla/visor de flujo (sin balance propio: paso directo con ΔP
-    despreciable), para ubicarla aguas abajo de las trampas.
+  - [ ] A3.8 Mirilla/visor de flujo, sin balance propio (paso directo con
+    ΔP despreciable), para ubicarla aguas abajo de las trampas.
 - [ ] **A4 Ejemplo del lazo en la planta láctea piloto** (Karma eligió la
   industria láctea como piloto el 2026-12-11; base: `leche_gloria`, que ya
   tiene pasteurización, evaporadores EV-101/102 y esterilización UHT E-107,
