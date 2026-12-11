@@ -33,3 +33,6 @@ chemicals    >= 1.1
 
 # Integracion BDF/Radau del piloto transitorio (dynamic_tank.py).
 scipy        >= 1.10
+
+# Tablas de vapor IAPWS-IF97 (steam_tables.py, lazo de vapor).
+iapws        >= 1.5
