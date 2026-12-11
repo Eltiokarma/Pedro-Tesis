@@ -66,10 +66,10 @@
   conservando las correcciones físicas de #151. Correr la suite completa
   (incluye los nuevos `tests/test_auditoria_ui3_*.py` y
   `tests/test_cake_moisture.py`) y el barrido físico.
-- [ ] **0.2 CI:** `.github/workflows/physics-tests.yml` se dispara solo en PR
-  hacia tres ramas `codex/*` ya mergeadas y hacia la rama por defecto.
-  Quitar las `codex/*` muertas y agregar `main`, más un `push` a la rama
-  por defecto para que cada merge quede verificado.
+- [x] ✅ 2026-12-11 **0.2 CI:** `.github/workflows/physics-tests.yml` se
+  disparaba solo en PR hacia tres ramas `codex/*` ya mergeadas y hacia la
+  antigua rama por defecto. Ahora corre en PR hacia `main` y en cada push a
+  `main`.
 - [x] ✅ 2026-12-11 **0.3 (decisión de Karma)** `main` se adelantó por
   fast-forward a la antigua rama por defecto más este roadmap y quedó como
   rama por defecto del repo.
