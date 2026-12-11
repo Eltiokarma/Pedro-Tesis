@@ -161,7 +161,8 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   `double_effect`. Un ejemplo por PR.
 - [ ] **A9 (después) Transitorio del lazo:** arranque en frío (carga de
   condensado al calentar líneas), apoyado en la línea transitoria de Codex
-  (Frente C). Requiere cambio de fase dinámico: no empezar antes de C4.
+  (Frente C). Requiere cambio de fase dinámico: no empezar antes de C5
+  (C4 es el reactor y no aporta cambio de fase).
 
 ## 4. Frente B — Cierre de la Auditoría UI 3 §4.3 (tareas de un día)
 
