@@ -128,11 +128,19 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   - A3.5 Recuperación de calor de purga de caldera (flash + intercambiador
     al makeup).
   - A3.6 Economizador de gases de chimenea (precalienta BFW).
+  - A3.7 Válvula de seguridad (PSV) como equipo de proceso: puerto de
+    entrada, descarga a venteo, presión de ajuste y capacidad declarada.
+    Va **antes de A4** para que el ejemplo nazca con su seguridad puesta
+    donde corresponde y no se parche después.
+  - A3.8 Mirilla/visor de flujo (sin balance propio: paso directo con ΔP
+    despreciable), para ubicarla aguas abajo de las trampas.
 - [ ] **A4 Ejemplo `steam_system`:** caldera → cabezales HP/MP/LP → usuarios
   (intercambiadores, camisas) → trampas → flash → retorno → desaireador →
   bomba BFW → caldera. Balance de masa y energía cerrado, incluidos makeup,
-  purga, venteos y pérdidas. Clasificarlo como «adaptación documentada» con
-  la fuente de cada parámetro.
+  purga, venteos y pérdidas. Incluye desde el inicio las PSV (caldera,
+  aguas abajo de cada PRV, tanques flash) y las mirillas aguas abajo de las
+  trampas. Clasificarlo como «adaptación documentada» con la fuente de cada
+  parámetro.
 - [ ] **A5 Indicadores y escenarios de ahorro:** eficiencia de caldera,
   % de retorno de condensado, vapor flash recuperado, costo del vapor ($/t)
   con `econ_defaults.py`, y un comparador «caso base vs. medida» para cada
@@ -140,11 +148,10 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   recuperar purga, aislar líneas). Fuentes sugeridas: hojas técnicas de
   vapor del U.S. DOE (Steam Tip Sheets, Steam System Assessment Tool),
   manuales técnicos de fabricantes de equipos de vapor. Citar página.
-- [ ] **A6 Seguridad del lazo:**
-  - Válvula de seguridad (PSV) en caldera, estaciones reductoras y tanques
-    flash, con dimensionamiento de área para vapor según API 520 Parte I /
+- [ ] **A6 Seguridad del lazo** (los bloques PSV y mirilla ya existen
+  desde A3.7 y A3.8; aquí se calcula y se vigila):
+  - Dimensionamiento del área de la PSV para vapor según API 520 Parte I /
     ASME (Napier), verificado con un ejemplo resuelto publicado.
-  - Mirillas/visores de flujo aguas abajo de las trampas para inspección.
   - Advertencias del validador: PRV sin PSV aguas abajo, trampa ausente en
     un punto bajo o al final de un cabezal (riesgo de golpe de ariete), flash
     sin venteo, retorno contra contrapresión excesiva.
