@@ -8,6 +8,9 @@
 
 ## 0. Estado al 2026-11-30 (verificado)
 
+> Actualización 2026-12-11: `main` ya es la rama por defecto (tarea 0.3).
+> Lo de abajo describe el estado del 2026-11-30.
+
 - **La rama por defecto del repo es `claude/understand-document-improve-g8xoM`,
   no `main`.** Ahí se mergearon los PR #149 a #157. `main` quedó congelado en
   el PR #148 (24 de julio) y le faltan 39 commits. `main` no tiene nada
@@ -34,9 +37,9 @@
 
 ## 1. Reglas de trabajo para el agente diario
 
-1. **Base:** parte siempre de la rama por defecto del repo (hoy
-   `claude/understand-document-improve-g8xoM`). Si Karma adelanta `main` y lo
-   vuelve rama por defecto, usa `main`. Nunca hagas push directo a la rama
+1. **Base:** parte siempre de la rama por defecto del repo, que desde el
+   2026-12-11 es `main` (antes fue `claude/understand-document-improve-g8xoM`,
+   que queda congelada como historial). Nunca hagas push directo a la rama
    por defecto: siempre rama propia + PR.
 2. **Una tarea del roadmap = un PR chico.** Si una tarea no cabe en un día,
    pártela aquí mismo en subtareas antes de empezar.
@@ -67,8 +70,9 @@
   hacia tres ramas `codex/*` ya mergeadas y hacia la rama por defecto.
   Quitar las `codex/*` muertas y agregar `main`, más un `push` a la rama
   por defecto para que cada merge quede verificado.
-- [ ] **0.3 (decisión de Karma)** Adelantar `main` a la rama por defecto
-  (fast-forward, sin conflictos) y decidir cuál queda como rama por defecto.
+- [x] ✅ 2026-12-11 **0.3 (decisión de Karma)** `main` se adelantó por
+  fast-forward a la antigua rama por defecto más este roadmap y quedó como
+  rama por defecto del repo.
 - [ ] **0.4 Limpieza:** listar las ramas remotas ya mergeadas (más de 80) en
   un PR de documentación; borrarlas solo si Karma lo aprueba.
 
@@ -134,7 +138,10 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
     donde corresponde y no se parche después.
   - A3.8 Mirilla/visor de flujo (sin balance propio: paso directo con ΔP
     despreciable), para ubicarla aguas abajo de las trampas.
-- [ ] **A4 Ejemplo `steam_system`:** caldera → cabezales HP/MP/LP → usuarios
+- [ ] **A4 Ejemplo del lazo en la planta láctea piloto** (Karma eligió la
+  industria láctea como piloto el 2026-12-11; base: `leche_gloria`, que ya
+  tiene pasteurización, evaporadores EV-101/102 y esterilización UHT E-107,
+  y `pasteurizer` como caso chico): caldera → cabezales HP/MP/LP → usuarios
   (intercambiadores, camisas) → trampas → flash → retorno → desaireador →
   bomba BFW → caldera. Balance de masa y energía cerrado, incluidos makeup,
   purga, venteos y pérdidas. Incluye desde el inicio las PSV (caldera,
@@ -162,10 +169,9 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   vapor (MVR), economizadores de condensación, recuperadores de purga.
   Cada entrada con PDF del fabricante, página y estado de certeza. Sin PDF
   verificado no entra.
-- [ ] **A8 Aplicar a las plantas existentes:** dar su lazo de vapor real y un
-  reporte de ahorro a `sugar` (el doc de auditoría dice que hoy no integra
-  el vapor entre efectos), `leche_gloria`, `beer`, `pasteurizer` y
-  `double_effect`. Un ejemplo por PR.
+- [ ] **A8 Aplicar a las demás plantas** (la láctea ya va en A4): dar su
+  lazo de vapor real y un reporte de ahorro a `sugar` (el doc de auditoría
+  dice que hoy no integra el vapor entre efectos), `beer` y `double_effect`. Un ejemplo por PR.
 - [ ] **A9 (después) Transitorio del lazo:** arranque en frío (carga de
   condensado al calentar líneas), apoyado en la línea transitoria de Codex
   (Frente C). Requiere cambio de fase dinámico: no empezar antes de C5
@@ -230,11 +236,17 @@ capacidad publicadas. **No empezar sin decisión de Karma.**
 
 ## 8. Preguntas abiertas para Karma
 
-- ¿`main` se adelanta y vuelve a ser la rama por defecto?
-- ¿Cuál es el alcance y la fecha de la tesis? ¿Qué entra y qué es producto
-  aparte?
-- Lazo de vapor: ¿qué industria va primero como caso piloto (azúcar,
-  láctea, cervecera)? ¿Qué significa exactamente «ojos de seguridad»
+Respondidas el 2026-12-11:
+
+- `main` se adelantó y es la rama por defecto (tarea 0.3).
+- **No es una tesis.** El repo se llama `Pedro-Tesis` por historia, pero el
+  proyecto es un simulador industrial. No hay alcance ni fecha de tesis que
+  cuidar; el criterio es el producto.
+- La industria piloto del lazo de vapor es la **láctea** (A4).
+
+Siguen abiertas:
+
+- Lazo de vapor: ¿qué significa exactamente «ojos de seguridad»
   (¿mirillas/visores, válvulas de seguridad u otra cosa?) y cuál fue la
   conversación donde se vio «cómo tenían que entrar al proceso»? Pegarla
   aquí cuando se tenga.

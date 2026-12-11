@@ -2,9 +2,10 @@
 
 - Antes de trabajar, lee `docs/ROADMAP.md` y la última entrada de
   `docs/BITACORA.md`. El roadmap dice qué sigue y en qué orden.
-- Rama base: la rama por defecto del repo (hoy
-  `claude/understand-document-improve-g8xoM`; `main` está desactualizado
-  hasta que Karma decida otra cosa). Trabaja en una rama propia y abre PR.
+- Rama base: `main` (rama por defecto desde el 2026-12-11). Trabaja en una
+  rama propia y abre PR.
+- El repo se llama `Pedro-Tesis` por historia: no es una tesis, es un
+  simulador industrial.
 - Una tarea del roadmap = un PR chico. Pruebas en verde antes de pedir merge:
   `QT_QPA_PLATFORM=offscreen python -m pytest` más el `gate_*.py` del área,
   mirando también el código de salida del proceso.
