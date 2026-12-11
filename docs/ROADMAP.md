@@ -52,10 +52,16 @@
    publicada, adaptación, límite analítico, comparación ejecutada,
    validación experimental). No presentes un ajuste ni un valor inventado
    como dato publicado.
-5. **Documenta al cerrar:** actualiza el doc del área y este roadmap en el
+5. **Formato de tareas (lo lee `docs/tablero.html`):** `- [ ]` pendiente,
+   `- [~]` en curso, `- [x]` hecha (con ✅, fecha y PR). Cada tarea empieza
+   con su código (`A1`, `A3.2`, `B4`…) y declara sus dependencias al final
+   con `*Requiere: A1, A3.7.*`. Una tarea con subtareas se cuenta por sus
+   subtareas. No hace falta tocar el tablero: se rellena solo leyendo este
+   archivo y la bitácora.
+6. **Documenta al cerrar:** actualiza el doc del área y este roadmap en el
    mismo PR. Agrega una línea a `docs/BITACORA.md` (fecha, tarea, PR,
    resultado, qué quedó pendiente).
-6. Si algo requiere una decisión de Karma (alcance, negocio, gasto), no la
+7. Si algo requiere una decisión de Karma (alcance, negocio, gasto), no la
    tomes tú: déjala en la sección 8 como pregunta abierta y sigue con otra
    tarea.
 
@@ -70,11 +76,13 @@
   disparaba solo en PR hacia tres ramas `codex/*` ya mergeadas y hacia la
   antigua rama por defecto. Ahora corre en PR hacia `main` y en cada push a
   `main`.
-- [x] ✅ 2026-12-11 **0.3 (decisión de Karma)** `main` se adelantó por
+- [x] ✅ 2026-12-11 **0.3 Rama por defecto (decisión de Karma).** `main` se adelantó por
   fast-forward a la antigua rama por defecto más este roadmap y quedó como
   rama por defecto del repo.
-- [ ] **0.4 Limpieza:** listar las ramas remotas ya mergeadas (más de 80) en
-  un PR de documentación; borrarlas solo si Karma lo aprueba.
+- [~] **0.4 Limpieza:** listar las ramas remotas ya mergeadas (más de 80) en
+  un PR de documentación; borrarlas solo si Karma lo aprueba. La lista está
+  en `docs/AUDITORIA_REPO_2026-12.md` (2026-12-11); falta el visto bueno de
+  Karma para borrar.
 
 ## 3. Frente A — Lazo de vapor y ahorro energético (PRIORIDAD 1)
 
@@ -110,34 +118,37 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
 
 ### Tareas, en orden
 
-- [ ] **A1 Tablas de vapor IAPWS-IF97.** Módulo `steam_tables.py` (regiones
+- [~] **A1 Tablas de vapor IAPWS-IF97.** (2026-12-11: hecho en la rama
+  `claude/nice-carson-n7qncf`, 24/24 valores oficiales; falta PR y merge. Ver
+  `docs/LAZO_VAPOR_PILOTO_LACTEO.md`.) Módulo `steam_tables.py` (regiones
   1, 2, 4; h, s, v, T_sat, P_sat). Usar la librería `iapws` o implementación
   propia, pero **verificada contra las tablas de verificación oficiales de
   IAPWS-IF97** en un `gate_steam_tables.py`. Medir cuánto se desvía el
   modelo actual (Antoine + Cp) y documentarlo.
 - [ ] **A2 Conectar IF97 al solver** para corrientes de agua pura
   (vapor/condensado/BFW), sin romper los goldens de los ejemplos que no son
-  de vapor. Regenerar goldens solo con justificación escrita.
+  de vapor. Regenerar goldens solo con justificación escrita. *Requiere: A1.*
 - [ ] **A3 Bloques nuevos**, uno por PR, cada uno con glifo ISA (lo exige
   `tests/test_glyph_coverage.py`), puertos, balance de masa y energía,
   evidencia en el inspector y fuente:
-  - A3.1 Trampa de vapor (termodinámica, flotador, termostática): descarga
+  - [ ] A3.1 Trampa de vapor (termodinámica, flotador, termostática): descarga
     condensado; modo «trampa fallada abierta» con pérdida de vapor por
     orificio (ecuación de Napier).
-  - A3.2 Tanque flash de revaporizado: condensado a alta P → vapor flash a
+  - [ ] A3.2 Tanque flash de revaporizado: condensado a alta P → vapor flash a
     baja P + condensado (fracción de flash por balance de entalpía con IF97).
-  - A3.3 Desaireador: mezcla retorno + makeup + vapor de calentamiento,
-    venteo; BFW saturado a la presión del desaireador.
-  - A3.4 Estación reductora (PRV) y desobrecalentador (inyección de agua).
-  - A3.5 Recuperación de calor de purga de caldera (flash + intercambiador
+    *Requiere: A1.*
+  - [ ] A3.3 Desaireador: mezcla retorno + makeup + vapor de calentamiento,
+    venteo; BFW saturado a la presión del desaireador. *Requiere: A1.*
+  - [ ] A3.4 Estación reductora (PRV) y desobrecalentador (inyección de agua).
+  - [ ] A3.5 Recuperación de calor de purga de caldera (flash + intercambiador
     al makeup).
-  - A3.6 Economizador de gases de chimenea (precalienta BFW).
-  - A3.7 Válvula de seguridad (PSV) como equipo de proceso: puerto de
+  - [ ] A3.6 Economizador de gases de chimenea (precalienta BFW).
+  - [ ] A3.7 Válvula de seguridad (PSV) como equipo de proceso: puerto de
     entrada, descarga a venteo, presión de ajuste y capacidad declarada.
     Va **antes de A4** para que el ejemplo nazca con su seguridad puesta
     donde corresponde y no se parche después.
-  - A3.8 Mirilla/visor de flujo (sin balance propio: paso directo con ΔP
-    despreciable), para ubicarla aguas abajo de las trampas.
+  - [ ] A3.8 Mirilla/visor de flujo, sin balance propio (paso directo con
+    ΔP despreciable), para ubicarla aguas abajo de las trampas.
 - [ ] **A4 Ejemplo del lazo en la planta láctea piloto** (Karma eligió la
   industria láctea como piloto el 2026-12-11; base: `leche_gloria`, que ya
   tiene pasteurización, evaporadores EV-101/102 y esterilización UHT E-107,
@@ -147,7 +158,7 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   purga, venteos y pérdidas. Incluye desde el inicio las PSV (caldera,
   aguas abajo de cada PRV, tanques flash) y las mirillas aguas abajo de las
   trampas. Clasificarlo como «adaptación documentada» con la fuente de cada
-  parámetro.
+  parámetro. *Requiere: A2, A3.1, A3.2, A3.3, A3.4, A3.7, A3.8.*
 - [ ] **A5 Indicadores y escenarios de ahorro:** eficiencia de caldera,
   % de retorno de condensado, vapor flash recuperado, costo del vapor ($/t)
   con `econ_defaults.py`, y un comparador «caso base vs. medida» para cada
@@ -155,6 +166,7 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   recuperar purga, aislar líneas). Fuentes sugeridas: hojas técnicas de
   vapor del U.S. DOE (Steam Tip Sheets, Steam System Assessment Tool),
   manuales técnicos de fabricantes de equipos de vapor. Citar página.
+  *Requiere: A4, A3.5, A3.6.*
 - [ ] **A6 Seguridad del lazo** (los bloques PSV y mirilla ya existen
   desde A3.7 y A3.8; aquí se calcula y se vigila):
   - Dimensionamiento del área de la PSV para vapor según API 520 Parte I /
@@ -162,6 +174,7 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   - Advertencias del validador: PRV sin PSV aguas abajo, trampa ausente en
     un punto bajo o al final de un cabezal (riesgo de golpe de ariete), flash
     sin venteo, retorno contra contrapresión excesiva.
+  *Requiere: A3.7, A4.*
 - [ ] **A7 Catálogo de máquinas actuales del mercado** (siguiendo la cultura
   de `data/equipos_comerciales.json` y `docs/BRIEF_CATALOGO_COMERCIAL.md`):
   trampas con monitoreo inalámbrico, bombas de condensado accionadas por
@@ -171,11 +184,12 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   verificado no entra.
 - [ ] **A8 Aplicar a las demás plantas** (la láctea ya va en A4): dar su
   lazo de vapor real y un reporte de ahorro a `sugar` (el doc de auditoría
-  dice que hoy no integra el vapor entre efectos), `beer` y `double_effect`. Un ejemplo por PR.
+  dice que hoy no integra el vapor entre efectos), `beer` y `double_effect`.
+  Un ejemplo por PR. *Requiere: A4.*
 - [ ] **A9 (después) Transitorio del lazo:** arranque en frío (carga de
   condensado al calentar líneas), apoyado en la línea transitoria de Codex
   (Frente C). Requiere cambio de fase dinámico: no empezar antes de C5
-  (C4 es el reactor y no aporta cambio de fase).
+  (C4 es el reactor y no aporta cambio de fase). *Requiere: A4, C5.*
 
 ## 4. Frente B — Cierre de la Auditoría UI 3 §4.3 (tareas de un día)
 
@@ -183,15 +197,15 @@ Después de la tarea 0.1 (están en `docs/AUDITORIA_UI_3.md` de la rama
 `friendly-sagan`):
 
 - [ ] B1 `AtomBalanceCard._element_block` (`book_table.py`): apilar IN/OUT
-  bajo ~360 px.
-- [ ] B2 La nota de Wang-Henke muestra el nombre interno `_wh_result`.
+  bajo ~360 px. *Requiere: 0.1.*
+- [ ] B2 La nota de Wang-Henke muestra el nombre interno `_wh_result`. *Requiere: 0.1.*
 - [ ] B3 `hx_inspector`: «Sinnott 2024» vs «Sinnott '19»; rango WHB sin unidad;
-  8000 h/año vs 8760 h del sistema de unidades.
-- [ ] B4 Header colapsable de `RigorousBlock` sin teclado ni tooltip.
-- [ ] B5 `book_table.py` hardcodea «IBM Plex Mono» en vez de usar tokens.
-- [ ] B6 Chip «auto» gris sobre gris en tema oscuro.
-- [ ] B7 Badge de TB-101 (turbina de vapor) dice «PUMP».
-- [ ] B8 Agrupar por marca las entradas del combo comercial.
+  8000 h/año vs 8760 h del sistema de unidades. *Requiere: 0.1.*
+- [ ] B4 Header colapsable de `RigorousBlock` sin teclado ni tooltip. *Requiere: 0.1.*
+- [ ] B5 `book_table.py` hardcodea «IBM Plex Mono» en vez de usar tokens. *Requiere: 0.1.*
+- [ ] B6 Chip «auto» gris sobre gris en tema oscuro. *Requiere: 0.1.*
+- [ ] B7 Badge de TB-101 (turbina de vapor) dice «PUMP». *Requiere: 0.1.*
+- [ ] B8 Agrupar por marca las entradas del combo comercial. *Requiere: 0.1.*
 
 ## 5. Frente C — Solver transitorio (continuidad del trabajo de Codex)
 
