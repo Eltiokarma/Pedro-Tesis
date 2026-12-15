@@ -1,0 +1,46 @@
+{
+  "schema_version": "dynamic-reactor/v1",
+  "case_id": "seborg-nonisothermal-cstr",
+  "title": "CSTR no isotermo de Seborg et al. (adaptación SI)",
+  "provenance": {
+    "classification": "documented_adaptation",
+    "source": "Seborg, Edgar, Mellichamp y Doyle, Process Dynamics and Control, Wiley, cap. 2, ejemplo de CSTR no isotermo con reacción A→B de primer orden.",
+    "notes": "Valores transcritos de memoria; cotejo con la fuente primaria pendiente. Conversión a SI: q=100 L/min=1/600 m3/s; V=100 L=0,1 m3; C_Ai=1 mol/L=1000 mol/m3; rho=1000 g/L=1000 kg/m3; Cp=0,239 J/(g K)=239 J/(kg K); -dH=5e4 J/mol; E/R=8750 K; k0=7,2e10 1/min=1,2e9 1/s; UA=5e4 J/(min K)=833,33 W/K; T_i=350 K; T_c=300 K. Nominal publicado: C_A=0,5 mol/L y T=350 K con k(350 K)=0,99993 1/min. Se agregan C_B, límites de parada, duración y tolerancias propios (rtol=1e-10, atol=1e-12, elegidas por estudio de convergencia cerca de la silla). Datos sintéticos: no se ejecutó otro simulador ni se reprodujeron curvas publicadas."
+  },
+  "reactor": {
+    "volume_m3": 0.1,
+    "density_kg_m3": 1000.0,
+    "cp_J_kg_K": 239.0,
+    "ua_W_K": 833.3333333333334
+  },
+  "kinetics": {
+    "order": 1.0,
+    "pre_exponential_factor_SI": 1200000000.0,
+    "activation_temperature_K": 8750.0,
+    "heat_of_reaction_J_mol": -50000.0
+  },
+  "initial": {
+    "concentration_A_mol_m3": 500.0,
+    "concentration_B_mol_m3": 500.0,
+    "temperature_K": 350.0
+  },
+  "inputs": {
+    "flow_m3_s": 0.0016666666666666668,
+    "feed_concentration_A_mol_m3": 1000.0,
+    "feed_concentration_B_mol_m3": 0.0,
+    "feed_temperature_K": 350.0,
+    "coolant_temperature_K": 300.0,
+    "external_heat_W": 0.0
+  },
+  "simulation": {
+    "duration_s": 1800.0,
+    "output_interval_s": 5.0,
+    "max_step_s": 5.0,
+    "rtol": 1e-10,
+    "atol": 1e-12,
+    "method": "BDF",
+    "min_temperature_K": 250.0,
+    "max_temperature_K": 500.0
+  },
+  "events": []
+}

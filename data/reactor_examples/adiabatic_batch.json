@@ -1,0 +1,46 @@
+{
+  "schema_version": "dynamic-reactor/v1",
+  "case_id": "analytical-adiabatic-batch",
+  "title": "Lote adiabático de primer orden",
+  "provenance": {
+    "classification": "analytical_limit",
+    "source": "Invariante T-T0=(-dH)(C_A0-C_A)/(rho Cp) y cuadratura t(C_A).",
+    "notes": "Parámetros sintéticos; q=0 y UA=0. Ascenso adiabático de 25 K."
+  },
+  "reactor": {
+    "volume_m3": 1.0,
+    "density_kg_m3": 1000.0,
+    "cp_J_kg_K": 4000.0,
+    "ua_W_K": 0.0
+  },
+  "kinetics": {
+    "order": 1.0,
+    "pre_exponential_factor_SI": 5000000000.0,
+    "activation_temperature_K": 8750.0,
+    "heat_of_reaction_J_mol": -100000.0
+  },
+  "initial": {
+    "concentration_A_mol_m3": 1000.0,
+    "concentration_B_mol_m3": 0.0,
+    "temperature_K": 300.0
+  },
+  "inputs": {
+    "flow_m3_s": 0.0,
+    "feed_concentration_A_mol_m3": 1000.0,
+    "feed_concentration_B_mol_m3": 0.0,
+    "feed_temperature_K": 300.0,
+    "coolant_temperature_K": 300.0,
+    "external_heat_W": 0.0
+  },
+  "simulation": {
+    "duration_s": 3600.0,
+    "output_interval_s": 20.0,
+    "max_step_s": 20.0,
+    "rtol": 1e-08,
+    "atol": 1e-09,
+    "method": "BDF",
+    "min_temperature_K": 250.0,
+    "max_temperature_K": 400.0
+  },
+  "events": []
+}
