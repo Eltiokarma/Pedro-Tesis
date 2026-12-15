@@ -88,3 +88,25 @@ def test_b1_balance_de_atomos_cabe_en_la_tarjeta(app, spec_atomos):
     assert all(pg.direction() == QBoxLayout.LeftToRight
                for pg in w._prov_lays)
     w.close()
+
+
+# ─────────────── B2 · la nota de Wang-Henke no muestra internos ───────────────
+
+def test_b2_nota_wang_henke_sin_nombre_interno():
+    """La nota decía «misma fuente de datos: _wh_result»: un atributo
+    privado de Python impreso para el estudiante."""
+    import types
+    import distillation_wanghenke as wh
+    import inspector_evidence as ev
+    comps = ["benzene", "toluene"]
+    r = wh.wang_henke(comps, [0.5, 0.5], F=10.0 / 3600.0, T_feed_K=380.0,
+                      P_bar=1.013, N=8, feed_stage=4, D_over_F=0.5,
+                      R=1.8, max_iter=80)
+    r.update(feed_stage=4, _comps=comps)
+    b = types.SimpleNamespace(_wh_result=r, column_LK="benzene",
+                              column_HK="toluene", column_active=True)
+    spec = ev.wh_stage_book_spec(b, None)
+    visibles = [spec["note"], spec["source"], spec["kicker"]] + \
+        [str(v) for _k, v in spec["context"]]
+    assert not any("_wh_result" in t for t in visibles), visibles
+    assert "Wang-Henke" in spec["note"]
