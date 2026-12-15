@@ -50,7 +50,7 @@ from PySide6.QtCore import Qt, QRectF, QRect, QSize, QPoint
 from PySide6.QtGui import QColor, QFont, QBrush, QPainter, QPen, QFontMetrics
 from PySide6.QtWidgets import (
     QWidget, QFrame, QLabel, QVBoxLayout, QHBoxLayout, QGridLayout,
-    QLayout, QSizePolicy, QScrollArea,
+    QLayout, QSizePolicy, QScrollArea, QBoxLayout,
 )
 import html as _html
 import re as _re
@@ -602,8 +602,14 @@ class AtomBalanceCard(QFrame):
     # grid del bundle: 1.05 · .8 · .8 · .62 · 40px
     _STRETCH = (105, 80, 80, 62)
 
+    # Bajo este ancho las cajas IN/OUT de procedencia se apilan: lado a
+    # lado piden 300-337 px y la tarjeta del Diagnóstico recibe 280 con el
+    # inspector a su ancho por defecto (auditoría UI 3 §4.3, B1).
+    _APILAR_BAJO_PX = 360
+
     def __init__(self, spec: dict, parent=None):
         super().__init__(parent)
+        self._prov_lays = []
         self.setObjectName("atomBalance")
         self.setStyleSheet(
             f"#atomBalance {{ background:{_tok('bg_elev')}; "
@@ -624,6 +630,9 @@ class AtomBalanceCard(QFrame):
 
         for el in spec.get("elements") or []:
             lay.addWidget(self._element_block(el))
+        # Nace apilada (no pide más ancho que el de la tarjeta); se pone
+        # lado a lado en cuanto un resize le da espacio.
+        self._sync_apilado(0)
 
         note = spec.get("note")
         if note:
@@ -786,8 +795,21 @@ class AtomBalanceCard(QFrame):
                                     el.get("in_mols") or []), 1)
         pg.addWidget(self._prov_box("OUT · va a", "orange",
                                     el.get("out_mols") or []), 1)
+        self._prov_lays.append(pg)
         v.addWidget(prov)
         return wrap
+
+    def _sync_apilado(self, ancho: int):
+        """IN/OUT lado a lado si hay ancho; una sobre otra si no."""
+        d = (QBoxLayout.TopToBottom if ancho < self._APILAR_BAJO_PX
+             else QBoxLayout.LeftToRight)
+        for pg in self._prov_lays:
+            if pg.direction() != d:
+                pg.setDirection(d)
+
+    def resizeEvent(self, ev):
+        self._sync_apilado(ev.size().width())
+        super().resizeEvent(ev)
 
     def _prov_box(self, title: str, title_tok: str, mols) -> QFrame:
         box = QFrame()
