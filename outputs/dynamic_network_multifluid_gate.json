@@ -1,0 +1,934 @@
+{
+  "schema_version": "dynamic-network-multifluid-verification/v1",
+  "success": true,
+  "data_kind": "synthetic_theoretical_verification",
+  "comparison_with_external_simulator_executed": false,
+  "fluids": {
+    "agua": {
+      "cp_J_kg_K": 4180.0,
+      "density_kg_m3": 998.0
+    },
+    "aceite": {
+      "cp_J_kg_K": 2100.0,
+      "density_kg_m3": 870.0
+    }
+  },
+  "fluid_property_provenance": "Propiedades constantes de agua y aceite termico: valores propios ilustrativos del orden de esos liquidos, sin fuente tabulada; no describen un producto comercial.",
+  "checks": [
+    {
+      "name": "two_fluid_closed_circuits_co_current",
+      "passed": true,
+      "classification": "analytical_limit",
+      "reference": "independent matrix exponential: oil tank, water tank, oil cells, water cells, solid wall and a cross-fluid tank contact; stop/restart of both circuits at the same instant and a later water-only flow change",
+      "tolerances": {
+        "profile_K": 0.0002,
+        "conservation_relative": 1e-09,
+        "refinement_reduction": 5.0,
+        "tracer_in_water_circuit": 0.0,
+        "BDF_Radau_K": 0.0004,
+        "BDF_Radau_K_note": "implied by both runs within 2e-4 K of the same reference"
+      },
+      "runs": [
+        {
+          "method": "BDF",
+          "profile_error_K": 4.511992983680102e-06,
+          "max_tracer_in_water_circuit": 0.0,
+          "configuration_sha256": "af9d08763d942dd2edd848910307ef3f6b2990d15bc12d857db7038c962654ac",
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 300.0,
+            "requested_duration_s": 300.0,
+            "samples": 61,
+            "rhs_evaluations": 808
+          },
+          "audit": {
+            "max_residual": {
+              "mass_kg": 0.0,
+              "energy_J": 5.587935447692871e-09,
+              "tracer_kg": 0.0
+            },
+            "max_relative_residual": {
+              "mass": 0.0,
+              "energy": 6.639822155671432e-16,
+              "tracer": 0.0
+            },
+            "max_relative_rate_residual": {
+              "mass": 0.0,
+              "energy": 3.186903909217363e-17,
+              "tracer": 0.0
+            },
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 1.0,
+            "scope": "global mass, energy and tracer over tanks, exchanger fluid cells and solid walls; mass per fluid circuit; external boundary ledgers only",
+            "evaluated_at": "reported_samples_and_segment_endpoints",
+            "by_fluid": {
+              "agua": {
+                "max_mass_residual_kg": 0.0,
+                "max_relative_mass_residual": 0.0
+              },
+              "aceite": {
+                "max_mass_residual_kg": 0.0,
+                "max_relative_mass_residual": 0.0
+              }
+            }
+          },
+          "solver_settings": {
+            "duration_s": 300.0,
+            "output_interval_s": 5.0,
+            "max_step_s": 5.0,
+            "rtol": 1e-08,
+            "atol": 1e-09,
+            "method": "BDF",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 400.0
+          }
+        },
+        {
+          "method": "Radau",
+          "profile_error_K": 1.7420262565792655e-07,
+          "max_tracer_in_water_circuit": 0.0,
+          "configuration_sha256": "e9ce508b29c877b0d64ee4adbde69f91c49132423518c18efd4ec158f76faa51",
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 300.0,
+            "requested_duration_s": 300.0,
+            "samples": 61,
+            "rhs_evaluations": 2070
+          },
+          "audit": {
+            "max_residual": {
+              "mass_kg": 0.0,
+              "energy_J": 3.725290298461914e-09,
+              "tracer_kg": 0.0
+            },
+            "max_relative_residual": {
+              "mass": 0.0,
+              "energy": 4.4265481037809544e-16,
+              "tracer": 0.0
+            },
+            "max_relative_rate_residual": {
+              "mass": 0.0,
+              "energy": 2.879966219843148e-17,
+              "tracer": 0.0
+            },
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 1.0,
+            "scope": "global mass, energy and tracer over tanks, exchanger fluid cells and solid walls; mass per fluid circuit; external boundary ledgers only",
+            "evaluated_at": "reported_samples_and_segment_endpoints",
+            "by_fluid": {
+              "agua": {
+                "max_mass_residual_kg": 0.0,
+                "max_relative_mass_residual": 0.0
+              },
+              "aceite": {
+                "max_mass_residual_kg": 0.0,
+                "max_relative_mass_residual": 0.0
+              }
+            }
+          },
+          "solver_settings": {
+            "duration_s": 300.0,
+            "output_interval_s": 5.0,
+            "max_step_s": 5.0,
+            "rtol": 1e-08,
+            "atol": 1e-09,
+            "method": "Radau",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 400.0
+          }
+        },
+        {
+          "method": "refined",
+          "profile_error_K": 1.0793360161187593e-07,
+          "max_tracer_in_water_circuit": 0.0,
+          "configuration_sha256": "1c4379815e873ad9d4ced61d00a96d898ad683b59543201da4b1edc59fd5ebd9",
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 300.0,
+            "requested_duration_s": 300.0,
+            "samples": 61,
+            "rhs_evaluations": 1572
+          },
+          "audit": {
+            "max_residual": {
+              "mass_kg": 0.0,
+              "energy_J": 5.587935447692871e-09,
+              "tracer_kg": 0.0
+            },
+            "max_relative_residual": {
+              "mass": 0.0,
+              "energy": 6.639822155671432e-16,
+              "tracer": 0.0
+            },
+            "max_relative_rate_residual": {
+              "mass": 0.0,
+              "energy": 2.549523115932123e-17,
+              "tracer": 0.0
+            },
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 1.0,
+            "scope": "global mass, energy and tracer over tanks, exchanger fluid cells and solid walls; mass per fluid circuit; external boundary ledgers only",
+            "evaluated_at": "reported_samples_and_segment_endpoints",
+            "by_fluid": {
+              "agua": {
+                "max_mass_residual_kg": 0.0,
+                "max_relative_mass_residual": 0.0
+              },
+              "aceite": {
+                "max_mass_residual_kg": 0.0,
+                "max_relative_mass_residual": 0.0
+              }
+            }
+          },
+          "solver_settings": {
+            "duration_s": 300.0,
+            "output_interval_s": 5.0,
+            "max_step_s": 1.0,
+            "rtol": 1e-10,
+            "atol": 1e-12,
+            "method": "BDF",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 400.0
+          }
+        }
+      ],
+      "BDF_Radau_difference_K": 4.447169828836195e-06
+    },
+    {
+      "name": "two_fluid_closed_circuits_counter_current",
+      "passed": true,
+      "classification": "analytical_limit",
+      "reference": "independent matrix exponential: oil tank, water tank, oil cells, water cells, solid wall and a cross-fluid tank contact; stop/restart of both circuits at the same instant and a later water-only flow change",
+      "tolerances": {
+        "profile_K": 0.0002,
+        "conservation_relative": 1e-09,
+        "refinement_reduction": 5.0,
+        "tracer_in_water_circuit": 0.0,
+        "BDF_Radau_K": 0.0004,
+        "BDF_Radau_K_note": "implied by both runs within 2e-4 K of the same reference"
+      },
+      "runs": [
+        {
+          "method": "BDF",
+          "profile_error_K": 3.946007268496032e-06,
+          "max_tracer_in_water_circuit": 0.0,
+          "configuration_sha256": "04cd8865bf061aaac740f501b966d9f04945b42e36b315150f4902ae9a2d364c",
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 300.0,
+            "requested_duration_s": 300.0,
+            "samples": 61,
+            "rhs_evaluations": 786
+          },
+          "audit": {
+            "max_residual": {
+              "mass_kg": 0.0,
+              "energy_J": 3.725290298461914e-09,
+              "tracer_kg": 0.0
+            },
+            "max_relative_residual": {
+              "mass": 0.0,
+              "energy": 4.4265481037809544e-16,
+              "tracer": 0.0
+            },
+            "max_relative_rate_residual": {
+              "mass": 0.0,
+              "energy": 3.162033673154096e-17,
+              "tracer": 0.0
+            },
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 1.0,
+            "scope": "global mass, energy and tracer over tanks, exchanger fluid cells and solid walls; mass per fluid circuit; external boundary ledgers only",
+            "evaluated_at": "reported_samples_and_segment_endpoints",
+            "by_fluid": {
+              "agua": {
+                "max_mass_residual_kg": 0.0,
+                "max_relative_mass_residual": 0.0
+              },
+              "aceite": {
+                "max_mass_residual_kg": 0.0,
+                "max_relative_mass_residual": 0.0
+              }
+            }
+          },
+          "solver_settings": {
+            "duration_s": 300.0,
+            "output_interval_s": 5.0,
+            "max_step_s": 5.0,
+            "rtol": 1e-08,
+            "atol": 1e-09,
+            "method": "BDF",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 400.0
+          }
+        },
+        {
+          "method": "Radau",
+          "profile_error_K": 2.1572157038463047e-07,
+          "max_tracer_in_water_circuit": 0.0,
+          "configuration_sha256": "788bf54b6b88d2019662a73ad1791d5192a7cc1a35e9e36e6003cb7e23fa1251",
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 300.0,
+            "requested_duration_s": 300.0,
+            "samples": 61,
+            "rhs_evaluations": 1972
+          },
+          "audit": {
+            "max_residual": {
+              "mass_kg": 0.0,
+              "energy_J": 1.1175870895385742e-08,
+              "tracer_kg": 0.0
+            },
+            "max_relative_residual": {
+              "mass": 0.0,
+              "energy": 1.3279644311342863e-15,
+              "tracer": 0.0
+            },
+            "max_relative_rate_residual": {
+              "mass": 0.0,
+              "energy": 1.842433656827155e-17,
+              "tracer": 0.0
+            },
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 1.0,
+            "scope": "global mass, energy and tracer over tanks, exchanger fluid cells and solid walls; mass per fluid circuit; external boundary ledgers only",
+            "evaluated_at": "reported_samples_and_segment_endpoints",
+            "by_fluid": {
+              "agua": {
+                "max_mass_residual_kg": 0.0,
+                "max_relative_mass_residual": 0.0
+              },
+              "aceite": {
+                "max_mass_residual_kg": 0.0,
+                "max_relative_mass_residual": 0.0
+              }
+            }
+          },
+          "solver_settings": {
+            "duration_s": 300.0,
+            "output_interval_s": 5.0,
+            "max_step_s": 5.0,
+            "rtol": 1e-08,
+            "atol": 1e-09,
+            "method": "Radau",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 400.0
+          }
+        },
+        {
+          "method": "refined",
+          "profile_error_K": 1.0510370884730946e-07,
+          "max_tracer_in_water_circuit": 0.0,
+          "configuration_sha256": "3695c111e9640b831769b3e27b9c79bc7ef3e6b2d34d6e239d4ab5427f1b43cb",
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 300.0,
+            "requested_duration_s": 300.0,
+            "samples": 61,
+            "rhs_evaluations": 1542
+          },
+          "audit": {
+            "max_residual": {
+              "mass_kg": 0.0,
+              "energy_J": 1.1175870895385742e-08,
+              "tracer_kg": 0.0
+            },
+            "max_relative_residual": {
+              "mass": 0.0,
+              "energy": 1.3279644311342863e-15,
+              "tracer": 0.0
+            },
+            "max_relative_rate_residual": {
+              "mass": 0.0,
+              "energy": 1.7913897476186424e-17,
+              "tracer": 0.0
+            },
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 1.0,
+            "scope": "global mass, energy and tracer over tanks, exchanger fluid cells and solid walls; mass per fluid circuit; external boundary ledgers only",
+            "evaluated_at": "reported_samples_and_segment_endpoints",
+            "by_fluid": {
+              "agua": {
+                "max_mass_residual_kg": 0.0,
+                "max_relative_mass_residual": 0.0
+              },
+              "aceite": {
+                "max_mass_residual_kg": 0.0,
+                "max_relative_mass_residual": 0.0
+              }
+            }
+          },
+          "solver_settings": {
+            "duration_s": 300.0,
+            "output_interval_s": 5.0,
+            "max_step_s": 1.0,
+            "rtol": 1e-10,
+            "atol": 1e-12,
+            "method": "BDF",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 400.0
+          }
+        }
+      ],
+      "BDF_Radau_difference_K": 3.939606301628373e-06
+    },
+    {
+      "name": "steady_effectiveness_ntu_unequal_capacities",
+      "passed": true,
+      "classification": "analytical_limit",
+      "reference": "continuum counter-current effectiveness-NTU with full wall resistance; oil hot side, water cold side",
+      "continuum_solution": {
+        "hot_outlet_temperature_K": 344.03778283299135,
+        "cold_outlet_temperature_K": 327.1007138937984,
+        "heat_W": 22656.196815215444,
+        "effectiveness": 0.44952771458760804,
+        "NTU": 0.7440476190476191,
+        "capacity_ratio": 0.7535885167464115,
+        "UA_W_K": 468.75
+      },
+      "observed_orders": [
+        0.9656342323397682,
+        0.9824993933253964,
+        0.9911678805038681,
+        0.9955631765343499
+      ],
+      "runs": [
+        {
+          "cells": 8,
+          "outlet_error_K": 1.6836310939960413,
+          "final_100s_drift_K": 5.684341886080802e-14,
+          "outlets_K": {
+            "hot_outlet_temperature_K": 345.7214139269874,
+            "cold_outlet_temperature_K": 325.83194883492575
+          },
+          "configuration_sha256": "2a8585c639dd7a7e8c64e9cba4d5d1c39f1b27b0eedb3e68d670ef59667e46d3",
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 1500.0,
+            "requested_duration_s": 1500.0,
+            "samples": 16,
+            "rhs_evaluations": 1219
+          },
+          "audit": {
+            "max_residual": {
+              "mass_kg": 0.0,
+              "energy_J": 1.6298145055770874e-09,
+              "tracer_kg": 2.5267077319313103e-10
+            },
+            "max_relative_residual": {
+              "mass": 0.0,
+              "energy": 5.814995162596532e-17,
+              "tracer": 4.925113360916782e-12
+            },
+            "max_relative_rate_residual": {
+              "mass": 0.0,
+              "energy": 0.0,
+              "tracer": 0.0
+            },
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 1.0000000000227258,
+            "scope": "global mass, energy and tracer over tanks, exchanger fluid cells and solid walls; mass per fluid circuit; external boundary ledgers only",
+            "evaluated_at": "reported_samples_and_segment_endpoints",
+            "by_fluid": {
+              "agua": {
+                "max_mass_residual_kg": 0.0,
+                "max_relative_mass_residual": 0.0
+              },
+              "aceite": {
+                "max_mass_residual_kg": 0.0,
+                "max_relative_mass_residual": 0.0
+              }
+            }
+          },
+          "solver_settings": {
+            "duration_s": 1500.0,
+            "output_interval_s": 100.0,
+            "max_step_s": 10.0,
+            "rtol": 1e-09,
+            "atol": 1e-10,
+            "method": "BDF",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 400.0
+          }
+        },
+        {
+          "cells": 16,
+          "outlet_error_K": 0.8621087819699937,
+          "final_100s_drift_K": 5.684341886080802e-14,
+          "outlets_K": {
+            "hot_outlet_temperature_K": 344.89989161496135,
+            "cold_outlet_temperature_K": 326.4510386155195
+          },
+          "configuration_sha256": "4cfe8136d6f6e6f934a07339c928a70194ad3e98053623acbfdc1cae7ffc97d8",
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 1500.0,
+            "requested_duration_s": 1500.0,
+            "samples": 16,
+            "rhs_evaluations": 1152
+          },
+          "audit": {
+            "max_residual": {
+              "mass_kg": 0.0,
+              "energy_J": 3.026798367500305e-09,
+              "tracer_kg": 1.5284129517567635e-10
+            },
+            "max_relative_residual": {
+              "mass": 0.0,
+              "energy": 1.890158961589865e-16,
+              "tracer": 2.9792585985250893e-12
+            },
+            "max_relative_rate_residual": {
+              "mass": 0.0,
+              "energy": 0.0,
+              "tracer": 0.0
+            },
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 1.000000000000001,
+            "scope": "global mass, energy and tracer over tanks, exchanger fluid cells and solid walls; mass per fluid circuit; external boundary ledgers only",
+            "evaluated_at": "reported_samples_and_segment_endpoints",
+            "by_fluid": {
+              "agua": {
+                "max_mass_residual_kg": 0.0,
+                "max_relative_mass_residual": 0.0
+              },
+              "aceite": {
+                "max_mass_residual_kg": 0.0,
+                "max_relative_mass_residual": 0.0
+              }
+            }
+          },
+          "solver_settings": {
+            "duration_s": 1500.0,
+            "output_interval_s": 100.0,
+            "max_step_s": 10.0,
+            "rtol": 1e-09,
+            "atol": 1e-10,
+            "method": "BDF",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 400.0
+          }
+        },
+        {
+          "cells": 32,
+          "outlet_error_K": 0.4363151378514658,
+          "final_100s_drift_K": 0.0,
+          "outlets_K": {
+            "hot_outlet_temperature_K": 344.4740979708428,
+            "cold_outlet_temperature_K": 326.7719118162309
+          },
+          "configuration_sha256": "4c7f2a2ceaa7961fbd23a64d726470d0b8eecc129329bf0690cc0d2a823d9c08",
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 1500.0,
+            "requested_duration_s": 1500.0,
+            "samples": 16,
+            "rhs_evaluations": 1339
+          },
+          "audit": {
+            "max_residual": {
+              "mass_kg": 0.0,
+              "energy_J": 1.3969838619232178e-09,
+              "tracer_kg": 1.4696155403726152e-10
+            },
+            "max_relative_residual": {
+              "mass": 0.0,
+              "energy": 4.116286178012001e-17,
+              "tracer": 2.8647476420437117e-12
+            },
+            "max_relative_rate_residual": {
+              "mass": 0.0,
+              "energy": 0.0,
+              "tracer": 0.0
+            },
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 1.0000000007015206,
+            "scope": "global mass, energy and tracer over tanks, exchanger fluid cells and solid walls; mass per fluid circuit; external boundary ledgers only",
+            "evaluated_at": "reported_samples_and_segment_endpoints",
+            "by_fluid": {
+              "agua": {
+                "max_mass_residual_kg": 0.0,
+                "max_relative_mass_residual": 0.0
+              },
+              "aceite": {
+                "max_mass_residual_kg": 0.0,
+                "max_relative_mass_residual": 0.0
+              }
+            }
+          },
+          "solver_settings": {
+            "duration_s": 1500.0,
+            "output_interval_s": 100.0,
+            "max_step_s": 10.0,
+            "rtol": 1e-09,
+            "atol": 1e-10,
+            "method": "BDF",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 400.0
+          }
+        },
+        {
+          "cells": 64,
+          "outlet_error_K": 0.21949721700985947,
+          "final_100s_drift_K": 0.0,
+          "outlets_K": {
+            "hot_outlet_temperature_K": 344.2572800500012,
+            "cold_outlet_temperature_K": 326.93530331160196
+          },
+          "configuration_sha256": "266b34110b1954749870601a27724bf53374cce792be603ee6e00a7a2e0dd40e",
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 1500.0,
+            "requested_duration_s": 1500.0,
+            "samples": 16,
+            "rhs_evaluations": 1535
+          },
+          "audit": {
+            "max_residual": {
+              "mass_kg": 0.0,
+              "energy_J": 2.7939677238464355e-09,
+              "tracer_kg": 1.298179341802097e-10
+            },
+            "max_relative_residual": {
+              "mass": 0.0,
+              "energy": 2.908070285157074e-17,
+              "tracer": 2.5305640191009994e-12
+            },
+            "max_relative_rate_residual": {
+              "mass": 0.0,
+              "energy": 0.0,
+              "tracer": 0.0
+            },
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 1.0000000000032414,
+            "scope": "global mass, energy and tracer over tanks, exchanger fluid cells and solid walls; mass per fluid circuit; external boundary ledgers only",
+            "evaluated_at": "reported_samples_and_segment_endpoints",
+            "by_fluid": {
+              "agua": {
+                "max_mass_residual_kg": 0.0,
+                "max_relative_mass_residual": 0.0
+              },
+              "aceite": {
+                "max_mass_residual_kg": 0.0,
+                "max_relative_mass_residual": 0.0
+              }
+            }
+          },
+          "solver_settings": {
+            "duration_s": 1500.0,
+            "output_interval_s": 100.0,
+            "max_step_s": 10.0,
+            "rtol": 1e-09,
+            "atol": 1e-10,
+            "method": "BDF",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 400.0
+          }
+        },
+        {
+          "cells": 128,
+          "outlet_error_K": 0.11008664579571814,
+          "final_100s_drift_K": 0.0,
+          "outlets_K": {
+            "hot_outlet_temperature_K": 344.1478694787871,
+            "cold_outlet_temperature_K": 327.0177538616796
+          },
+          "configuration_sha256": "8a66c9425ccb5214762569e80cc5db6b596e7a49a93953602c498385f1d43349",
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 1500.0,
+            "requested_duration_s": 1500.0,
+            "samples": 16,
+            "rhs_evaluations": 1861
+          },
+          "audit": {
+            "max_residual": {
+              "mass_kg": 0.0,
+              "energy_J": 8.381903171539307e-09,
+              "tracer_kg": 1.0596501454074314e-10
+            },
+            "max_relative_residual": {
+              "mass": 0.0,
+              "energy": 1.37194326235067e-16,
+              "tracer": 2.0652139301226472e-12
+            },
+            "max_relative_rate_residual": {
+              "mass": 0.0,
+              "energy": 1.9816150131268932e-20,
+              "tracer": 0.0
+            },
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 1.0000000004804193,
+            "scope": "global mass, energy and tracer over tanks, exchanger fluid cells and solid walls; mass per fluid circuit; external boundary ledgers only",
+            "evaluated_at": "reported_samples_and_segment_endpoints",
+            "by_fluid": {
+              "agua": {
+                "max_mass_residual_kg": 0.0,
+                "max_relative_mass_residual": 0.0
+              },
+              "aceite": {
+                "max_mass_residual_kg": 0.0,
+                "max_relative_mass_residual": 0.0
+              }
+            }
+          },
+          "solver_settings": {
+            "duration_s": 1500.0,
+            "output_interval_s": 100.0,
+            "max_step_s": 10.0,
+            "rtol": 1e-09,
+            "atol": 1e-10,
+            "method": "BDF",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 400.0
+          }
+        }
+      ],
+      "tolerances": {
+        "finest_outlet_K": 0.2,
+        "final_100s_drift_K": 1e-05,
+        "last_order_min": 0.8,
+        "last_order_max": 1.2,
+        "conservation_relative": 1e-09,
+        "min_abs_one_minus_Cr": 0.1
+      }
+    },
+    {
+      "name": "matches_standalone_exchanger_co_current",
+      "passed": true,
+      "classification": "internal comparison against verified component (dynamic_heat_exchanger)",
+      "reference": "dynamic-heat-exchanger/v1 with distinct hot/cold fluids and the same boundaries/events",
+      "max_profile_difference_K": 1.2166431815785472e-05,
+      "same_sample_times": true,
+      "tolerances": {
+        "profile_K": 0.0002,
+        "conservation_relative": 1e-09
+      },
+      "network": {
+        "configuration_sha256": "bc1fc3a5c736093049515c0c04dfebb06593f4671d5be29fc397cdc669dae9af",
+        "summary": {
+          "success": true,
+          "status": "ok",
+          "stop_reason": "completed",
+          "final_time_s": 400.0,
+          "requested_duration_s": 400.0,
+          "samples": 43,
+          "rhs_evaluations": 912
+        },
+        "audit": {
+          "max_residual": {
+            "mass_kg": 0.0,
+            "energy_J": 3.4924596548080444e-09,
+            "tracer_kg": 5.672591285588169e-10
+          },
+          "max_relative_residual": {
+            "mass": 0.0,
+            "energy": 6.396218380161373e-16,
+            "tracer": 1.538236272263598e-10
+          },
+          "max_relative_rate_residual": {
+            "mass": 0.0,
+            "energy": 1.752894966943268e-17,
+            "tracer": 1.9485136837687955e-17
+          },
+          "min_tracer_mass_fraction": 0.0,
+          "max_tracer_mass_fraction": 0.965929037988604,
+          "scope": "global mass, energy and tracer over tanks, exchanger fluid cells and solid walls; mass per fluid circuit; external boundary ledgers only",
+          "evaluated_at": "reported_samples_and_segment_endpoints",
+          "by_fluid": {
+            "agua": {
+              "max_mass_residual_kg": 0.0,
+              "max_relative_mass_residual": 0.0
+            },
+            "aceite": {
+              "max_mass_residual_kg": 0.0,
+              "max_relative_mass_residual": 0.0
+            }
+          }
+        },
+        "solver_settings": {
+          "duration_s": 400.0,
+          "output_interval_s": 10.0,
+          "max_step_s": 10.0,
+          "rtol": 1e-08,
+          "atol": 1e-09,
+          "method": "BDF",
+          "min_temperature_K": 275.0,
+          "max_temperature_K": 400.0
+        }
+      },
+      "standalone": {
+        "configuration_sha256": "c72853eb186d07811db9ab497b03f3f5e90511ae1795935806acf5d4ca354d12",
+        "summary": {
+          "success": true,
+          "status": "ok",
+          "stop_reason": "completed",
+          "final_time_s": 400.0,
+          "requested_duration_s": 400.0,
+          "samples": 43,
+          "rhs_evaluations": 708
+        },
+        "audit": {
+          "max_energy_residual_J": 5.122274160385132e-09,
+          "max_energy_residual_relative": 1.0233949408258198e-15,
+          "max_energy_rate_residual_relative": 6.205027272361547e-17,
+          "mass_balance": "fixed inventories; equal inlet/outlet prescribed flow separately on each side",
+          "scope": "both fluids and wall; only boundary enthalpy crosses the model boundary",
+          "evaluated_at": "reported_samples_and_segment_endpoints"
+        }
+      }
+    },
+    {
+      "name": "matches_standalone_exchanger_counter_current",
+      "passed": true,
+      "classification": "internal comparison against verified component (dynamic_heat_exchanger)",
+      "reference": "dynamic-heat-exchanger/v1 with distinct hot/cold fluids and the same boundaries/events",
+      "max_profile_difference_K": 1.169536170664287e-05,
+      "same_sample_times": true,
+      "tolerances": {
+        "profile_K": 0.0002,
+        "conservation_relative": 1e-09
+      },
+      "network": {
+        "configuration_sha256": "f91c7d6a67ef87019e02ea55c1206c2bb41e63a72ebfaa100538ac099039ab10",
+        "summary": {
+          "success": true,
+          "status": "ok",
+          "stop_reason": "completed",
+          "final_time_s": 400.0,
+          "requested_duration_s": 400.0,
+          "samples": 43,
+          "rhs_evaluations": 900
+        },
+        "audit": {
+          "max_residual": {
+            "mass_kg": 0.0,
+            "energy_J": 1.6298145055770874e-09,
+            "tracer_kg": 5.67093039194333e-10
+          },
+          "max_relative_residual": {
+            "mass": 0.0,
+            "energy": 1.4166988466548572e-16,
+            "tracer": 1.5378075563597131e-10
+          },
+          "max_relative_rate_residual": {
+            "mass": 0.0,
+            "energy": 6.137525660603899e-18,
+            "tracer": 1.9485136837692778e-17
+          },
+          "min_tracer_mass_fraction": 0.0,
+          "max_tracer_mass_fraction": 0.9659290379928431,
+          "scope": "global mass, energy and tracer over tanks, exchanger fluid cells and solid walls; mass per fluid circuit; external boundary ledgers only",
+          "evaluated_at": "reported_samples_and_segment_endpoints",
+          "by_fluid": {
+            "agua": {
+              "max_mass_residual_kg": 0.0,
+              "max_relative_mass_residual": 0.0
+            },
+            "aceite": {
+              "max_mass_residual_kg": 0.0,
+              "max_relative_mass_residual": 0.0
+            }
+          }
+        },
+        "solver_settings": {
+          "duration_s": 400.0,
+          "output_interval_s": 10.0,
+          "max_step_s": 10.0,
+          "rtol": 1e-08,
+          "atol": 1e-09,
+          "method": "BDF",
+          "min_temperature_K": 275.0,
+          "max_temperature_K": 400.0
+        }
+      },
+      "standalone": {
+        "configuration_sha256": "6bb8a2c535eac25511c537fae93ee17c06b9a7cb8995ad82367f506338809dc5",
+        "summary": {
+          "success": true,
+          "status": "ok",
+          "stop_reason": "completed",
+          "final_time_s": 400.0,
+          "requested_duration_s": 400.0,
+          "samples": 43,
+          "rhs_evaluations": 704
+        },
+        "audit": {
+          "max_energy_residual_J": 9.546056389808655e-09,
+          "max_energy_residual_relative": 9.626762314273872e-16,
+          "max_energy_rate_residual_relative": 3.964051921997259e-17,
+          "mass_balance": "fixed inventories; equal inlet/outlet prescribed flow separately on each side",
+          "scope": "both fluids and wall; only boundary enthalpy crosses the model boundary",
+          "evaluated_at": "reported_samples_and_segment_endpoints"
+        }
+      }
+    },
+    {
+      "name": "single_fluid_v3_reproduces_v1_recirculation",
+      "passed": true,
+      "classification": "regression",
+      "max_relative_difference": 0.0,
+      "tolerances": {
+        "relative": 1e-12
+      },
+      "legacy_configuration_sha256": "5f0aa36f2a8e2d9392cbf5a8264015596c31d53a823af2ef048d9334c69c948f",
+      "v3_configuration_sha256": "4973901b034af8d02b67538050745fc170d2f3fd90edb36b9cb7face2062e28f"
+    },
+    {
+      "name": "single_fluid_v3_reproduces_v1_split_merge",
+      "passed": true,
+      "classification": "regression",
+      "max_relative_difference": 0.0,
+      "tolerances": {
+        "relative": 1e-12
+      },
+      "legacy_configuration_sha256": "3c2983e164c8c67758ab3f53258037b350f6e974deb48a71c2714d1b43d7678e",
+      "v3_configuration_sha256": "0cb4b6a5002ab239a42a4e58d7df20aab0b9065394c26c41804fb03fe36f05b2"
+    },
+    {
+      "name": "single_fluid_v3_reproduces_v2_coupled_recirculation",
+      "passed": true,
+      "classification": "regression",
+      "max_relative_difference": 0.0,
+      "tolerances": {
+        "relative": 1e-12
+      },
+      "legacy_configuration_sha256": "2f14c6bc85e16f6b32e4c3d50de3bc5a38a5273b00a8c0273d4d9c0570a96b05",
+      "v3_configuration_sha256": "78cc76bc354a81c3eca4d20843d1c9715f675aefb38377b607c2200a20aad953"
+    },
+    {
+      "name": "single_fluid_v3_reproduces_v2_coupled_feed",
+      "passed": true,
+      "classification": "regression",
+      "max_relative_difference": 0.0,
+      "tolerances": {
+        "relative": 1e-12
+      },
+      "legacy_configuration_sha256": "d449fc62fe783a7f1e1e33b0538c3f303d40c95d9cac2677062be7d660230a60",
+      "v3_configuration_sha256": "0914875d37d019c21def6bbe4c8b4b3b3173a4dd1d406581a2228e6b83b2c052"
+    }
+  ]
+}
