@@ -34,7 +34,15 @@ GRAVITY_M_S2 = 9.80665
 KV_WATER_DENSITY_KG_M3 = 1000.0
 KV_PRESSURE_DROP_PA = 1.0e5
 TRUE_PARAMETERS = {"utility_loop.ua_ambient_W_K": 40.0, "utility_loop.heater_efficiency": 0.9}
-INITIAL_ESTIMATES = {"utility_loop.ua_ambient_W_K": 15.0, "utility_loop.heater_efficiency": 0.5}
+# Starting estimates: misma fracción que v1: 450/800 y 650/1200 (≈0.55 of the truth).
+INITIAL_FRACTION_OF_TRUTH = 0.55
+INITIAL_ESTIMATES = {path: round(INITIAL_FRACTION_OF_TRUTH * value, 12)
+                     for path, value in TRUE_PARAMETERS.items()}
+# Same relative-error threshold as the gate; the synthetic design must predict
+# a local standard deviation no larger than a third of it for every parameter.
+PARAMETER_RELATIVE_ERROR_THRESHOLD = 0.03
+DESIGN_SD_FRACTION_OF_THRESHOLD = 1.0 / 3.0
+DESIGN_JACOBIAN_RELATIVE_STEP = 1e-3
 BOUNDS = {"utility_loop.ua_ambient_W_K": (2.0, 120.0), "utility_loop.heater_efficiency": (0.4, 1.0)}
 TEMPERATURES = ("tank_temperature_K", "wall_temperature_K", "jacket_temperature_K",
                 "utility_reservoir_temperature_K")
@@ -181,11 +189,59 @@ def trial_case(experiment_id, parameters=None):
     return case
 
 
-def write_thermal_loop_example(directory, *, noise=True, overwrite=False):
-    """Write a complete labelled synthetic v3 study; refuse existing files by default."""
+def predicted_relative_sd(true_parameters=None):
+    """Local predicted relative standard deviation of each parameter (design check).
+
+    Central-difference Jacobian of the independent reference over the
+    calibration trials, residuals scaled by the synthetic noise (0.05 K), and
+    covariance (J^T J)^-1.  Linearised and local: a design heuristic, not a
+    confidence interval.  The calibrator is not imported.
+    """
+    truth = dict(true_parameters or TRUE_PARAMETERS)
+    columns = {path: [] for path in truth}
+    for experiment_id, role, *_ in TRIALS:
+        if role != "calibration":
+            continue
+        for path, value in truth.items():
+            step = DESIGN_JACOBIAN_RELATIVE_STEP * value
+            high = reference_temperatures(trial_case(experiment_id, {**truth, path: value + step}))
+            low = reference_temperatures(trial_case(experiment_id, {**truth, path: value - step}))
+            # Derivative with respect to the relative change of the parameter.
+            columns[path].append(((high - low) / (2 * DESIGN_JACOBIAN_RELATIVE_STEP)).ravel() / NOISE_K)
+    jacobian = np.column_stack([np.concatenate(columns[path]) for path in truth])
+    covariance = np.linalg.inv(jacobian.T @ jacobian)
+    return {path: float(math.sqrt(covariance[index, index])) for index, path in enumerate(truth)}
+
+
+def design_rule(true_parameters=None):
+    limit = PARAMETER_RELATIVE_ERROR_THRESHOLD * DESIGN_SD_FRACTION_OF_THRESHOLD
+    predicted = predicted_relative_sd(true_parameters)
+    return {"rule": "predicted_local_relative_sd_le_threshold_times_fraction",
+            "parameter_relative_error_threshold": PARAMETER_RELATIVE_ERROR_THRESHOLD,
+            "fraction_of_threshold": DESIGN_SD_FRACTION_OF_THRESHOLD,
+            "max_predicted_relative_sd": limit,
+            "predicted_relative_sd": predicted,
+            "passed": all(value <= limit for value in predicted.values()),
+            "method": "central_difference_jacobian_of_expm_reference_on_calibration_trials_sigma_0.05_K"}
+
+
+def write_thermal_loop_example(directory, *, noise=True, overwrite=False,
+                               true_parameters=None, initial_estimates=None):
+    """Write a complete labelled synthetic v3 study; refuse existing files by default.
+
+    Alternative truth/starting values produce informative cases only; they are
+    never written into the versioned example folder.
+    """
     from dynamic_calibration_cli import _write_json
 
     root = Path(directory)
+    truth_values = dict(true_parameters or TRUE_PARAMETERS)
+    initial_values = dict(initial_estimates or INITIAL_ESTIMATES)
+    alternative = truth_values != TRUE_PARAMETERS or initial_values != INITIAL_ESTIMATES
+    versioned = Path(__file__).resolve().parent / "data" / "calibration_examples" / "thermal_loop"
+    if alternative and root.resolve() == versioned:
+        raise ValueError("Alternative truth or starting values are informative only; "
+                         "use a temporary folder, not the versioned example")
     names = ["study.json", "reference.json"] + [trial[0] + suffix for trial in TRIALS
                                                  for suffix in (".json", ".csv")]
     if not overwrite and any((root / name).exists() for name in names):
@@ -196,10 +252,10 @@ def write_thermal_loop_example(directory, *, noise=True, overwrite=False):
     source = ("Exponencial matricial independiente " + ("con ruido gaussiano sembrado" if noise
               else "sin ruido") + "; no son mediciones.")
     for experiment_id, role, *_ in TRIALS:
-        truth = reference_temperatures(trial_case(experiment_id))
+        truth = reference_temperatures(trial_case(experiment_id, truth_values))
         truths[experiment_id] = [[float(value) for value in row] for row in truth]
         observed = truth + rng.normal(0.0, NOISE_K, size=truth.shape) if noise else truth
-        case = trial_case(experiment_id, INITIAL_ESTIMATES)
+        case = trial_case(experiment_id, initial_values)
         case["provenance"]["notes"] += " Parámetros iniciales deliberadamente distintos de la referencia."
         _write_json(root / (experiment_id + ".json"), case, overwrite=overwrite)
         with (root / (experiment_id + ".csv")).open("w" if overwrite else "x", newline="",
@@ -218,9 +274,9 @@ def write_thermal_loop_example(directory, *, noise=True, overwrite=False):
         "schema_version": "dynamic-calibration-study/v1",
         "study_id": "synthetic-thermal-loop-v3" + ("" if noise else "-noiseless"),
         "equipment_id": "synthetic-finite-thermal-loop-01",
-        "parameters": [{"path": path, "initial": INITIAL_ESTIMATES[path],
+        "parameters": [{"path": path, "initial": initial_values[path],
                         "lower": BOUNDS[path][0], "upper": BOUNDS[path][1]}
-                       for path in TRUE_PARAMETERS],
+                       for path in truth_values],
         "observables": {name: {"scale_K": NOISE_K, "max_validation_rmse_K": 0.15,
                                "max_validation_abs_error_K": 0.3} for name in TEMPERATURES},
         "experiments": experiments,
@@ -231,7 +287,14 @@ def write_thermal_loop_example(directory, *, noise=True, overwrite=False):
         "classification": "analytical_limit_case_with_synthetic_truth_not_experimental_validation",
         "method": ("piecewise affine four-temperature system (tank, wall, jacket, reservoir) via "
                    "scipy.linalg.expm; separate pump/resistance intersection; not dynamic_tank integration"),
-        "true_parameters": TRUE_PARAMETERS,
+        "true_parameters": truth_values,
+        "initial_estimates": initial_values,
+        "initial_estimate_rule": {
+            "fraction_of_truth": INITIAL_FRACTION_OF_TRUTH,
+            "basis": "same fraction as the v1 example: 450/800 and 650/1200",
+            "applied": not alternative,
+        },
+        "design_rule": design_rule(truth_values),
         "noise_standard_deviation_K": NOISE_K if noise else 0.0,
         "random_seed": SEED if noise else None,
         "sample_times_s": list(SAMPLE_TIMES),

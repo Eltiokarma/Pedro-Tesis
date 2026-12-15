@@ -18,9 +18,10 @@ import pytest
 from dynamic_calibration import calibrate_study
 from dynamic_calibration_cli import main as calibration_cli
 from dynamic_calibration_thermal_reference import (
-    SAMPLE_TIMES, TEMPERATURES, TRIALS, TRUE_PARAMETERS, reference_temperatures,
-    trial_case, write_thermal_loop_example,
+    INITIAL_ESTIMATES, SAMPLE_TIMES, TEMPERATURES, TRIALS, TRUE_PARAMETERS,
+    predicted_relative_sd, reference_temperatures, trial_case, write_thermal_loop_example,
 )
+from gate_dynamic_calibration import _objective_at_truth, run_thermal_loop_gate
 from dynamic_study import load_study
 from dynamic_tank import default_instrumented_case, simulate_dynamic_tank
 
@@ -79,6 +80,42 @@ def test_stored_reference_equals_recomputed_truth():
         assert np.abs(stored - reference_temperatures(trial_case(experiment_id))).max() < 1e-9
 
 
+@pytest.fixture(scope="module")
+def loop_gate():
+    return run_thermal_loop_gate()
+
+
+def test_initial_estimates_follow_the_v1_fraction_rule():
+    study = json.loads((EXAMPLE / "study.json").read_text(encoding="utf-8"))
+    declared = {item["path"]: item["initial"] for item in study["parameters"]}
+    for path, truth in TRUE_PARAMETERS.items():
+        assert INITIAL_ESTIMATES[path] == pytest.approx(0.55 * truth)
+        assert declared[path] == pytest.approx(INITIAL_ESTIMATES[path])
+
+
+def test_design_rule_predicted_sd():
+    adopted = predicted_relative_sd(TRUE_PARAMETERS)
+    assert all(value <= 0.01 for value in adopted.values())
+    original = predicted_relative_sd({**TRUE_PARAMETERS, "utility_loop.ua_ambient_W_K": 15.0})
+    assert 0.01 < original["utility_loop.ua_ambient_W_K"] < 0.03
+
+
+def test_gate_informative_cases_do_not_decide_success(loop_gate):
+    cases = loop_gate["informative_cases"]
+    assert set(cases) == {"truth_ua_15_identifiability_limit", "start_efficiency_0p7"}
+    assert all(case["counts_toward_success"] is False for case in cases.values())
+    assert cases["truth_ua_15_identifiability_limit"]["design_rule"]["passed"] is False
+    start = cases["start_efficiency_0p7"]
+    assert start["objective_ratio"] > 0.01 and start["ratio_criterion_met"] is False
+    assert all(item["relative_error"] <= PARAMETER_RELATIVE_ERROR_MAX for item in start["parameter_recovery"])
+    assert loop_gate["design_history"]
+    assert loop_gate["design_rule"]["passed"] and loop_gate["objective_vs_truth"]["passed"]
+    decisive = (all(item["passed"] for item in loop_gate["trajectory_vs_reference"])
+                and loop_gate["noiseless"]["success"] and loop_gate["seeded_noise"]["success"]
+                and loop_gate["design_rule"]["passed"] and loop_gate["objective_vs_truth"]["passed"])
+    assert loop_gate["success"] is decisive
+
+
 def test_noiseless_recovery(tmp_path):
     report = calibrate_study(write_thermal_loop_example(tmp_path, noise=False))
     _assert_recovered(report)
@@ -90,6 +127,8 @@ def test_noiseless_recovery(tmp_path):
 def test_seeded_noise_recovery_and_untouched_holdout(tmp_path):
     report = calibrate_study(EXAMPLE / "study.json")
     _assert_recovered(report)
+    reference = json.loads((EXAMPLE / "reference.json").read_text(encoding="utf-8"))
+    assert report["summary"]["objective_after"] <= _objective_at_truth(EXAMPLE, reference)
     holdout = next(entry for entry in report["experiments"] if entry["role"] == "validation")
     assert holdout["experiment_id"] == "validation_cooling"
     assert all(check["criteria_met"] for check in holdout["validation_criteria"].values())
@@ -172,9 +211,13 @@ def test_heater_always_off_with_tank_only_gives_rank_diagnostic(tmp_path):
             writer = csv.writer(handle, lineterminator="\n")
             writer.writerow(["time_s", "tank_temperature_K"])
             writer.writerows([time, f"{value:.9f}"] for time, value in zip(SAMPLE_TIMES, values))
+    # With a null Jacobian column the trust region can wander; give this study
+    # enough evaluations to reach the rank diagnostic instead of the budget stop.
     _edit_json(folder / "study.json", lambda study: study.update(
-        observables={"tank_temperature_K": study["observables"]["tank_temperature_K"]}))
+        observables={"tank_temperature_K": study["observables"]["tank_temperature_K"]},
+        options={"max_evaluations": 400}))
     report = calibrate_study(folder / "study.json")
+    assert report["summary"]["status"] != "ok"
     assert report["diagnostics"]["rank"] == 1 < report["diagnostics"]["n_parameters"]
     assert report["summary"]["status"] != "ok"
     assert report["summary"]["usable_parameter_estimate"] is False

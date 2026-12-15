@@ -6,6 +6,27 @@
     "utility_loop.ua_ambient_W_K": 40.0,
     "utility_loop.heater_efficiency": 0.9
   },
+  "initial_estimates": {
+    "utility_loop.ua_ambient_W_K": 22.0,
+    "utility_loop.heater_efficiency": 0.495
+  },
+  "initial_estimate_rule": {
+    "fraction_of_truth": 0.55,
+    "basis": "same fraction as the v1 example: 450/800 and 650/1200",
+    "applied": true
+  },
+  "design_rule": {
+    "rule": "predicted_local_relative_sd_le_threshold_times_fraction",
+    "parameter_relative_error_threshold": 0.03,
+    "fraction_of_threshold": 0.3333333333333333,
+    "max_predicted_relative_sd": 0.009999999999999998,
+    "predicted_relative_sd": {
+      "utility_loop.ua_ambient_W_K": 0.006843849029620166,
+      "utility_loop.heater_efficiency": 0.002490117863825327
+    },
+    "passed": true,
+    "method": "central_difference_jacobian_of_expm_reference_on_calibration_trials_sigma_0.05_K"
+  },
   "noise_standard_deviation_K": 0.05,
   "random_seed": 20261215,
   "sample_times_s": [

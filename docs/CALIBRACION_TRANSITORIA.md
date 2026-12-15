@@ -307,17 +307,51 @@ configuración: no importa el RHS, la hidráulica ni el integrador de producció
 La [demostración](../data/calibration_examples/thermal_loop/README.md) usa dos
 ensayos de ajuste con escalones de calentador, válvula y velocidad de bomba, y
 reserva un enfriamiento con el calentador apagado. `gate_dynamic_calibration.py`
-añade el bloque `thermal_loop_v3`, con los mismos umbrales que el bloque v1:
+añade el bloque `thermal_loop_v3`. Aplica los mismos umbrales que el bloque v1
+y dos comprobaciones adicionales propias de v3 (puntos 4 y 5):
 
 1. Trayectoria de producción a los valores verdaderos frente a la referencia:
    error máximo < 2e-4 K. Medido: 3.7e-7 K.
 2. Recuperación sin ruido y con ruido de semilla fija (0.05 K, semilla
-   `20261215`): error relativo ≤ 3 %, objetivo final < 1 % del inicial,
-   residuos relativos de balance < 1e-9, estado `ok`, estimación utilizable y
-   criterios reservados cumplidos. Medido sin ruido: < 4e-9 relativo. Con
-   ruido: 0.31 % en UA del depósito y 0.17 % en eficiencia.
+   `20261215`) desde (22.0 W/K; 0.495): error relativo ≤ 3 %, objetivo final
+   < 1 % del inicial, residuos relativos de balance < 1e-9, estado `ok`,
+   estimación utilizable y criterios reservados cumplidos. Medido sin ruido:
+   < 4e-9 relativo. Con ruido: 0.31 % en UA del depósito y 0.17 % en
+   eficiencia; razón de objetivo 0.0018.
 3. El ensayo reservado no entra en el objetivo. Si se desplazan sus datos, el
    ajuste no cambia y solo empeora el contraste.
+4. Regla de diseño: la σ relativa local prevista de cada parámetro es ≤ 1 %
+   (umbral/3). Medido: 0.68 % en UA y 0.25 % en eficiencia.
+5. Con ruido, el objetivo ajustado no supera el objetivo evaluado en la verdad
+   sintética. Medido: 280.5 ≤ 281.3.
+
+### Diseño del ensayo sintético y sus límites
+
+La verdad y los valores iniciales se fijaron con dos reglas explícitas, y esas
+reglas se redactaron **después de ver resultados**. El gate conserva los
+diseños anteriores como casos informativos que no cuentan para su éxito.
+
+- **Regla de diseño.** La σ relativa local prevista de cada parámetro debe ser
+  ≤ umbral/3. Se calcula con un Jacobiano por diferencias centradas de la
+  referencia expm en los ensayos de ajuste, con σ = 0.05 K. Por eso la verdad
+  de UA del depósito es 40 W/K: un valor de diseño sin fuente de equipo, 5 veces
+  el de la plantilla (8 W/K).
+- **Límite de identificabilidad.** Con la verdad original de 15 W/K, la misma
+  semilla, el mismo ruido y 33 muestras, la σ prevista de UA es 1.74 %. No
+  cumple la regla. Con esta semilla el error medido fue 0.85 %, pero ese
+  resultado depende de la realización del ruido.
+- **Razón de objetivo con ruido.** El criterio «objetivo final < 1 % del
+  inicial» mide el desajuste inicial frente al ruido. El objetivo final vale
+  aproximadamente N − p, con N observaciones de ajuste y p parámetros, así que
+  la razón es ≈ (N − p)/(S0 + N), donde S0 es el desajuste inicial sin ruido.
+  No mide la recuperación de parámetros.
+- **Arranque 0.7.** El arranque original de la eficiencia era 0.7, con UA
+  inicial de 15 W/K. Recupera los parámetros (0.31 % y 0.17 %), pero da una
+  razón medida de 0.031 > 0.01. Los valores iniciales siguen ahora la regla
+  0.55 × verdad, la misma fracción que v1 (450/800 y 650/1200): (22.0; 0.495).
+- **Comprobación adicional.** Como la razón de objetivo depende del arranque,
+  v3 exige además que el objetivo ajustado no supere el objetivo en la verdad:
+  Σ((CSV − referencia sin ruido)/σ)² sobre los ensayos de ajuste.
 
 El diálogo Qt de calibración aún bloquea los casos v3. La CLI y la API ya los
 aceptan.

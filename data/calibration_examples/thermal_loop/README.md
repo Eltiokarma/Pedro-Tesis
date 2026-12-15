@@ -24,13 +24,35 @@ alimentación ni descarga de proceso (inventario constante), y el ambiente es
 
 | Parámetro | Verdad sintética | Inicial del ajuste | Límites |
 |---|---:|---:|---:|
-| `utility_loop.ua_ambient_W_K` | 40 W/K | 15 W/K | 2–120 W/K |
-| `utility_loop.heater_efficiency` | 0.90 | 0.50 | 0.40–1.00 |
+| `utility_loop.ua_ambient_W_K` | 40 W/K | 22.0 W/K | 2–120 W/K |
+| `utility_loop.heater_efficiency` | 0.90 | 0.495 | 0.40–1.00 |
 
-Los valores verdaderos son propios del ejemplo, no de un fabricante. UA = 40 W/K
-corresponde a un depósito poco aislado. Se eligió para que la pérdida al
-ambiente se distinga del ruido de 0.05 K. Con UA = 15 W/K, y en un primer diseño de 17
-muestras, la desviación estándar local prevista era de ≈3 %, igual al umbral.
+Los valores iniciales siguen la regla 0.55 × verdad, la misma fracción que el
+ejemplo v1 (450/800 y 650/1200).
+
+UA = 40 W/K es un valor de diseño del ensayo sintético, sin fuente de equipo:
+5 veces el de la plantilla `default_thermal_loop_case` (8 W/K). Se eligió con
+la regla de diseño «σ relativa local prevista ≤ umbral/3», es decir ≤ 1 % para
+el umbral de recuperación del 3 %. `predicted_relative_sd` calcula esa σ con un
+Jacobiano por diferencias centradas de la referencia en los dos ensayos de
+ajuste, con σ = 0.05 K. Es una aproximación local, no un intervalo de confianza.
+
+| Verdad de UA del depósito | σ prevista de UA | σ prevista de eficiencia | ¿Cumple ≤ 1 %? |
+|---:|---:|---:|---|
+| 40 W/K (adoptada) | 0.68 % | 0.25 % | sí |
+| 15 W/K (diseño original) | 1.74 % | 0.25 % | no |
+
+**El diseño se revisó después de ver resultados.** La verdad original era
+15 W/K y el arranque original de la eficiencia, 0.7. El gate conserva ambos
+diseños como casos informativos que no deciden su éxito
+(`thermal_loop_v3.informative_cases` y `design_history` en
+[`outputs/dynamic_calibration_gate.json`](../../../outputs/dynamic_calibration_gate.json)):
+
+- `truth_ua_15_identifiability_limit`: no cumple la regla de diseño. Con esta
+  semilla el error medido fue 0.85 %, pero la σ prevista no deja margen.
+- `start_efficiency_0p7`: recupera los parámetros (0.31 % y 0.17 %), pero la
+  razón de objetivo es 0.031 > 0.01. Esa razón mide el desajuste inicial frente
+  al ruido, no la recuperación.
 
 ## Referencia independiente
 

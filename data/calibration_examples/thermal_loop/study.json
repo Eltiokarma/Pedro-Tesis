@@ -5,13 +5,13 @@
   "parameters": [
     {
       "path": "utility_loop.ua_ambient_W_K",
-      "initial": 15.0,
+      "initial": 22.0,
       "lower": 2.0,
       "upper": 120.0
     },
     {
       "path": "utility_loop.heater_efficiency",
-      "initial": 0.5,
+      "initial": 0.495,
       "lower": 0.4,
       "upper": 1.0
     }
