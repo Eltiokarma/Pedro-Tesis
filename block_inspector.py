@@ -139,11 +139,16 @@ def _is_mech_sep_any(eq_type: str) -> bool:
     return (_is_mech_separator(eq_type) or _is_cyclone(eq_type)
             or _is_decanter(eq_type))
 
+def _is_psv(eq_type: str) -> bool:
+    """Válvula de seguridad (A3.7, safety_valve.PSV_EQ_TYPE)."""
+    return (eq_type or "") == "Valve — relief"
+
 def _has_special_mode(eq_type: str) -> bool:
     """True si el eq_type tiene un modelo automático nicho (separador
-    mecánico, secador, cristalizador, evaporador)."""
+    mecánico, secador, cristalizador, evaporador, válvula de seguridad)."""
     return (_is_mech_sep_any(eq_type) or _is_dryer(eq_type)
-            or _is_crystallizer(eq_type) or _is_evaporator(eq_type))
+            or _is_crystallizer(eq_type) or _is_evaporator(eq_type)
+            or _is_psv(eq_type))
 
 def _type_short(eq_type: str) -> str:
     """Etiqueta corta tipo 'REACTOR', 'HX', 'PUMP' para el chip del header."""
@@ -2148,6 +2153,36 @@ class BlockInspectorPanel(QWidget):
             self._extras["volatile_component"] = vc
             l.addWidget(self._row("Volatile comp.", vc))
 
+        elif _is_psv(eq_type):
+            l.addLayout(self._section_header(
+                "Válvula de seguridad (PSV)",
+                sub="ASME BPVC I / VIII · API 520 / 526",
+                help_text=(
+                    "Con presión de ajuste > 0 el solver la modela como PSV: "
+                    "si P de entrada ≥ ajuste descarga por «venteo» el caudal "
+                    "a aliviar hasta su capacidad y advierte si no alcanza. "
+                    "0 = sin ajuste (paso directo, como antes de A3.7). "
+                    "Presiones en bar absolutos: P placa [bar g] + 1,013. "
+                    "El área del orificio (API 520, Napier) es la tarea A6.")))
+            ps = float(getattr(b, "psv_set_pressure_bar", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "Presión de ajuste",
+                self._spec_field("psv_set_pressure_bar", value=f"{ps:g}",
+                                 unit="bar a", state="spec"),
+                info="0 = sin ajuste declarado"))
+            cap = float(getattr(b, "psv_capacity_kg_h", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "Capacidad declarada",
+                self._spec_field("psv_capacity_kg_h", value=f"{cap:g}",
+                                 unit="kg/h", state="spec"),
+                info="Hoja del fabricante (orificio API 526)"))
+            load = float(getattr(b, "psv_relief_load_kg_h", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "Caudal a aliviar",
+                self._spec_field("psv_relief_load_kg_h", value=f"{load:g}",
+                                 unit="kg/h", state="spec"),
+                info="Escenario API 521; 0 = todo lo que entra"))
+
         else:
             empty = QLabel("(No hay modos especiales para este tipo de bloque)")
             empty.setStyleSheet(f"color:{TOK['ink_soft']}; font-style:italic;")
@@ -2904,6 +2939,8 @@ class BlockInspectorPanel(QWidget):
                                        lambda: _ev.evaporator_text(b, fs)),
             ("Caldera",                lambda: _ev.boiler_metrics(b, fs),
                                        lambda: _ev.boiler_text(b, fs)),
+            ("Válvula de seguridad (PSV)", lambda: _ev.psv_metrics(b, fs),
+                                       lambda: _ev.psv_text(b, fs)),
             ("Válvula",                lambda: _ev.valve_metrics(b, fs),
                                        lambda: _ev.valve_text(b, fs)),
             ("Mixer",                  lambda: _ev.mixer_metrics(b, fs),
@@ -3517,7 +3554,9 @@ class BlockInspectorPanel(QWidget):
             b.mech_sep_target_phase = cb.currentData() or "solid"
         for key in ("solids_recovery", "cake_moisture", "final_moisture",
                     "crystal_yield", "concentration_factor",
-                    "collection_efficiency", "mech_sep_efficiency"):
+                    "collection_efficiency", "mech_sep_efficiency",
+                    "psv_set_pressure_bar", "psv_capacity_kg_h",
+                    "psv_relief_load_kg_h"):
             if key in f:
                 v = self._parse_num(f[key].value())
                 try:

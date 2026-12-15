@@ -187,6 +187,20 @@ SPECS: Dict[str, List[tuple]] = {
         ("path", "body_o", "M37 32 A13 13 0 0 1 63 32 Z"),
         ("line", "d", 37, 32, 63, 32),
     ],
+    # A3.7 — válvula de seguridad (PSV).  ISA 5.1: válvula de ÁNGULO con
+    # resorte (entra por abajo, descarga de costado) sobre un ramal en T
+    # de la línea protegida (la línea es el trazo inferior: puertos
+    # entrada/salida a 0.76, venteo a 0.46 — equipment_ports.PSV_PORTS).
+    "psv": [
+        ("line", "o", 8, 76, 92, 76),
+        ("line", "o", 50, 76, 50, 68),
+        ("path", "body_o", "M38 68 L62 68 L50 46 Z"),
+        ("path", "body_o", "M72 34 L72 58 L50 46 Z"),
+        ("line", "o", 72, 46, 92, 46),
+        ("line", "d", 50, 46, 50, 36),
+        ("path", "d", "M50 36 L43 33 L57 28 L43 23 L57 18 L50 15"),
+        ("line", "o", 43, 12, 57, 12),
+    ],
     "tambor": [
         ("rect", "body_o", 12, 38, 76, 24, 12),
         ("line", "d", 20, 52, 80, 52, (3, 2)),

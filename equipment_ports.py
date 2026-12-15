@@ -254,6 +254,20 @@ VALVE_PORTS = {
     "drenaje":        ("bottom", 0.50),
 }
 
+# Válvula de seguridad (PSV, A3.7 — modelo en safety_valve.py): la PSV
+# va en un ramal en T sobre la línea protegida.  entrada/salida son la
+# línea (abajo, como el glifo) y venteo es la descarga en ángulo (ISA 5.1
+# dibuja la PSV como válvula de ángulo: entra por abajo, sale de costado).
+# alimentacion/producto: alias del VALVE_PORTS que tenía la válvula de
+# alivio antes de A3.7 (archivos guardados con esos nombres).
+PSV_PORTS = {
+    "entrada":        ("left",   0.76),
+    "salida":         ("right",  0.76),
+    "venteo":         ("right",  0.46),
+    "alimentacion":   ("left",   0.76),
+    "producto":       ("right",  0.76),
+}
+
 # Boiler de vapor (caldera) — recibe agua + combustible, produce
 # vapor a varios niveles + tiene blowdown y chimenea.
 BOILER_PORTS = {
@@ -474,7 +488,7 @@ EQUIPMENT_PORTS = {
 
     # Válvulas
     "Valve — control globe":         VALVE_PORTS,
-    "Valve — relief":                VALVE_PORTS,
+    "Valve — relief":                PSV_PORTS,
     "Valve — 3-way":                 SPLITTER_PORTS,  # 1 in, 2 out
 
     # Utilities (planta de servicios)
