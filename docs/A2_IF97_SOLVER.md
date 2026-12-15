@@ -207,6 +207,17 @@ boiler_ft, double_effect y potato_chips solo cambian `max_energy_imbalance`
 vapor de agua pura); boiler_ft sigue en warning por la misma razón que
 antes (está en el frente D3).
 
+**boiler_ft y el frente D3 (PR #161, `docs/D3_EJEMPLOS_WARNING.md`).** D3
+remitió a A2 que el vapor de la caldera sale a 155,3 °C y 10 bar, estado
+imposible (T_sat = 179,9 °C), y que con IF97 el duty fijo de 6,0 MW no
+alcanza (harían falta unos 6,67 MW). Este PR no corrige el ejemplo: con
+`p_ef = min(p, p_sat(T))` evalúa ese vapor como saturado a 155,3 °C
+(2 647,3 kJ/kg, −1,57 %), y por eso el desbalance máximo baja de 720,1 a
+599,5 kW, pero sigue en warning. Arreglarlo exige cambiar el dato del
+ejemplo (T de salida o presión, o el duty fijado), decisión que queda para
+Karma. Este PR no toca las claves `feed_effluent` ni `hen` del golden,
+que regenera #161.
+
 ## Barrido físico
 
 `python gate_physical_examples.py`: 64/64 antes y después, con los mismos
