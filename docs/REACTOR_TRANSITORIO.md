@@ -9,10 +9,14 @@ auditoría de moles y de energía, y un gate de verificación independiente.
 
 **Estado:** verificación teórica sintética (`synthetic_theoretical_verification`).
 No se validó contra mediciones ni se ejecutó otro simulador. El caso de Seborg et
-al. es una **adaptación documentada** con valores transcritos y cotejo con la
-fuente primaria pendiente; no se declara reproducida ninguna curva publicada.
-El gate actual sale con código 1: cuatro criterios se cumplen y tres no, tal como
-se especificaron (ver la tabla y la sección «Criterios no cumplidos»).
+al. es una **adaptación documentada**: sus parámetros se transcribieron y falta
+cotejarlos con la fuente primaria. No se declara reproducida ninguna curva
+publicada. El gate (`dynamic-reactor-verification/v2`) sale con **código 0** y
+cumple **7/7** checks. Tres de ellos están revisados respecto de la
+especificación original, que tal como se escribió se cumplía en 4 de 7. Cada
+revisión conserva el criterio original, su valor medido y `met: false`, sin
+relajar ninguna tolerancia (ver «Criterios revisados respecto de la
+especificación original»).
 
 Archivos: `dynamic_reactor.py` (modelo, validación, `steady_states`),
 `dynamic_reactor_examples.py` (casos y referencias independientes),
@@ -100,8 +104,9 @@ primaria pendiente. Clasificación `documented_adaptation`.
 | k₀ = 7,2e10 min⁻¹ | 1,2e9 s⁻¹ |
 | UA = 5e4 J/(min·K) | 833,33 W/K |
 
-Se añaden C_B, los límites de parada (250 y 500 K), las tolerancias y la
-duración. El nominal publicado (C_A = 0,5 mol/L, T = 350 K, k(350 K) = 0,99993 min⁻¹)
+Se añaden C_B, los límites de parada (250 y 500 K), la duración y las
+tolerancias del integrador (rtol = 1e-10, atol = 1e-12, elegidas por estudio de
+convergencia; ver «Supuestos y límites»). El nominal publicado (C_A = 0,5 mol/L, T = 350 K, k(350 K) = 0,99993 min⁻¹)
 no es raíz exacta: deja un residuo de energía de unos −175 J/min por el redondeo
 de k. La raíz algebraica cercana está en 350,0055 K y 0,49992 mol/L.
 
@@ -120,11 +125,24 @@ foco ni un nodo inestable: es un **punto de silla** (determinante negativo).
 Desde ±(0,01 mol/L, 1 K) las dos trayectorias, con BDF y con Radau, convergen al
 foco estable inferior (324,48 K). No aparece un ciclo límite con T_c = 300 K.
 
-Con T_c = 290 K el único estacionario es un nodo estable de 312,656 K. Con
-T_c = 305 K el único estacionario (378,07 K) es un foco inestable y la
-trayectoria converge a un **ciclo límite** entre 362,45 y 405,45 K, con periodo
-de 131,57 s (2,193 min). BDF y Radau coinciden en el periodo con un error
-relativo de 2,0e-6 y en los extremos con 1,8e-4 K y 6,1e-5 K.
+Con T_c = 290 K el único estacionario es un nodo estable de 312,656 K.
+
+Con T_c = 305 K hay exactamente una raíz dentro de la cota a priori de la
+temperatura estacionaria, [(D·T_in+γ·T_c)/(D+γ), lo mismo + β·D·C_A,in/(D+γ)] =
+[319,55; 387,21] K: es un foco inestable de 378,07 K (traza +0,587 1/min,
+det +11,80 1/min², autovalores 0,293 ± 3,422i 1/min). La trayectoria converge a
+un **ciclo límite**. La órbita de referencia se calcula con `solve_bvp` en
+s = t/P, con P incógnita, y(0) = y(1) y la fase fijada por dT/dt(0) = 0, sobre un
+RHS escrito aparte del de producción. Converge con status 0 y tol = 1e-8:
+P = 131,574033 s, T_max = 405,453555 K y T_min = 362,450523 K. El periodo con
+tol = 1e-6 difiere en 1,7e-10 relativo. El multiplicador de Floquet no trivial,
+por la fórmula de Liouville, es μ = exp(∮ tr J dt) = exp(−2,3176) ≈ 0,0985, de
+modo que el ciclo es orbitalmente estable. BDF y Radau de producción, muestreados
+cada 0,125 s entre 1800 y 3600 s (13 ciclos), coinciden con la órbita: el
+periodo con un error ≤ 1,3e-7 relativo y los extremos con ≤ 3,0e-6 K.
+Cautelas: el ciclo es un resultado propio de la adaptación, no una curva
+publicada; los parámetros se transcribieron y su cotejo con la fuente primaria
+sigue pendiente.
 
 ## Criterios del gate
 
@@ -136,42 +154,39 @@ cuadratura reconstruidos en `dynamic_reactor_examples.py`.
 | # | Check | Referencia | Medido | Tolerancia | Resultado |
 |---|---|---|---|---|---|
 | 1 | `seborg_published_nominal` | raíz brentq | ΔC_A = 8,2e-5 mol/L; ΔT = 5,5e-3 K; Δk(350) = 2,0e-6 min⁻¹; API vs referencia 1,1e-13 K | 1e-3 mol/L; 0,05 K; 5e-5; 1e-8 K | cumple |
-| 2 | `seborg_multiplicity_and_stability` | raíces y autovalores | 3 raíces (estable, silla, inestable); final vs raíz inferior ≤ 5,7e-12 K; residuo estacionario ≤ 4,0e-13; auditoría ≤ 4,4e-15 | 2e-4 K; 1e-6; 1e-8 | cumple |
-| 3 | `linear_response_vs_expm` | expm(J t)·δx₀ en la silla, 30 s | δ=1e-4: 8,5e-3 (C_A) y 8,9e-3 (T); δ=5e-5: 4,2e-3 y 4,4e-3; cociente 2,01 | 1e-3; bajar O(δ²) | **no cumple** 1e-3; sí O(δ²) |
+| 2 | `seborg_multiplicity_and_stability` | raíces y autovalores | 3 raíces (estable, silla, inestable); final vs raíz inferior ≤ 5,7e-12 K; residuo estacionario ≤ 4,0e-13 | 2e-4 K; 1e-6; 1e-8 | cumple |
+| 3 | `linear_response_vs_expm` (revisado) | expm(J t)·δx₀ en la silla, 30 s | central δ=1e-4: 8,3e-5 (C_A) y 9,2e-5 (T); cocientes al pasar a δ/2: central 4,00 y unilateral 2,01 | 1e-3; [3,5; 4,5]; [1,8; 2,2] | cumple |
 | 4 | `isothermal_first_order_limit` | fórmula cerrada | 4,8e-10 (BDF), 1,1e-10 (Radau), 3,1e-10 (refinado); deriva de T = 0 | 1e-6 relativo | cumple |
 | 5 | `adiabatic_batch_invariant` | invariante y cuadratura | invariante 3,6e-13 K; T final − 325 K = 6,8e-13 K; C_A vs cuadratura 3,6e-8; T vs cuadratura 9,0e-7 K | 2e-4 K; 1e-6 | cumple |
-| 6 | `bdf_radau_and_refinement` | BDF vs Radau; refinamiento rtol=1e-10 | salida de la silla: 4,4e-4 K y 2,4e-6 en C; escalón a 290 K: 1,0e-5 K y 5,8e-8; refinamiento: isotermo 4,8e-10 → 3,1e-10 (piso), lote ×59 | 2e-4 K; 1e-6; ×5 o 1e-8 | **no cumple** en la salida de la silla; el resto cumple |
-| 7 | `coolant_steps_vs_algebraic_roots` | raíces con la T_c final | 290 K: final − raíz = 1,7e-13 K y 1,1e-16 relativo; 305 K: ciclo límite, sin estacionario estable | 2e-4 K; 1e-6 | **no cumple** para 305 K; cumple para 290 K |
+| 6 | `bdf_radau_and_refinement` (revisado) | BDF vs Radau con la configuración del ejemplo; refinamiento; autoconvergencia | salida de la silla: 7,3e-6 K y 3,9e-8; escalón a 290 K: 1,2e-7 K y 7,4e-10; barrido monótono con reducción ×60; refinamiento del lote ×59; isotermo en el piso de 3,1e-10 | 2e-4 K; 1e-6; ×5 | cumple |
+| 7 | `coolant_steps_root_and_limit_cycle` (revisado; antes `coolant_steps_vs_algebraic_roots`) | raíz algebraica (290 K); órbita BVP y Floquet (305 K) | 290 K: 1,7e-13 K; 305 K: \|ΔP\|/P ≤ 1,3e-7, extremos ≤ 3,0e-6 K, μ = 0,0985, separación 49,8 K | 2e-4 K; 1e-6; 0 < μ < 1; 1 K | cumple |
 
 Los escalones de T_c arrancan en la raíz intermedia (nominal) y cambian a 60 s.
 Los valores se registran sin declarar «curva publicada reproducida»
 (`published_curve_reproduced: false`).
 
-### Criterios no cumplidos
+### Criterios revisados respecto de la especificación original
 
-Se informan con su valor medido y su causa, sin relajar tolerancias.
+Ningún umbral de aceptación cambió (1e-3, 2e-4 K, 1e-6, ×5). Cada check
+revisado lleva en el JSON un bloque `criterion_revision`, con el criterio
+original (`met: false` y valor medido), el criterio revisado, la clase del
+motivo, `tolerance_relaxed: false` y la fecha 2026-12-15. En la raíz,
+`original_specification` registra 4/7 criterios cumplidos tal como se escribieron.
 
-1. **Respuesta lineal (check 3).** El error es no lineal, no numérico: la
-   desviación se integra con rtol = 1e-12 como diferencia entre la corrida
-   perturbada y la base. Al dividir δ por 2, el error relativo se divide por
-   2,01: es O(δ²) en la desviación. En la silla la desviación crece como
-   exp(0,0472 s⁻¹·t), unas 4,1 veces en 30 s, y la curvatura de Arrhenius
-   (E/(RT²) = 0,0714 K⁻¹) produce un término cuadrático cercano al 0,9 %. Para
-   cumplir 1e-3 en este punto haría falta δ ≲ 1e-5.
-2. **BDF frente a Radau (check 6).** Con las tolerancias del ejemplo
-   (rtol = 1e-8, atol = 1e-9), la trayectoria que sale de la silla difiere
-   4,4e-4 K cerca de t = 40 s. El barrido diagnóstico da 5,3e-5 K con rtol = 1e-9
-   y 7,3e-6 K con rtol = 1e-10. Por tanto es error de truncamiento acumulado en un
-   transitorio rápido, no un defecto del modelo.
-3. **Escalón a 305 K (check 7).** No existe un estacionario final: la única raíz
-   es un foco inestable y la trayectoria termina en un ciclo límite. El criterio
-   «estacionario final = raíz algebraica» no es alcanzable para ese escalón. El
-   gate documenta amplitud y periodo con BDF y Radau.
+| Check | Criterio original | Valor medido | Motivo y clase | Criterio nuevo | Valor medido nuevo |
+|---|---|---|---|---|---|
+| 3 | Desviación unilateral x(+δ)−x_base con δ = 1e-4 contra expm(J t)·δx₀: error < 1e-3 y caída O(δ²) | 8,9e-3 (cociente 2,01) | `specification_estimate_error`. El estimador unilateral incluye el término cuadrático de la curvatura de Arrhenius en la silla | Mismos δ, duración, tolerancias y umbral; estimador central [x(+δ)−x(−δ)]/2 < 1e-3; cociente central en [3,5; 4,5]; cociente unilateral en [1,8; 2,2] | 9,2e-5; 4,00; 2,01 |
+| 6 | BDF vs Radau < 2e-4 K y < 1e-6 en C con rtol = 1e-8 | 4,4e-4 K; 2,4e-6 | `product_configuration_fixed_criterion_unchanged`. **Es un hallazgo del producto**: la tolerancia del ejemplo no bastaba en el transitorio rápido que sale de la silla | Mismo criterio con el ejemplo de Seborg en rtol = 1e-10; además bloquea un barrido de autoconvergencia monótono con reducción ≥ ×5 | 7,3e-6 K; 3,9e-8; ×60 |
+| 7 | Escalones a 305 y 290 K: estacionarios finales que coinciden con raíces algebraicas | 305 K: no hay estacionario estable; ciclo límite | `specification_false_physical_premise`. El criterio suponía un estacionario que no existe | 290 K sin cambios. 305 K: raíz única inestable en la cota a priori, órbita BVP, producción contra la órbita, 0 < μ < 1 y separación > 1 K | ver la tabla del gate |
 
-En `tests/test_dynamic_reactor_benchmarks.py` estos tres checks se marcan como
-fallos esperados estrictos. Si un cambio los hace pasar, la prueba lo avisa. Las
-partes que sí se cumplen (O(δ²), refinamiento, escalón a 290 K y coherencia del
-ciclo límite) se prueban por separado.
+El check 3 incluye un control negativo en las pruebas: con una referencia armada
+con E/R × 1,01 el error central supera 1e-3. El barrido del check 6 compara BDF
+con Radau a rtol = 1e-12. Es una **autoconvergencia, no una referencia
+independiente**. Con rtol = 1e-8, 1e-9 y 1e-10 da 4,4e-4, 5,3e-5 y 7,3e-6 K. La
+regla de elección exige una década de margen bajo el objetivo (≤ 2e-5 K): 1e-9
+no la cumple y 1e-10 sí. El nivel 1e-8 queda como diagnóstico que no bloquea.
+`limit_cycle_metrics` compara ahora los pasos de muestreo con `math.isclose`.
+Antes usaba igualdad exacta entre flotantes y descartaba muestras válidas.
 
 ## Supuestos y límites
 
@@ -182,8 +197,14 @@ ciclo límite) se prueban por separado.
   control PI, fase gas, volumen variable ni multirreacción.
 - No se integra con `reactions_db.py`, `reactor_calorics.py`, el lienzo ni Qt.
 - La búsqueda de estacionarios usa una malla: puede omitir raíces tangentes.
-- Las tolerancias por defecto (rtol = 1e-8) no garantizan 2e-4 K en transitorios
-  rápidos cerca de un punto de silla; para esos estudios conviene rtol ≤ 1e-9.
+- Con rtol = 1e-8, BDF llega a 4,4e-4 K de error en el transitorio que sale de
+  la silla, mientras Radau queda en 5e-7 K. Ese transitorio va a unos 7 K/s en
+  promedio sobre 5 s, con un máximo instantáneo de 11 K/s. Por eso el ejemplo de
+  Seborg usa rtol = 1e-10 y atol = 1e-12. `default_case()` y los casos isotermo y
+  de lote siguen con 1e-8, que en ellos basta según el gate.
+- La órbita de referencia del ciclo límite usa `solve_bvp` con tol = 1e-8 y
+  hasta 20 000 nodos de malla. El límite por defecto de SciPy, 1000 nodos, se
+  agota con esa tolerancia.
 
 ## Uso
 

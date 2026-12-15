@@ -3,6 +3,8 @@
 Verificación teórica sintética: compara el integrador de producción con
 referencias independientes (raíces algebraicas, jacobiano analítico, expm,
 fórmula cerrada y cuadratura). No ejecuta otro simulador ni usa mediciones.
+Tres criterios están revisados respecto de la especificación original; cada check
+revisado lleva un bloque criterion_revision con el criterio original no cumplido.
 Salida: 0 todos los criterios cumplidos, 1 algún criterio incumplido, 2 error.
 """
 from __future__ import annotations
@@ -17,9 +19,11 @@ import numpy as np
 from dynamic_reactor import simulate_dynamic_reactor, steady_states
 from dynamic_reactor_examples import (SEBORG_PUBLISHED, adiabatic_batch_reference, example_cases,
                                       isothermal_reference, limit_cycle_metrics, linear_reference,
-                                      reference_jacobian, reference_steady_states, steady_residual)
+                                      periodic_orbit_reference, reference_jacobian, reference_steady_states,
+                                      steady_residual, steady_temperature_bounds)
 
-SCHEMA = "dynamic-reactor-verification/v1"
+SCHEMA = "dynamic-reactor-verification/v2"
+REVISION_DATE = "2026-12-15"
 
 
 def _arrays(result):
@@ -107,38 +111,71 @@ def check_multiplicity(seborg):
                                          "final_vs_root_K": 2e-4, "conservation_relative": 1e-8}}
 
 
-def check_linear_response(seborg):
-    roots = reference_steady_states(seborg, low=300., high=450.)
-    mid = roots[1]
+def _revision(original_statement, original_tolerance, measured, revised_statement, revised_tolerances, reason_class, reason):
+    return {"original": {"statement": original_statement, "tolerance": original_tolerance, "measured": measured, "met": False},
+            "revised": {"statement": revised_statement, "tolerances": revised_tolerances},
+            "reason_class": reason_class, "reason": reason, "tolerance_relaxed": False, "date": REVISION_DATE}
+
+
+def linear_response_study(seborg, reference_case=None):
+    """Desviaciones unilateral y central frente a expm(J t)·δx0 en la silla, para δ y δ/2.
+
+    ``reference_case`` solo cambia el caso con que se arma el jacobiano de referencia
+    (control negativo); las simulaciones siempre usan ``seborg``.
+    """
+    reference_case = reference_case or seborg
+    mid = reference_steady_states(seborg, low=300., high=450.)[1]
     base_state = (mid["concentration_A_mol_m3"], mid["concentration_B_mol_m3"], mid["temperature_K"])
-    jac = reference_jacobian(seborg, mid["concentration_A_mol_m3"], mid["temperature_K"], seborg["inputs"])
+    jac = reference_jacobian(reference_case, mid["concentration_A_mol_m3"], mid["temperature_K"], seborg["inputs"])
     settings = dict(duration_s=30., output_interval_s=.5, max_step_s=.5, rtol=1e-12, atol=1e-10)
     base = simulate_dynamic_reactor(_at_state(seborg, base_state, **settings))
     _, bc, _, bt = _arrays(base)
-    levels = []
+    levels, successes = [], [base["summary"]["success"]]
     for delta in (1e-4, 5e-5):
-        state = (base_state[0] * (1 + delta), base_state[1], base_state[2] * (1 + delta))
-        result = simulate_dynamic_reactor(_at_state(seborg, state, **settings))
-        times, c, _, t = _arrays(result)
+        runs = {}
+        for sign in (1, -1):
+            state = (base_state[0] * (1 + sign * delta), base_state[1], base_state[2] * (1 + sign * delta))
+            runs[sign] = simulate_dynamic_reactor(_at_state(seborg, state, **settings))
+            successes.append(runs[sign]["summary"]["success"])
+        times, cp, _, tp = _arrays(runs[1])
+        _, cm, _, tm = _arrays(runs[-1])
         lin = linear_reference(jac, [base_state[0] * delta, base_state[2] * delta], times)
-        dev = np.column_stack((c - bc, t - bt))
-        errors = np.max(np.abs(dev - lin), axis=0) / np.max(np.abs(lin), axis=0)
-        levels.append({"relative_perturbation": delta, "relative_error_C_A": float(errors[0]), "relative_error_T": float(errors[1]),
-                       "max_deviation_T_K": float(np.max(np.abs(lin[:, 1]))), **_evidence(result)})
-    worst = [max(l["relative_error_C_A"], l["relative_error_T"]) for l in levels]
-    tolerance_ok = worst[0] < 1e-3
-    second_order = worst[1] < worst[0] and worst[0] / worst[1] > 1.8
-    return {"name": "linear_response_vs_expm", "passed": bool(tolerance_ok and second_order and base["summary"]["success"]),
-            "reference": "desviación expm(J t)·δx0 con J analítico en el estacionario intermedio (silla); "
-                         "desviación simulada = perturbada − base, mismas tolerancias",
-            "levels": levels, "error_ratio_half_perturbation": worst[0] / worst[1],
-            "criteria_met": {"relative_error_below_1e-3": bool(tolerance_ok), "error_decreases_O_delta2": bool(second_order)},
-            "failure_cause": None if tolerance_ok else (
-                "Error no lineal, no numérico: el error relativo se divide por ~2 al dividir δ por 2 (desviación O(δ²)). "
-                "En la silla la desviación crece como exp(0,0472 s⁻¹·t) ≈ ×4,1 en 30 s, de 0,035 K a ~0,14 K; con "
-                "E/(R T²)=0,0714 1/K la curvatura de Arrhenius da un término cuadrático de ~0,9 % de la desviación. "
-                "Con este punto de operación δ=1e-4 no cumple 1e-3; se estima que haría falta δ≲1e-5."),
-            "tolerances": {"relative_error": 1e-3, "min_error_ratio_for_half_delta": 1.8}}
+        scale = np.max(np.abs(lin), axis=0)
+        one = np.max(np.abs(np.column_stack((cp - bc, tp - bt)) - lin), axis=0) / scale
+        central = np.max(np.abs(np.column_stack(((cp - cm) / 2, (tp - tm) / 2)) - lin), axis=0) / scale
+        levels.append({"relative_perturbation": delta,
+                       "central_relative_error_C_A": float(central[0]), "central_relative_error_T": float(central[1]),
+                       "one_sided_relative_error_C_A": float(one[0]), "one_sided_relative_error_T": float(one[1]),
+                       "max_deviation_T_K": float(scale[1]),
+                       "plus": _evidence(runs[1]), "minus": _evidence(runs[-1])})
+    central = [max(l["central_relative_error_C_A"], l["central_relative_error_T"]) for l in levels]
+    one = [max(l["one_sided_relative_error_C_A"], l["one_sided_relative_error_T"]) for l in levels]
+    return {"levels": levels, "central_error": central, "one_sided_error": one,
+            "central_ratio": central[0] / central[1], "one_sided_ratio": one[0] / one[1],
+            "all_runs_successful": bool(all(successes)), "base": _evidence(base)}
+
+
+def check_linear_response(seborg):
+    study = linear_response_study(seborg)
+    met = {"central_error_below_1e-3": study["central_error"][0] < 1e-3,
+           "central_ratio_in_3.5_4.5": 3.5 <= study["central_ratio"] <= 4.5,
+           "one_sided_ratio_in_1.8_2.2": 1.8 <= study["one_sided_ratio"] <= 2.2,
+           "all_runs_successful": study["all_runs_successful"]}
+    return {"name": "linear_response_vs_expm", "passed": bool(all(met.values())),
+            "reference": "expm(J t)·δx0 con J analítico en el estacionario intermedio (silla); estimador central "
+                         "[x(+δ)−x(−δ)]/2, δ=1e-4 relativo en C_A y T, 30 s, rtol=1e-12, atol=1e-10",
+            **study, "criteria_met": met,
+            "criterion_revision": _revision(
+                "Desviación unilateral x(+δ)−x_base con δ=1e-4 contra expm(J t)·δx0: error relativo < 1e-3 y "
+                "disminución O(δ²) al reducir δ a la mitad.", 1e-3, study["one_sided_error"][0],
+                "Mismos δ, duración, tolerancias y umbral; estimador central [x(+δ)−x(−δ)]/2 con error relativo < 1e-3; "
+                "al pasar a δ/2 el error central se divide por un factor en [3,5; 4,5] y el unilateral por uno en [1,8; 2,2].",
+                {"central_relative_error": 1e-3, "central_ratio": [3.5, 4.5], "one_sided_ratio": [1.8, 2.2]},
+                "specification_estimate_error",
+                "El estimador unilateral contiene el término cuadrático de la curvatura de Arrhenius en la silla "
+                "(E/(RT²)=0,0714 1/K; la desviación crece ×4,1 en 30 s), que con δ=1e-4 vale ~0,9 % de la desviación. "
+                "El estimador central lo cancela y deja un residuo O(δ²) relativo; el umbral 1e-3 no cambia."),
+            "tolerances": {"central_relative_error": 1e-3, "central_ratio": [3.5, 4.5], "one_sided_ratio": [1.8, 2.2]}}
 
 
 def check_isothermal(cases):
@@ -191,17 +228,32 @@ def check_solvers_and_refinement(cases, seborg):
         "coolant_step_290": _at_state(seborg, (mid["concentration_A_mol_m3"], mid["concentration_B_mol_m3"], mid["temperature_K"]),
                                       events=[{"time_s": 60., "changes": {"coolant_temperature_K": 290.}}], duration_s=3600.),
     }
+    scale = seborg["inputs"]["feed_concentration_A_mol_m3"]
     for label, scenario in scenarios.items():
         a = simulate_dynamic_reactor(scenario)
         b = _run(scenario, method="Radau")
         _, ca, cba, ta = _arrays(a)
         _, cb, cbb, tb = _arrays(b)
-        scale = scenario["inputs"]["feed_concentration_A_mol_m3"]
         comparisons.append({"scenario": label, "max_difference_T_K": float(np.max(np.abs(ta - tb))),
                             "max_difference_C_relative": float(max(np.max(np.abs(ca - cb)), np.max(np.abs(cba - cbb))) / scale),
                             "bdf": _evidence(a), "radau": _evidence(b)})
     agree = all(c["bdf"]["summary"]["success"] and c["radau"]["summary"]["success"] and c["max_difference_T_K"] < 2e-4
                 and c["max_difference_C_relative"] < 1e-6 for c in comparisons)
+    # Autoconvergencia (no independiente): BDF a tres niveles frente a Radau con rtol=1e-12.
+    scenario = scenarios["perturbation_plus"]
+    reference = _run(scenario, method="Radau", rtol=1e-12, atol=1e-12)
+    _, rc, rcb, rt = _arrays(reference)
+    sweep = []
+    for rtol, atol in ((1e-8, 1e-9), (1e-9, 1e-10), (1e-10, 1e-12)):
+        result = _run(scenario, method="BDF", rtol=rtol, atol=atol)
+        _, c, cb2, t = _arrays(result)
+        sweep.append({"rtol": rtol, "atol": atol, "error_T_K": float(np.max(np.abs(t - rt))),
+                      "error_C_relative": float(max(np.max(np.abs(c - rc)), np.max(np.abs(cb2 - rcb))) / scale),
+                      "success": result["summary"]["success"], "blocking": rtol != 1e-8})
+    monotone = all(sweep[i + 1][k] < sweep[i][k] for i in range(2) for k in ("error_T_K", "error_C_relative"))
+    reduction = {k: sweep[0][k] / sweep[2][k] for k in ("error_T_K", "error_C_relative")}
+    convergence_ok = monotone and min(reduction.values()) >= 5 and all(s["success"] for s in sweep)
+    margin = {f"{s['rtol']:g}": bool(s["error_T_K"] <= 2e-5) for s in sweep}
     refinement = []
     iso = cases["isothermal_first_order.json"]
     batch = cases["adiabatic_batch.json"]
@@ -216,72 +268,111 @@ def check_solvers_and_refinement(cases, seborg):
         refinement.append({"case": label, "default_error_relative": errors[0], "refined_error_relative": errors[1],
                            "reduction": errors[0] / errors[1] if errors[1] > 0 else float("inf"),
                            "passed": bool(errors[1] <= errors[0] / 5 or errors[1] < 1e-8)})
-    sweep = []
-    for rtol, atol in ((1e-8, 1e-9), (1e-9, 1e-10), (1e-10, 1e-12)):
-        scenario = scenarios["perturbation_plus"]
-        _, ca, _, ta = _arrays(_run(scenario, rtol=rtol, atol=atol))
-        _, cb, _, tb = _arrays(_run(scenario, rtol=rtol, atol=atol, method="Radau"))
-        sweep.append({"rtol": rtol, "atol": atol, "max_difference_T_K": float(np.max(np.abs(ta - tb))),
-                      "max_difference_C_relative": float(np.max(np.abs(ca - cb)) / scenario["inputs"]["feed_concentration_A_mol_m3"])})
-    failure = None if agree else (
-        "Con las tolerancias del ejemplo (rtol=1e-8, atol=1e-9) BDF y Radau difieren más que 2e-4 K en el transitorio "
-        "rápido que sale de la silla (máximo cerca de t=40 s). La diferencia baja con rtol (barrido diagnóstico), por lo "
-        "que es error de truncamiento acumulado, no un defecto del modelo; el criterio no se cumple con la configuración por defecto.")
-    return {"name": "bdf_radau_and_refinement", "passed": bool(agree and all(r["passed"] for r in refinement)),
-            "failure_cause": failure, "diagnostic_tolerance_sweep_perturbation_plus": sweep,
-            "reference": "BDF frente a Radau en trayectorias no lineales de Seborg; refinamiento rtol=1e-10 frente a "
-                         "fórmula cerrada (isotermo) y cuadratura (lote adiabático)",
+    level_1e8 = {"rtol": 1e-8, "atol": 1e-9, "max_difference_T_K": None, "max_difference_C_relative": None}
+    a = _run(scenario, rtol=1e-8, atol=1e-9)
+    b = _run(scenario, rtol=1e-8, atol=1e-9, method="Radau")
+    _, ca, _, ta = _arrays(a)
+    _, cb, _, tb = _arrays(b)
+    level_1e8.update(max_difference_T_K=float(np.max(np.abs(ta - tb))), max_difference_C_relative=float(np.max(np.abs(ca - cb)) / scale))
+    return {"name": "bdf_radau_and_refinement",
+            "passed": bool(agree and convergence_ok and all(r["passed"] for r in refinement)),
+            "reference": "BDF frente a Radau con la configuración del ejemplo de Seborg (rtol=1e-10, atol=1e-12); "
+                         "refinamiento rtol=1e-10 frente a fórmula cerrada (isotermo) y cuadratura (lote adiabático)",
             "comparisons": comparisons, "refinement": refinement,
-            "tolerances": {"bdf_radau_T_K": 2e-4, "bdf_radau_C_relative": 1e-6, "refinement_reduction": 5., "refinement_floor": 1e-8}}
+            "self_convergence": {"label": "self_convergence", "independent": False,
+                                 "reference": "Radau rtol=1e-12, atol=1e-12 en perturbation_plus",
+                                 "sweep": sweep, "monotone_decreasing": bool(monotone), "reduction_1e-8_to_1e-10": reduction,
+                                 "decade_margin_le_2e-5_K": margin},
+            "non_blocking_diagnostic_rtol_1e-8": level_1e8,
+            "criterion_revision": _revision(
+                "BDF frente a Radau < 2e-4 K y < 1e-6 relativo en C con las tolerancias del ejemplo de Seborg (rtol=1e-8).",
+                {"T_K": 2e-4, "C_relative": 1e-6}, {"T_K": level_1e8["max_difference_T_K"], "C_relative": level_1e8["max_difference_C_relative"]},
+                "Criterio sin cambios (BDF frente a Radau < 2e-4 K y < 1e-6 relativo en C en perturbation_plus y "
+                "coolant_step_290) con la configuración corregida del ejemplo (rtol=1e-10, atol=1e-12). Bloquea además "
+                "un barrido de autoconvergencia de BDF contra Radau rtol=1e-12: monótono y reducción ≥ ×5 entre 1e-8 y 1e-10.",
+                {"T_K": 2e-4, "C_relative": 1e-6, "self_convergence_reduction": 5.},
+                "product_configuration_fixed_criterion_unchanged",
+                "Hallazgo del producto: rtol=1e-8 no basta en el transitorio rápido que sale de la silla (~7 K/s). "
+                "Se fija la tolerancia del ejemplo por estudio de convergencia con una década de margen bajo el "
+                "objetivo (≤ 2e-5 K): 1e-9 no la cumple y 1e-10 sí. default_case(), isotermo y lote siguen en 1e-8."),
+            "tolerances": {"bdf_radau_T_K": 2e-4, "bdf_radau_C_relative": 1e-6, "refinement_reduction": 5.,
+                           "refinement_floor": 1e-8, "self_convergence_reduction": 5., "decade_margin_K": 2e-5}}
 
 
 def check_coolant_steps(seborg):
     roots = reference_steady_states(seborg, low=300., high=450.)
     mid = roots[1]
     start = (mid["concentration_A_mol_m3"], mid["concentration_B_mol_m3"], mid["temperature_K"])
-    steps = []
-    for tc in (290., 305.):
-        algebraic = reference_steady_states(seborg, inputs={"coolant_temperature_K": tc}, low=300., high=450.)
-        stable = [r for r in algebraic if r["stable"]]
-        event = [{"time_s": 60., "changes": {"coolant_temperature_K": tc}}]
-        runs = {}
-        for method in ("BDF", "Radau"):
-            runs[method] = simulate_dynamic_reactor(_at_state(seborg, start, events=event, duration_s=3600.,
-                                                              output_interval_s=.5, method=method))
-        f = runs["BDF"]["summary"]["final_state"]
-        entry = {"coolant_temperature_K": tc, "algebraic_steady_states": algebraic, "final_state_bdf": f,
-                 "final_state_radau": runs["Radau"]["summary"]["final_state"],
-                 "bdf": {k: v for k, v in _evidence(runs["BDF"]).items()}, "radau": _evidence(runs["Radau"])}
-        if stable:
-            target = min(stable, key=lambda r: abs(r["temperature_K"] - f["temperature_K"]))
-            entry["matched_root"] = target
-            entry["error_T_K"] = abs(f["temperature_K"] - target["temperature_K"])
-            entry["error_C_A_relative"] = abs(f["concentration_A_mol_m3"] - target["concentration_A_mol_m3"]) / 1000.
-            entry["passed"] = bool(runs["BDF"]["summary"]["success"] and entry["error_T_K"] < 2e-4 and entry["error_C_A_relative"] < 1e-6)
+    # 290 K: estacionario estable único; el final debe coincidir con la raíz algebraica.
+    algebraic_290 = reference_steady_states(seborg, inputs={"coolant_temperature_K": 290.}, low=300., high=450.)
+    run_290 = simulate_dynamic_reactor(_at_state(seborg, start, events=[{"time_s": 60., "changes": {"coolant_temperature_K": 290.}}],
+                                                 duration_s=3600., output_interval_s=.5))
+    f = run_290["summary"]["final_state"]
+    target = min([r for r in algebraic_290 if r["stable"]], key=lambda r: abs(r["temperature_K"] - f["temperature_K"]))
+    step_290 = {"coolant_temperature_K": 290., "algebraic_steady_states": algebraic_290, "matched_root": target,
+                "final_state": f, "error_T_K": abs(f["temperature_K"] - target["temperature_K"]),
+                "error_C_A_relative": abs(f["concentration_A_mol_m3"] - target["concentration_A_mol_m3"]) / 1000.,
+                **_evidence(run_290)}
+    step_290["passed"] = bool(run_290["summary"]["success"] and step_290["error_T_K"] < 2e-4 and step_290["error_C_A_relative"] < 1e-6)
+    # 305 K: raíz única inestable dentro de la cota a priori y ciclo límite de referencia por BVP.
+    inputs = {"coolant_temperature_K": 305.}
+    bounds = steady_temperature_bounds(seborg, inputs)
+    algebraic = reference_steady_states(seborg, inputs=inputs, low=bounds[0], high=bounds[1])
+    root_ok = (len(algebraic) == 1 and algebraic[0]["trace_1_min"] > 0 and algebraic[0]["determinant_1_min2"] > 0
+               and all(e[1] != 0 for e in algebraic[0]["eigenvalues_1_s"]))
+    orbit = periodic_orbit_reference(seborg, inputs, tol=1e-8)
+    coarse = periodic_orbit_reference(seborg, inputs, tol=1e-6)
+    period_change = abs(orbit["period_s"] - coarse["period_s"]) / orbit["period_s"]
+    orbit_ok = orbit["status"] == 0 and coarse["status"] == 0 and period_change < 1e-8
+    floquet_ok = 0 < orbit["floquet_multiplier"] < 1
+    production = {}
+    for method in ("BDF", "Radau"):
+        result = simulate_dynamic_reactor(_at_state(seborg, start, events=[{"time_s": 60., "changes": inputs}],
+                                                    duration_s=3600., output_interval_s=.125, method=method))
+        times, _, _, t = _arrays(result)
+        metrics = limit_cycle_metrics(times, t, start_time=1800.)
+        entry = {"metrics": metrics, **_evidence(result)}
+        if metrics:
+            entry["errors_vs_orbit"] = {"period_relative": abs(metrics["period_s"] - orbit["period_s"]) / orbit["period_s"],
+                                        "max_K": abs(metrics["max_K"] - orbit["max_K"]), "min_K": abs(metrics["min_K"] - orbit["min_K"])}
+            entry["passed"] = bool(result["summary"]["success"] and metrics["cycles"] >= 10
+                                   and entry["errors_vs_orbit"]["period_relative"] < 1e-6
+                                   and entry["errors_vs_orbit"]["max_K"] < 2e-4 and entry["errors_vs_orbit"]["min_K"] < 2e-4)
         else:
-            metrics = {}
-            for method, result in runs.items():
-                times, _, _, t = _arrays(result)
-                metrics[method] = limit_cycle_metrics(times, t, start_time=1800.)
-            entry["limit_cycle"] = metrics
             entry["passed"] = False
-            entry["failure_cause"] = ("Con T_c=305 K el único estacionario algebraico en [300, 450] K es un foco inestable; "
-                                      "no existe estacionario final y la trayectoria converge a un ciclo límite. El criterio "
-                                      "'estacionario final = raíz algebraica' no es alcanzable para este escalón.")
-            if all(metrics.values()):
-                b, r = metrics["BDF"], metrics["Radau"]
-                agreement = {"period_relative": abs(b["period_s"] - r["period_s"]) / b["period_s"],
-                             "max_K": abs(b["max_K"] - r["max_K"]), "min_K": abs(b["min_K"] - r["min_K"])}
-                entry["limit_cycle_agreement"] = agreement
-                entry["limit_cycle_consistent"] = bool(agreement["period_relative"] < 1e-4 and agreement["max_K"] < 1e-3
-                                                       and agreement["min_K"] < 1e-3 and b["max_K"] - b["min_K"] > 1.)
-                entry["limit_cycle_tolerances"] = {"period_relative": 1e-4, "extrema_K": 1e-3, "min_peak_to_peak_K": 1.}
-        steps.append(entry)
-    distinct = abs(steps[0]["final_state_bdf"]["temperature_K"] - steps[1]["final_state_bdf"]["temperature_K"]) > 1.
-    return {"name": "coolant_steps_vs_algebraic_roots", "passed": bool(distinct and all(s["passed"] for s in steps)),
-            "reference": "raíces algebraicas con la T_c final; arranque en el estacionario intermedio (nominal), escalón a 60 s",
-            "steps": steps, "published_curve_reproduced": False,
-            "tolerances": {"final_T_K": 2e-4, "final_C_A_relative": 1e-6, "distinct_final_T_K": 1.}}
+        production[method] = entry
+    separation = (production["BDF"]["metrics"]["min_K"] - f["temperature_K"]) if production["BDF"]["metrics"] else float("nan")
+    separation_ok = bool(separation > 1.)
+    step_305 = {"coolant_temperature_K": 305., "steady_temperature_bounds_K": list(bounds), "algebraic_steady_states": algebraic,
+                "unique_unstable_focus": bool(root_ok), "reference_orbit": orbit, "reference_orbit_tol_1e-6": coarse,
+                "period_change_tol_1e-6_vs_1e-8": period_change, "floquet_multiplier_stable": bool(floquet_ok),
+                "production_vs_orbit": production, "cycle_min_minus_290_final_K": separation}
+    step_305["passed"] = bool(root_ok and orbit_ok and floquet_ok and separation_ok
+                              and all(p["passed"] for p in production.values()))
+    coarse_times, _, _, coarse_t = _arrays(simulate_dynamic_reactor(_at_state(
+        seborg, start, events=[{"time_s": 60., "changes": inputs}], duration_s=3600., output_interval_s=.5)))
+    sampled_05 = limit_cycle_metrics(coarse_times, coarse_t, start_time=1800.)
+    return {"name": "coolant_steps_root_and_limit_cycle", "previous_name": "coolant_steps_vs_algebraic_roots",
+            "passed": bool(step_290["passed"] and step_305["passed"]),
+            "reference": "290 K: raíz algebraica con la T_c final. 305 K: raíz única en la cota a priori, órbita periódica "
+                         "por solve_bvp (s=t/P, y(0)=y(1), dT/dt(0)=0) sobre un RHS propio, Floquet por Liouville",
+            "steps": [step_290, step_305], "published_curve_reproduced": False,
+            "diagnostic_sampling_0_5_s": sampled_05,
+            "criterion_revision": _revision(
+                "Escalones de T_c 300→305 K y 300→290 K: estacionarios finales distintos que coinciden con raíces algebraicas.",
+                {"final_T_K": 2e-4, "final_C_A_relative": 1e-6},
+                {"305_K": "sin estacionario estable; ciclo límite entre 362,45 y 405,45 K"},
+                "290 K sin cambios. 305 K: exactamente una raíz en la cota a priori de T estacionaria, con traza > 0, "
+                "det > 0 y autovalores complejos; órbita de referencia por solve_bvp (status 0 con tol=1e-8; periodo con "
+                "tol=1e-6 frente a 1e-8 < 1e-8 relativo); producción BDF y Radau por separado, t ≥ 1800 s y ≥ 10 ciclos "
+                "a 0,125 s: |ΔP|/P < 1e-6, |ΔT_max| y |ΔT_min| < 2e-4 K; 0 < μ < 1; T_min del ciclo − T final a 290 K > 1 K.",
+                {"period_relative": 1e-6, "extrema_K": 2e-4, "bvp_tol": 1e-8, "bvp_period_change": 1e-8,
+                 "floquet_multiplier": [0., 1.], "separation_K": 1.},
+                "specification_false_physical_premise",
+                "Con T_c=305 K la única raíz algebraica es un foco inestable: no existe estacionario final y la "
+                "trayectoria tiende a un ciclo límite. El criterio original suponía un estacionario que no existe."),
+            "tolerances": {"final_T_K": 2e-4, "final_C_A_relative": 1e-6, "period_relative": 1e-6, "extrema_K": 2e-4,
+                           "bvp_period_change": 1e-8, "separation_K": 1.}}
 
 
 def run_checks():
@@ -290,8 +381,10 @@ def run_checks():
     checks = [check_published_nominal(seborg), check_multiplicity(seborg), check_linear_response(seborg),
               check_isothermal(cases), check_adiabatic_batch(cases), check_solvers_and_refinement(cases, seborg),
               check_coolant_steps(seborg)]
+    revised = [c["name"] for c in checks if "criterion_revision" in c]
     return {"schema_version": SCHEMA, "success": all(c["passed"] for c in checks),
             "data_kind": "synthetic_theoretical_verification", "comparison_with_external_simulator_executed": False,
+            "original_specification": {"criteria_met_as_written": 4, "criteria_total": 7, "revised_checks": revised},
             "checks": checks}
 
 

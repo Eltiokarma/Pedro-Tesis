@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from scipy.integrate import quad
+from scipy.integrate import quad, solve_bvp, solve_ivp
 from scipy.linalg import expm
 from scipy.optimize import brentq
 
@@ -21,7 +21,8 @@ SEBORG_NOTES = ("Valores transcritos de memoria; cotejo con la fuente primaria p
                 "rho=1000 g/L=1000 kg/m3; Cp=0,239 J/(g K)=239 J/(kg K); -dH=5e4 J/mol; E/R=8750 K; "
                 "k0=7,2e10 1/min=1,2e9 1/s; UA=5e4 J/(min K)=833,33 W/K; T_i=350 K; T_c=300 K. "
                 "Nominal publicado: C_A=0,5 mol/L y T=350 K con k(350 K)=0,99993 1/min. "
-                "Se agregan C_B, límites de parada, tolerancias y duración propios. "
+                "Se agregan C_B, límites de parada, duración y tolerancias propios (rtol=1e-10, atol=1e-12, elegidas por "
+                "estudio de convergencia cerca de la silla). "
                 "Datos sintéticos: no se ejecutó otro simulador ni se reprodujeron curvas publicadas.")
 # Parámetros publicados en sus unidades originales (L, min, g, mol, J, K).
 SEBORG_PUBLISHED = {"q_L_min": 100., "C_Ai_mol_L": 1., "T_i_K": 350., "V_L": 100., "rho_g_L": 1000.,
@@ -46,7 +47,7 @@ def seborg_case():
     case["inputs"] = {"flow_m3_s": p["q_L_min"] / 1000. / 60., "feed_concentration_A_mol_m3": p["C_Ai_mol_L"] * 1000.,
                       "feed_concentration_B_mol_m3": 0., "feed_temperature_K": p["T_i_K"],
                       "coolant_temperature_K": p["T_c_K"], "external_heat_W": 0.}
-    case["simulation"] = {"duration_s": 1800., "output_interval_s": 5., "max_step_s": 5., "rtol": 1e-8, "atol": 1e-9,
+    case["simulation"] = {"duration_s": 1800., "output_interval_s": 5., "max_step_s": 5., "rtol": 1e-10, "atol": 1e-12,
                           "method": "BDF", "min_temperature_K": 250., "max_temperature_K": 500.}
     case["events"] = []
     return case
@@ -183,7 +184,7 @@ def limit_cycle_metrics(times, values, start_time):
     t, x = np.asarray(times, float), np.asarray(values, float)
     peaks, troughs = [], []
     for i in range(1, len(x) - 1):
-        if t[i] < start_time or t[i + 1] - t[i] != t[i] - t[i - 1]:
+        if t[i] < start_time or not math.isclose(t[i + 1] - t[i], t[i] - t[i - 1], rel_tol=1e-9, abs_tol=0.):
             continue
         for store, test in ((peaks, x[i] > x[i - 1] and x[i] >= x[i + 1]), (troughs, x[i] < x[i - 1] and x[i] <= x[i + 1])):
             if test:
@@ -199,3 +200,65 @@ def limit_cycle_metrics(times, values, start_time):
             "peak_spread_K": float(np.ptp([p[1] for p in peaks])), "trough_spread_K": float(np.ptp([p[1] for p in troughs])),
             "cycles": len(peaks) - 1}
 
+
+
+def reference_rhs(case, inputs=None):
+    """f(C_A, T) de los balances de A y energía, escrito desde _groups/_k (no el RHS de producción)."""
+    active = dict(case["inputs"], **(inputs or {}))
+    d, beta, gamma, qext = _groups(case, active)
+    kin = case["kinetics"]
+    n, k0, ear = kin["order"], kin["pre_exponential_factor_SI"], kin["activation_temperature_K"]
+
+    def f(ca, temperature):
+        r = k0 * np.exp(-ear / temperature) * np.maximum(ca, 0.) ** n
+        return np.array([d * (active["feed_concentration_A_mol_m3"] - ca) - r,
+                         d * (active["feed_temperature_K"] - temperature) + beta * r
+                         + gamma * (active["coolant_temperature_K"] - temperature) + qext])
+    return f
+
+
+def steady_temperature_bounds(case, inputs=None):
+    """Cota a priori de T estacionaria: 0 ≤ r ≤ D·C_A,in en el balance de energía (Q_ext incluido)."""
+    active = dict(case["inputs"], **(inputs or {}))
+    d, beta, gamma, qext = _groups(case, active)
+    low = (d * active["feed_temperature_K"] + gamma * active["coolant_temperature_K"] + qext) / (d + gamma)
+    return low, low + beta * d * active["feed_concentration_A_mol_m3"] / (d + gamma)
+
+
+def periodic_orbit_reference(case, inputs=None, *, tol=1e-8, settle_s=3600., guess_nodes=400, max_nodes=20000):
+    """Órbita periódica por solve_bvp en s=t/P con P incógnita; y(0)=y(1) y fase dT/dt(0)=0.
+
+    La conjetura inicial sale de DOP853 sobre ``reference_rhs``; no usa el integrador de producción.
+    """
+    f = reference_rhs(case, inputs)
+    rhs = lambda t, y: f(y[0], y[1])
+    roots = reference_steady_states(case, inputs, *steady_temperature_bounds(case, inputs))
+    start = [roots[0]["concentration_A_mol_m3"] * 1.01, roots[0]["temperature_K"] + 1.]
+    settle = solve_ivp(rhs, (0., settle_s), start, method="DOP853", rtol=1e-11, atol=1e-11, dense_output=True)
+    tail = np.linspace(settle_s / 2, settle_s, 200001)
+    temp = settle.sol(tail)[1]
+    peaks = [i for i in range(1, len(temp) - 1) if temp[i] > temp[i - 1] and temp[i] >= temp[i + 1]]
+    if len(peaks) < 3:
+        raise ValueError("La conjetura inicial no muestra oscilación sostenida.")
+    period0 = float(np.mean(np.diff(tail[peaks])))
+    t0 = float(tail[peaks[-3]])
+    one = solve_ivp(rhs, (t0, t0 + period0), settle.sol(t0), method="DOP853", rtol=1e-11, atol=1e-11, dense_output=True)
+    s = np.linspace(0., 1., guess_nodes)
+    guess = one.sol(t0 + s * period0)
+
+    def fun(s, y, p):
+        return p[0] * f(y[0], y[1])
+
+    def bc(ya, yb, p):
+        return np.array([ya[0] - yb[0], ya[1] - yb[1], f(ya[0], ya[1])[1]])
+    sol = solve_bvp(fun, bc, s, guess, p=[period0], tol=tol, max_nodes=max_nodes)
+    period = float(sol.p[0])
+    grid = np.linspace(0., 1., 400001)
+    y = sol.sol(grid)
+    trace = np.array([np.trace(reference_jacobian(case, ca, t, dict(case["inputs"], **(inputs or {})))) for ca, t in
+                      zip(sol.sol(np.linspace(0., 1., 20001))[0], sol.sol(np.linspace(0., 1., 20001))[1])])
+    from scipy.integrate import simpson
+    integral = float(simpson(trace, x=np.linspace(0., 1., 20001)) * period)
+    return {"status": int(sol.status), "message": str(sol.message), "tol": tol, "period_s": period,
+            "initial_guess_period_s": period0, "max_K": float(y[1].max()), "min_K": float(y[1].min()),
+            "nodes": int(sol.x.size), "trace_integral": integral, "floquet_multiplier": math.exp(integral)}

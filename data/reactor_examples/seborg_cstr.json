@@ -5,7 +5,7 @@
   "provenance": {
     "classification": "documented_adaptation",
     "source": "Seborg, Edgar, Mellichamp y Doyle, Process Dynamics and Control, Wiley, cap. 2, ejemplo de CSTR no isotermo con reacción A→B de primer orden.",
-    "notes": "Valores transcritos de memoria; cotejo con la fuente primaria pendiente. Conversión a SI: q=100 L/min=1/600 m3/s; V=100 L=0,1 m3; C_Ai=1 mol/L=1000 mol/m3; rho=1000 g/L=1000 kg/m3; Cp=0,239 J/(g K)=239 J/(kg K); -dH=5e4 J/mol; E/R=8750 K; k0=7,2e10 1/min=1,2e9 1/s; UA=5e4 J/(min K)=833,33 W/K; T_i=350 K; T_c=300 K. Nominal publicado: C_A=0,5 mol/L y T=350 K con k(350 K)=0,99993 1/min. Se agregan C_B, límites de parada, tolerancias y duración propios. Datos sintéticos: no se ejecutó otro simulador ni se reprodujeron curvas publicadas."
+    "notes": "Valores transcritos de memoria; cotejo con la fuente primaria pendiente. Conversión a SI: q=100 L/min=1/600 m3/s; V=100 L=0,1 m3; C_Ai=1 mol/L=1000 mol/m3; rho=1000 g/L=1000 kg/m3; Cp=0,239 J/(g K)=239 J/(kg K); -dH=5e4 J/mol; E/R=8750 K; k0=7,2e10 1/min=1,2e9 1/s; UA=5e4 J/(min K)=833,33 W/K; T_i=350 K; T_c=300 K. Nominal publicado: C_A=0,5 mol/L y T=350 K con k(350 K)=0,99993 1/min. Se agregan C_B, límites de parada, duración y tolerancias propios (rtol=1e-10, atol=1e-12, elegidas por estudio de convergencia cerca de la silla). Datos sintéticos: no se ejecutó otro simulador ni se reprodujeron curvas publicadas."
   },
   "reactor": {
     "volume_m3": 0.1,
@@ -36,8 +36,8 @@
     "duration_s": 1800.0,
     "output_interval_s": 5.0,
     "max_step_s": 5.0,
-    "rtol": 1e-08,
-    "atol": 1e-09,
+    "rtol": 1e-10,
+    "atol": 1e-12,
     "method": "BDF",
     "min_temperature_K": 250.0,
     "max_temperature_K": 500.0
