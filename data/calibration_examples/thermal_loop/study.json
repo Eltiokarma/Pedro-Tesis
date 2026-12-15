@@ -1,0 +1,73 @@
+{
+  "schema_version": "dynamic-calibration-study/v1",
+  "study_id": "synthetic-thermal-loop-v3",
+  "equipment_id": "synthetic-finite-thermal-loop-01",
+  "parameters": [
+    {
+      "path": "utility_loop.ua_ambient_W_K",
+      "initial": 15.0,
+      "lower": 2.0,
+      "upper": 120.0
+    },
+    {
+      "path": "utility_loop.heater_efficiency",
+      "initial": 0.5,
+      "lower": 0.4,
+      "upper": 1.0
+    }
+  ],
+  "observables": {
+    "tank_temperature_K": {
+      "scale_K": 0.05,
+      "max_validation_rmse_K": 0.15,
+      "max_validation_abs_error_K": 0.3
+    },
+    "wall_temperature_K": {
+      "scale_K": 0.05,
+      "max_validation_rmse_K": 0.15,
+      "max_validation_abs_error_K": 0.3
+    },
+    "jacket_temperature_K": {
+      "scale_K": 0.05,
+      "max_validation_rmse_K": 0.15,
+      "max_validation_abs_error_K": 0.3
+    },
+    "utility_reservoir_temperature_K": {
+      "scale_K": 0.05,
+      "max_validation_rmse_K": 0.15,
+      "max_validation_abs_error_K": 0.3
+    }
+  },
+  "experiments": [
+    {
+      "experiment_id": "cal_heater_steps",
+      "role": "calibration",
+      "case_file": "cal_heater_steps.json",
+      "measurements_file": "cal_heater_steps.csv",
+      "data_kind": "synthetic",
+      "source": "Exponencial matricial independiente con ruido gaussiano sembrado; no son mediciones.",
+      "time_offset_s": 0.0
+    },
+    {
+      "experiment_id": "cal_pump_steps",
+      "role": "calibration",
+      "case_file": "cal_pump_steps.json",
+      "measurements_file": "cal_pump_steps.csv",
+      "data_kind": "synthetic",
+      "source": "Exponencial matricial independiente con ruido gaussiano sembrado; no son mediciones.",
+      "time_offset_s": 0.0
+    },
+    {
+      "experiment_id": "validation_cooling",
+      "role": "validation",
+      "case_file": "validation_cooling.json",
+      "measurements_file": "validation_cooling.csv",
+      "data_kind": "synthetic",
+      "source": "Exponencial matricial independiente con ruido gaussiano sembrado; no son mediciones.",
+      "time_offset_s": 0.0
+    }
+  ],
+  "options": {
+    "max_evaluations": 100
+  }
+}

@@ -1,7 +1,8 @@
 {
   "success": true,
+  "v1_success": true,
   "scope": "synthetic_numerical_verification_no_plant_validation",
-  "python": "3.11.18",
+  "python": "3.13.18",
   "summary": {
     "status": "ok",
     "optimization_converged": true,
@@ -9,8 +10,8 @@
     "evaluations": 35,
     "max_evaluations": 100,
     "simulations_count": 76,
-    "objective_before": 85061.65177479987,
-    "objective_after": 60.647311977719546,
+    "objective_before": 85061.6517748082,
+    "objective_after": 60.6473119777485,
     "validation_status": "criteria_met",
     "optimizer_message": "Both `ftol` and `xtol` termination conditions are satisfied."
   },
@@ -24,34 +25,34 @@
     {
       "path": "wall.ua_tank_W_K",
       "reference": 800.0,
-      "estimated": 799.9201521212228,
+      "estimated": 799.9201521217394,
       "unit": "W/K",
-      "relative_error": 9.980984847146601e-05,
+      "relative_error": 9.980984782572478e-05,
       "passed": true
     },
     {
       "path": "wall.ua_jacket_W_K",
       "reference": 1200.0,
-      "estimated": 1200.8921365309516,
+      "estimated": 1200.8921365324093,
       "unit": "W/K",
-      "relative_error": 0.0007434471091263124,
+      "relative_error": 0.0007434471103410563,
       "passed": true
     }
   ],
   "diagnostics": {
     "rank": 2,
     "n_parameters": 2,
-    "scaled_jacobian_condition": 2.766489669611333,
+    "scaled_jacobian_condition": 2.76648966972031,
     "singular_values": [
-      2359.7276013059754,
-      852.9681593343871
+      2359.727601268325,
+      852.9681592871777
     ],
-    "rank_tolerance": 0.0023597276013059753,
+    "rank_tolerance": 0.002359727601268325,
     "column_response_norms": [
-      2204.300052838687,
-      1198.7202802401014
+      2204.3000528231023,
+      1198.720280161051
     ],
-    "minimum_scaled_singular_value": 852.9681593343871,
+    "minimum_scaled_singular_value": 852.9681592871777,
     "weak_sensitivity": false,
     "weak_sensitivity_threshold": 1.0,
     "finite_difference_step_fraction_of_bounds": 0.0001,
@@ -67,68 +68,68 @@
       "baseline_metrics": {
         "tank_temperature_K": {
           "n": 13,
-          "rmse": 0.7888626449867877,
-          "mae": 0.502887802534898,
-          "bias": -0.4969706947690305,
+          "rmse": 0.7888626449867886,
+          "mae": 0.5028878025349024,
+          "bias": -0.4969706947690348,
           "max_abs_error": 1.873076887828745,
           "unit": "K",
-          "normalized_rmse": 15.777252899735753
+          "normalized_rmse": 15.777252899735773
         },
         "wall_temperature_K": {
           "n": 13,
-          "rmse": 1.5780054444275409,
-          "mae": 1.3217122503059586,
-          "bias": -0.3909967784673409,
-          "max_abs_error": 2.7767340147754567,
+          "rmse": 1.5780054444274991,
+          "mae": 1.3217122503059193,
+          "bias": -0.3909967784672928,
+          "max_abs_error": 2.7767340147754,
           "unit": "K",
-          "normalized_rmse": 31.56010888855082
+          "normalized_rmse": 31.56010888854998
         },
         "jacket_temperature_K": {
           "n": 13,
-          "rmse": 2.9287489299646556,
-          "mae": 2.3033972229593824,
-          "bias": 2.3033972229593824,
+          "rmse": 2.9287489299646614,
+          "mae": 2.303397222959378,
+          "bias": 2.303397222959378,
           "max_abs_error": 4.914793940066261,
           "unit": "K",
-          "normalized_rmse": 58.57497859929312
+          "normalized_rmse": 58.574978599293225
         }
       },
       "fitted_metrics": {
         "tank_temperature_K": {
           "n": 13,
-          "rmse": 0.04615292468732533,
-          "mae": 0.03317161354100598,
-          "bias": -0.001896074103959003,
-          "max_abs_error": 0.10291529734860205,
+          "rmse": 0.04615292468679597,
+          "mae": 0.033171613540520624,
+          "bias": -0.0018960741030801182,
+          "max_abs_error": 0.10291529734877258,
           "unit": "K",
-          "normalized_rmse": 0.9230584937465065
+          "normalized_rmse": 0.9230584937359194
         },
         "wall_temperature_K": {
           "n": 13,
-          "rmse": 0.0432775155330285,
-          "mae": 0.03497795300617449,
-          "bias": 0.0027917445437992674,
-          "max_abs_error": 0.09666738666703623,
+          "rmse": 0.04327751553375692,
+          "mae": 0.034977953006707946,
+          "bias": 0.0027917445466939103,
+          "max_abs_error": 0.09666738667084473,
           "unit": "K",
-          "normalized_rmse": 0.86555031066057
+          "normalized_rmse": 0.8655503106751385
         },
         "jacket_temperature_K": {
           "n": 13,
-          "rmse": 0.04081335147121933,
-          "mae": 0.03127499453047186,
-          "bias": 0.006435595842914993,
-          "max_abs_error": 0.09885802760470597,
+          "rmse": 0.040813351471354696,
+          "mae": 0.031274994532942364,
+          "bias": 0.006435595838634247,
+          "max_abs_error": 0.09885802760402385,
           "unit": "K",
-          "normalized_rmse": 0.8162670294243867
+          "normalized_rmse": 0.816267029427094
         }
       },
       "balance_audit": {
         "max_mass_residual_kg": 0.0,
         "max_tracer_residual_kg": 0.0,
-        "max_energy_residual_J": 4.842877388000488e-08,
+        "max_energy_residual_J": 6.51925802230835e-08,
         "max_mass_residual_relative": 0.0,
         "max_tracer_residual_relative": 0.0,
-        "max_energy_residual_relative": 8.491434511901966e-16,
+        "max_energy_residual_relative": 1.1430777227560337e-15,
         "min_tracer_mass_fraction": 0.0,
         "max_tracer_mass_fraction": 0.0,
         "tracer_fraction_absolute_tolerance": 1e-07,
@@ -145,7 +146,7 @@
         "measurement_canonical_sha256": "fb521c3c109e9f24437597e4a9e6dc5c4f9c2d5dd00a630f3cf1b35b7d578398",
         "measurement_aligned_sha256": "fb521c3c109e9f24437597e4a9e6dc5c4f9c2d5dd00a630f3cf1b35b7d578398",
         "case_sha256": "120150fe5afeae70cf6f96755b440061340d86c5c935851a49af5d0a820e291e",
-        "fitted_case_sha256": "6e80db7cf4fc46ffc1f6b0883a33f8b6684f129ae3be59dfd630eac56cfed6bc"
+        "fitted_case_sha256": "729ebf60b908c0e90921ced4539d7a2eb5248d514860a21b7e68d349fb1610ee"
       }
     },
     {
@@ -154,68 +155,68 @@
       "baseline_metrics": {
         "tank_temperature_K": {
           "n": 13,
-          "rmse": 0.4579014171610281,
-          "mae": 0.2980430802544316,
-          "bias": -0.27903519182022873,
+          "rmse": 0.4579014171610278,
+          "mae": 0.2980430802544272,
+          "bias": -0.2790351918202156,
           "max_abs_error": 1.179564995709427,
           "unit": "K",
-          "normalized_rmse": 9.158028343220563
+          "normalized_rmse": 9.158028343220556
         },
         "wall_temperature_K": {
           "n": 13,
-          "rmse": 0.8458609146675827,
-          "mae": 0.6973800458951893,
-          "bias": -0.25713014907775616,
-          "max_abs_error": 1.5565651347683342,
+          "rmse": 0.8458609146684297,
+          "mae": 0.6973800458960332,
+          "bias": -0.25713014907859133,
+          "max_abs_error": 1.5565651347689027,
           "unit": "K",
-          "normalized_rmse": 16.917218293351656
+          "normalized_rmse": 16.917218293368595
         },
         "jacket_temperature_K": {
           "n": 13,
-          "rmse": 1.9346523749305193,
-          "mae": 1.479519156354653,
-          "bias": 1.4768269951311874,
+          "rmse": 1.9346523749305875,
+          "mae": 1.4795191563550116,
+          "bias": 1.4768269951315023,
           "max_abs_error": 3.5867324455946914,
           "unit": "K",
-          "normalized_rmse": 38.69304749861039
+          "normalized_rmse": 38.69304749861175
         }
       },
       "fitted_metrics": {
         "tank_temperature_K": {
           "n": 13,
-          "rmse": 0.05431513705260691,
-          "mae": 0.04830472644648755,
-          "bias": -0.014043724784956935,
-          "max_abs_error": 0.1061915888037106,
+          "rmse": 0.054315137052335705,
+          "mae": 0.048304726446273295,
+          "bias": -0.014043724784462834,
+          "max_abs_error": 0.10619158880319901,
           "unit": "K",
-          "normalized_rmse": 1.0863027410521382
+          "normalized_rmse": 1.086302741046714
         },
         "wall_temperature_K": {
           "n": 13,
-          "rmse": 0.04597209786731511,
-          "mae": 0.036882149286467526,
-          "bias": 0.006857452483363711,
-          "max_abs_error": 0.08989037490135843,
+          "rmse": 0.045972097867374155,
+          "mae": 0.03688214928664243,
+          "bias": 0.0068574524852001925,
+          "max_abs_error": 0.08989037490312057,
           "unit": "K",
-          "normalized_rmse": 0.9194419573463023
+          "normalized_rmse": 0.9194419573474831
         },
         "jacket_temperature_K": {
           "n": 13,
-          "rmse": 0.03050592154837673,
-          "mae": 0.02541665312551581,
-          "bias": -0.004114711552408433,
-          "max_abs_error": 0.051017632931632306,
+          "rmse": 0.030505921548448268,
+          "mae": 0.02541665312510916,
+          "bias": -0.004114711555185014,
+          "max_abs_error": 0.05101763293617978,
           "unit": "K",
-          "normalized_rmse": 0.6101184309675346
+          "normalized_rmse": 0.6101184309689653
         }
       },
       "balance_audit": {
         "max_mass_residual_kg": 0.0,
         "max_tracer_residual_kg": 0.0,
-        "max_energy_residual_J": 8.940696716308594e-08,
+        "max_energy_residual_J": 7.636845111846924e-08,
         "max_mass_residual_relative": 0.0,
         "max_tracer_residual_relative": 0.0,
-        "max_energy_residual_relative": 9.463508228385765e-16,
+        "max_energy_residual_relative": 8.083413278412841e-16,
         "min_tracer_mass_fraction": 0.0,
         "max_tracer_mass_fraction": 0.0,
         "tracer_fraction_absolute_tolerance": 1e-07,
@@ -232,7 +233,7 @@
         "measurement_canonical_sha256": "6bef90171362d4c11b5f0e652ef505cf6f8333807c9a1463c0de599ede5e8fdd",
         "measurement_aligned_sha256": "6bef90171362d4c11b5f0e652ef505cf6f8333807c9a1463c0de599ede5e8fdd",
         "case_sha256": "f85f7d7faeb2449f3a07e11b56f340f91d34c51d07ef196a0b14b881df467572",
-        "fitted_case_sha256": "2bc3ffadd5719da2aa89c4641698b054073c8846498b8dcd0ea4110a67436112"
+        "fitted_case_sha256": "e30451ed94e809d3fcb45612853213b5385ce9f4f8e76bebf47535ba14bf12de"
       }
     },
     {
@@ -270,39 +271,39 @@
       "fitted_metrics": {
         "tank_temperature_K": {
           "n": 13,
-          "rmse": 0.03400402015995393,
-          "mae": 0.02752936935299798,
-          "bias": -0.013309694657734256,
-          "max_abs_error": 0.06991982217442683,
+          "rmse": 0.03400402015994685,
+          "mae": 0.027529369353011097,
+          "bias": -0.01330969465835079,
+          "max_abs_error": 0.06991982217533632,
           "unit": "K",
-          "normalized_rmse": 0.6800804031990786
+          "normalized_rmse": 0.680080403198937
         },
         "wall_temperature_K": {
           "n": 13,
-          "rmse": 0.048608062079033884,
-          "mae": 0.039564846885757385,
-          "bias": -8.937109861597865e-05,
-          "max_abs_error": 0.08334938065252118,
+          "rmse": 0.048608062077926784,
+          "mae": 0.039564846884944084,
+          "bias": -8.93711002338299e-05,
+          "max_abs_error": 0.08334938065007691,
           "unit": "K",
-          "normalized_rmse": 0.9721612415806777
+          "normalized_rmse": 0.9721612415585356
         },
         "jacket_temperature_K": {
           "n": 13,
-          "rmse": 0.034638146448642576,
-          "mae": 0.028056837382105362,
-          "bias": 0.008571459125501127,
-          "max_abs_error": 0.0878263208293788,
+          "rmse": 0.0346381464492789,
+          "mae": 0.028056837383438997,
+          "bias": 0.008571459128015355,
+          "max_abs_error": 0.08782632083148201,
           "unit": "K",
-          "normalized_rmse": 0.6927629289728515
+          "normalized_rmse": 0.692762928985578
         }
       },
       "balance_audit": {
         "max_mass_residual_kg": 0.0,
         "max_tracer_residual_kg": 0.0,
-        "max_energy_residual_J": 6.332993507385254e-08,
+        "max_energy_residual_J": 6.891787052154541e-08,
         "max_mass_residual_relative": 0.0,
         "max_tracer_residual_relative": 0.0,
-        "max_energy_residual_relative": 4.623753623977581e-16,
+        "max_energy_residual_relative": 5.03173188491678e-16,
         "min_tracer_mass_fraction": 0.0,
         "max_tracer_mass_fraction": 0.0,
         "tracer_fraction_absolute_tolerance": 1e-07,
@@ -319,7 +320,7 @@
         "measurement_canonical_sha256": "9f53d4ed64462f58932beff6e0d213eb8446ec6e986b7a297345aff94b09e88c",
         "measurement_aligned_sha256": "9f53d4ed64462f58932beff6e0d213eb8446ec6e986b7a297345aff94b09e88c",
         "case_sha256": "9105b7ec3b282fb51c63ed03eca6abeb8746a6c7a7ce0605c52f53d73877b908",
-        "fitted_case_sha256": "de2a4801509c044bde4b5cb802158350e407bd3d06be0f2117ec9310e18fb03a"
+        "fitted_case_sha256": "745efa7163dc7ebd4a97c711e3457cbd8d779efe7e7f52d6fe91f491772d98b8"
       }
     }
   ],
@@ -332,9 +333,15 @@
     "selected_observations": 117,
     "calibration_observations": 78,
     "units": "explicit_SI_temperature_K_time_s",
-    "model_version": "1.0.1",
-    "numpy_version": "2.4.6",
-    "scipy_version": "1.17.1",
+    "case_schema_version": "dynamic-tank/v1",
+    "observation_channels": {
+      "tank_temperature_K": "physical_process_temperature",
+      "wall_temperature_K": "physical_process_temperature",
+      "jacket_temperature_K": "physical_process_temperature"
+    },
+    "model_version": "1.2.0",
+    "numpy_version": "2.5.3",
+    "scipy_version": "1.18.1",
     "optimization_method": "scipy_least_squares_trf_with_explicit_bounds",
     "objective": "sum_of_squared_scaled_calibration_residuals_only",
     "evaluation_budget": "uncached_residual_evaluations_including_numerical_jacobian",
@@ -342,5 +349,950 @@
     "validation_partition": "explicit_experiment_roles_not_random_row_split",
     "data_authenticity": "declared_by_user_not_independently_verified"
   },
-  "reference_sha256": "0dda085a4f9e050efd006a5bf6b83cf3d291fea7e15ca20ca0898fbfcf173f1b"
+  "reference_sha256": "0dda085a4f9e050efd006a5bf6b83cf3d291fea7e15ca20ca0898fbfcf173f1b",
+  "thermal_loop_v3": {
+    "success": true,
+    "classification": "analytical_limit_case_with_synthetic_truth_not_experimental_validation",
+    "acceptance": {
+      "trajectory_max_abs_error_K": 0.0002,
+      "parameter_relative_error_max": 0.03,
+      "objective_ratio_max": 0.01,
+      "relative_balance_residual_max": 1e-09,
+      "heldout_error_criteria": "declared_in_study_not_industrial_tolerances"
+    },
+    "trajectory_vs_reference": [
+      {
+        "experiment_id": "cal_heater_steps",
+        "role": "calibration",
+        "simulation_status": "ok",
+        "max_abs_error_K": 2.361588826715888e-07,
+        "max_abs_error_by_temperature_K": {
+          "tank_temperature_K": 6.80137191011454e-09,
+          "wall_temperature_K": 2.361588826715888e-07,
+          "jacket_temperature_K": 1.2238871249792282e-07,
+          "utility_reservoir_temperature_K": 7.238304533530027e-08
+        },
+        "stored_reference_max_difference_K": 0.0,
+        "passed": true
+      },
+      {
+        "experiment_id": "cal_pump_steps",
+        "role": "calibration",
+        "simulation_status": "ok",
+        "max_abs_error_K": 3.523251734804944e-07,
+        "max_abs_error_by_temperature_K": {
+          "tank_temperature_K": 9.85943415798829e-09,
+          "wall_temperature_K": 3.523251734804944e-07,
+          "jacket_temperature_K": 1.962762326002121e-07,
+          "utility_reservoir_temperature_K": 1.1519097142809187e-07
+        },
+        "stored_reference_max_difference_K": 0.0,
+        "passed": true
+      },
+      {
+        "experiment_id": "validation_cooling",
+        "role": "validation",
+        "simulation_status": "ok",
+        "max_abs_error_K": 3.6927781366102863e-07,
+        "max_abs_error_by_temperature_K": {
+          "tank_temperature_K": 8.815163710096385e-09,
+          "wall_temperature_K": 3.6927781366102863e-07,
+          "jacket_temperature_K": 1.9714843801921234e-07,
+          "utility_reservoir_temperature_K": 1.1384179288143059e-07
+        },
+        "stored_reference_max_difference_K": 0.0,
+        "passed": true
+      }
+    ],
+    "noiseless": {
+      "success": true,
+      "summary": {
+        "status": "ok",
+        "optimization_converged": true,
+        "usable_parameter_estimate": true,
+        "evaluations": 45,
+        "max_evaluations": 100,
+        "simulations_count": 96,
+        "objective_before": 98029.4275569025,
+        "objective_after": 6.050448020937113e-10,
+        "validation_status": "criteria_met",
+        "optimizer_message": "`gtol` termination condition is satisfied."
+      },
+      "parameter_recovery": [
+        {
+          "path": "utility_loop.ua_ambient_W_K",
+          "reference": 40.0,
+          "estimated": 40.00000014740854,
+          "unit": "W/K",
+          "relative_error": 3.6852135565368372e-09,
+          "passed": true
+        },
+        {
+          "path": "utility_loop.heater_efficiency",
+          "reference": 0.9,
+          "estimated": 0.9000000011891633,
+          "unit": "1",
+          "relative_error": 1.3212925815193128e-09,
+          "passed": true
+        }
+      ],
+      "diagnostics": {
+        "rank": 2,
+        "n_parameters": 2,
+        "scaled_jacobian_condition": 6.926768047524809,
+        "singular_values": [
+          1591.6675623431784,
+          229.78502404334733
+        ],
+        "rank_tolerance": 0.0015916675623431783,
+        "column_response_norms": [
+          1366.1085446807856,
+          848.501167023489
+        ],
+        "minimum_scaled_singular_value": 229.78502404334733,
+        "weak_sensitivity": false,
+        "weak_sensitivity_threshold": 1.0,
+        "finite_difference_step_fraction_of_bounds": 0.0001,
+        "parameter_scaling": "each_parameter_divided_by_its_declared_bound_width",
+        "residual_scaling": "observation_standard_uncertainty_else_declared_scale_K",
+        "scope": "local_numerical_sensitivity_not_structural_identifiability",
+        "interpretation": "Rank, condition and sensitivity depend on declared bounds and residual scales. The sensitivity threshold is a heuristic, not a confidence interval or a proof of parameter identifiability. Correlated errors are not modelled."
+      },
+      "heldout": {
+        "experiment_id": "validation_cooling",
+        "validation_criteria": {
+          "tank_temperature_K": {
+            "criteria_met": true,
+            "max_rmse_K": 0.15,
+            "max_abs_error_K": 0.3
+          },
+          "wall_temperature_K": {
+            "criteria_met": true,
+            "max_rmse_K": 0.15,
+            "max_abs_error_K": 0.3
+          },
+          "jacket_temperature_K": {
+            "criteria_met": true,
+            "max_rmse_K": 0.15,
+            "max_abs_error_K": 0.3
+          },
+          "utility_reservoir_temperature_K": {
+            "criteria_met": true,
+            "max_rmse_K": 0.15,
+            "max_abs_error_K": 0.3
+          }
+        },
+        "fitted_metrics": {
+          "tank_temperature_K": {
+            "n": 33,
+            "rmse": 4.664667814586471e-09,
+            "mae": 4.1128246128650835e-09,
+            "bias": -1.8129261055340369e-09,
+            "max_abs_error": 8.40179836814059e-09,
+            "unit": "K",
+            "normalized_rmse": 9.329335629172943e-08
+          },
+          "wall_temperature_K": {
+            "n": 33,
+            "rmse": 1.1511140179026808e-07,
+            "mae": 6.756602377925336e-08,
+            "bias": -1.2885817396278105e-09,
+            "max_abs_error": 3.687611069835839e-07,
+            "unit": "K",
+            "normalized_rmse": 2.302228035805362e-06
+          },
+          "jacket_temperature_K": {
+            "n": 33,
+            "rmse": 7.91433567520892e-08,
+            "mae": 5.064058575843581e-08,
+            "bias": -3.895245230744353e-08,
+            "max_abs_error": 1.9934429928980535e-07,
+            "unit": "K",
+            "normalized_rmse": 1.5828671350417842e-06
+          },
+          "utility_reservoir_temperature_K": {
+            "n": 33,
+            "rmse": 4.011831516664927e-08,
+            "mae": 2.742655514146353e-08,
+            "bias": 1.0296298224795575e-08,
+            "max_abs_error": 1.0997933941325755e-07,
+            "unit": "K",
+            "normalized_rmse": 8.023663033329855e-07
+          }
+        },
+        "used_in_objective": false,
+        "partition": "explicit_experiment_roles_not_random_row_split"
+      },
+      "experiments": [
+        {
+          "experiment_id": "cal_heater_steps",
+          "role": "calibration",
+          "baseline_metrics": {
+            "tank_temperature_K": {
+              "n": 33,
+              "rmse": 0.39098281548838065,
+              "mae": 0.32238133330307656,
+              "bias": -0.32238133330307656,
+              "max_abs_error": 0.6141427164008633,
+              "unit": "K",
+              "normalized_rmse": 7.8196563097676135
+            },
+            "wall_temperature_K": {
+              "n": 33,
+              "rmse": 0.7259502277621742,
+              "mae": 0.6516908207396954,
+              "bias": -0.6516908207396954,
+              "max_abs_error": 1.1024872037578461,
+              "unit": "K",
+              "normalized_rmse": 14.519004555243482
+            },
+            "jacket_temperature_K": {
+              "n": 33,
+              "rmse": 1.0036832717713138,
+              "mae": 0.8966924149569928,
+              "bias": -0.8966924149569928,
+              "max_abs_error": 1.6633852555212911,
+              "unit": "K",
+              "normalized_rmse": 20.073665435426275
+            },
+            "utility_reservoir_temperature_K": {
+              "n": 33,
+              "rmse": 1.2330493012157047,
+              "mae": 1.1128383446803765,
+              "bias": -1.1128383446803765,
+              "max_abs_error": 2.196984195952382,
+              "unit": "K",
+              "normalized_rmse": 24.66098602431409
+            }
+          },
+          "fitted_metrics": {
+            "tank_temperature_K": {
+              "n": 33,
+              "rmse": 3.188436981568911e-09,
+              "mae": 2.4984301765498735e-09,
+              "bias": 2.640635185261174e-11,
+              "max_abs_error": 6.415632469725097e-09,
+              "unit": "K",
+              "normalized_rmse": 6.376873963137823e-08
+            },
+            "wall_temperature_K": {
+              "n": 33,
+              "rmse": 8.600844880518565e-08,
+              "mae": 6.584309114094306e-08,
+              "bias": 1.6366064328670318e-09,
+              "max_abs_error": 2.366506919315725e-07,
+              "unit": "K",
+              "normalized_rmse": 1.7201689761037128e-06
+            },
+            "jacket_temperature_K": {
+              "n": 33,
+              "rmse": 6.814274455250256e-08,
+              "mae": 5.6634855189424176e-08,
+              "bias": -2.3116716406410418e-08,
+              "max_abs_error": 1.2129061133236974e-07,
+              "unit": "K",
+              "normalized_rmse": 1.3628548910500512e-06
+            },
+            "utility_reservoir_temperature_K": {
+              "n": 33,
+              "rmse": 3.9442680860281676e-08,
+              "mae": 3.203193314634105e-08,
+              "bias": 1.5867404575449957e-08,
+              "max_abs_error": 7.47368176234886e-08,
+              "unit": "K",
+              "normalized_rmse": 7.888536172056336e-07
+            }
+          },
+          "balance_audit": {
+            "max_mass_residual_kg": 0.0,
+            "max_tracer_residual_kg": 0.0,
+            "max_energy_residual_J": 1.6298145055770874e-08,
+            "max_mass_residual_relative": 0.0,
+            "max_tracer_residual_relative": 0.0,
+            "max_energy_residual_relative": 4.12353415858207e-16,
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.0,
+            "tracer_fraction_absolute_tolerance": 1e-08,
+            "scope": "tank+wall+jacket+utility_reservoir; integrated external fluxes",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "balances_pass": true,
+          "provenance": {
+            "case_file": "cal_heater_steps.json",
+            "measurements_file": "cal_heater_steps.csv",
+            "source": "Exponencial matricial independiente sin ruido; no son mediciones.",
+            "time_offset_s": 0.0,
+            "measurement_sha256": "6a6457cab9e244d2e89c84b56679c701266625aeaf4bebc5995642f5c68596bc",
+            "measurement_canonical_sha256": "3e483ce0a17045baf0b56a5f711f8245d689a4c5297c3764efb855c155efe6fd",
+            "measurement_aligned_sha256": "3e483ce0a17045baf0b56a5f711f8245d689a4c5297c3764efb855c155efe6fd",
+            "case_sha256": "7c58f6acbe0fc27dee40382d665ff2141ec809a6936420059c6b80f3a71f739d",
+            "fitted_case_sha256": "df255cddbde7568d11737399af9c49289d9f32030ab8a549aa52d369ebf9d7a2"
+          }
+        },
+        {
+          "experiment_id": "cal_pump_steps",
+          "role": "calibration",
+          "baseline_metrics": {
+            "tank_temperature_K": {
+              "n": 33,
+              "rmse": 0.2052306140560574,
+              "mae": 0.1420766884470378,
+              "bias": -0.05355460648980921,
+              "max_abs_error": 0.5298740675982003,
+              "unit": "K",
+              "normalized_rmse": 4.104612281121148
+            },
+            "wall_temperature_K": {
+              "n": 33,
+              "rmse": 0.7105327533797259,
+              "mae": 0.5577929302098228,
+              "bias": -0.34116381395692014,
+              "max_abs_error": 1.3236335805516433,
+              "unit": "K",
+              "normalized_rmse": 14.210655067594518
+            },
+            "jacket_temperature_K": {
+              "n": 33,
+              "rmse": 1.1002521692114902,
+              "mae": 0.8870880195254134,
+              "bias": -0.5557214069518044,
+              "max_abs_error": 1.9974593105422969,
+              "unit": "K",
+              "normalized_rmse": 22.0050433842298
+            },
+            "utility_reservoir_temperature_K": {
+              "n": 33,
+              "rmse": 1.5688462530569258,
+              "mae": 1.2764321111835997,
+              "bias": -0.8449469677008916,
+              "max_abs_error": 3.0479697307944775,
+              "unit": "K",
+              "normalized_rmse": 31.376925061138515
+            }
+          },
+          "fitted_metrics": {
+            "tank_temperature_K": {
+              "n": 33,
+              "rmse": 5.6071199924941255e-09,
+              "mae": 4.772337461238776e-09,
+              "bias": -8.920162117371519e-10,
+              "max_abs_error": 1.03680690699548e-08,
+              "unit": "K",
+              "normalized_rmse": 1.121423998498825e-07
+            },
+            "wall_temperature_K": {
+              "n": 33,
+              "rmse": 1.319780402274604e-07,
+              "mae": 1.0878372594644051e-07,
+              "bias": 5.991749372752208e-09,
+              "max_abs_error": 3.523347800182819e-07,
+              "unit": "K",
+              "normalized_rmse": 2.639560804549208e-06
+            },
+            "jacket_temperature_K": {
+              "n": 33,
+              "rmse": 1.0788698568674119e-07,
+              "mae": 9.1464380258196e-08,
+              "bias": -2.3237067704361503e-08,
+              "max_abs_error": 1.9893082026101183e-07,
+              "unit": "K",
+              "normalized_rmse": 2.157739713734824e-06
+            },
+            "utility_reservoir_temperature_K": {
+              "n": 33,
+              "rmse": 5.6041990944522605e-08,
+              "mae": 4.550345651792172e-08,
+              "bias": 1.0502855151240841e-08,
+              "max_abs_error": 1.1081385764555307e-07,
+              "unit": "K",
+              "normalized_rmse": 1.1208398188904522e-06
+            }
+          },
+          "balance_audit": {
+            "max_mass_residual_kg": 0.0,
+            "max_tracer_residual_kg": 0.0,
+            "max_energy_residual_J": 3.073364496231079e-08,
+            "max_mass_residual_relative": 0.0,
+            "max_tracer_residual_relative": 0.0,
+            "max_energy_residual_relative": 5.481524115009317e-16,
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.0,
+            "tracer_fraction_absolute_tolerance": 1e-08,
+            "scope": "tank+wall+jacket+utility_reservoir; integrated external fluxes",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "balances_pass": true,
+          "provenance": {
+            "case_file": "cal_pump_steps.json",
+            "measurements_file": "cal_pump_steps.csv",
+            "source": "Exponencial matricial independiente sin ruido; no son mediciones.",
+            "time_offset_s": 0.0,
+            "measurement_sha256": "d9375eb209b466bd13b8c82eac9aa5b1847586aeee178f5408fe05b42ece2585",
+            "measurement_canonical_sha256": "92d115fc043c03cc4bed96ea257d04ca4759eff811ed068d9f008bcdf8357b2b",
+            "measurement_aligned_sha256": "92d115fc043c03cc4bed96ea257d04ca4759eff811ed068d9f008bcdf8357b2b",
+            "case_sha256": "a8c2f4c5b0eeb4ea2dcf95d9ff87596f45296e4706b832e91471858a0383d2c6",
+            "fitted_case_sha256": "68d4f430526e53099bebfcd154651c275e17b09e852b2f74bdd55824e6ff913b"
+          }
+        },
+        {
+          "experiment_id": "validation_cooling",
+          "role": "validation",
+          "baseline_metrics": {
+            "tank_temperature_K": {
+              "n": 33,
+              "rmse": 0.4259450705130498,
+              "mae": 0.32656766647194113,
+              "bias": 0.32656766647194113,
+              "max_abs_error": 0.8339023357730184,
+              "unit": "K",
+              "normalized_rmse": 8.518901410260996
+            },
+            "wall_temperature_K": {
+              "n": 33,
+              "rmse": 0.8996192509594984,
+              "mae": 0.7761632263539117,
+              "bias": 0.7761632263539117,
+              "max_abs_error": 1.4376052869542946,
+              "unit": "K",
+              "normalized_rmse": 17.992385019189967
+            },
+            "jacket_temperature_K": {
+              "n": 33,
+              "rmse": 1.2573577410618784,
+              "mae": 1.1122185881347533,
+              "bias": 1.1122185881347533,
+              "max_abs_error": 1.8752863709561325,
+              "unit": "K",
+              "normalized_rmse": 25.147154821237564
+            },
+            "utility_reservoir_temperature_K": {
+              "n": 33,
+              "rmse": 1.5692349453799692,
+              "mae": 1.4155249059672401,
+              "bias": 1.4155249059672401,
+              "max_abs_error": 2.2599448087169662,
+              "unit": "K",
+              "normalized_rmse": 31.384698907599383
+            }
+          },
+          "fitted_metrics": {
+            "tank_temperature_K": {
+              "n": 33,
+              "rmse": 4.664667814586471e-09,
+              "mae": 4.1128246128650835e-09,
+              "bias": -1.8129261055340369e-09,
+              "max_abs_error": 8.40179836814059e-09,
+              "unit": "K",
+              "normalized_rmse": 9.329335629172943e-08
+            },
+            "wall_temperature_K": {
+              "n": 33,
+              "rmse": 1.1511140179026808e-07,
+              "mae": 6.756602377925336e-08,
+              "bias": -1.2885817396278105e-09,
+              "max_abs_error": 3.687611069835839e-07,
+              "unit": "K",
+              "normalized_rmse": 2.302228035805362e-06
+            },
+            "jacket_temperature_K": {
+              "n": 33,
+              "rmse": 7.91433567520892e-08,
+              "mae": 5.064058575843581e-08,
+              "bias": -3.895245230744353e-08,
+              "max_abs_error": 1.9934429928980535e-07,
+              "unit": "K",
+              "normalized_rmse": 1.5828671350417842e-06
+            },
+            "utility_reservoir_temperature_K": {
+              "n": 33,
+              "rmse": 4.011831516664927e-08,
+              "mae": 2.742655514146353e-08,
+              "bias": 1.0296298224795575e-08,
+              "max_abs_error": 1.0997933941325755e-07,
+              "unit": "K",
+              "normalized_rmse": 8.023663033329855e-07
+            }
+          },
+          "balance_audit": {
+            "max_mass_residual_kg": 0.0,
+            "max_tracer_residual_kg": 0.0,
+            "max_energy_residual_J": 3.282912075519562e-08,
+            "max_mass_residual_relative": 0.0,
+            "max_tracer_residual_relative": 0.0,
+            "max_energy_residual_relative": 5.256174650437511e-16,
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.0,
+            "tracer_fraction_absolute_tolerance": 1e-08,
+            "scope": "tank+wall+jacket+utility_reservoir; integrated external fluxes",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "balances_pass": true,
+          "provenance": {
+            "case_file": "validation_cooling.json",
+            "measurements_file": "validation_cooling.csv",
+            "source": "Exponencial matricial independiente sin ruido; no son mediciones.",
+            "time_offset_s": 0.0,
+            "measurement_sha256": "b39119617ab89aa0ba74c04c11360045f22537f1f30557f78c95e282e54aaf5f",
+            "measurement_canonical_sha256": "2f8772e3f4f236de75f72c0431d95fd0c26b92557bbc9d3045051e6572676228",
+            "measurement_aligned_sha256": "2f8772e3f4f236de75f72c0431d95fd0c26b92557bbc9d3045051e6572676228",
+            "case_sha256": "79c8df243f2f0799a683a952114ff4ba26ebd0f2740e858d4f865cf1a8792d5f",
+            "fitted_case_sha256": "ad978684d53f6d55f76987316ad1ee386360a8c847e993d6dcce19cfb9a0d0f0"
+          }
+        }
+      ],
+      "warnings": [],
+      "scope_notes": [
+        "Las constantes de tiempo, sesgos y límites del actuador son entradas declaradas fijas; el ajuste térmico no los estima ni valida la instrumentación.",
+        "Las temperaturas físicas y las indicaciones del sensor son canales distintos; los residuos usan únicamente los canales seleccionados explícitamente en el estudio.",
+        "Circuito térmico v3: masa del depósito, potencia máxima del calentador, curva de bomba, resistencias y fracción de pérdidas de bomba son entradas declaradas fijas.",
+        "La temperatura de suministro del servicio es el estado del depósito mezclado; se observa solo como utility_reservoir_temperature_K para no duplicar residuos."
+      ]
+    },
+    "seeded_noise": {
+      "success": true,
+      "summary": {
+        "status": "ok",
+        "optimization_converged": true,
+        "usable_parameter_estimate": true,
+        "evaluations": 42,
+        "max_evaluations": 100,
+        "simulations_count": 90,
+        "objective_before": 98874.45782850089,
+        "objective_after": 280.505734306258,
+        "validation_status": "criteria_met",
+        "optimizer_message": "`xtol` termination condition is satisfied."
+      },
+      "parameter_recovery": [
+        {
+          "path": "utility_loop.ua_ambient_W_K",
+          "reference": 40.0,
+          "estimated": 40.12345836038109,
+          "unit": "W/K",
+          "relative_error": 0.0030864590095273313,
+          "passed": true
+        },
+        {
+          "path": "utility_loop.heater_efficiency",
+          "reference": 0.9,
+          "estimated": 0.9015117758990459,
+          "unit": "1",
+          "relative_error": 0.001679750998939812,
+          "passed": true
+        }
+      ],
+      "diagnostics": {
+        "rank": 2,
+        "n_parameters": 2,
+        "scaled_jacobian_condition": 6.927423901655924,
+        "singular_values": [
+          1591.470848375342,
+          229.7348727273523
+        ],
+        "rank_tolerance": 0.001591470848375342,
+        "column_response_norms": [
+          1365.9508089475619,
+          848.3725363960607
+        ],
+        "minimum_scaled_singular_value": 229.7348727273523,
+        "weak_sensitivity": false,
+        "weak_sensitivity_threshold": 1.0,
+        "finite_difference_step_fraction_of_bounds": 0.0001,
+        "parameter_scaling": "each_parameter_divided_by_its_declared_bound_width",
+        "residual_scaling": "observation_standard_uncertainty_else_declared_scale_K",
+        "scope": "local_numerical_sensitivity_not_structural_identifiability",
+        "interpretation": "Rank, condition and sensitivity depend on declared bounds and residual scales. The sensitivity threshold is a heuristic, not a confidence interval or a proof of parameter identifiability. Correlated errors are not modelled."
+      },
+      "heldout": {
+        "experiment_id": "validation_cooling",
+        "validation_criteria": {
+          "tank_temperature_K": {
+            "criteria_met": true,
+            "max_rmse_K": 0.15,
+            "max_abs_error_K": 0.3
+          },
+          "wall_temperature_K": {
+            "criteria_met": true,
+            "max_rmse_K": 0.15,
+            "max_abs_error_K": 0.3
+          },
+          "jacket_temperature_K": {
+            "criteria_met": true,
+            "max_rmse_K": 0.15,
+            "max_abs_error_K": 0.3
+          },
+          "utility_reservoir_temperature_K": {
+            "criteria_met": true,
+            "max_rmse_K": 0.15,
+            "max_abs_error_K": 0.3
+          }
+        },
+        "fitted_metrics": {
+          "tank_temperature_K": {
+            "n": 33,
+            "rmse": 0.047045339681725175,
+            "mae": 0.039327869799797445,
+            "bias": -0.007819997808000648,
+            "max_abs_error": 0.10931634366318121,
+            "unit": "K",
+            "normalized_rmse": 0.9409067936345036
+          },
+          "wall_temperature_K": {
+            "n": 33,
+            "rmse": 0.06085216483177577,
+            "mae": 0.04836366445933167,
+            "bias": -0.016000793589202287,
+            "max_abs_error": 0.1903111096377188,
+            "unit": "K",
+            "normalized_rmse": 1.2170432966355154
+          },
+          "jacket_temperature_K": {
+            "n": 33,
+            "rmse": 0.051781469717141156,
+            "mae": 0.0404422218834935,
+            "bias": -0.0026640065907021057,
+            "max_abs_error": 0.13155835811085126,
+            "unit": "K",
+            "normalized_rmse": 1.0356293943428232
+          },
+          "utility_reservoir_temperature_K": {
+            "n": 33,
+            "rmse": 0.057702899815459986,
+            "mae": 0.04282228422778189,
+            "bias": -0.01958767903254215,
+            "max_abs_error": 0.1644925872653289,
+            "unit": "K",
+            "normalized_rmse": 1.1540579963091997
+          }
+        },
+        "used_in_objective": false,
+        "partition": "explicit_experiment_roles_not_random_row_split"
+      },
+      "experiments": [
+        {
+          "experiment_id": "cal_heater_steps",
+          "role": "calibration",
+          "baseline_metrics": {
+            "tank_temperature_K": {
+              "n": 33,
+              "rmse": 0.40601742525475165,
+              "mae": 0.34152188277149625,
+              "bias": -0.33696353621216574,
+              "max_abs_error": 0.6939796664008213,
+              "unit": "K",
+              "normalized_rmse": 8.120348505095032
+            },
+            "wall_temperature_K": {
+              "n": 33,
+              "rmse": 0.741147700167519,
+              "mae": 0.6697437610730314,
+              "bias": -0.6627648954972738,
+              "max_abs_error": 1.1642288837578576,
+              "unit": "K",
+              "normalized_rmse": 14.822954003350377
+            },
+            "jacket_temperature_K": {
+              "n": 33,
+              "rmse": 1.0221394873732954,
+              "mae": 0.9173785274304457,
+              "bias": -0.9169338090479014,
+              "max_abs_error": 1.7247389015789736,
+              "unit": "K",
+              "normalized_rmse": 20.44278974746591
+            },
+            "utility_reservoir_temperature_K": {
+              "n": 33,
+              "rmse": 1.222764399554051,
+              "mae": 1.1095630249834034,
+              "bias": -1.107516019286436,
+              "max_abs_error": 2.1546902829524015,
+              "unit": "K",
+              "normalized_rmse": 24.45528799108102
+            }
+          },
+          "fitted_metrics": {
+            "tank_temperature_K": {
+              "n": 33,
+              "rmse": 0.05359874349372755,
+              "mae": 0.04248116120515988,
+              "bias": -0.013616298723563474,
+              "max_abs_error": 0.11133412639208018,
+              "unit": "K",
+              "normalized_rmse": 1.071974869874551
+            },
+            "wall_temperature_K": {
+              "n": 33,
+              "rmse": 0.059717675370513354,
+              "mae": 0.04440693222133087,
+              "bias": -0.009217139484319707,
+              "max_abs_error": 0.14699828805112247,
+              "unit": "K",
+              "normalized_rmse": 1.1943535074102671
+            },
+            "jacket_temperature_K": {
+              "n": 33,
+              "rmse": 0.05071477550645475,
+              "mae": 0.04188823591253636,
+              "bias": -0.017722771958834514,
+              "max_abs_error": 0.1165302937010324,
+              "unit": "K",
+              "normalized_rmse": 1.0142955101290951
+            },
+            "utility_reservoir_temperature_K": {
+              "n": 33,
+              "rmse": 0.04214359145885681,
+              "mae": 0.0324164289844613,
+              "bias": 0.008412505263512077,
+              "max_abs_error": 0.08735432622432882,
+              "unit": "K",
+              "normalized_rmse": 0.8428718291771361
+            }
+          },
+          "balance_audit": {
+            "max_mass_residual_kg": 0.0,
+            "max_tracer_residual_kg": 0.0,
+            "max_energy_residual_J": 3.585591912269592e-08,
+            "max_mass_residual_relative": 0.0,
+            "max_tracer_residual_relative": 0.0,
+            "max_energy_residual_relative": 9.071775148880554e-16,
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.0,
+            "tracer_fraction_absolute_tolerance": 1e-08,
+            "scope": "tank+wall+jacket+utility_reservoir; integrated external fluxes",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "balances_pass": true,
+          "provenance": {
+            "case_file": "cal_heater_steps.json",
+            "measurements_file": "cal_heater_steps.csv",
+            "source": "Exponencial matricial independiente con ruido gaussiano sembrado; no son mediciones.",
+            "time_offset_s": 0.0,
+            "measurement_sha256": "dad40eb4894a9a7b139508c1d56791522437fe71a4c26da56c775ea6292f0dfd",
+            "measurement_canonical_sha256": "2a00ad7d2bebbc06a62c4c720f3a97c3380a2c13aff99c1b76eb9d6fb339ab0a",
+            "measurement_aligned_sha256": "2a00ad7d2bebbc06a62c4c720f3a97c3380a2c13aff99c1b76eb9d6fb339ab0a",
+            "case_sha256": "7c58f6acbe0fc27dee40382d665ff2141ec809a6936420059c6b80f3a71f739d",
+            "fitted_case_sha256": "df99cb00742061fd81c9d13f9bd2fa6d099fe570e8231ea9f7e1c7335a104b6c"
+          }
+        },
+        {
+          "experiment_id": "cal_pump_steps",
+          "role": "calibration",
+          "baseline_metrics": {
+            "tank_temperature_K": {
+              "n": 33,
+              "rmse": 0.21587184107709842,
+              "mae": 0.15503066109724015,
+              "bias": -0.03998720236859988,
+              "max_abs_error": 0.5431066294651146,
+              "unit": "K",
+              "normalized_rmse": 4.3174368215419685
+            },
+            "wall_temperature_K": {
+              "n": 33,
+              "rmse": 0.7142222975848979,
+              "mae": 0.5525380068227753,
+              "bias": -0.34896705913873594,
+              "max_abs_error": 1.3935892618210346,
+              "unit": "K",
+              "normalized_rmse": 14.284445951697958
+            },
+            "jacket_temperature_K": {
+              "n": 33,
+              "rmse": 1.0934433059500448,
+              "mae": 0.8788599688338615,
+              "bias": -0.5432885723154445,
+              "max_abs_error": 2.0299075545423193,
+              "unit": "K",
+              "normalized_rmse": 21.868866119000895
+            },
+            "utility_reservoir_temperature_K": {
+              "n": 33,
+              "rmse": 1.576097983130755,
+              "mae": 1.2850740856381504,
+              "bias": -0.8544484612463444,
+              "max_abs_error": 2.978773564794494,
+              "unit": "K",
+              "normalized_rmse": 31.521959662615103
+            }
+          },
+          "fitted_metrics": {
+            "tank_temperature_K": {
+              "n": 33,
+              "rmse": 0.053318541179323296,
+              "mae": 0.04077674582283704,
+              "bias": 0.013432786630952856,
+              "max_abs_error": 0.1578373966710842,
+              "unit": "K",
+              "normalized_rmse": 1.066370823586466
+            },
+            "wall_temperature_K": {
+              "n": 33,
+              "rmse": 0.055283595979606734,
+              "mae": 0.0453308618194831,
+              "bias": -0.007351012647242869,
+              "max_abs_error": 0.13493651893793412,
+              "unit": "K",
+              "normalized_rmse": 1.1056719195921347
+            },
+            "jacket_temperature_K": {
+              "n": 33,
+              "rmse": 0.04329063393399141,
+              "mae": 0.03579580530503901,
+              "bias": 0.013319717954559426,
+              "max_abs_error": 0.08405522510520314,
+              "unit": "K",
+              "normalized_rmse": 0.865812678679828
+            },
+            "utility_reservoir_temperature_K": {
+              "n": 33,
+              "rmse": 0.05186632627554,
+              "mae": 0.04175675364220496,
+              "bias": -0.007978627975918782,
+              "max_abs_error": 0.11617834165724616,
+              "unit": "K",
+              "normalized_rmse": 1.0373265255108
+            }
+          },
+          "balance_audit": {
+            "max_mass_residual_kg": 0.0,
+            "max_tracer_residual_kg": 0.0,
+            "max_energy_residual_J": 9.103678166866302e-08,
+            "max_mass_residual_relative": 0.0,
+            "max_tracer_residual_relative": 0.0,
+            "max_energy_residual_relative": 1.6236938855823054e-15,
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.0,
+            "tracer_fraction_absolute_tolerance": 1e-08,
+            "scope": "tank+wall+jacket+utility_reservoir; integrated external fluxes",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "balances_pass": true,
+          "provenance": {
+            "case_file": "cal_pump_steps.json",
+            "measurements_file": "cal_pump_steps.csv",
+            "source": "Exponencial matricial independiente con ruido gaussiano sembrado; no son mediciones.",
+            "time_offset_s": 0.0,
+            "measurement_sha256": "0761844d745a66e7f8d4e024379657effb43d33c8a69da91884c18ed3ac0ad0d",
+            "measurement_canonical_sha256": "40efe43792c034a95dd3eb89bdf049ce7b84e7a557182242150fa1d31a19c7cc",
+            "measurement_aligned_sha256": "40efe43792c034a95dd3eb89bdf049ce7b84e7a557182242150fa1d31a19c7cc",
+            "case_sha256": "a8c2f4c5b0eeb4ea2dcf95d9ff87596f45296e4706b832e91471858a0383d2c6",
+            "fitted_case_sha256": "0bca131f28a065422c76c9926d4731b87f522d303598a6dc494ccb82c6214f6f"
+          }
+        },
+        {
+          "experiment_id": "validation_cooling",
+          "role": "validation",
+          "baseline_metrics": {
+            "tank_temperature_K": {
+              "n": 33,
+              "rmse": 0.4239251453845488,
+              "mae": 0.3239262230873709,
+              "bias": 0.32032034789618063,
+              "max_abs_error": 0.8870850137730031,
+              "unit": "K",
+              "normalized_rmse": 8.478502907690975
+            },
+            "wall_temperature_K": {
+              "n": 33,
+              "rmse": 0.8889217106489818,
+              "mae": 0.7745862248469108,
+              "bias": 0.7638822232630001,
+              "max_abs_error": 1.4915950290774163,
+              "unit": "K",
+              "normalized_rmse": 17.778434212979636
+            },
+            "jacket_temperature_K": {
+              "n": 33,
+              "rmse": 1.2588231581201061,
+              "mae": 1.1166435362559612,
+              "bias": 1.1148783441953556,
+              "max_abs_error": 1.8845718359561374,
+              "unit": "K",
+              "normalized_rmse": 25.176463162402122
+            },
+            "utility_reservoir_temperature_K": {
+              "n": 33,
+              "rmse": 1.5578583404077067,
+              "mae": 1.4048755652702725,
+              "bias": 1.4027016321793628,
+              "max_abs_error": 2.2537342196823147,
+              "unit": "K",
+              "normalized_rmse": 31.15716680815413
+            }
+          },
+          "fitted_metrics": {
+            "tank_temperature_K": {
+              "n": 33,
+              "rmse": 0.047045339681725175,
+              "mae": 0.039327869799797445,
+              "bias": -0.007819997808000648,
+              "max_abs_error": 0.10931634366318121,
+              "unit": "K",
+              "normalized_rmse": 0.9409067936345036
+            },
+            "wall_temperature_K": {
+              "n": 33,
+              "rmse": 0.06085216483177577,
+              "mae": 0.04836366445933167,
+              "bias": -0.016000793589202287,
+              "max_abs_error": 0.1903111096377188,
+              "unit": "K",
+              "normalized_rmse": 1.2170432966355154
+            },
+            "jacket_temperature_K": {
+              "n": 33,
+              "rmse": 0.051781469717141156,
+              "mae": 0.0404422218834935,
+              "bias": -0.0026640065907021057,
+              "max_abs_error": 0.13155835811085126,
+              "unit": "K",
+              "normalized_rmse": 1.0356293943428232
+            },
+            "utility_reservoir_temperature_K": {
+              "n": 33,
+              "rmse": 0.057702899815459986,
+              "mae": 0.04282228422778189,
+              "bias": -0.01958767903254215,
+              "max_abs_error": 0.1644925872653289,
+              "unit": "K",
+              "normalized_rmse": 1.1540579963091997
+            }
+          },
+          "balance_audit": {
+            "max_mass_residual_kg": 0.0,
+            "max_tracer_residual_kg": 0.0,
+            "max_energy_residual_J": 3.119930624961853e-08,
+            "max_mass_residual_relative": 0.0,
+            "max_tracer_residual_relative": 0.0,
+            "max_energy_residual_relative": 4.995229809635649e-16,
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.0,
+            "tracer_fraction_absolute_tolerance": 1e-08,
+            "scope": "tank+wall+jacket+utility_reservoir; integrated external fluxes",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "balances_pass": true,
+          "provenance": {
+            "case_file": "validation_cooling.json",
+            "measurements_file": "validation_cooling.csv",
+            "source": "Exponencial matricial independiente con ruido gaussiano sembrado; no son mediciones.",
+            "time_offset_s": 0.0,
+            "measurement_sha256": "1e339080f0f78a3296d9bdd0ffe229f77ddd98f47947e2b3b8f7b3ae8bf9b53f",
+            "measurement_canonical_sha256": "f86bc76bce751de6178e3416c355f586ea288fee3dcd7174502edb1a1bae00e0",
+            "measurement_aligned_sha256": "f86bc76bce751de6178e3416c355f586ea288fee3dcd7174502edb1a1bae00e0",
+            "case_sha256": "79c8df243f2f0799a683a952114ff4ba26ebd0f2740e858d4f865cf1a8792d5f",
+            "fitted_case_sha256": "4fe1c59a99d15ee99d2982ea35af9b68acd0e4d7e3fdad81b48d008d92733398"
+          }
+        }
+      ],
+      "warnings": [],
+      "scope_notes": [
+        "Las constantes de tiempo, sesgos y límites del actuador son entradas declaradas fijas; el ajuste térmico no los estima ni valida la instrumentación.",
+        "Las temperaturas físicas y las indicaciones del sensor son canales distintos; los residuos usan únicamente los canales seleccionados explícitamente en el estudio.",
+        "Circuito térmico v3: masa del depósito, potencia máxima del calentador, curva de bomba, resistencias y fracción de pérdidas de bomba son entradas declaradas fijas.",
+        "La temperatura de suministro del servicio es el estado del depósito mezclado; se observa solo como utility_reservoir_temperature_K para no duplicar residuos."
+      ]
+    },
+    "reference_method": "piecewise affine four-temperature system (tank, wall, jacket, reservoir) via scipy.linalg.expm; separate pump/resistance intersection; not dynamic_tank integration",
+    "reference_sha256": "0df69a30252a10baf7ddf9ec40ef122ab0042a194d9190d4e9498eb93b7a0c90"
+  }
 }

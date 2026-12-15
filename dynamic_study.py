@@ -16,8 +16,8 @@ import math
 from collections.abc import Mapping
 from pathlib import Path, PureWindowsPath
 
-from dynamic_measurements import INDICATED_TEMPERATURES, _read_csv
-from dynamic_tank import validate_case
+from dynamic_measurements import INDICATED_TEMPERATURES, THERMAL_LOOP_VARIABLES, _read_csv
+from dynamic_tank import THERMAL_LOOP_SCHEMA_VERSION, validate_case
 
 
 SCHEMA_VERSION = "dynamic-calibration-study/v1"
@@ -26,12 +26,25 @@ PARAMETER_UNITS = {
     "wall.ua_jacket_W_K": "W/K",
     "wall.ua_ambient_W_K": "W/K",
     "wall.heat_capacity_J_K": "J/K",
+    # Finite service loop (dynamic-tank/v3 only).  The heater efficiency is
+    # dimensionless; it is identifiable only when the calibration trials switch
+    # the heater power (see docs/CALIBRACION_TRANSITORIA.md).
+    "utility_loop.ua_ambient_W_K": "W/K",
+    "utility_loop.heater_efficiency": "1",
 }
+THERMAL_LOOP_PARAMETERS = frozenset(path for path in PARAMETER_UNITS
+                                    if path.startswith("utility_loop."))
+# In v3 the supply temperature is the mixed reservoir state itself; only the
+# reservoir name is accepted so one state is never counted twice in residuals.
+RESERVOIR_OBSERVABLE = "utility_reservoir_temperature_K"
+if RESERVOIR_OBSERVABLE not in THERMAL_LOOP_VARIABLES:  # keep names in step with dynamic_measurements
+    raise ImportError("dynamic_measurements no longer exports the reservoir temperature channel")
 OBSERVABLES = (
     "tank_temperature_K", "wall_temperature_K", "jacket_temperature_K",
     "tank_indicated_temperature_K", "wall_indicated_temperature_K",
-    "jacket_indicated_temperature_K",
+    "jacket_indicated_temperature_K", RESERVOIR_OBSERVABLE,
 )
+SUPPORTED_CASE_SCHEMAS = ("dynamic-tank/v1", "dynamic-tank/v2", THERMAL_LOOP_SCHEMA_VERSION)
 MAX_JSON_BYTES = 2 * 1024 * 1024
 MAX_EXPERIMENTS = 12
 MAX_SELECTED_OBSERVATIONS = 20_000
@@ -143,10 +156,11 @@ def _measurement_signature(rows, observables, offset=0.0):
 
 
 def _physical_identity(case, parameter_paths):
-    identity = {section: copy.deepcopy(case[section])
-                for section in ("tank", "wall", "jacket", "pump", "circuit")}
+    closed_loop = case["schema_version"] == THERMAL_LOOP_SCHEMA_VERSION
+    sections = ("tank", "wall", "jacket", "pump", "circuit") + (("utility_loop",) if closed_loop else ())
+    identity = {section: copy.deepcopy(case[section]) for section in sections}
     identity["schema_version"] = case["schema_version"]
-    if case["schema_version"] == "dynamic-tank/v2":
+    if case["schema_version"] in ("dynamic-tank/v2", THERMAL_LOOP_SCHEMA_VERSION):
         instrumentation = copy.deepcopy(case["instrumentation"])
         for sensor in instrumentation["temperature_sensors"].values():
             sensor.pop("initial_temperature_K")
@@ -157,7 +171,10 @@ def _physical_identity(case, parameter_paths):
                  "initial_tracer_mass_fraction", "min_mass_kg"),
         "wall": ("initial_temperature_K",),
         "jacket": ("initial_temperature_K",),
-        "pump": ("speed_fraction",),
+        # v3 moves pump speed to the recorded inputs; the reservoir's starting
+        # temperature is a trial condition, not a property of the equipment.
+        "pump": () if closed_loop else ("speed_fraction",),
+        "utility_loop": ("initial_temperature_K",) if closed_loop else (),
     }.items():
         for key in keys:
             identity[section].pop(key)
@@ -170,9 +187,12 @@ def _physical_identity(case, parameter_paths):
 def _observation_temperature_range(case, variable):
     """Property limits apply to physical temperature, not to a biased reading."""
     lower, upper = (case["simulation"][key] for key in ("min_temperature_K", "max_temperature_K"))
+    if variable == RESERVOIR_OBSERVABLE and case["schema_version"] != THERMAL_LOOP_SCHEMA_VERSION:
+        raise ValueError("Reservoir/supply temperature observations require a dynamic-tank/v3 thermal loop; "
+                         "in v1/v2 the supply temperature is a prescribed input, not a state")
     if variable in INDICATED_TEMPERATURES:
-        if case["schema_version"] != "dynamic-tank/v2":
-            raise ValueError("Indicated temperature observations require dynamic-tank/v2 instrumentation")
+        if case["schema_version"] not in ("dynamic-tank/v2", THERMAL_LOOP_SCHEMA_VERSION):
+            raise ValueError("Indicated temperature observations require dynamic-tank/v2 or v3 instrumentation")
         section = variable.split("_", 1)[0]
         bias = case["instrumentation"]["temperature_sensors"][section]["bias_K"]
         lower, upper = lower + bias, upper + bias
@@ -218,13 +238,15 @@ def load_study(path) -> dict:
         lower, initial, upper = (parameter[key] for key in ("lower", "initial", "upper"))
         if lower < 0 or (path_name == "wall.heat_capacity_J_K" and lower <= 0):
             raise ValueError(f"{label}: physical parameter bounds must be nonnegative (heat capacity positive)")
+        if path_name == "utility_loop.heater_efficiency" and not (0 < lower and upper <= 1):
+            raise ValueError(f"{label}: heater efficiency bounds must lie in (0, 1]")
         if not lower < initial < upper or not math.isfinite(upper - lower):
             raise ValueError(f"{label}: require finite lower < initial < upper")
 
     observables = result["observables"]
     if (not isinstance(observables, Mapping) or not observables
             or any(name not in OBSERVABLES for name in observables)):
-        raise ValueError("observables: select explicit tank/wall/jacket temperature names in K")
+        raise ValueError("observables: select explicit tank/wall/jacket/reservoir temperature names in K")
     for name, settings in observables.items():
         _object(settings, {"scale_K", "max_validation_rmse_K", "max_validation_abs_error_K"},
                 f"observables.{name}")
@@ -241,6 +263,7 @@ def load_study(path) -> dict:
         raise ValueError(f"experiments: two to {MAX_EXPERIMENTS} experiments required")
     ids, roles, signatures = set(), set(), {}
     reference_identity = None
+    reference_schema = None
     selected_total = calibration_count = 0
     # Share immutable input snapshots when multiple experiments use one case or
     # CSV.  Each file is read once even if aliases resolve to the same location.
@@ -269,9 +292,16 @@ def load_study(path) -> dict:
             source_case, case_raw = _read_json(case_path)
             case_cache[case_path] = (validate_case(source_case), hashlib.sha256(case_raw).hexdigest())
         case, case_hash = copy.deepcopy(case_cache[case_path])
-        if case["schema_version"] == "dynamic-tank/v3":
-            raise ValueError(f"{label}: calibration of dynamic-tank/v3 thermal loops is not supported; "
-                             "use theoretical benchmarks for this solver stage")
+        schema = case["schema_version"]
+        if schema not in SUPPORTED_CASE_SCHEMAS:
+            raise ValueError(f"{label}: unsupported case schema {schema}")
+        if reference_schema is None:
+            reference_schema = schema
+        elif schema != reference_schema:
+            raise ValueError(f"{label}: a study cannot mix case schemas ({reference_schema} and {schema}); "
+                             "all trials must describe the same equipment model")
+        if parameter_paths & THERMAL_LOOP_PARAMETERS and schema != THERMAL_LOOP_SCHEMA_VERSION:
+            raise ValueError(f"{label}: utility_loop parameters require dynamic-tank/v3 thermal-loop cases")
         if case["controller"]["enabled"]:
             raise ValueError(f"{label}: disable the PI and prescribe the recorded input history")
         observable_ranges = {name: _observation_temperature_range(case, name) for name in observables}
@@ -351,6 +381,7 @@ def load_study(path) -> dict:
         "case_schema_version": experiments[0]["case"]["schema_version"],
         "observation_channels": {
             name: ("sensor_indication_including_declared_bias" if name in INDICATED_TEMPERATURES
+                   else "physical_service_reservoir_temperature" if name == RESERVOIR_OBSERVABLE
                    else "physical_process_temperature") for name in observables
         },
     }
