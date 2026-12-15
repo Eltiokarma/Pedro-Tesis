@@ -65,6 +65,16 @@
 6. Si algo requiere una decisión de Karma (alcance, negocio, gasto), no la
    tomes tú: déjala en la sección 8 como pregunta abierta y sigue con otra
    tarea.
+7. **Formato de tareas (lo lee `docs/tablero.html`; no se edita a mano).**
+   Cada tarea es una viñeta que empieza con su código (`0.3`, `A1`, `A3.7`,
+   `C3a`): `- [ ]` pendiente, `- [~]` en curso, `- [x] ✅ fecha` hecha, con
+   «PR #N» cuando se conozca. Las subtareas van con sangría, con casilla o
+   en viñeta simple (`- A3.1 …`; sin casilla, el ✅ la da por hecha). Una
+   pendiente con una nota `*Avance fecha:*` cuenta como en curso. Las
+   dependencias van en el texto de la tarea, antes de sus subtareas, como
+   `*Requiere: A4, C5.*`; `*Requiere: Karma.*` marca lo que espera una
+   decisión o un ajuste suyo. Poner dependencias solo donde el orden no es
+   obvio. `tests/test_tablero.py` corre el parser sobre este archivo.
 
 ## 2. Fase 0 — Higiene de ramas (primero, 1–2 días)
 
@@ -171,7 +181,7 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   purga, venteos y pérdidas. Incluye desde el inicio las PSV (caldera,
   aguas abajo de cada PRV, tanques flash) y las mirillas aguas abajo de las
   trampas. Clasificarlo como «adaptación documentada» con la fuente de cada
-  parámetro.
+  parámetro. *Requiere: A2, A3.1, A3.2, A3.3, A3.4, A3.7, A3.8.*
 - [ ] **A5 Indicadores y escenarios de ahorro:** eficiencia de caldera,
   % de retorno de condensado, vapor flash recuperado, costo del vapor ($/t)
   con `econ_defaults.py`, y un comparador «caso base vs. medida» para cada
@@ -179,8 +189,9 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   recuperar purga, aislar líneas). Fuentes sugeridas: hojas técnicas de
   vapor del U.S. DOE (Steam Tip Sheets, Steam System Assessment Tool),
   manuales técnicos de fabricantes de equipos de vapor. Citar página.
+  *Requiere: A4, A3.5, A3.6.*
 - [ ] **A6 Seguridad del lazo** (los bloques PSV y mirilla ya existen
-  desde A3.7 y A3.8; aquí se calcula y se vigila):
+  desde A3.7 y A3.8; aquí se calcula y se vigila). *Requiere: A3.7, A4.*
   - Dimensionamiento del área de la PSV para vapor según API 520 Parte I /
     ASME (Napier), verificado con un ejemplo resuelto publicado.
   - Advertencias del validador: PRV sin PSV aguas abajo, trampa ausente en
@@ -195,11 +206,12 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   verificado no entra.
 - [ ] **A8 Aplicar a las demás plantas** (la láctea ya va en A4): dar su
   lazo de vapor real y un reporte de ahorro a `sugar` (el doc de auditoría
-  dice que hoy no integra el vapor entre efectos), `beer` y `double_effect`. Un ejemplo por PR.
+  dice que hoy no integra el vapor entre efectos), `beer` y `double_effect`.
+  Un ejemplo por PR. *Requiere: A4.*
 - [ ] **A9 (después) Transitorio del lazo:** arranque en frío (carga de
   condensado al calentar líneas), apoyado en la línea transitoria de Codex
   (Frente C). Requiere cambio de fase dinámico: no empezar antes de C5
-  (C4 es el reactor y no aporta cambio de fase).
+  (C4 es el reactor y no aporta cambio de fase). *Requiere: A4, C5.*
 
 ## 4. Frente B — Cierre de la Auditoría UI 3 §4.3 (tareas de un día)
 
