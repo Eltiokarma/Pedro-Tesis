@@ -106,7 +106,10 @@ def _step_run(fraction):
     times = _times(result)
     deviation = _levels(result, TANKS4) - closed
     linear = ex.quadruple_tank_linear_step(ex.quadruple_tank_case(), base_q * fraction, times)
-    responding = [i for i in range(4) if np.max(np.abs(linear[:, i])) > 0]
+    # Estructural (patrón de A y b), no comparación de una trayectoria en coma
+    # flotante contra cero: con numpy 2.4 el tanque 3 recibía ~1e-19 m de
+    # redondeo de expm y dejaba de excluirse.
+    responding = ex.quadruple_tank_step_responders(ex.quadruple_tank_case())
     absolute = {TANKS4[i]: float(np.max(np.abs(deviation[:, i] - linear[:, i]))) for i in responding}
     relative = {TANKS4[i]: absolute[TANKS4[i]] / float(np.max(np.abs(linear[:, i]))) for i in responding}
     return result, case, absolute, relative, [TANKS4[i] for i in range(4) if i not in responding]

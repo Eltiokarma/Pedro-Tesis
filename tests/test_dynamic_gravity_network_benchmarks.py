@@ -28,3 +28,9 @@ def test_h3_discrepancy_is_reported_not_gated(report):
     assert discrepancy["gated"] is False
     assert discrepancy["closed_form_cm"] == pytest.approx(1.634, abs=2e-3)
     assert discrepancy["relative_difference"] > 0.05
+
+
+def test_pump1_step_responders_are_structural():
+    """El tanque 3 solo recibe la bomba 2: no responde a un escalón de la bomba 1."""
+    from dynamic_gravity_network_examples import quadruple_tank_case, quadruple_tank_step_responders
+    assert quadruple_tank_step_responders(quadruple_tank_case()) == [0, 1, 3]

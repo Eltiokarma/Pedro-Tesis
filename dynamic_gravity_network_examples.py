@@ -171,18 +171,43 @@ def quadruple_tank_time_constants(case, levels):
     return area / a * np.sqrt(2 * np.asarray(levels, dtype=float) / g)
 
 
-def quadruple_tank_linear_step(case, delta_q1, times):
-    """Level deviations of the article's linearisation for a step in pump 1.
-
-    dx/dt = A x + B du; A diagonal -1/T_i, couplings A3/(A1 T3) and A4/(A2 T4);
-    x(t) from the exponential of the augmented matrix [[A, B du], [0, 0]].
-    """
+def _quadruple_linear_system(case, delta_q1):
+    """Article's linearisation dx/dt = A x + b for a step delta_q1 in pump 1."""
     area, a, q1, q2, g1, g2, g = _quadruple_parameters(case)
     T = quadruple_tank_time_constants(case, quadruple_tank_steady(case))
     A = np.diag(-1.0 / T)
     A[0, 2] = area[2] / (area[0] * T[2])
     A[1, 3] = area[3] / (area[1] * T[3])
     b = np.array([g1 / area[0], 0.0, 0.0, (1 - g1) / area[3]]) * delta_q1
+    return A, b
+
+
+def quadruple_tank_step_responders(case):
+    """Indices of tanks structurally reachable from a pump-1 step.
+
+    Tank i responds if b_i != 0 or it depends (A[i, j] != 0) on a responding
+    tank j. It is decided from the sparsity pattern of the linearisation, not
+    by comparing a floating-point trajectory against zero.
+    """
+    A, b = _quadruple_linear_system(case, 1.0)
+    responding = {i for i in range(4) if b[i] != 0.0}
+    changed = True
+    while changed:
+        changed = False
+        for i in range(4):
+            if i not in responding and any(A[i, j] != 0.0 for j in responding if j != i):
+                responding.add(i)
+                changed = True
+    return sorted(responding)
+
+
+def quadruple_tank_linear_step(case, delta_q1, times):
+    """Level deviations of the article's linearisation for a step in pump 1.
+
+    dx/dt = A x + B du; A diagonal -1/T_i, couplings A3/(A1 T3) and A4/(A2 T4);
+    x(t) from the exponential of the augmented matrix [[A, B du], [0, 0]].
+    """
+    A, b = _quadruple_linear_system(case, delta_q1)
     augmented = np.zeros((5, 5))
     augmented[:4, :4], augmented[:4, 4] = A, b
     start = np.zeros(5)
