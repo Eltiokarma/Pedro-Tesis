@@ -98,7 +98,8 @@
   devuelve todavía `claude/understand-document-improve-g8xoM`. Falta que
   Karma elija `main` en Settings → General → Default branch (los agentes no
   tienen ese permiso). Después se puede borrar la antigua rama, la última
-  de `ramas_a_borrar.txt`. *Requiere: Karma.*
+  de `ramas_a_borrar.txt`. Corregido el 2026-12-15 en el PR #160.
+  *Requiere: Karma.*
 - [x] ✅ 2026-12-15 **0.4 Limpieza (inventario):** `docs/RAMAS_REMOTAS_2026-12.md`
   (95 ramas: 49 fusionadas, 34 integradas vía PR, 12 con trabajo no
   integrado). **Borrado pendiente de aprobación de Karma**; cuatro ramas de
