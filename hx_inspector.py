@@ -188,6 +188,13 @@ def hx_block_status(vm: dict) -> str:
 # ════════════════════════════════════════════════════════════════════
 #  helpers de estilo
 # ════════════════════════════════════════════════════════════════════
+# El cuerpo del inspector fija `background:bg_elev` SIN selector (cascadea
+# a todo descendiente): dentro de una tarjeta con fondo propio —aviso
+# ámbar, WHB lila— cada QLabel quedaba como un parche rectangular del
+# fondo del panel.  Las tarjetas lo neutralizan en su propio QSS.
+_QSS_LABELS_TRANSPARENTES = " QLabel { background: transparent; }"
+
+
 def _subsect_header(title: str, sub: str = "") -> QWidget:
     w = QWidget()
     lay = QHBoxLayout(w); lay.setContentsMargins(0, 0, 0, 0); lay.setSpacing(8)
@@ -211,6 +218,20 @@ def _fmt(v, nd: int) -> str:
         return f"{float(v):.{nd}f}"
     except Exception:
         return str(v)
+
+
+def _par_T(t_in, t_out) -> str:
+    """«in / out unidad» para dos temperaturas de CORRIENTE.
+
+    Los T_h_in/T_c_out del diagnóstico salen de Stream.temperature, o sea
+    °C canónicos — no kelvin (el riguroso los rotulaba «K»).  Son dato de
+    operación, el mismo que muestran las burbujas: van por el sistema de
+    unidades.  (ΔT_lm y approach, en cambio, son diferencias y memoria de
+    cálculo: siguen en K, que como salto vale lo mismo que °C.)"""
+    import flowsheet_units as funits
+    a, u = funits.partes_canonica(t_in, "°C")
+    b, _ = funits.partes_canonica(t_out, "°C")
+    return f"{a} / {b} {u}"
 
 
 def _grp(n: float) -> str:
@@ -307,14 +328,14 @@ class DiagnosticCard(QFrame):
         border = TOK["line"]
         self.setStyleSheet(
             f"#hxDiag {{ background:{bg}; border:1px solid {border}; "
-            f"border-radius:9px; }}")
+            f"border-radius:9px; }}" + _QSS_LABELS_TRANSPARENTES)
 
     def enterEvent(self, e):
         if self._topic:
             bg = {"warn": TOK["amber_bg"], "error": TOK["danger_bg"]}.get(self._state, TOK["bg_elev"])
             self.setStyleSheet(
                 f"#hxDiag {{ background:{bg}; border:1px solid {TOK['accent']}; "
-                f"border-radius:9px; }}")
+                f"border-radius:9px; }}" + _QSS_LABELS_TRANSPARENTES)
         super().enterEvent(e)
 
     def leaveEvent(self, e):
@@ -340,7 +361,8 @@ def make_diagnostic_grid(vm: dict, on_open: Callable) -> QWidget:
     U, ap, dtmin = vm["U_eff"], vm["approach"], vm["dT_min"]
     crossing = dTlm is None or (ap is not None and ap < 0)
     fState = "error" if F < 0.75 else "warn" if F < 0.85 else "ok"
-    aState = "error" if (ap is None or ap < 0) else "warn" if ap < dtmin else "ok"
+    aState = ("fallback" if ap is None else "error" if ap < 0
+              else "warn" if ap < dtmin else "ok")
 
     c1 = DiagnosticCard("ΔT_lm", _fmt(dTlm, 1), "K",
                         state=cs("error" if crossing else "ok"),
@@ -353,12 +375,16 @@ def make_diagnostic_grid(vm: dict, on_open: Callable) -> QWidget:
     c3 = DiagnosticCard("U efectivo", _fmt(U, 0), "W/m²K",
                         state=cs("ok"), source=vm["data_source"],
                         topic="fouling", on_open=on_open)
-    asub = (f"≥ ΔT_min {dtmin:.0f} K  ✓" if aState == "ok" else
+    # approach None = sin las 4 T de corriente: NO SE SABE.  Decir «cruce
+    # térmico imposible» afirmaba un fallo físico que nadie calculó.
+    asub = ("sin T de corrientes" if ap is None else
+            f"≥ ΔT_min {dtmin:.0f} K  ✓" if aState == "ok" else
             f"< ΔT_min {dtmin:.0f} K  ⚠" if aState == "warn" else
             "cruce térmico imposible  ✗")
     c4 = DiagnosticCard("Approach", _fmt(ap, 1), "K",
                         state=cs(aState), source=vm["data_source"], subtext=asub,
-                        corner_icon=("warn-approach" if aState != "ok" else None),
+                        corner_icon=("warn-approach" if aState in ("warn", "error")
+                                     else None),
                         topic="approach", on_open=on_open)
     for i, c in enumerate((c1, c2, c3, c4)):
         g.addWidget(c, i // 2, i % 2)
@@ -435,9 +461,12 @@ class WarningRow(QFrame):
         bg = {"warn": TOK["amber_bg"], "error": TOK["danger_bg"]}.get(severity, TOK["bg_elev"])
         gc = {"warn": TOK["amber"], "error": TOK["danger"]}.get(severity, TOK["ink_soft"])
         tc = TOK["danger"] if severity == "error" else TOK["ink"]
+        # `#hxWarn`, no `QFrame`: QLabel ES un QFrame y cada rótulo
+        # heredaba fondo y BORDE propios (cajas dentro del aviso).
+        self.setObjectName("hxWarn")
         self.setStyleSheet(
-            f"QFrame {{ background:{bg}; border:1px solid {TOK['line']}; "
-            f"border-radius:7px; }}")
+            f"#hxWarn {{ background:{bg}; border:1px solid {TOK['line']}; "
+            f"border-radius:7px; }}" + _QSS_LABELS_TRANSPARENTES)
         lay = QHBoxLayout(self); lay.setContentsMargins(11, 8, 10, 8); lay.setSpacing(10)
         lay.addWidget(hi.GlyphLabel(glyph, 16, gc, 1.6), 0, Qt.AlignTop)
         col = QVBoxLayout(); col.setContentsMargins(0, 0, 0, 0); col.setSpacing(2)
@@ -541,7 +570,8 @@ class WHBSubcomponent(QFrame):
         state = "error" if whb["fuera_rango"] else "warn" if whb["scale_mismatch"] else "ok"
         self.setStyleSheet(
             f"QFrame#whb {{ background:{TOK['sinnott_bg']}; "
-            f"border:1px solid {TOK['sinnott']}; border-radius:9px; }}")
+            f"border:1px solid {TOK['sinnott']}; border-radius:9px; }}"
+            + _QSS_LABELS_TRANSPARENTES)
         self.setObjectName("whb")
         lay = QVBoxLayout(self); lay.setContentsMargins(12, 11, 12, 11); lay.setSpacing(8)
 
@@ -569,7 +599,12 @@ class WHBSubcomponent(QFrame):
         def row(label, value, right_w):
             r = QHBoxLayout(); r.setSpacing(8)
             l = QLabel(label); l.setFont(qfont(FONT_HINT))
-            l.setStyleSheet(f"color:{TOK['ink_mute']};"); l.setFixedWidth(92)
+            # Columna de rótulos de ancho fijo (alinea los valores) pero
+            # con word-wrap: a 92 px fijos sin wrap se leía «Tasa de
+            # vapo», «Rango Field e», «Vapor export».  No se ensancha
+            # porque la fila ya va justa en el ancho por defecto del dock.
+            l.setStyleSheet(f"color:{TOK['ink_mute']};"); l.setFixedWidth(104)
+            l.setWordWrap(True)
             r.addWidget(l)
             v = QLabel(value); v.setFont(qfont(FONT_VALUE))
             v.setStyleSheet(f"color:{TOK['ink']};")
@@ -585,7 +620,7 @@ class WHBSubcomponent(QFrame):
                           f"{_grp(whb['range_min'])} – {_grp(whb['range_max'])}", src))
         if whb.get("steam_exported_t_y") is not None:
             lay.addLayout(row("Vapor exportado",
-                              f"{_grp(whb['steam_exported_t_y'])} tm/yr", None))
+                              f"{_grp(whb['steam_exported_t_y'])} tm/año", None))
 
         # range bar
         sep = QFrame(); sep.setFixedHeight(1)
@@ -697,7 +732,7 @@ class RigorousBlock(QFrame):
         self.setObjectName("rig")
         self.setStyleSheet(
             f"#rig {{ background:{TOK['bg_elev']}; border:1px solid {TOK['line']}; "
-            f"border-radius:9px; }}")
+            f"border-radius:9px; }}" + _QSS_LABELS_TRANSPARENTES)
         root = QVBoxLayout(self); root.setContentsMargins(0, 0, 0, 0); root.setSpacing(0)
 
         self._hd = QFrame(); self._hd.setCursor(Qt.PointingHandCursor)
@@ -714,7 +749,11 @@ class RigorousBlock(QFrame):
         root.addWidget(self._hd)
 
         self._body = QFrame()
-        self._body.setStyleSheet(f"border-top:1px solid {TOK['line_soft']};")
+        # Con selector: sin él, el border-top cascadeaba a cada QLabel
+        # de la tabla clave-valor y dibujaba una raya por rótulo.
+        self._body.setObjectName("rigBody")
+        self._body.setStyleSheet(
+            f"#rigBody {{ border-top:1px solid {TOK['line_soft']}; }}")
         bl = QVBoxLayout(self._body); bl.setContentsMargins(12, 8, 12, 12); bl.setSpacing(6)
 
         def kv(label, value):
@@ -731,9 +770,9 @@ class RigorousBlock(QFrame):
         bl.addLayout(kv("U efectivo", _fmt(vm["U_eff"], 0) + " W/m²K"))
         if vm.get("T_h_in") is not None:
             bl.addLayout(kv("T caliente in/out",
-                            f"{_fmt(vm['T_h_in'],0)} / {_fmt(vm['T_h_out'],0)} K"))
+                            _par_T(vm["T_h_in"], vm["T_h_out"])))
             bl.addLayout(kv("T fría in/out",
-                            f"{_fmt(vm['T_c_in'],0)} / {_fmt(vm['T_c_out'],0)} K"))
+                            _par_T(vm["T_c_in"], vm["T_c_out"])))
         note = QLabel("El fouling está plegado en el U de servicio (tablas "
                       "Perry/Sinnott por par de fluidos), no se modela R_f por separado.")
         note.setWordWrap(True); note.setFont(qfont(FONT_HINT))

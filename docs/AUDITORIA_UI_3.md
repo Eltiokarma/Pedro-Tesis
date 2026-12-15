@@ -244,33 +244,133 @@ recorren tres sistemas (Modelo, SI estricto, Imperial) y verifican que
 cambie **el valor y no solo el rótulo** — un round-trip kg/s → tm/año →
 kg/s que tiene que volver al número de partida.
 
-## 3. Backlog vivo para el próximo ciclo
+## 3. El backlog del ciclo — CERRADO (2026-11-06)
 
-Lo único que este ciclo deja abierto.
+Los tres menores de §3.1 y la pasada UX de §3.2 se ejecutaron. Cada
+arreglo con su test, que falla sin el arreglo y pasa con él; suite
+completa en verde (968 passed, 3 skipped).
 
-### 3.1 Menores detectados
+### 3.1 Los tres menores
 
-- **Chip DOF truncado:** «Sistema determinado» se corta a mitad de palabra
-  («Sistema determin») en el pie del sidebar del inspector
-  (`block_inspector.py:825`) — falta elidir o dar ancho.
-- **Welcome en ventana grande:** la composición se diseñó para 720×560; al
-  maximizar deja una banda vacía enorme entre «Recientes» y «Ejemplos»
-  (`audit3_welcome_dark.png`, capturada a 1400×900). Menor: nadie maximiza
-  la pantalla de inicio, pero el layout no está preparado.
-- **`BlockEditDialog`** sigue vivo (`flowsheet_qt.py:369`, invocado desde
-  «Opciones avanzadas…»). Ya no tiene hex, pero la auditoría 2 proponía
-  retirarlo o migrarlo al inspector; sigue siendo superficie duplicada.
+- **Chip DOF truncado — CERRADO.** El sidebar mide 186 px fijos y al
+  texto le quedaban 140; «Sistema determinado» pide ~154 y
+  «N sobre-especificado» ~152. El label ahora parte por palabra y el chip
+  crece. No se ensanchó el sidebar: habría movido todo el inspector.
+  Test: `tests/test_auditoria_ui3_dof_chip.py`.
+- **Welcome en ventana grande — CERRADO.** Todo el sobrante se iba entre
+  «Recientes» y «Ejemplos» (580 px a 1400×900). El contenido es ahora un
+  bloque con tope, centrado y anclado arriba. Midiendo apareció un
+  defecto peor: la ventana **nunca medía 720×560**, porque los títulos de
+  las tarjetas de ejemplo forzaban un mínimo de 1035 px. Ahora envuelven
+  (mínimo 665 px). Queda el hueco propio del diseño (~260 px sin
+  recientes), que no crece con la ventana. Test:
+  `tests/test_auditoria_ui3_welcome.py`.
+- **`BlockEditDialog` — RETIRADO.** El diagnóstico de la auditoría estaba
+  corrido: «Opciones avanzadas…» ya no se dibujaba (`_build_advanced_link`
+  no tenía llamadores), así que el diálogo era código muerto y cinco campos
+  que solo él editaba **ya estaban perdidos para el usuario**. Se migraron
+  al inspector (`packing_type`, `tray_efficiency`, `HETP_m` en Sizing de
+  torre; `allow_reactions` y `active_reactions` en la sección nueva
+  «Predictor rxn») y se borró la clase (~1150 líneas). Test:
+  `tests/test_auditoria_ui3_blockedit.py` (tabla campo por campo).
 
-### 3.2 Superficies que este escaneo NO cubrió
+### 3.2 La pasada UX de las cuatro superficies
 
-Nacieron después de la auditoría 2 y solo se verificaron por censo
-(0 hex, tipografía del sistema), sin pasada de UX: selector de equipo
-comercial del catálogo, `dialog_kit`, `book_table`, `hx_inspector`.
+Diez defectos corregidos, un commit cada uno. Test:
+`tests/test_auditoria_ui3_superficies.py`.
+
+| Superficie | Defecto | Sev. |
+|---|---|---|
+| `hx_inspector` | «Diseño riguroso» rotulaba en K temperaturas que estaban en °C | ALTA |
+| `book_table` | Las tablas de libro empujaban el inspector a scroll horizontal (estequiometría pedía 912 px contra ~280); ahora la grilla scrollea sola | ALTA |
+| `dialog_kit` | La columna de notas no envolvía: 1221 px en un diálogo de 760 | MEDIA |
+| `dialog_kit` | Enter cerraba con el ✕ en vez de aplicar | MEDIA |
+| `dialog_kit` (en uso) | Setpoints, goal-seek y Lang ignoraban el sistema de unidades; el Δ ahora se resta en la unidad activa (10 °C → 18 °F, no 50 °F) | MEDIA |
+| `hx_inspector` | Approach desconocido anunciado como «cruce térmico imposible» | MEDIA |
+| `hx_inspector` | Rótulos WHB cortados a mitad de palabra; «tm/yr» → «tm/año» | MEDIA |
+| `hx_inspector` | El QSS cascadeaba parches y bordes a cada rótulo de las tarjetas | MEDIA |
+| `book_table` | Contexto del flash y duties de Wang-Henke en unidades fijas | MEDIA |
+| `book_table` | El encabezado en caps reescribía la notación («Z_I», «X_LK») | BAJA |
+
+---
+
+## 4. Backlog vivo para el próximo ciclo
+
+### 4.1 Selector de equipo comercial — CERRADO (2026-11-06)
+
+Los seis ítems, más tres que aparecieron midiendo. Test:
+`tests/test_auditoria_ui3_selector.py` (TB-101, 12 modelos, viewport de
+320 px). La sección pasó de 612 px a 280.
+
+- **ALTA — combo desbordado:** `AdjustToMinimumContentsLengthWithIcon`
+  (176 px en vez de 448); el popup abre al ancho de la entrada más larga y
+  cada entrada lleva su texto completo de tooltip.
+- **ALTA — «· 1 modelo»:** el rótulo va arriba del combo, a todo el
+  ancho. De paso: `Turton_2018_AppA` y el link de fuente también envuelven.
+- **MEDIA — «Cancelar» no deshacía:** la elección queda pendiente y solo
+  `_apply_to_block` la escribe; el veredicto se calcula sobre una copia.
+- **MEDIA — «30 ≤ 16 bar»:** un chequeo fallido muestra «>».
+- **MEDIA — unidades:** veredicto, chequeos, entradas del combo y el
+  mensaje de `datasheet.py` pasan por `fmt_canonica`. Efecto: el export
+  de la ficha también respeta el sistema activo, y se redondea igual que
+  el resto de la ficha («687 kW», no «686.95 kW»).
+- **MEDIA (dark) — link azul:** color del token de acento.
+- **Extras:** el título «NO ENTRA…» envuelve; los valores en MMBtu/h ya no
+  se parten; el texto de cada entrada sale de un solo helper,
+  `datasheet.texto_entrada`.
+
+### 4.2 `cake_moisture` — CERRADO (2026-11-06)
+
+La humedad de torta vuelve al modelo unificado como
+`mech_sep_cake_moisture`, con la misma semántica que el camino legacy
+(torta = sólidos recuperados / (1 − humedad), líquido arrastrado en
+proporción a su composición, tope en el líquido disponible). Solo la
+aplican filtros y centrífugas; ciclón y decantador la ignoran. Se siembra
+desde `cake_moisture` al cargar solo en bloques legacy: `salt_crystal`
+FL-101 ya es `mech_sep` con un `cake_moisture` inerte y sembrarlo le
+habría cambiado los números. Campo «Humedad de torta» en «Modo especial».
+
+El test de abrir y guardar destapó un bug peor: el campo η mostraba el
+default 0.95 de `mech_sep` en vez del valor legacy, así que **abrir y
+guardar FL-101 de `sugar.json` le subía la recuperación de 0.75 a 0.95**
+sin avisar. Corregido: hoy FL-101 sale idéntico (rel 1e-12) tras abrir,
+guardar y re-resolver. Test: `tests/test_cake_moisture.py`; gate de
+ejemplos 64/64 sin cambios.
+
+### 4.2b Un segfault que los tests verdes tapaban — CERRADO
+
+Al integrar el ciclo, la suite completa daba «N passed» y el proceso
+moría con exit 139 en el apagado. Origen: el bloque de contenido de la
+welcome (§3.1) nacía sin padre y PySide lo destruía dos veces. Arreglado
+y con test de regresión en subproceso. Lección: correr la suite mirando
+el código de salida, no solo el resumen.
+
+### 4.3 Menores
+
+- **MEDIA** — `AtomBalanceCard._element_block` (`book_table.py`): las
+  cajas IN/OUT lado a lado piden 300-337 px contra 280; con la grilla de
+  métricas (~304 px) el Diagnóstico aún scrollea de costado. *Fix:* apilar
+  bajo ~360 px.
+- **BAJA** — La nota de Wang-Henke muestra el nombre interno `_wh_result`
+  (`inspector_evidence.py`).
+- **BAJA** — `hx_inspector`: el badge dice «Sinnott 2024» y la tarjeta WHB
+  «Sinnott '19»; el rango WHB «20 000 – 800 000» no tiene unidad; el vapor
+  exportado usa 8000 h/año y el sistema de unidades 8760 h.
+- **BAJA** — El header colapsable de `RigorousBlock` no es alcanzable por
+  teclado ni tiene tooltip.
+- **BAJA** — Las fichas de moléculas IN/OUT de `book_table.py` hardcodean
+  «IBM Plex Mono» en vez de pasar por los tokens de fuente.
+- **BAJA (dark)** — El chip «auto» de los campos del inspector es gris
+  sobre gris.
+- **BAJA** — El badge de tipo de TB-101 (turbina de vapor) dice «PUMP»
+  en el header del inspector.
+- **BAJA** — Las entradas del combo comercial no se agrupan por marca.
 
 ---
 
 *Arrancó como escaneo de verificación —confirmar que la auditoría 2
-estaba cerrada— y terminó con tres colisiones corregidas (§1) y el
-sistema de unidades cableado en quince campos y superficies (§2). Cada
-cambio con su test: `tests/test_auditoria_ui3.py`, 34 tests. Escaneo
-generado sobre `55f6c14`.*
+estaba cerrada— y terminó con tres colisiones corregidas (§1), el
+sistema de unidades cableado en quince campos y superficies (§2), y el
+backlog del ciclo cerrado (§3: tres menores y diez defectos de las
+superficies nuevas). Cada cambio con su test. Escaneo generado sobre
+`55f6c14`; §3 y §4.1-4.2 ejecutadas el 2026-11-06.*
