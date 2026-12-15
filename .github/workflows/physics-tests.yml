@@ -3,11 +3,11 @@ name: Physics and dynamic pilot tests
 on:
   pull_request:
     branches:
-      - codex/industrial-physics-audit
-      - codex/dynamic-tank-pilot
-      - codex/dynamic-calibration
-      - claude/understand-document-improve-g8xoM
+      - main
     types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
