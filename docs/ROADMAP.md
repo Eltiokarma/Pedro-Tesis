@@ -130,6 +130,24 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
 - [ ] **A2 Conectar IF97 al solver** para corrientes de agua pura
   (vapor/condensado/BFW), sin romper los goldens de los ejemplos que no son
   de vapor. Regenerar goldens solo con justificación escrita.
+  - [x] ✅ 2026-12-15 **A2.1 Vapor de agua pura** (PR #162): agua pura =
+    otras especies ≤ 1 ppm; la parte vapor usa IF97 a la p de la corriente,
+    cero trasladado con H_REF = h_f(25 °C) = 104,838 kJ/kg; líquido y
+    mezclas sin cambio. 16/64 goldens movidos, todos con vapor de agua
+    pura, justificados en `docs/A2_IF97_SOLVER.md`.
+  - [x] ✅ 2026-12-15 **A2.2 Turbina y compresor de vapor por IF97** (PR #162),
+    con cierre H_sal − H_ent = W − Q exacto; inspector y burbuja muestran
+    la misma h.
+  - [ ] A2.3 Líquido de agua pura (condensado/BFW) por IF97: cierra el
+    error e del salto de fase (≤ 0,37 % de h_fg a 60 bar) pero mueve los
+    goldens de todos los ejemplos con agua de enfriamiento.
+  - [ ] A2.4 Desviación de gas real del agua en mezclas con vapor
+    (smr_eq M-101, talara R-SMR).
+  - [ ] A2.5 ρ, Cp y μ del vapor de agua pura por IF97 en el inspector.
+  - [ ] A2.6 Dimensionamiento de calderas y servicios con IF97
+    (`DH_STEAM_KJ_KG = 2100`, 2200 kJ/kg en `flowsheet_export`).
+  - [ ] Karma: revisar ejemplos con vapor bajo su saturación (smr_eq,
+    boiler_ft, double_effect, pineapple; ver el documento).
 - [ ] **A3 Bloques nuevos**, uno por PR, cada uno con glifo ISA (lo exige
   `tests/test_glyph_coverage.py`), puertos, balance de masa y energía,
   evidencia en el inspector y fuente:
