@@ -619,6 +619,11 @@ class WHBSubcomponent(QFrame):
             # porque la fila ya va justa en el ancho por defecto del dock.
             l.setStyleSheet(f"color:{TOK['ink_mute']};"); l.setFixedWidth(104)
             l.setWordWrap(True)
+            # Ancho fijo ⇒ el alto que pide el texto envuelto se conoce:
+            # se exige, porque la fila horizontal no propaga el
+            # heightForWidth y un rótulo de tres líneas («Rango Field
+            # erected (kg/h)») quedaba cortado en alto.
+            l.setMinimumHeight(l.heightForWidth(104))
             r.addWidget(l)
             v = QLabel(value); v.setFont(qfont(FONT_VALUE))
             v.setStyleSheet(f"color:{TOK['ink']};")
