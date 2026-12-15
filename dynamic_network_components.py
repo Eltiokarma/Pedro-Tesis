@@ -17,6 +17,8 @@ from dynamic_network import (_keys, _items, _identifier, _number, _validate_netw
                              _simulate_network_core, MAX_NODES, MAX_EDGES)
 
 SCHEMA_VERSION = "dynamic-network/v2"
+MULTIFLUID_SCHEMA_VERSION = "dynamic-network/v3"
+MAX_FLUIDS = 8
 MAX_TOTAL_CELLS = 128
 MAX_PROFILE_VALUES = 500000
 MODEL_FIELDS = ("cells", "flow_arrangement", "geometry", "hot_fluid", "cold_fluid",
@@ -57,6 +59,55 @@ def prepare_network(config):
     for key, value in c["fluid"].items():
         c["fluid"][key] = _number(value, "fluid."+key, positive=True)
     _items(c["heat_exchangers"], "heat_exchangers", 8, nonempty=True)
+    return _assemble(c)
+
+
+def _fluid_properties(value, label):
+    _keys(value, {"cp_J_kg_K", "density_kg_m3"}, label)
+    return {key: _number(value[key], label+"."+key, positive=True) for key in ("cp_J_kg_K", "density_kg_m3")}
+
+
+def prepare_multifluid_network(config):
+    """Validate dynamic-network/v3: hydraulically separate circuits of distinct fluids.
+
+    Each node and source names a fluid in ``fluids`` (constant Cp/rho). Every
+    material connection joins endpoints of one fluid; circuits of different
+    fluids exchange heat only through exchanger walls or ``heat_links``.
+    Returns public configuration, validated graph, port mapping and fluid labels.
+    """
+    _keys(config, (BASE_FIELDS - {"fluid"}) | {"fluids"}, "red multifluido", optional=("heat_exchangers",))
+    if config["schema_version"] != MULTIFLUID_SCHEMA_VERSION:
+        raise ValueError("Se requiere dynamic-network/v3.")
+    c = copy.deepcopy(dict(config))
+    c.setdefault("heat_exchangers", [])
+    if not isinstance(c["fluids"], dict) or not 1 <= len(c["fluids"]) <= MAX_FLUIDS:
+        raise ValueError(f"fluids: objeto con 1 a {MAX_FLUIDS} fluidos declarados.")
+    c["fluids"] = {_identifier(key, "fluids.id"): _fluid_properties(value, "fluids."+str(key))
+                   for key, value in c["fluids"].items()}
+    _items(c["heat_exchangers"], "heat_exchangers", 8)
+    fluids = c["fluids"]
+    for section in ("nodes", "sources"):
+        _items(c[section], section, MAX_NODES if section == "nodes" else MAX_EDGES)
+        for item in c[section]:
+            if not isinstance(item, dict) or "fluid" not in item:
+                raise ValueError(f"{section}: cada elemento debe declarar su fluido ('fluid').")
+            name = item.get("id")
+            if not isinstance(item["fluid"], str) or item["fluid"] not in fluids:
+                raise ValueError(f"{name}: fluido no declarado {item['fluid']!r}; declarados: {sorted(fluids)}.")
+    for component in c["heat_exchangers"]:
+        if not isinstance(component, dict) or "fluid" not in component:
+            raise ValueError("Cada intercambiador v3 declara 'fluid': {'hot': id, 'cold': id}.")
+        label = str(component.get("id"))
+        _keys(component["fluid"], {"hot", "cold"}, label+".fluid")
+        for side, name in component["fluid"].items():
+            if not isinstance(name, str) or name not in fluids:
+                raise ValueError(f"{label}.{side}: fluido no declarado {name!r}; declarados: {sorted(fluids)}.")
+    return _assemble(c, fluids=fluids)
+
+
+def _assemble(c, *, fluids=None):
+    """Shared v2/v3 expansion. ``fluids`` is None for the single-fluid v2 contract."""
+    multifluid = fluids is not None
     ids, section_ids = set(), {}
     for section, maximum in (("nodes", MAX_NODES), ("sources", MAX_EDGES),
                              ("edges", MAX_EDGES), ("heat_links", MAX_EDGES)):
@@ -70,12 +121,30 @@ def prepare_network(config):
             if section in ("nodes", "sources"):
                 if identifier in ids: raise ValueError("Unidad/frontera duplicada: "+identifier)
                 ids.add(identifier)
-    expanded = {k: copy.deepcopy(v) for k, v in c.items() if k != "heat_exchangers"}
+    fluid_of, materials = {}, {}
+    if multifluid:
+        # The first declared fluid is the core's common fallback; only ids whose
+        # properties differ carry per-id materials, so one fluid equals v1/v2.
+        base_id = next(iter(fluids))
+        c_base = fluids[base_id]
+        for section in ("nodes", "sources"):
+            for item in c[section]:
+                fluid_of[item["id"]] = item["fluid"]
+                if fluids[item["fluid"]] != c_base:
+                    materials[item["id"]] = copy.deepcopy(fluids[item["fluid"]])
+        expanded = {k: copy.deepcopy(v) for k, v in c.items() if k not in ("heat_exchangers", "fluids")}
+        expanded["fluid"] = copy.deepcopy(c_base)
+        for section in ("nodes", "sources"):
+            for item in expanded[section]: item.pop("fluid")
+    else:
+        expanded = {k: copy.deepcopy(v) for k, v in c.items() if k != "heat_exchangers"}
     expanded["schema_version"] = "dynamic-network/v1"
-    mapping, materials, endpoint_map, internal_edges = {}, {}, {}, {}
+    mapping, endpoint_map, internal_edges = {}, {}, {}
     total_cells = 0
+    model = None
     for position, component in enumerate(c["heat_exchangers"]):
-        _keys(component, {"id", "initial_tracer_mass_fraction", *MODEL_FIELDS}, "intercambiador")
+        _keys(component, {"id", "initial_tracer_mass_fraction", *MODEL_FIELDS} | ({"fluid"} if multifluid else set()),
+              "intercambiador")
         identifier = _public_identifier(component["id"], "heat_exchanger.id")
         if identifier in ids: raise ValueError("Unidad/frontera duplicada: "+identifier)
         ids.add(identifier)
@@ -88,7 +157,13 @@ def prepare_network(config):
         model = validate_heat_exchanger(model)
         for key in MODEL_FIELDS: component[key] = copy.deepcopy(model[key])
         for side in ("hot", "cold"):
-            if model[side+"_fluid"] != c["fluid"]:
+            if multifluid:
+                name = component["fluid"][side]
+                if model[side+"_fluid"] != fluids[name]:
+                    raise ValueError(f"{identifier}.{side}: Cp y densidad del lado no coinciden con el fluido "
+                                     f"declarado {name!r} del circuito al que se conecta.")
+                fluid_of[identifier+"."+side+"_in"] = fluid_of[identifier+"."+side+"_out"] = name
+            elif model[side+"_fluid"] != c["fluid"]:
                 raise ValueError(f"{identifier}.{side}: Cp y densidad deben coincidir con el fluido comun de la red.")
         n = model["cells"]
         total_cells += n
@@ -110,6 +185,10 @@ def prepare_network(config):
                     "inventory_mode": "fixed", "heat_power_W": 0., "ua_ambient_W_K": 0.})
                 if side == "wall":
                     materials[name] = {k: wall[k] for k in ("cp_J_kg_K", "density_kg_m3")}
+                elif multifluid:
+                    fluid_of[name] = component["fluid"][side]
+                    if fluids[fluid_of[name]] != expanded["fluid"]:
+                        materials[name] = copy.deepcopy(fluids[fluid_of[name]])
         for side, conductance in (("hot", gh), ("cold", gc)):
             path = groups[side]
             if side == "cold" and model["flow_arrangement"] == "counter_current": path = list(reversed(path))
@@ -126,9 +205,10 @@ def prepare_network(config):
         mapping[identifier] = {"groups": groups, "model": model, "wall_mass_kg": mw_cell*n,
             "cell_centres_m": [(i+.5)*model["geometry"]["length_m"]/n for i in range(n)],
             "conductances_W_K": {"hot": gh, "cold": gc}}
-    samples = model["simulation"]["duration_s"]/model["simulation"]["output_interval_s"] + len(c["events"]) + 2 if isinstance(c["events"], list) else math.inf
-    if samples*(5*total_cells + 3*len(c["nodes"])) > MAX_PROFILE_VALUES:
-        raise ValueError("Demasiados valores de perfil para la red; aumente el intervalo de salida.")
+    if model is not None:
+        samples = model["simulation"]["duration_s"]/model["simulation"]["output_interval_s"] + len(c["events"]) + 2 if isinstance(c["events"], list) else math.inf
+        if samples*(5*total_cells + 3*len(c["nodes"])) > MAX_PROFILE_VALUES:
+            raise ValueError("Demasiados valores de perfil para la red; aumente el intervalo de salida.")
     outgoing = section_ids["nodes"] | section_ids["sources"] | {p for p in endpoint_map if p.endswith("_out")}
     incoming = section_ids["nodes"] | {p for p in endpoint_map if p.endswith("_in")}
     for edge in c["edges"]:
@@ -138,6 +218,10 @@ def prepare_network(config):
         if edge["target"] is not None and (not isinstance(edge["target"], str) or edge["target"] not in incoming):
             raise ValueError(edge["id"]+": destino debe ser tanque, puerto de entrada o salida de la red.")
         edge["mass_flow_kg_s"] = _number(edge["mass_flow_kg_s"], edge["id"]+".flow", low=0.)
+        if multifluid and edge["target"] is not None and fluid_of[edge["source"]] != fluid_of[edge["target"]]:
+            raise ValueError(f"{edge['id']}: la conexion une {edge['source']} (fluido {fluid_of[edge['source']]}) con "
+                             f"{edge['target']} (fluido {fluid_of[edge['target']]}); circuitos de fluidos distintos "
+                             "solo se acoplan por la pared de un intercambiador o por heat_links.")
     # Only tank-to-tank auxiliary heat links are public; exchanger wall links
     # are generated from equipment geometry and cannot be overridden by IDs.
     for link in c["heat_links"]:
@@ -188,21 +272,33 @@ def prepare_network(config):
         max_nodes=MAX_NODES+3*MAX_TOTAL_CELLS, max_edges=MAX_EDGES+2*MAX_TOTAL_CELLS, allow_self_edges=self_edges)
     # Keep normalization of original fields, never expose generated IDs as input.
     for key in ("simulation", "fluid", "ambient_temperature_K", "nodes", "sources", "heat_links"):
+        if key == "fluid" and multifluid: continue
         if key in ("nodes", "heat_links"):
             c[key] = [copy.deepcopy(item) for item in graph[key] if not item["id"].startswith("dx_")]
         else: c[key] = copy.deepcopy(graph[key])
+    if multifluid:
+        for key in ("nodes", "sources"):
+            c[key] = [{**item, "fluid": fluid_of[item["id"]]} for item in c[key]]
     c["events"] = [{"time_s": e["time_s"], "changes": {section: {identifier: values for identifier, values in updates.items()
                   if not identifier.startswith("dx_")} for section, updates in e["changes"].items()
                   if any(not identifier.startswith("dx_") for identifier in updates)}} for e in graph["events"]]
+    if multifluid:
+        return c, graph, mapping, fluid_of
     return c, graph, mapping
 
 
 def simulate_component_network(config, *, cancel=None):
-    c, graph, mapping = prepare_network(config)
+    multifluid = config.get("schema_version") == MULTIFLUID_SCHEMA_VERSION
+    if multifluid:
+        c, graph, mapping, fluid_of = prepare_multifluid_network(config)
+    else:
+        c, graph, mapping = prepare_network(config)
     result = _simulate_network_core(graph, cancel=cancel)
     original_nodes = {n["id"] for n in c["nodes"]}
     original_edges = {e["id"]: e for e in c["edges"]}
+    ledger = _FluidLedger(c, fluid_of, graph["simulation"]) if multifluid else None
     for row in result["series"]:
+        if ledger is not None: ledger.record(row)
         row["heat_exchangers"] = {}
         for identifier, unit in mapping.items():
             states = {side: [row["nodes"][name] for name in names] for side, names in unit["groups"].items()}
@@ -233,6 +329,8 @@ def simulate_component_network(config, *, cancel=None):
                 result["summary"]["stop_reason"] = result["summary"]["stop_reason"].replace(old, new)
                 for event in result["events"]:
                     if "reason" in event: event["reason"] = event["reason"].replace(old, new)
+    if multifluid:
+        return _finish_multifluid(result, c, mapping, ledger)
     result.update(schema_version=SCHEMA_VERSION, configuration=c)
     result["metadata"].update(model_version="2.0.0", assembly="simultaneous_conservative_finite_volumes",
         config_sha256=hashlib.sha256(json.dumps(c, sort_keys=True, ensure_ascii=False, allow_nan=False).encode()).hexdigest(),
@@ -243,5 +341,93 @@ def simulate_component_network(config, *, cancel=None):
     result["assumptions"].extend(["Intercambiadores distribuidos integrados simultaneamente con los tanques; sin retardo artificial de acoplamiento.",
         "Las paredes son solidos con masa, Cp y densidad propios, sin puertos de materia ni trazador.",
         "Ambos circuitos usan el fluido comun de la red; se rechazan propiedades incompatibles."])
+    json.dumps(result, allow_nan=False)
+    return result
+
+
+class _FluidLedger:
+    """Per-fluid mass audit over hydraulically separate circuits.
+
+    Prescribed flows are piecewise constant and every stop is a reported sample
+    with right-continuous ports, so the boundary mass integral between two
+    samples is exactly the flow shown at the earlier one times the interval.
+    Energy and tracer stay in the core's integrated global ledger: outlet
+    enthalpy and tracer vary within an interval, and the tracer cannot leave
+    its circuit because no material port joins different fluids.
+    """
+
+    def __init__(self, case, fluid_of, simulation):
+        self.fluids = list(case["fluids"])
+        self.fluid_of = fluid_of
+        self.sources = {s["id"] for s in case["sources"]}
+        self.tolerance = max(100*simulation["rtol"], 1e-7)
+        self.previous = self.initial = None
+        self.cumulative = dict.fromkeys(self.fluids, 0.)
+        self.boundary_abs = dict.fromkeys(self.fluids, 0.)
+        self.max_residual = dict.fromkeys(self.fluids, 0.)
+        self.max_relative = dict.fromkeys(self.fluids, 0.)
+
+    def _inventory(self, row):
+        totals = {f: [] for f in self.fluids}
+        for name, values in row["nodes"].items():
+            if name in self.fluid_of:
+                totals[self.fluid_of[name]].append(values["mass_kg"])
+        return {f: math.fsum(v) for f, v in totals.items()}
+
+    def _boundary(self, row):
+        rates = {f: [] for f in self.fluids}
+        for port in row["ports"]:
+            if port["source"] in self.sources:
+                rates[self.fluid_of[port["source"]]].append(port["mass_flow_kg_s"])
+            elif port["target"] is None:
+                rates[self.fluid_of[port["source"]]].append(-port["mass_flow_kg_s"])
+        return {f: math.fsum(v) for f, v in rates.items()}
+
+    def record(self, row):
+        inventory = self._inventory(row)
+        if self.previous is None:
+            self.initial = inventory
+        else:
+            time, rates = self.previous
+            for f in self.fluids:
+                self.cumulative[f] += rates[f]*(row["time_s"]-time)
+                self.boundary_abs[f] += abs(rates[f])*(row["time_s"]-time)
+        self.previous = (row["time_s"], self._boundary(row))
+        for f in self.fluids:
+            residual = inventory[f]-self.initial[f]-self.cumulative[f]
+            scale = max(abs(self.initial[f]), self.boundary_abs[f], 1.)
+            self.max_residual[f] = max(self.max_residual[f], abs(residual))
+            self.max_relative[f] = max(self.max_relative[f], abs(residual)/scale)
+
+    def report(self):
+        return {f: {"max_mass_residual_kg": self.max_residual[f],
+                    "max_relative_mass_residual": self.max_relative[f]} for f in self.fluids}
+
+    def passed(self):
+        return max(self.max_relative.values()) <= self.tolerance
+
+
+def _finish_multifluid(result, c, mapping, ledger):
+    result.update(schema_version=MULTIFLUID_SCHEMA_VERSION, configuration=c)
+    result["metadata"].update(model_version="3.0.0", assembly="simultaneous_conservative_finite_volumes",
+        config_sha256=hashlib.sha256(json.dumps(c, sort_keys=True, ensure_ascii=False, allow_nan=False).encode()).hexdigest(),
+        fluids=copy.deepcopy(c["fluids"]),
+        heat_exchangers={identifier: {"cell_centres_m": unit["cell_centres_m"], "wall_mass_kg": unit["wall_mass_kg"],
+                                    "fluid": copy.deepcopy(next(h["fluid"] for h in c["heat_exchangers"] if h["id"] == identifier)),
+                                    "provenance": unit["model"]["provenance"]} for identifier, unit in mapping.items()})
+    result["audit"]["by_fluid"] = ledger.report()
+    result["audit"]["scope"] = ("global mass, energy and tracer over tanks, exchanger fluid cells and solid walls; "
+                                "mass per fluid circuit; external boundary ledgers only")
+    if not ledger.passed():
+        result["diagnostics"].append("Residuos de masa por fluido fuera de tolerancia.")
+        if result["summary"]["status"] == "ok":
+            result["summary"].update(success=False, status="error", stop_reason="fluid_balance_audit_failed")
+    result["assumptions"][0] = ("Varios liquidos monofasicos incompresibles, cada uno con Cp/rho constantes propios; "
+                                "mezcla perfecta en tanques y celdas, sin mezcla entre fluidos distintos.")
+    result["assumptions"].extend([
+        "Cada conexion de materia une extremos del mismo fluido; la energia de cada puerto usa el Cp del donante.",
+        "Circuitos de fluidos distintos solo intercambian calor por la pared de un intercambiador o por heat_links.",
+        "El trazador permanece en su circuito y no cruza paredes; la masa se audita ademas por fluido.",
+        "Las paredes son solidos con masa, Cp y densidad propios, sin puertos de materia ni trazador."])
     json.dumps(result, allow_nan=False)
     return result

@@ -97,6 +97,9 @@ def validate_network(config):
     if isinstance(config, Mapping) and config.get("schema_version") == "dynamic-network/v2":
         from dynamic_network_components import prepare_network
         return prepare_network(config)[0]
+    if isinstance(config, Mapping) and config.get("schema_version") == "dynamic-network/v3":
+        from dynamic_network_components import prepare_multifluid_network
+        return prepare_multifluid_network(config)[0]
     return _validate_network_core(config)
 
 
@@ -285,9 +288,12 @@ def _rates(case, state):
     rates = np.zeros_like(inventory)
     external, absolute = np.zeros(3), np.zeros(3)
     ports = []
-    cp = case["fluid"]["cp_J_kg_K"]
+    # Donor Cp: per-id materials (v3 multi-fluid circuits) or the common fluid.
+    # Without per-id materials this is the same float as the common Cp (v1/v2).
+    materials, common = case.get("_materials", {}), case["fluid"]
     for edge in case["edges"]:
         source, target, flow = edge["source"], edge["target"], edge["mass_flow_kg_s"]
+        cp = materials.get(source, common)["cp_J_kg_K"]
         if source in index:
             t, z = temperature[index[source]], tracer[index[source]]
         else:
@@ -339,7 +345,7 @@ class _WorkLimit(Exception):
 
 
 def simulate_dynamic_network(config, *, cancel=None):
-    if isinstance(config, Mapping) and config.get("schema_version") == "dynamic-network/v2":
+    if isinstance(config, Mapping) and config.get("schema_version") in ("dynamic-network/v2", "dynamic-network/v3"):
         from dynamic_network_components import simulate_component_network
         return simulate_component_network(config, cancel=cancel)
     return _simulate_network_core(validate_network(config), cancel=cancel)

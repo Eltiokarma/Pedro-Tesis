@@ -1,0 +1,151 @@
+{
+  "schema_version": "dynamic-network/v3",
+  "case_id": "oil-water-feed",
+  "title": "Aceite y agua alimentados a un intercambiador en contracorriente",
+  "provenance": {
+    "classification": "analytical_limit",
+    "source": "Balances propios de volumenes finitos; referencia independiente en dynamic_network_multifluid_examples.py.",
+    "notes": "Caso sintetico de verificacion con dos fluidos. Propiedades constantes de agua y aceite termico: valores propios ilustrativos del orden de esos liquidos, sin fuente tabulada; no describen un producto comercial."
+  },
+  "fluids": {
+    "agua": {
+      "cp_J_kg_K": 4180.0,
+      "density_kg_m3": 998.0
+    },
+    "aceite": {
+      "cp_J_kg_K": 2100.0,
+      "density_kg_m3": 870.0
+    }
+  },
+  "nodes": [],
+  "sources": [
+    {
+      "id": "OilFeed",
+      "fluid": "aceite",
+      "temperature_K": 380.0,
+      "tracer_mass_fraction": 1.0
+    },
+    {
+      "id": "WaterFeed",
+      "fluid": "agua",
+      "temperature_K": 300.0,
+      "tracer_mass_fraction": 0.0
+    }
+  ],
+  "edges": [
+    {
+      "id": "oil_in",
+      "source": "OilFeed",
+      "target": "HX1.hot_in",
+      "mass_flow_kg_s": 0.3
+    },
+    {
+      "id": "oil_out",
+      "source": "HX1.hot_out",
+      "target": null,
+      "mass_flow_kg_s": 0.3
+    },
+    {
+      "id": "water_in",
+      "source": "WaterFeed",
+      "target": "HX1.cold_in",
+      "mass_flow_kg_s": 0.2
+    },
+    {
+      "id": "water_out",
+      "source": "HX1.cold_out",
+      "target": null,
+      "mass_flow_kg_s": 0.2
+    }
+  ],
+  "heat_links": [],
+  "heat_exchangers": [
+    {
+      "id": "HX1",
+      "cells": 8,
+      "flow_arrangement": "counter_current",
+      "geometry": {
+        "length_m": 2.0,
+        "hot_cross_area_m2": 0.005,
+        "cold_cross_area_m2": 0.005,
+        "hot_heat_area_m2": 1.0,
+        "cold_heat_area_m2": 1.0
+      },
+      "hot_fluid": {
+        "cp_J_kg_K": 2100.0,
+        "density_kg_m3": 870.0
+      },
+      "cold_fluid": {
+        "cp_J_kg_K": 4180.0,
+        "density_kg_m3": 998.0
+      },
+      "wall": {
+        "thickness_m": 0.002,
+        "conductivity_W_m_K": 15.0,
+        "density_kg_m3": 7800.0,
+        "cp_J_kg_K": 500.0
+      },
+      "heat_transfer": {
+        "hot_h_W_m2_K": 1000.0,
+        "cold_h_W_m2_K": 1000.0
+      },
+      "initial": {
+        "hot_temperature_K": [
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0
+        ],
+        "cold_temperature_K": [
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0
+        ],
+        "wall_temperature_K": [
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0
+        ]
+      },
+      "provenance": {
+        "classification": "analytical_limit",
+        "source": "Balances propios de volúmenes finitos y referencias analíticas.",
+        "notes": "Parámetros sintéticos; no son datos de planta ni de fabricante."
+      },
+      "initial_tracer_mass_fraction": {
+        "hot": 0.0,
+        "cold": 0.0
+      },
+      "fluid": {
+        "hot": "aceite",
+        "cold": "agua"
+      }
+    }
+  ],
+  "ambient_temperature_K": 300.0,
+  "simulation": {
+    "duration_s": 400.0,
+    "output_interval_s": 10.0,
+    "max_step_s": 10.0,
+    "rtol": 1e-08,
+    "atol": 1e-09,
+    "method": "BDF",
+    "min_temperature_K": 275.0,
+    "max_temperature_K": 400.0
+  },
+  "events": []
+}
