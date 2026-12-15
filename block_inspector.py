@@ -150,6 +150,12 @@ def _type_short(eq_type: str) -> str:
     if _is_reactor(eq_type):      return "REACTOR"
     if _is_tower(eq_type):        return "COLUMN"
     if _is_hx(eq_type):           return "HX"
+    # _is_pump_compressor agrupa bombas, compresores y turbinas porque
+    # comparten la sección del inspector, pero el chip dice QUÉ es: la
+    # turbina TB-101 se rotulaba «PUMP» (auditoría UI 3 §4.3, B7).
+    t = (eq_type or "").lower()
+    if "turbin" in t:             return "TURBINE"
+    if "compress" in t or "compresor" in t: return "COMPRESSOR"
     if _is_pump_compressor(eq_type): return "PUMP"
     if _is_vessel_flash(eq_type): return "FLASH"
     if _is_mixer(eq_type):        return "MIXER"

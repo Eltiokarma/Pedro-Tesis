@@ -283,3 +283,39 @@ def test_b6_chip_del_campo_tiene_contraste(app, tema_restaurado, tema,
         f"{tema}/{estado}: {fondo.name()} vs {tinta.name()} " \
         f"= {_contraste(fondo, tinta):.2f}:1"
     host.close()
+
+
+# ─────────────── B7 · el chip de tipo no llama «PUMP» a todo ───────────────
+
+@pytest.mark.parametrize("eq_type,esperado", [
+    ("Turbine — steam", "TURBINE"),
+    ("Turbine — gas (axial)", "TURBINE"),
+    ("Turbine — radial expander", "TURBINE"),
+    ("Compressor — centrifugal", "COMPRESSOR"),
+    ("Pump — centrifugal", "PUMP"),
+])
+def test_b7_chip_de_tipo(eq_type, esperado):
+    import block_inspector as bi
+    assert bi._type_short(eq_type) == esperado
+
+
+def test_b7_header_de_tb101_no_dice_pump(app):
+    """Sobre el inspector real: el header de TB-101 (steam_turbine)."""
+    from export_examples import _headless_mocks
+    _headless_mocks()
+    import examples_registry as reg
+    import flowsheet_solver as fsv
+    from block_inspector import BlockInspectorPanel
+    fs = reg.load_example("steam_turbine")
+    fsv.solve(fs)
+    b = next(x for x in fs.blocks.values() if x.name == "TB-101")
+    panel = BlockInspectorPanel()
+    panel.load_block(b, fs, lambda: None)
+    panel.resize(520, 700)
+    panel.show()
+    app.processEvents()
+    chip = panel._header._chip
+    assert chip.text() == "TURBINE"
+    # el chip se lee entero en el header
+    assert chip.width() >= chip.fontMetrics().horizontalAdvance(chip.text())
+    panel.close()
