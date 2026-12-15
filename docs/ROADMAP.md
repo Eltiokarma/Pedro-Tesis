@@ -194,16 +194,24 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
 Después de la tarea 0.1 (están en `docs/AUDITORIA_UI_3.md` de la rama
 `friendly-sagan`):
 
-- [ ] B1 `AtomBalanceCard._element_block` (`book_table.py`): apilar IN/OUT
-  bajo ~360 px.
-- [ ] B2 La nota de Wang-Henke muestra el nombre interno `_wh_result`.
-- [ ] B3 `hx_inspector`: «Sinnott 2024» vs «Sinnott '19»; rango WHB sin unidad;
-  8000 h/año vs 8760 h del sistema de unidades.
-- [ ] B4 Header colapsable de `RigorousBlock` sin teclado ni tooltip.
-- [ ] B5 `book_table.py` hardcodea «IBM Plex Mono» en vez de usar tokens.
-- [ ] B6 Chip «auto» gris sobre gris en tema oscuro.
-- [ ] B7 Badge de TB-101 (turbina de vapor) dice «PUMP».
-- [ ] B8 Agrupar por marca las entradas del combo comercial.
+- [x] ✅ 2026-12-15 B1 `AtomBalanceCard._element_block` (`book_table.py`):
+  IN/OUT se apilan bajo 360 px (PR #164). Queda abierto, fuera de B1: la
+  fila de totales pide ~296 px por la grilla del bundle (1.05 · .8 · .8 ·
+  .62 · 40 px) contra 280; achicarla es decisión de diseño.
+- [x] ✅ 2026-12-15 B2 La nota de Wang-Henke ya no muestra `_wh_result` (PR #164).
+- [x] ✅ 2026-12-15 B3 `hx_inspector`: badge y tarjeta WHB citan «Sinnott 2019»
+  (6ª ed., la de `equipment_costs`; Turton pasa a «2018»); rango WHB con
+  unidad kg/h; vapor exportado con `HOURS_PER_YEAR` = 8760 (solo se
+  muestra: no mueve goldens ni economía) (PR #164).
+- [x] ✅ 2026-12-15 B4 Header de `RigorousBlock` enfocable con Tab, activable con
+  Enter/Espacio, con tooltip y el foco existente del inspector (PR #164).
+- [x] ✅ 2026-12-15 B5 `book_table.py` toma la familia mono de `qfont(FONT_VALUE)`;
+  render idéntico píxel a píxel (PR #164).
+- [x] ✅ 2026-12-15 B6 Chip «auto»/«spec» con fondo `bg_elev` en vez de un blanco
+  al 50 % literal: 1,2:1 → 6,2:1 en oscuro (PR #164).
+- [x] ✅ 2026-12-15 B7 El chip de tipo dice TURBINE / COMPRESSOR, no «PUMP» (PR #164).
+- [x] ✅ 2026-12-15 B8 Combo comercial agrupado por marca con rótulos no
+  elegibles (PR #164).
 
 ## 5. Frente C — Solver transitorio (continuidad del trabajo de Codex)
 
