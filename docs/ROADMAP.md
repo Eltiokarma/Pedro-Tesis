@@ -8,8 +8,13 @@
 
 ## 0. Estado al 2026-11-30 (verificado)
 
-> Actualización 2026-12-11: `main` ya es la rama por defecto (tarea 0.3).
-> Lo de abajo describe el estado del 2026-11-30.
+> Actualización 2026-12-11: `main` se adelantó a la antigua rama por
+> defecto y es la base de trabajo. Corrección 2026-12-15: el ajuste
+> «Default branch» de GitHub **sigue** en
+> `claude/understand-document-improve-g8xoM` (verificado con
+> `gh api repos/Eltiokarma/Pedro-Tesis --jq .default_branch`); cambiarlo es
+> la tarea 0.3, pendiente de Karma. Lo de abajo describe el estado del
+> 2026-11-30.
 
 - **La rama por defecto del repo es `claude/understand-document-improve-g8xoM`,
   no `main`.** Ahí se mergearon los PR #149 a #157. `main` quedó congelado en
@@ -37,10 +42,12 @@
 
 ## 1. Reglas de trabajo para el agente diario
 
-1. **Base:** parte siempre de la rama por defecto del repo, que desde el
-   2026-12-11 es `main` (antes fue `claude/understand-document-improve-g8xoM`,
-   que queda congelada como historial). Nunca hagas push directo a la rama
-   por defecto: siempre rama propia + PR.
+1. **Base:** parte siempre de `main`, que está al día desde el 2026-12-11.
+   Ojo: en GitHub la rama por defecto todavía es
+   `claude/understand-document-improve-g8xoM` (congelada como historial)
+   hasta que Karma la cambie (tarea 0.3), así que un clon nuevo o un PR
+   abierto desde la web apuntan ahí: elige `main` a mano. Nunca hagas push
+   directo a `main`: siempre rama propia + PR.
 2. **Una tarea del roadmap = un PR chico.** Si una tarea no cabe en un día,
    pártela aquí mismo en subtareas antes de empezar.
 3. **Pruebas en verde antes de pedir merge:** la suite con
@@ -74,9 +81,14 @@
   disparaba solo en PR hacia tres ramas `codex/*` ya mergeadas y hacia la
   antigua rama por defecto. Ahora corre en PR hacia `main` y en cada push a
   `main`.
-- [x] ✅ 2026-12-11 **0.3 (decisión de Karma)** `main` se adelantó por
-  fast-forward a la antigua rama por defecto más este roadmap y quedó como
-  rama por defecto del repo.
+- [ ] **0.3 Rama por defecto en GitHub (pendiente de Karma).** El
+  2026-12-11 `main` se adelantó por fast-forward a la antigua rama por
+  defecto más este roadmap, y se marcó esta tarea como hecha. No lo estaba:
+  el 2026-12-15 `gh api repos/Eltiokarma/Pedro-Tesis --jq .default_branch`
+  devuelve todavía `claude/understand-document-improve-g8xoM`. Falta que
+  Karma elija `main` en Settings → General → Default branch (los agentes no
+  tienen ese permiso). Después se puede borrar la antigua rama, la última
+  de `ramas_a_borrar.txt`. *Requiere: Karma.*
 - [x] ✅ 2026-12-15 **0.4 Limpieza (inventario):** `docs/RAMAS_REMOTAS_2026-12.md`
   (95 ramas: 49 fusionadas, 34 integradas vía PR, 12 con trabajo no
   integrado). **Borrado pendiente de aprobación de Karma**; cuatro ramas de
@@ -268,7 +280,8 @@ capacidad publicadas. **No empezar sin decisión de Karma.**
 
 Respondidas el 2026-12-11:
 
-- `main` se adelantó y es la rama por defecto (tarea 0.3).
+- `main` se adelantó y es la base de trabajo (tarea 0.3; el ajuste de
+  rama por defecto en GitHub sigue pendiente, ver 0.3).
 - **No es una tesis.** El repo se llama `Pedro-Tesis` por historia, pero el
   proyecto es un simulador industrial. No hay alcance ni fecha de tesis que
   cuidar; el criterio es el producto.
@@ -286,5 +299,5 @@ Siguen abiertas:
 1. Leer este archivo y la última entrada de `docs/BITACORA.md`.
 2. Tomar la primera tarea sin marcar en este orden: Fase 0 (0.1 y 0.2),
    luego Frente A, y después B, C y D, salvo que Karma indique otra.
-3. Rama nueva desde la rama por defecto, cambio chico, pruebas, PR.
+3. Rama nueva desde `main`, cambio chico, pruebas, PR hacia `main`.
 4. Actualizar este roadmap y la bitácora en el mismo PR.

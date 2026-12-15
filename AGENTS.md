@@ -2,7 +2,9 @@
 
 - Antes de trabajar, lee `docs/ROADMAP.md` y la última entrada de
   `docs/BITACORA.md`. El roadmap dice qué sigue y en qué orden.
-- Rama base: `main` (rama por defecto desde el 2026-12-11). Trabaja en una
+- Rama base: `main`. En GitHub la rama por defecto todavía es
+  `claude/understand-document-improve-g8xoM` hasta que Karma la cambie
+  (tarea 0.3 del roadmap): abre los PR contra `main` a mano. Trabaja en una
   rama propia y abre PR.
 - El repo se llama `Pedro-Tesis` por historia: no es una tesis, es un
   simulador industrial.
