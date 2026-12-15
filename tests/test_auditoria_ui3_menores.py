@@ -167,3 +167,49 @@ def test_b3_rango_whb_con_unidad_y_horas_del_sistema(app, whb_methanol):
               for t in _textos(hx.WHBSubcomponent(w, None))]
     assert any(t.startswith("Rango ") and t.endswith("(kg/h)")
                for t in textos), textos
+
+
+# ─────────────── B4 · header de RigorousBlock por teclado ───────────────
+
+def _vm_hx():
+    return {"dTlm": 38.5, "F": 1.0, "U_eff": 900.0, "approach": 16.0,
+            "dT_min": 10.0, "data_source": "partial_from_utility_range",
+            "n_shell": 1, "n_tube": 2, "service": "condensación de vapor",
+            "T_h_in": 260.0, "T_h_out": 200.0, "T_c_in": 184.0,
+            "T_c_out": 184.0, "duty": -305.5, "warnings": [], "whb": None,
+            "is_cross": False}
+
+
+@pytest.mark.parametrize("tecla", ["Key_Return", "Key_Enter", "Key_Space"])
+def test_b4_header_riguroso_enfocable_y_con_teclado(app, tecla):
+    """El header colapsable solo respondía al clic: sin foco de Tab, sin
+    Enter/Espacio y sin tooltip que dijera qué hace."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    import hx_inspector as hx
+    rb = hx.RigorousBlock(_vm_hx())
+    rb.show()
+    app.processEvents()
+    hd = rb._hd
+    assert hd.focusPolicy() & Qt.TabFocus, "el header no entra con Tab"
+    assert hd.toolTip().startswith("Mostrar")
+    assert not rb._body.isVisible()
+    QTest.keyClick(hd, getattr(Qt, tecla))
+    assert rb._body.isVisible(), f"{tecla} no abre el bloque"
+    assert hd.toolTip().startswith("Ocultar")
+    QTest.keyClick(hd, getattr(Qt, tecla))
+    assert not rb._body.isVisible()
+    # el clic sigue funcionando
+    QTest.mouseClick(hd, Qt.LeftButton)
+    assert rb._body.isVisible()
+    rb.close()
+
+
+def test_b4_foco_usa_el_estilo_de_foco_del_inspector():
+    """El foco se pinta con los tokens del foco de los campos del
+    inspector (bg_mute + borde accent), no con un estilo nuevo."""
+    import hx_inspector as hx
+    rb = hx.RigorousBlock(_vm_hx())
+    qss = rb._hd.styleSheet()
+    foco = qss.split(":focus", 1)[1]
+    assert tokens.TOK["accent"] in foco and tokens.TOK["bg_mute"] in foco

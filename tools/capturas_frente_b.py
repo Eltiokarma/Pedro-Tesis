@@ -170,7 +170,32 @@ def cap_b4(app, sufijo):
     app.processEvents()
     print("    foco en el header:", rb._hd.hasFocus(),
           "· tooltip:", repr(rb._hd.toolTip()))
-    return _guardar(host, "B4", sufijo, app)
+    ruta = _guardar(host, "B4", sufijo, app)
+    # El tooltip es una ventana aparte: se muestra, se graba y se pega
+    # debajo de la captura del bloque.
+    tip = rb._hd.toolTip()
+    if tip:
+        from PySide6.QtGui import QImage, QPainter
+        from PySide6.QtWidgets import QApplication, QToolTip
+        QToolTip.showText(rb._hd.mapToGlobal(rb._hd.rect().bottomLeft()),
+                          tip, rb._hd)
+        for _ in range(3):
+            app.processEvents()
+        tips = [w for w in QApplication.topLevelWidgets()
+                if w.metaObject().className() == "QTipLabel"
+                and w.isVisible()]
+        if tips:
+            a, t = QImage(ruta), tips[0].grab().toImage()
+            out = QImage(max(a.width(), t.width() + 30),
+                         a.height() + t.height() + 6, QImage.Format_ARGB32)
+            out.fill(0)
+            p = QPainter(out)
+            p.drawImage(0, 0, a)
+            p.drawImage(30, a.height() + 2, t)
+            p.end()
+            out.save(ruta)
+        QToolTip.hideText()
+    return ruta
 
 
 def _panel(app, fs, b, seccion, ancho=520, alto=760):

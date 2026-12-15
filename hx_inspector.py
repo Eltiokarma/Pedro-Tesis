@@ -745,6 +745,33 @@ def make_correlation_badges(block, on_open) -> Optional[QWidget]:
 # ════════════════════════════════════════════════════════════════════
 #  RigorousBlock (disclosure colapsable)
 # ════════════════════════════════════════════════════════════════════
+class _HeaderPlegable(QFrame):
+    """Header de un bloque plegable alcanzable por teclado: toma foco con
+    Tab, se activa con clic, Enter o Espacio, y muestra el foco con el
+    mismo estilo que los campos del inspector (fondo bg_mute + borde
+    accent de 1 px, como el tag editable del header)."""
+    activado = Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("rigHd")
+        self.setFocusPolicy(Qt.StrongFocus)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setStyleSheet(
+            f"#rigHd {{ border:1px solid transparent; border-radius:8px; }} "
+            f"#rigHd:focus {{ background:{TOK['bg_mute']}; "
+            f"border:1px solid {TOK['accent']}; }}")
+
+    def mousePressEvent(self, e):
+        self.activado.emit()
+
+    def keyPressEvent(self, e):
+        if e.key() in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
+            self.activado.emit()
+            return
+        super().keyPressEvent(e)
+
+
 class RigorousBlock(QFrame):
     def __init__(self, vm: dict, default_open=False, parent=None):
         super().__init__(parent)
@@ -754,8 +781,10 @@ class RigorousBlock(QFrame):
             f"border-radius:9px; }}" + _QSS_LABELS_TRANSPARENTES)
         root = QVBoxLayout(self); root.setContentsMargins(0, 0, 0, 0); root.setSpacing(0)
 
-        self._hd = QFrame(); self._hd.setCursor(Qt.PointingHandCursor)
-        hl = QHBoxLayout(self._hd); hl.setContentsMargins(12, 10, 12, 10); hl.setSpacing(8)
+        self._hd = _HeaderPlegable()
+        # 11/9 + el borde de 1 px del header (transparente sin foco) =
+        # los 12/10 de antes: el contenido no se corre.
+        hl = QHBoxLayout(self._hd); hl.setContentsMargins(11, 9, 11, 9); hl.setSpacing(8)
         self._tri = hi.GlyphLabel("tri-right", 10, TOK["ink_soft"], 0)
         hl.addWidget(self._tri)
         tl = QLabel("Diseño riguroso"); tl.setFont(qfont(FONT_LABEL))
@@ -764,7 +793,7 @@ class RigorousBlock(QFrame):
         sub = QLabel("servicio · pasos · U"); sub.setFont(qfont(FONT_VALUE))
         sub.setStyleSheet(f"color:{TOK['ink_soft']};")
         hl.addWidget(sub); hl.addStretch(1)
-        self._hd.mousePressEvent = lambda e: self._toggle()
+        self._hd.activado.connect(self._toggle)
         root.addWidget(self._hd)
 
         self._body = QFrame()
@@ -811,3 +840,7 @@ class RigorousBlock(QFrame):
     def _sync_tri(self):
         self._tri.set_glyph("tri-down" if self._open else "tri-right",
                             TOK["accent"] if self._open else TOK["ink_soft"])
+        self._hd.setToolTip(
+            ("Ocultar" if self._open else "Mostrar")
+            + " el diseño riguroso: servicio, pasos y U (clic, Enter o "
+              "Espacio)")
