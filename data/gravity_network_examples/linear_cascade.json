@@ -1,0 +1,79 @@
+{
+  "schema_version": "dynamic-gravity-network/v1",
+  "case_id": "linear-two-tank-cascade",
+  "title": "Cascada de dos tanques con descargas lineales",
+  "provenance": {
+    "classification": "analytical_limit",
+    "source": "Modelo lineal afín de dos tanques en serie; solución por exponencial matricial.",
+    "notes": "Caso límite propio: bomba de 4e-3 m3/s al tanque 1; q = h/R con R1 = 200 y R2 = 400 s/m2; constantes de tiempo A1 R1 = 100 s y A2 R2 = 80 s."
+  },
+  "fluid": {
+    "cp_J_kg_K": 4180.0,
+    "density_kg_m3": 1000.0
+  },
+  "gravity_m_s2": 9.81,
+  "tanks": [
+    {
+      "id": "Upper",
+      "area_m2": 0.5,
+      "initial_level_m": 0.2,
+      "min_level_m": 0.001,
+      "max_level_m": 2.5,
+      "initial_temperature_K": 293.15,
+      "initial_tracer_mass_fraction": 0.0
+    },
+    {
+      "id": "Lower",
+      "area_m2": 0.2,
+      "initial_level_m": 0.5,
+      "min_level_m": 0.001,
+      "max_level_m": 2.5,
+      "initial_temperature_K": 293.15,
+      "initial_tracer_mass_fraction": 0.0
+    }
+  ],
+  "sources": [
+    {
+      "id": "Supply",
+      "temperature_K": 293.15,
+      "tracer_mass_fraction": 0.0
+    }
+  ],
+  "pumps": [
+    {
+      "id": "Feed",
+      "source": "Supply",
+      "volumetric_flow_m3_s": 0.004,
+      "split": {
+        "Upper": 1.0
+      }
+    }
+  ],
+  "outlets": [
+    {
+      "id": "upper_to_lower",
+      "source": "Upper",
+      "target": "Lower",
+      "law": "linear",
+      "resistance_s_m2": 200.0
+    },
+    {
+      "id": "lower_out",
+      "source": "Lower",
+      "target": null,
+      "law": "linear",
+      "resistance_s_m2": 400.0
+    }
+  ],
+  "simulation": {
+    "duration_s": 800.0,
+    "output_interval_s": 5.0,
+    "max_step_s": 5.0,
+    "rtol": 1e-10,
+    "atol": 1e-10,
+    "method": "BDF",
+    "min_temperature_K": 273.16,
+    "max_temperature_K": 373.0
+  },
+  "events": []
+}
