@@ -403,6 +403,16 @@ EQUIPMENT_DATA = {
         dict(K1=2.4500, K2=0.5000, K3=0.0,
              S_param="Flow", S_unit="m³/h",
              S_min=0.1, S_max=100, categoria="Valves"),
+    # Mirilla / visor de flujo en línea (A3.8).  SUPUESTO DE COSTO: no hay
+    # correlación publicada de mirillas en Turton App A ni en Sinnott
+    # Tabla 6.6; se reusa la curva de «Valve — control globe» como cota
+    # alta (una mirilla no tiene actuador).  No es un dato publicado:
+    # reemplazar por una cotización o una entrada del catálogo comercial.
+    "Sight glass — flow":
+        dict(K1=2.3700, K2=1.2840, K3=0.0,
+             S_param="Flow", S_unit="m³/h",
+             S_min=0.1, S_max=200, categoria="Valves",
+             source="supuesto_A3.8_curva_valvula_globo"),
 
     # -------- UTILITIES (planta de servicios auxiliares) --------
     # Caldera de vapor — equipo industrial que produce steam para el

@@ -2941,6 +2941,8 @@ class BlockInspectorPanel(QWidget):
                                        lambda: _ev.boiler_text(b, fs)),
             ("Válvula de seguridad (PSV)", lambda: _ev.psv_metrics(b, fs),
                                        lambda: _ev.psv_text(b, fs)),
+            ("Mirilla / visor de flujo", lambda: _ev.sight_glass_metrics(b, fs),
+                                       lambda: _ev.sight_glass_text(b, fs)),
             ("Válvula",                lambda: _ev.valve_metrics(b, fs),
                                        lambda: _ev.valve_text(b, fs)),
             ("Mixer",                  lambda: _ev.mixer_metrics(b, fs),

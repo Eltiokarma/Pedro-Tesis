@@ -103,6 +103,8 @@ BLOCK_DIMS: Dict[str, Tuple[int, int]] = {
     "reactor_jacket":  (60, 64),
     # A3.7 — válvula de seguridad (ángulo + resorte sobre ramal en T).
     "psv":             (56, 56),
+    # A3.8 — mirilla / visor de flujo en línea.
+    "mirilla":         (56, 36),
 }
 
 # Mapeo del tipo del mockup → eq_type canónico del catálogo
@@ -133,7 +135,7 @@ PALETTE_LABELS: Dict[str, str] = {
 # siga siendo alcanzable desde los menús de variantes (long-press).
 PALETTE_GROUPS: Dict[str, Tuple[str, ...]] = {
     "reactor":   ("reactor", "reactor_pfr", "reactor_jacket"),
-    "mezclador": ("mezclador", "splitter", "valvula", "psv"),
+    "mezclador": ("mezclador", "splitter", "valvula", "psv", "mirilla"),
     "separador": ("separador", "tambor", "ciclon", "centrifuga",
                   "filtro", "secador", "cristalizador"),
     "columna":   ("columna", "platos", "platos_valve", "empaque",
@@ -1836,6 +1838,7 @@ EQ_TYPE_TO_ISA: Dict[str, str] = {
     "Valve — 3-way": "valvula",
     "Valve — control globe": "valvula",
     "Valve — relief": "psv",
+    "Sight glass — flow": "mirilla",
     "Vessel — horizontal": "tambor",
     "Vessel — vertical": "separador",
 }

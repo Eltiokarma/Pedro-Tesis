@@ -201,6 +201,18 @@ SPECS: Dict[str, List[tuple]] = {
         ("path", "d", "M50 36 L43 33 L57 28 L43 23 L57 18 L50 15"),
         ("line", "o", 43, 12, 57, 12),
     ],
+    # A3.8 — mirilla / visor de flujo en línea.  Misma figura que el
+    # símbolo ISO 10628 'sight-glass' de pfd_symbols (cuerpo rectangular
+    # con las dos diagonales) más los tramos de línea; puertos entrada /
+    # salida a media altura.  «Ojos de seguridad» = mirilla es una
+    # suposición pendiente de confirmar por Karma (ROADMAP §8).
+    "mirilla": [
+        ("line", "o", 8, 50, 26, 50),
+        ("line", "o", 74, 50, 92, 50),
+        ("rect", "body_o", 26, 32, 48, 36, 2),
+        ("line", "d", 26, 32, 74, 68),
+        ("line", "d", 26, 68, 74, 32),
+    ],
     "tambor": [
         ("rect", "body_o", 12, 38, 76, 24, 12),
         ("line", "d", 20, 52, 80, 52, (3, 2)),

@@ -4587,7 +4587,7 @@ def solve_mechanical_separators(fs):
 # composición de salida = la de entrada.  Antes de T30 esto se escribía a
 # mano en el JSON (y se lockeaba), forzando hardcode en cada PR de química.
 _PASSTHROUGH_EQ_KW = ("heat exch", "air cooler", "pump", "compressor",
-                      "fired heat", "valve", "turbine")
+                      "fired heat", "valve", "turbine", "sight glass")
 
 
 def _is_passthrough_block(b):
