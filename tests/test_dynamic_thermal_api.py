@@ -145,7 +145,7 @@ def test_loop_temperature_channels_are_continuous_and_v3_only(tmp_path):
         compare_measurements(result, path)
 
 
-def test_v3_calibration_is_rejected_before_equipment_matching(tmp_path):
+def test_v3_calibration_study_applies_the_v1_v2_leakage_rules(tmp_path):
     case_path = tmp_path / "loop.json"
     case_path.write_text(json.dumps(short_case()), encoding="utf-8")
     for name in ("fit", "holdout"):
@@ -165,5 +165,5 @@ def test_v3_calibration_is_rejected_before_equipment_matching(tmp_path):
     }
     manifest_path = tmp_path / "study.json"
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
-    with pytest.raises(ValueError, match="calibration of dynamic-tank/v3.*not supported"):
+    with pytest.raises(ValueError, match="Calibration/validation leakage"):
         load_study(manifest_path)

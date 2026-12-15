@@ -1,0 +1,48 @@
+{
+  "schema_version": "dynamic-gravity-network/v1",
+  "case_id": "torricelli-draining",
+  "title": "Vaciado de Torricelli hasta el 95 %",
+  "provenance": {
+    "classification": "analytical_limit",
+    "source": "Ley de Torricelli con coeficiente de descarga incluido en el área efectiva; solución cerrada.",
+    "notes": "Caso límite propio: un tanque de 1 m2 drena por un orificio libre de 1e-3 m2 desde 2 m; la parada terminal por nivel mínimo (5 % de h0) se compara con el tiempo analítico."
+  },
+  "fluid": {
+    "cp_J_kg_K": 4180.0,
+    "density_kg_m3": 1000.0
+  },
+  "gravity_m_s2": 9.81,
+  "tanks": [
+    {
+      "id": "Drum",
+      "area_m2": 1.0,
+      "initial_level_m": 2.0,
+      "min_level_m": 0.1,
+      "max_level_m": 3.0,
+      "initial_temperature_K": 293.15,
+      "initial_tracer_mass_fraction": 0.0
+    }
+  ],
+  "sources": [],
+  "pumps": [],
+  "outlets": [
+    {
+      "id": "drain",
+      "source": "Drum",
+      "target": null,
+      "law": "orifice",
+      "effective_area_m2": 0.001
+    }
+  ],
+  "simulation": {
+    "duration_s": 600.0,
+    "output_interval_s": 5.0,
+    "max_step_s": 5.0,
+    "rtol": 1e-10,
+    "atol": 1e-10,
+    "method": "BDF",
+    "min_temperature_K": 273.16,
+    "max_temperature_K": 373.0
+  },
+  "events": []
+}

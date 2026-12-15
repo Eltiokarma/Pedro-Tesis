@@ -61,11 +61,15 @@
 
 ## 2. Fase 0 — Higiene de ramas (primero, 1–2 días)
 
-- [ ] **0.1 Integrar `claude/friendly-sagan-w4gsyt`.** PR contra la rama por
-  defecto. Resolver el conflicto de `tests/test_component_balance.py`
-  conservando las correcciones físicas de #151. Correr la suite completa
-  (incluye los nuevos `tests/test_auditoria_ui3_*.py` y
-  `tests/test_cake_moisture.py`) y el barrido físico.
+- [x] ✅ 2026-12-15 **0.1 Integrar `claude/friendly-sagan-w4gsyt`.** Merge
+  `--no-ff` (27 commits conservados). Conflicto en
+  `tests/test_component_balance.py` resuelto uniendo las claves de #151 y
+  `mech_sep_cake_moisture`; 4 pruebas de `tests/test_cake_moisture.py`
+  adaptadas a los ejemplos corregidos por #151 (`salt_crystal` sin FL-101;
+  `sugar` FL-101 con solo sacarosa sólida y η 0,83), sin tocar física ni
+  tolerancias. Las 1193 líneas borradas de `flowsheet_qt.py` son
+  `BlockEditDialog` y `_open_advanced`; el menú Simulación se conserva.
+  Barrido físico 64/64 con los mismos 10 `warning`.
 - [x] ✅ 2026-12-11 **0.2 CI:** `.github/workflows/physics-tests.yml` se
   disparaba solo en PR hacia tres ramas `codex/*` ya mergeadas y hacia la
   antigua rama por defecto. Ahora corre en PR hacia `main` y en cada push a
@@ -73,8 +77,11 @@
 - [x] ✅ 2026-12-11 **0.3 (decisión de Karma)** `main` se adelantó por
   fast-forward a la antigua rama por defecto más este roadmap y quedó como
   rama por defecto del repo.
-- [ ] **0.4 Limpieza:** listar las ramas remotas ya mergeadas (más de 80) en
-  un PR de documentación; borrarlas solo si Karma lo aprueba.
+- [x] ✅ 2026-12-15 **0.4 Limpieza (inventario):** `docs/RAMAS_REMOTAS_2026-12.md`
+  (95 ramas: 49 fusionadas, 34 integradas vía PR, 12 con trabajo no
+  integrado). **Borrado pendiente de aprobación de Karma**; cuatro ramas de
+  `ramas_a_borrar.txt` (#158) tienen commits fuera de `main` y
+  `solver-convergence-warnings-j3hri6` tiene 7 arreglos del solver sin PR.
 
 ## 3. Frente A — Lazo de vapor y ahorro energético (PRIORIDAD 1)
 
@@ -110,11 +117,16 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
 
 ### Tareas, en orden
 
-- [ ] **A1 Tablas de vapor IAPWS-IF97.** Módulo `steam_tables.py` (regiones
+- [x] ✅ 2026-12-15 **A1 Tablas de vapor IAPWS-IF97.** Módulo `steam_tables.py` (regiones
   1, 2, 4; h, s, v, T_sat, P_sat). Usar la librería `iapws` o implementación
   propia, pero **verificada contra las tablas de verificación oficiales de
   IAPWS-IF97** en un `gate_steam_tables.py`. Medir cuánto se desvía el
   modelo actual (Antoine + Cp) y documentarlo.
+  *Hecho:* `steam_tables.py` propio (regiones 1, 2, 4; B23 solo como límite
+  de dominio). `gate_steam_tables.py`: 44/44 valores de verificación de
+  R7-97(2012) idénticos a 9 cifras; `iapws` 1.5.5 coincide ≤ 7,6e-11 en 665
+  puntos. El modelo actual sobrestima h_fg de +0,6 % (1 bar) a +10,7 %
+  (40 bar); p_sat ≤ 0,42 %. Ver `docs/TABLAS_VAPOR_IF97.md`.
 - [ ] **A2 Conectar IF97 al solver** para corrientes de agua pura
   (vapor/condensado/BFW), sin romper los goldens de los ejemplos que no son
   de vapor. Regenerar goldens solo con justificación escrita.
@@ -198,19 +210,37 @@ Después de la tarea 0.1 (están en `docs/AUDITORIA_UI_3.md` de la rama
 Secuencia de `docs/VERIFICACION_SOLVER_TRANSITORIO.md`, con los pendientes
 que los propios documentos dejaron escritos:
 
-- [ ] C1 La calibración (`dynamic_calibration.py`) solo admite casos
-  v1/v2; admitir el formato v3 del circuito térmico.
+- [x] ✅ 2026-12-15 C1 La calibración admite `dynamic-tank/v3` (UA ambiente
+  del depósito y eficiencia del calentador; observable
+  `utility_reservoir_temperature_K`), con verdad sintética por exponencial
+  matricial independiente. Diseño del ensayo revisado tras ver resultados y
+  documentado (regla σ prevista ≤ umbral/3; casos informativos 15 W/K y
+  arranque 0,7). Falta: el diálogo Qt sigue bloqueando v3.
 - [ ] C2 Cerrar el hito del intercambiador: reproducir **un caso publicado
   completo** (mismas ecuaciones, propiedades, inicialización y
   perturbaciones), no una adaptación.
+  *Avance 2026-12-15:* solución publicada de soplo único de Anzelius–Schumann
+  (límite un fluido + pared) con convergencia espacial y temporal
+  (`docs/INTERCAMBIADOR_SOPLO_UNICO.md`). El caso de dos corrientes sigue
+  pendiente.
 - [ ] C3 Adaptador PFD estacionario → red transitoria: hoy el editor no deduce
   inventarios ni condiciones iniciales del lienzo (pendiente en
   `REDES_TRANSITORIAS.md`, `REDES_CON_INTERCAMBIADOR.md` e
   `INTERCAMBIADOR_TRANSITORIO.md`).
-- [ ] C4 Reactor con cinética y energía acopladas (balances elementales,
-  calor de reacción, casos rígidos).
+  - [x] ✅ 2026-12-15 Adaptador explícito del piloto v1/v3 a
+    `dynamic-network/v1` (`docs/PILOTO_EN_RED.md`).
+  - [x] ✅ 2026-12-15 C3a Red con varios fluidos `dynamic-network/v3`
+    (`docs/REDES_MULTIFLUIDO.md`). Falta el adaptador del lienzo y el
+    soporte v3 en el editor Qt de redes.
+- [x] ✅ 2026-12-15 C4 Reactor con cinética y energía acopladas:
+  `dynamic-reactor/v1` (`docs/REACTOR_TRANSITORIO.md`), 7/7 tras revisar tres
+  criterios de la especificación original (registrados con `met: false`).
+  Multirreacción, gas y camisa dinámica quedan fuera.
 - [ ] C5 Presión dinámica, determinación de caudales y cambio de fase
   (prerrequisito de A9).
+  *Avance 2026-12-15:* caudales determinados por nivel hidrostático
+  (`docs/REDES_POR_GRAVEDAD.md`, cuádruple tanque de Johansson). Presiones
+  nodales y cambio de fase siguen pendientes.
 - [ ] C6 Comparación **ejecutada** contra otro simulador (OpenModelica o
   DWSIM instalados), no solo leer su código.
 

@@ -1,0 +1,1002 @@
+{
+  "schema_version": "dynamic-heat-exchanger-single-blow-verification/v1",
+  "success": true,
+  "data_kind": "synthetic_theoretical_verification",
+  "comparison_with_external_simulator_executed": false,
+  "complete_published_exchanger_case_reproduced": false,
+  "published_solution": "Anzelius (1926), Schumann (1929): fluido en flujo pistón + pared finita, soplo único",
+  "published_tabulated_values_checked": false,
+  "capacity_ratio_wall_over_fluid": 2.0,
+  "numpy_version": "2.5.3",
+  "scipy_version": "1.18.1",
+  "checks": [
+    {
+      "name": "spatial_convergence_ntu2",
+      "passed": true,
+      "reference": "solución continua de Anzelius–Schumann en x = L (quad + ive, independiente del RHS)",
+      "provenance": {
+        "classification": "published_reproduction",
+        "source": "A. Anzelius, Über Erwärmung vermittels durchströmender Medien, ZAMM 6 (1926) 291-294. | T. E. W. Schumann, Heat transfer: a liquid flowing through a porous prism, J. Franklin Inst. 208 (1929) 405-416. | W. M. Kays y A. L. London, Compact Heat Exchangers, McGraw-Hill (regeneradores, soplo único).",
+        "notes": "Se reproduce la solución cerrada publicada del soplo único (fluido en flujo pistón más pared de capacidad finita sin conducción axial) para NTU = xi_L y C_w/C_f propios; las propiedades dimensionales son sintéticas y solo fijan (xi, tau). Lado frío inerte: película fría nula. Valores transcritos; cotejo con la fuente primaria pendiente (no se tuvo acceso a las tablas originales). No es validación experimental ni un intercambiador de dos corrientes publicado completo."
+      },
+      "correspondence": {
+        "fluid_capacity_J_K": 4180.0,
+        "wall_capacity_J_K": 8360.0,
+        "capacity_ratio": 2.0,
+        "flow_capacity_W_K": 418.0,
+        "conductance_W_K": 836.0000000000001,
+        "cold_conductance_W_K": 0.0,
+        "ntu": 2.0000000000000004,
+        "residence_time_s": 10.0,
+        "velocity_m_s": 0.1,
+        "length_m": 1.0,
+        "initial_K": 300.0,
+        "inlet_K": 360.0
+      },
+      "xi_L": 2.0000000000000004,
+      "norm": "integral en t u/L de |theta_N - theta| en la salida; partida en t u/L = 1 con límites laterales",
+      "front_jump_exp_minus_xi_L": 0.13533528323661262,
+      "front_window_excluded_t_over_residence": [
+        0.5,
+        1.5
+      ],
+      "meshes": [
+        16,
+        32,
+        64,
+        128
+      ],
+      "fluid_L1": [
+        0.10336199156545171,
+        0.054841196588637266,
+        0.031232828084180462,
+        0.01856777925869977
+      ],
+      "wall_L1": [
+        0.09243064740992278,
+        0.0470185090537011,
+        0.02371600157126097,
+        0.01191096647750502
+      ],
+      "fluid_L1_without_front_window": [
+        0.06605052635022614,
+        0.03347533250368013,
+        0.01686759129376124,
+        0.008465037586031053
+      ],
+      "observed_orders": {
+        "fluid": [
+          0.9143738181115552,
+          0.8121968407757301,
+          0.7502619325208904
+        ],
+        "wall": [
+          0.975142495988066,
+          0.9873679947589338,
+          0.9935703165697057
+        ],
+        "fluid_without_front_window": [
+          0.9804716725968639,
+          0.9888444153503271,
+          0.9946655912380995
+        ]
+      },
+      "expected": "orden 1 en la parte suave; con un salto e^-xi_L en el frente el orden L1 tiende a 1/2 si el salto domina",
+      "tolerances": {
+        "monotone_decrease_fluid_and_wall": true
+      },
+      "runs": [
+        {
+          "configuration_sha256": "15f57007b8c97c9a4be4d5a87b748f98cf3e3fb20200019b2702799f813ca6fe",
+          "cells": 16,
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 150.0,
+            "requested_duration_s": 150.0,
+            "samples": 1201,
+            "rhs_evaluations": 717
+          },
+          "audit": {
+            "max_energy_residual_J": 9.313225746154785e-10,
+            "max_energy_residual_relative": 1.3050593422739025e-15,
+            "max_energy_rate_residual_relative": 5.1991030953160794e-17,
+            "mass_balance": "fixed inventories; equal inlet/outlet prescribed flow separately on each side",
+            "scope": "both fluids and wall; only boundary enthalpy crosses the model boundary",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "solver_settings": {
+            "duration_s": 150.0,
+            "output_interval_s": 0.125,
+            "max_step_s": 1.0,
+            "rtol": 1e-09,
+            "atol": 1e-10,
+            "method": "BDF",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 370.0
+          },
+          "fluid_outlet_L1": 0.10336199156545171,
+          "wall_outlet_L1": 0.09243064740992278,
+          "fluid_outlet_L1_without_front_window": 0.06605052635022614
+        },
+        {
+          "configuration_sha256": "3f0a11dc10fb02705ec74e2beb88be72acb6de5db88246bf857274bbc308156f",
+          "cells": 32,
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 150.0,
+            "requested_duration_s": 150.0,
+            "samples": 1201,
+            "rhs_evaluations": 824
+          },
+          "audit": {
+            "max_energy_residual_J": 1.280568540096283e-09,
+            "max_energy_residual_relative": 1.5783499530619986e-15,
+            "max_energy_rate_residual_relative": 5.1991030953160794e-17,
+            "mass_balance": "fixed inventories; equal inlet/outlet prescribed flow separately on each side",
+            "scope": "both fluids and wall; only boundary enthalpy crosses the model boundary",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "solver_settings": {
+            "duration_s": 150.0,
+            "output_interval_s": 0.125,
+            "max_step_s": 1.0,
+            "rtol": 1e-09,
+            "atol": 1e-10,
+            "method": "BDF",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 370.0
+          },
+          "fluid_outlet_L1": 0.054841196588637266,
+          "wall_outlet_L1": 0.0470185090537011,
+          "fluid_outlet_L1_without_front_window": 0.03347533250368013
+        },
+        {
+          "configuration_sha256": "45a819441b1e7cdbcf3e9a4c0adaf3b5c85cd84615d419fd8d5d3bf561f71aef",
+          "cells": 64,
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 150.0,
+            "requested_duration_s": 150.0,
+            "samples": 1201,
+            "rhs_evaluations": 983
+          },
+          "audit": {
+            "max_energy_residual_J": 4.656612873077393e-10,
+            "max_energy_residual_relative": 8.751920361344361e-16,
+            "max_energy_rate_residual_relative": 5.1991030953160794e-17,
+            "mass_balance": "fixed inventories; equal inlet/outlet prescribed flow separately on each side",
+            "scope": "both fluids and wall; only boundary enthalpy crosses the model boundary",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "solver_settings": {
+            "duration_s": 150.0,
+            "output_interval_s": 0.125,
+            "max_step_s": 1.0,
+            "rtol": 1e-09,
+            "atol": 1e-10,
+            "method": "BDF",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 370.0
+          },
+          "fluid_outlet_L1": 0.031232828084180462,
+          "wall_outlet_L1": 0.02371600157126097,
+          "fluid_outlet_L1_without_front_window": 0.01686759129376124
+        },
+        {
+          "configuration_sha256": "2cee667daadee1a4bc7397e4931e1c93b7596155afd20738bd4140235b0c974d",
+          "cells": 128,
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 150.0,
+            "requested_duration_s": 150.0,
+            "samples": 1201,
+            "rhs_evaluations": 1203
+          },
+          "audit": {
+            "max_energy_residual_J": 5.820766091346741e-10,
+            "max_energy_residual_relative": 1.2317517545595766e-15,
+            "max_energy_rate_residual_relative": 1.0398206190632159e-16,
+            "mass_balance": "fixed inventories; equal inlet/outlet prescribed flow separately on each side",
+            "scope": "both fluids and wall; only boundary enthalpy crosses the model boundary",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "solver_settings": {
+            "duration_s": 150.0,
+            "output_interval_s": 0.125,
+            "max_step_s": 1.0,
+            "rtol": 1e-09,
+            "atol": 1e-10,
+            "method": "BDF",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 370.0
+          },
+          "fluid_outlet_L1": 0.01856777925869977,
+          "wall_outlet_L1": 0.01191096647750502,
+          "fluid_outlet_L1_without_front_window": 0.008465037586031053
+        }
+      ]
+    },
+    {
+      "name": "spatial_convergence_ntu8",
+      "passed": true,
+      "reference": "solución continua de Anzelius–Schumann en x = L (quad + ive, independiente del RHS)",
+      "provenance": {
+        "classification": "published_reproduction",
+        "source": "A. Anzelius, Über Erwärmung vermittels durchströmender Medien, ZAMM 6 (1926) 291-294. | T. E. W. Schumann, Heat transfer: a liquid flowing through a porous prism, J. Franklin Inst. 208 (1929) 405-416. | W. M. Kays y A. L. London, Compact Heat Exchangers, McGraw-Hill (regeneradores, soplo único).",
+        "notes": "Se reproduce la solución cerrada publicada del soplo único (fluido en flujo pistón más pared de capacidad finita sin conducción axial) para NTU = xi_L y C_w/C_f propios; las propiedades dimensionales son sintéticas y solo fijan (xi, tau). Lado frío inerte: película fría nula. Valores transcritos; cotejo con la fuente primaria pendiente (no se tuvo acceso a las tablas originales). No es validación experimental ni un intercambiador de dos corrientes publicado completo."
+      },
+      "correspondence": {
+        "fluid_capacity_J_K": 4180.0,
+        "wall_capacity_J_K": 8360.0,
+        "capacity_ratio": 2.0,
+        "flow_capacity_W_K": 418.0,
+        "conductance_W_K": 3344.0000000000005,
+        "cold_conductance_W_K": 0.0,
+        "ntu": 8.000000000000002,
+        "residence_time_s": 10.0,
+        "velocity_m_s": 0.1,
+        "length_m": 1.0,
+        "initial_K": 300.0,
+        "inlet_K": 360.0
+      },
+      "xi_L": 8.000000000000002,
+      "norm": "integral en t u/L de |theta_N - theta| en la salida; partida en t u/L = 1 con límites laterales",
+      "front_jump_exp_minus_xi_L": 0.00033546262790251126,
+      "front_window_excluded_t_over_residence": [
+        0.5,
+        1.5
+      ],
+      "meshes": [
+        16,
+        32,
+        64,
+        128
+      ],
+      "fluid_L1": [
+        0.19591088724916475,
+        0.10385880860201327,
+        0.05364840415440572,
+        0.027292569467853314
+      ],
+      "wall_L1": [
+        0.19091945323122203,
+        0.1010041335782696,
+        0.05209853548409383,
+        0.026481746218968632
+      ],
+      "fluid_L1_without_front_window": [
+        0.17268513469185248,
+        0.09309814970321974,
+        0.048568227973616415,
+        0.024842251020185047
+      ],
+      "observed_orders": {
+        "fluid": [
+          0.9155739929282107,
+          0.9530164192280459,
+          0.9750270326700018
+        ],
+        "wall": [
+          0.9185497735627538,
+          0.955099612945933,
+          0.9762445609136847
+        ],
+        "fluid_without_front_window": [
+          0.8913194961798885,
+          0.9387396447935923,
+          0.9672169443745823
+        ]
+      },
+      "expected": "orden 1",
+      "tolerances": {
+        "monotone_decrease_fluid_and_wall": true,
+        "fluid_last_order_in": [
+          0.8,
+          1.2
+        ]
+      },
+      "runs": [
+        {
+          "configuration_sha256": "05ac69d4e292ee0774aa42dfbd59e2710c4f662c69e974afe6d01c5a9b48a110",
+          "cells": 16,
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 85.0,
+            "requested_duration_s": 85.0,
+            "samples": 681,
+            "rhs_evaluations": 553
+          },
+          "audit": {
+            "max_energy_residual_J": 1.979060471057892e-09,
+            "max_energy_residual_relative": 2.5283325488328153e-15,
+            "max_energy_rate_residual_relative": 1.0398206190632159e-16,
+            "mass_balance": "fixed inventories; equal inlet/outlet prescribed flow separately on each side",
+            "scope": "both fluids and wall; only boundary enthalpy crosses the model boundary",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "solver_settings": {
+            "duration_s": 85.0,
+            "output_interval_s": 0.125,
+            "max_step_s": 1.0,
+            "rtol": 1e-09,
+            "atol": 1e-10,
+            "method": "BDF",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 370.0
+          },
+          "fluid_outlet_L1": 0.19591088724916475,
+          "wall_outlet_L1": 0.19091945323122203,
+          "fluid_outlet_L1_without_front_window": 0.17268513469185248
+        },
+        {
+          "configuration_sha256": "9dbf3056402c21640f5f95e1d2b536e26202a8e5da884a38389ecda6d3e1b6e8",
+          "cells": 32,
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 85.0,
+            "requested_duration_s": 85.0,
+            "samples": 681,
+            "rhs_evaluations": 628
+          },
+          "audit": {
+            "max_energy_residual_J": 5.238689482212067e-10,
+            "max_energy_residual_relative": 1.1091298126752732e-15,
+            "max_energy_rate_residual_relative": 1.0398206190632159e-16,
+            "mass_balance": "fixed inventories; equal inlet/outlet prescribed flow separately on each side",
+            "scope": "both fluids and wall; only boundary enthalpy crosses the model boundary",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "solver_settings": {
+            "duration_s": 85.0,
+            "output_interval_s": 0.125,
+            "max_step_s": 1.0,
+            "rtol": 1e-09,
+            "atol": 1e-10,
+            "method": "BDF",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 370.0
+          },
+          "fluid_outlet_L1": 0.10385880860201327,
+          "wall_outlet_L1": 0.1010041335782696,
+          "fluid_outlet_L1_without_front_window": 0.09309814970321974
+        },
+        {
+          "configuration_sha256": "9fe9dc5ebf3b01481c3528b3ca72ee48bc1a23ce5b225d27d6d0b45b2beea803",
+          "cells": 64,
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 85.0,
+            "requested_duration_s": 85.0,
+            "samples": 681,
+            "rhs_evaluations": 747
+          },
+          "audit": {
+            "max_energy_residual_J": 5.820766091346741e-10,
+            "max_energy_residual_relative": 5.186323177092954e-16,
+            "max_energy_rate_residual_relative": 5.1991030953160794e-17,
+            "mass_balance": "fixed inventories; equal inlet/outlet prescribed flow separately on each side",
+            "scope": "both fluids and wall; only boundary enthalpy crosses the model boundary",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "solver_settings": {
+            "duration_s": 85.0,
+            "output_interval_s": 0.125,
+            "max_step_s": 1.0,
+            "rtol": 1e-09,
+            "atol": 1e-10,
+            "method": "BDF",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 370.0
+          },
+          "fluid_outlet_L1": 0.05364840415440572,
+          "wall_outlet_L1": 0.05209853548409383,
+          "fluid_outlet_L1_without_front_window": 0.048568227973616415
+        },
+        {
+          "configuration_sha256": "a0172d8d6e335eee646b65b3df0f8629064a7dd885d75f81c050e89cbb63a365",
+          "cells": 128,
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 85.0,
+            "requested_duration_s": 85.0,
+            "samples": 681,
+            "rhs_evaluations": 913
+          },
+          "audit": {
+            "max_energy_residual_J": 9.313225746154785e-10,
+            "max_energy_residual_relative": 1.4586533935573934e-15,
+            "max_energy_rate_residual_relative": 5.199103095316081e-17,
+            "mass_balance": "fixed inventories; equal inlet/outlet prescribed flow separately on each side",
+            "scope": "both fluids and wall; only boundary enthalpy crosses the model boundary",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "solver_settings": {
+            "duration_s": 85.0,
+            "output_interval_s": 0.125,
+            "max_step_s": 1.0,
+            "rtol": 1e-09,
+            "atol": 1e-10,
+            "method": "BDF",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 370.0
+          },
+          "fluid_outlet_L1": 0.027292569467853314,
+          "wall_outlet_L1": 0.026481746218968632,
+          "fluid_outlet_L1_without_front_window": 0.024842251020185047
+        }
+      ]
+    },
+    {
+      "name": "richardson_outlet_ntu8",
+      "passed": true,
+      "reference": "solución continua de Anzelius–Schumann; extrapolación 2 theta_128 - theta_64",
+      "window_t_over_residence_min": 1.5,
+      "dimensionless_errors": {
+        "fluid_N128_max": 0.011025086191633726,
+        "fluid_N64_max": 0.02127965438560156,
+        "fluid_richardson_max": 0.000788782799291593,
+        "wall_N128_max": 0.010182631080510929,
+        "wall_richardson_max": 0.0006808437772897469,
+        "fluid_max_order_64_128": 0.9486847849465532
+      },
+      "richardson_by_pair": [
+        {
+          "N": 32,
+          "fluid_max": 0.03989451666238639,
+          "fluid_richardson_with_N_over_2_max": 0.008596499978685668
+        },
+        {
+          "N": 64,
+          "fluid_max": 0.02127965438560156,
+          "fluid_richardson_with_N_over_2_max": 0.002740822098313195
+        },
+        {
+          "N": 128,
+          "fluid_max": 0.011025086191633726,
+          "fluid_richardson_with_N_over_2_max": 0.000788782799291593
+        }
+      ],
+      "tolerances": {
+        "fluid_richardson_max": 0.005,
+        "fluid_N128_max": 0.03
+      },
+      "runs": [
+        {
+          "configuration_sha256": "9fe9dc5ebf3b01481c3528b3ca72ee48bc1a23ce5b225d27d6d0b45b2beea803",
+          "cells": 64,
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 85.0,
+            "requested_duration_s": 85.0,
+            "samples": 681,
+            "rhs_evaluations": 747
+          },
+          "audit": {
+            "max_energy_residual_J": 5.820766091346741e-10,
+            "max_energy_residual_relative": 5.186323177092954e-16,
+            "max_energy_rate_residual_relative": 5.1991030953160794e-17,
+            "mass_balance": "fixed inventories; equal inlet/outlet prescribed flow separately on each side",
+            "scope": "both fluids and wall; only boundary enthalpy crosses the model boundary",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "solver_settings": {
+            "duration_s": 85.0,
+            "output_interval_s": 0.125,
+            "max_step_s": 1.0,
+            "rtol": 1e-09,
+            "atol": 1e-10,
+            "method": "BDF",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 370.0
+          }
+        },
+        {
+          "configuration_sha256": "a0172d8d6e335eee646b65b3df0f8629064a7dd885d75f81c050e89cbb63a365",
+          "cells": 128,
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 85.0,
+            "requested_duration_s": 85.0,
+            "samples": 681,
+            "rhs_evaluations": 913
+          },
+          "audit": {
+            "max_energy_residual_J": 9.313225746154785e-10,
+            "max_energy_residual_relative": 1.4586533935573934e-15,
+            "max_energy_rate_residual_relative": 5.199103095316081e-17,
+            "mass_balance": "fixed inventories; equal inlet/outlet prescribed flow separately on each side",
+            "scope": "both fluids and wall; only boundary enthalpy crosses the model boundary",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "solver_settings": {
+            "duration_s": 85.0,
+            "output_interval_s": 0.125,
+            "max_step_s": 1.0,
+            "rtol": 1e-09,
+            "atol": 1e-10,
+            "method": "BDF",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 370.0
+          }
+        }
+      ]
+    },
+    {
+      "name": "time_integration_ntu2",
+      "passed": true,
+      "reference": "BDF frente a Radau y frente a rtol=1e-10, atol=1e-12, max_step=0.25 s; malla fija",
+      "cells": 32,
+      "BDF_Radau_max_difference_K": 5.970022016299481e-06,
+      "spatial_L1_BDF": {
+        "fluid": 0.054841196588637266,
+        "wall": 0.0470185090537011
+      },
+      "spatial_L1_refined": {
+        "fluid": 0.05484122875510561,
+        "wall": 0.047018568081364974
+      },
+      "refined_spatial_error_relative_change": 1.2554133481224636e-06,
+      "tolerances": {
+        "BDF_Radau_K": 0.0002,
+        "refined_spatial_change_relative": 0.01
+      },
+      "runs": {
+        "BDF": {
+          "configuration_sha256": "3f0a11dc10fb02705ec74e2beb88be72acb6de5db88246bf857274bbc308156f",
+          "cells": 32,
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 150.0,
+            "requested_duration_s": 150.0,
+            "samples": 1201,
+            "rhs_evaluations": 824
+          },
+          "audit": {
+            "max_energy_residual_J": 1.280568540096283e-09,
+            "max_energy_residual_relative": 1.5783499530619986e-15,
+            "max_energy_rate_residual_relative": 5.1991030953160794e-17,
+            "mass_balance": "fixed inventories; equal inlet/outlet prescribed flow separately on each side",
+            "scope": "both fluids and wall; only boundary enthalpy crosses the model boundary",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "solver_settings": {
+            "duration_s": 150.0,
+            "output_interval_s": 0.125,
+            "max_step_s": 1.0,
+            "rtol": 1e-09,
+            "atol": 1e-10,
+            "method": "BDF",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 370.0
+          }
+        },
+        "Radau": {
+          "configuration_sha256": "7c3d2c9922aac4909bef62224658be48d39dd8c727d7438082a415e57f7ff259",
+          "cells": 32,
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 150.0,
+            "requested_duration_s": 150.0,
+            "samples": 1201,
+            "rhs_evaluations": 2821
+          },
+          "audit": {
+            "max_energy_residual_J": 9.313225746154785e-10,
+            "max_energy_residual_relative": 1.6531405126983792e-15,
+            "max_energy_rate_residual_relative": 5.1991030953160794e-17,
+            "mass_balance": "fixed inventories; equal inlet/outlet prescribed flow separately on each side",
+            "scope": "both fluids and wall; only boundary enthalpy crosses the model boundary",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "solver_settings": {
+            "duration_s": 150.0,
+            "output_interval_s": 0.125,
+            "max_step_s": 1.0,
+            "rtol": 1e-09,
+            "atol": 1e-10,
+            "method": "Radau",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 370.0
+          }
+        },
+        "refined": {
+          "configuration_sha256": "c256e897e683da0bcc9fe02d41866ae943d3024b5b3beef6dc85c42b8b43acb7",
+          "cells": 32,
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 150.0,
+            "requested_duration_s": 150.0,
+            "samples": 1201,
+            "rhs_evaluations": 1832
+          },
+          "audit": {
+            "max_energy_residual_J": 1.3969838619232178e-09,
+            "max_energy_residual_relative": 5.021829117933871e-16,
+            "max_energy_rate_residual_relative": 5.1991030953160794e-17,
+            "mass_balance": "fixed inventories; equal inlet/outlet prescribed flow separately on each side",
+            "scope": "both fluids and wall; only boundary enthalpy crosses the model boundary",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "solver_settings": {
+            "duration_s": 150.0,
+            "output_interval_s": 0.125,
+            "max_step_s": 0.25,
+            "rtol": 1e-10,
+            "atol": 1e-12,
+            "method": "BDF",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 370.0
+          }
+        }
+      }
+    },
+    {
+      "name": "time_integration_ntu8",
+      "passed": true,
+      "reference": "BDF frente a Radau y frente a rtol=1e-10, atol=1e-12, max_step=0.25 s; malla fija",
+      "cells": 32,
+      "BDF_Radau_max_difference_K": 4.516793921993667e-06,
+      "spatial_L1_BDF": {
+        "fluid": 0.10385880860201327,
+        "wall": 0.1010041335782696
+      },
+      "spatial_L1_refined": {
+        "fluid": 0.1038588412915483,
+        "wall": 0.10100418302629043
+      },
+      "refined_spatial_error_relative_change": 4.895643284976602e-07,
+      "tolerances": {
+        "BDF_Radau_K": 0.0002,
+        "refined_spatial_change_relative": 0.01
+      },
+      "runs": {
+        "BDF": {
+          "configuration_sha256": "9dbf3056402c21640f5f95e1d2b536e26202a8e5da884a38389ecda6d3e1b6e8",
+          "cells": 32,
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 85.0,
+            "requested_duration_s": 85.0,
+            "samples": 681,
+            "rhs_evaluations": 628
+          },
+          "audit": {
+            "max_energy_residual_J": 5.238689482212067e-10,
+            "max_energy_residual_relative": 1.1091298126752732e-15,
+            "max_energy_rate_residual_relative": 1.0398206190632159e-16,
+            "mass_balance": "fixed inventories; equal inlet/outlet prescribed flow separately on each side",
+            "scope": "both fluids and wall; only boundary enthalpy crosses the model boundary",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "solver_settings": {
+            "duration_s": 85.0,
+            "output_interval_s": 0.125,
+            "max_step_s": 1.0,
+            "rtol": 1e-09,
+            "atol": 1e-10,
+            "method": "BDF",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 370.0
+          }
+        },
+        "Radau": {
+          "configuration_sha256": "c9465b1c1df06506253601950d2784c184c150f6d5050166eddfc6674e61a70e",
+          "cells": 32,
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 85.0,
+            "requested_duration_s": 85.0,
+            "samples": 681,
+            "rhs_evaluations": 2163
+          },
+          "audit": {
+            "max_energy_residual_J": 2.3283064365386963e-09,
+            "max_energy_residual_relative": 1.5558969531278864e-15,
+            "max_energy_rate_residual_relative": 5.1991030953160794e-17,
+            "mass_balance": "fixed inventories; equal inlet/outlet prescribed flow separately on each side",
+            "scope": "both fluids and wall; only boundary enthalpy crosses the model boundary",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "solver_settings": {
+            "duration_s": 85.0,
+            "output_interval_s": 0.125,
+            "max_step_s": 1.0,
+            "rtol": 1e-09,
+            "atol": 1e-10,
+            "method": "Radau",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 370.0
+          }
+        },
+        "refined": {
+          "configuration_sha256": "ad7e2e4e9999c02a444691a05dda532a961f46321a14ff6ce5c40fbc1eb77eac",
+          "cells": 32,
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 85.0,
+            "requested_duration_s": 85.0,
+            "samples": 681,
+            "rhs_evaluations": 1140
+          },
+          "audit": {
+            "max_energy_residual_J": 4.656612873077393e-10,
+            "max_energy_residual_relative": 1.0372646354185909e-15,
+            "max_energy_rate_residual_relative": 5.1991030953160794e-17,
+            "mass_balance": "fixed inventories; equal inlet/outlet prescribed flow separately on each side",
+            "scope": "both fluids and wall; only boundary enthalpy crosses the model boundary",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "solver_settings": {
+            "duration_s": 85.0,
+            "output_interval_s": 0.125,
+            "max_step_s": 0.25,
+            "rtol": 1e-10,
+            "atol": 1e-12,
+            "method": "BDF",
+            "min_temperature_K": 275.0,
+            "max_temperature_K": 370.0
+          }
+        }
+      }
+    },
+    {
+      "name": "semidiscrete_exact_ntu2",
+      "passed": true,
+      "reference": "exponencial de matriz propia del sistema afín de 2N estados (fluido + pared)",
+      "cells": 32,
+      "max_profile_error_K": 5.844631004947587e-06,
+      "tolerances": {
+        "profile_K": 0.0002
+      },
+      "run": {
+        "configuration_sha256": "3f0a11dc10fb02705ec74e2beb88be72acb6de5db88246bf857274bbc308156f",
+        "cells": 32,
+        "summary": {
+          "success": true,
+          "status": "ok",
+          "stop_reason": "completed",
+          "final_time_s": 150.0,
+          "requested_duration_s": 150.0,
+          "samples": 1201,
+          "rhs_evaluations": 824
+        },
+        "audit": {
+          "max_energy_residual_J": 1.280568540096283e-09,
+          "max_energy_residual_relative": 1.5783499530619986e-15,
+          "max_energy_rate_residual_relative": 5.1991030953160794e-17,
+          "mass_balance": "fixed inventories; equal inlet/outlet prescribed flow separately on each side",
+          "scope": "both fluids and wall; only boundary enthalpy crosses the model boundary",
+          "evaluated_at": "reported_samples_and_segment_endpoints"
+        },
+        "solver_settings": {
+          "duration_s": 150.0,
+          "output_interval_s": 0.125,
+          "max_step_s": 1.0,
+          "rtol": 1e-09,
+          "atol": 1e-10,
+          "method": "BDF",
+          "min_temperature_K": 275.0,
+          "max_temperature_K": 370.0
+        }
+      }
+    },
+    {
+      "name": "semidiscrete_exact_ntu8",
+      "passed": true,
+      "reference": "exponencial de matriz propia del sistema afín de 2N estados (fluido + pared)",
+      "cells": 32,
+      "max_profile_error_K": 4.518569483025203e-06,
+      "tolerances": {
+        "profile_K": 0.0002
+      },
+      "run": {
+        "configuration_sha256": "9dbf3056402c21640f5f95e1d2b536e26202a8e5da884a38389ecda6d3e1b6e8",
+        "cells": 32,
+        "summary": {
+          "success": true,
+          "status": "ok",
+          "stop_reason": "completed",
+          "final_time_s": 85.0,
+          "requested_duration_s": 85.0,
+          "samples": 681,
+          "rhs_evaluations": 628
+        },
+        "audit": {
+          "max_energy_residual_J": 5.238689482212067e-10,
+          "max_energy_residual_relative": 1.1091298126752732e-15,
+          "max_energy_rate_residual_relative": 1.0398206190632159e-16,
+          "mass_balance": "fixed inventories; equal inlet/outlet prescribed flow separately on each side",
+          "scope": "both fluids and wall; only boundary enthalpy crosses the model boundary",
+          "evaluated_at": "reported_samples_and_segment_endpoints"
+        },
+        "solver_settings": {
+          "duration_s": 85.0,
+          "output_interval_s": 0.125,
+          "max_step_s": 1.0,
+          "rtol": 1e-09,
+          "atol": 1e-10,
+          "method": "BDF",
+          "min_temperature_K": 275.0,
+          "max_temperature_K": 370.0
+        }
+      }
+    },
+    {
+      "name": "conservation_and_inert_cold_side",
+      "passed": true,
+      "max_energy_residual_relative": 2.5283325488328153e-15,
+      "max_cold_temperature_change_K": 1.1368683772161603e-13,
+      "max_abs_cold_to_wall_heat_W": 0.0,
+      "cold_to_wall_conductance_W_K": 0.0,
+      "runs_audited": 12,
+      "tolerances": {
+        "energy_relative": 1e-09,
+        "cold_side_K": 1e-09
+      }
+    },
+    {
+      "name": "stored_heat_ntu2",
+      "passed": true,
+      "reference": "(C_f + C_w)(T_in - T0) por la fracción cargada: integral espacial de theta_f y theta_w continuas; se contrasta con la integral temporal de la salida continua",
+      "simulated_quantity": "cumulative_external_energy_J = integral de m cp (T_in - T_out) dt (lado frío nulo)",
+      "evaluations": {
+        "final": {
+          "time_s": 150.0,
+          "analytic_stored_fraction": 0.9998620463776162,
+          "analytic_stored_J": 752296.2036945184,
+          "simulated_J": {
+            "16": 752214.0902782595,
+            "32": 752260.4211924905,
+            "64": 752279.5041542312,
+            "128": 752288.137112573
+          },
+          "relative_errors": {
+            "16": 0.00010915037967184482,
+            "32": 4.756437936573319e-05,
+            "64": 2.2198091928744266e-05,
+            "128": 1.0722614185457523e-05
+          },
+          "observed_orders": [
+            1.1983636899682841,
+            1.0994458807431111,
+            1.0497789934652693
+          ],
+          "richardson_relative_error": 7.528635578292199e-07,
+          "reference_consistency_outlet_integral_relative": 1.174087801939918e-06
+        },
+        "intermediate": {
+          "time_s": 30.0,
+          "analytic_stored_fraction": 0.7428314928490519,
+          "analytic_stored_J": 558906.4152196266,
+          "simulated_J": {
+            "16": 545912.2328434592,
+            "32": 552285.9850479978,
+            "64": 555564.7084892187,
+            "128": 557227.6171610848
+          },
+          "relative_errors": {
+            "16": 0.02324929902810513,
+            "32": 0.011845328647779579,
+            "64": 0.005979009435944201,
+            "128": 0.003003719429275372
+          },
+          "observed_orders": [
+            0.9728689926756583,
+            0.9863398337592721,
+            0.9931564275069286
+          ],
+          "richardson_relative_error": 2.8429422606542044e-05,
+          "reference_consistency_outlet_integral_relative": 5.370776878005922e-07,
+          "gating": false,
+          "first_draft_threshold_N128_relative": 0.001,
+          "first_draft_threshold_met": false,
+          "cause": "error espacial upwind de primer orden en la curva de ruptura; Richardson lo elimina"
+        }
+      },
+      "gating_time": "final",
+      "tolerances": {
+        "final_N128_relative": 0.001,
+        "final_richardson_relative": 0.001,
+        "final_monotone_decrease": true
+      }
+    },
+    {
+      "name": "stored_heat_ntu8",
+      "passed": true,
+      "reference": "(C_f + C_w)(T_in - T0) por la fracción cargada: integral espacial de theta_f y theta_w continuas; se contrasta con la integral temporal de la salida continua",
+      "simulated_quantity": "cumulative_external_energy_J = integral de m cp (T_in - T_out) dt (lado frío nulo)",
+      "evaluations": {
+        "final": {
+          "time_s": 85.0,
+          "analytic_stored_fraction": 0.999990187080703,
+          "analytic_stored_J": 752392.616759521,
+          "simulated_J": {
+            "16": 752294.8717093057,
+            "32": 752367.2500348703,
+            "64": 752383.7611430674,
+            "128": 752388.9286633887
+          },
+          "relative_errors": {
+            "16": 0.00012991229318046315,
+            "32": 3.371474425129302e-05,
+            "64": 1.1769940661711473e-05,
+            "128": 4.901823928217297e-06
+          },
+          "observed_orders": [
+            1.9460863957937047,
+            1.518272606876917,
+            1.2637164778791887
+          ],
+          "richardson_relative_error": 1.966292805276879e-06,
+          "reference_consistency_outlet_integral_relative": 4.6015872216471325e-08
+        },
+        "intermediate": {
+          "time_s": 30.0,
+          "analytic_stored_fraction": 0.8680708385881867,
+          "analytic_stored_J": 653136.4989537516,
+          "simulated_J": {
+            "16": 628526.868711512,
+            "32": 640100.0139988617,
+            "64": 646405.9535240829,
+            "128": 649713.7449164005
+          },
+          "relative_errors": {
+            "16": 0.037679153257644364,
+            "32": 0.019959816938377974,
+            "64": 0.010304959898046253,
+            "128": 0.00524048807995567
+          },
+          "observed_orders": [
+            0.9166680553965288,
+            0.9537595984346285,
+            0.9755658001222327
+          ],
+          "richardson_relative_error": 0.0001760162618650888,
+          "reference_consistency_outlet_integral_relative": 1.8932965963108012e-06,
+          "gating": false,
+          "first_draft_threshold_N128_relative": 0.001,
+          "first_draft_threshold_met": false,
+          "cause": "error espacial upwind de primer orden en la curva de ruptura; Richardson lo elimina"
+        }
+      },
+      "gating_time": "final",
+      "tolerances": {
+        "final_N128_relative": 0.001,
+        "final_richardson_relative": 0.001,
+        "final_monotone_decrease": true
+      }
+    }
+  ]
+}

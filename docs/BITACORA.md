@@ -7,3 +7,27 @@ resultado · qué quedó pendiente.
   `main` desactualizado (39 commits detrás de la rama por defecto), trabajo de
   Codex #151–#157 integrado, rama `claude/friendly-sagan-w4gsyt` sin PR. Se
   creó `docs/ROADMAP.md` con el lazo de vapor como prioridad 1.
+- 2026-12-15 · C4, C5 (avance), C3 (adaptador del piloto), C2 (avance) ·
+  rama `claude/practical-allen-sbj0cz` · Cuatro módulos nuevos con gate:
+  reactor CSTR de Seborg (7/7, tres criterios revisados sin relajar umbrales;
+  nominal = punto de silla; ciclo límite de 131,6 s a T_c = 305 K), tanques
+  por gravedad (Johansson 2000; h3 publicado 1,8 cm frente a 1,63 cm
+  calculado, discrepancia de la fuente), piloto compilado a red (≤ 2,7e-6 K
+  frente al tanque) y soplo único de Anzelius–Schumann (orden 0,98;
+  Richardson 7,9e-4) · pendiente: cotejo de Seborg y Johansson con la fuente
+  primaria; intercambiador de dos corrientes publicado.
+- 2026-12-15 · 0.1 + 0.4 (inventario) · misma rama · Merge de
+  `friendly-sagan` sin squash; suite con Qt 1656 → 1780 passed, 0 fallos;
+  barrido 64/64 con los mismos 10 `warning` · pendiente: Frente B (B1–B8),
+  decidir el borrado de ramas, revisar `solver-convergence-warnings-j3hri6`.
+- 2026-12-15 · A1 · misma rama · `steam_tables.py` + gate; 44/44 filas
+  oficiales de R7-97(2012); `iapws` coincide ≤ 7,6e-11; el modelo actual
+  sobrestima h_fg hasta +10,7 % a 40 bar · pendiente: A2, regiones 3 y 5;
+  implementación y referencia las hizo un mismo agente.
+- 2026-12-15 · C1 · misma rama · Calibración v3: trayectoria frente a `expm`
+  3,7e-7 K; recuperación con ruido 0,31 % / 0,17 %; bloque v1 del gate
+  idéntico · pendiente: diálogo Qt para v3.
+- 2026-12-15 · C3a (red multifluido) · misma rama · `dynamic-network/v3`:
+  `expm` de dos circuitos 4,5e-6 K, ε–NTU con Cr = 0,754 de orden 0,996,
+  cotejo con el intercambiador aislado 1,2e-5 K; v1/v2 y gates dependientes
+  idénticos · pendiente: adaptador del lienzo, Cp(T), editor Qt v3.

@@ -272,6 +272,90 @@ El siguiente hito experimental es esa campaña instrumentada. Intervalos
 paramétricos, diseño óptimo de ensayos y conexión de adquisición son ampliaciones
 posteriores; captar datos no sustituye aplicabilidad y validación.
 
+## Circuito térmico finito (`dynamic-tank/v3`)
+
+Desde la tarea C1, `calibrate_study` admite casos del
+[circuito térmico cerrado](CIRCUITO_TERMICO_TRANSITORIO.md). Rigen las mismas
+reglas que en v1/v2: PI deshabilitado, entradas por escalones registradas en
+`events`, el mismo equipo en todos los ensayos y separación explícita entre
+ajuste y contraste reservado. Además, **un estudio no mezcla esquemas**: si un
+ensayo es v3, todos lo son (v1 con v2 tampoco se mezcla).
+
+| Elemento | Detalle |
+|---|---|
+| Parámetros nuevos | `utility_loop.ua_ambient_W_K` (W/K) y `utility_loop.heater_efficiency` (adimensional, límites dentro de (0, 1]). Solo se aceptan con casos v3. |
+| Observable nuevo | `utility_reservoir_temperature_K`, el nombre que ya usa `dynamic_measurements`. En v3 la temperatura de suministro es ese mismo estado; no se acepta también `utility_supply_temperature_K` para no contar dos veces el mismo residuo. En casos v1/v2 el observable se rechaza: allí el suministro es una entrada prescrita. |
+| Identidad del equipo | Incluye la sección `utility_loop` salvo su temperatura inicial; la velocidad de bomba es una entrada registrada en v3. |
+| Lecturas indicadas | Se admiten en v2 y v3, ambos con bloque de instrumentación. |
+| Fijos declarados | Masa del depósito, potencia máxima del calentador, curva de bomba, resistencias, fracción de pérdidas de bomba e instrumentación. El informe lo dice en `scope_notes`. |
+
+La eficiencia del calentador solo es identificable si los ensayos de ajuste
+encienden y apagan el calentador: con el calentador siempre apagado su columna
+del Jacobiano es nula. El diagnóstico local devuelve entonces rango 1 de 2,
+advertencia y `usable_parameter_estimate: false`, no un «éxito». La prueba
+`tests/test_dynamic_calibration_thermal_loop.py` cubre ese caso.
+
+**Clasificación:** caso límite analítico con verdad sintética. No es validación
+experimental. [`dynamic_calibration_thermal_reference.py`](../dynamic_calibration_thermal_reference.py)
+genera la verdad con PI apagado, actuador y sensores ideales, inventario de
+proceso constante y bomba/válvula/calentador constantes por tramos. En esas
+condiciones el circuito es afín por tramos en cuatro temperaturas (tanque,
+pared, camisa y depósito). Cada tramo se resuelve con `scipy.linalg.expm`. La
+intersección bomba/resistencias está escrita aparte. El módulo solo lee la
+configuración: no importa el RHS, la hidráulica ni el integrador de producción.
+
+La [demostración](../data/calibration_examples/thermal_loop/README.md) usa dos
+ensayos de ajuste con escalones de calentador, válvula y velocidad de bomba, y
+reserva un enfriamiento con el calentador apagado. `gate_dynamic_calibration.py`
+añade el bloque `thermal_loop_v3`. Aplica los mismos umbrales que el bloque v1
+y dos comprobaciones adicionales propias de v3 (puntos 4 y 5):
+
+1. Trayectoria de producción a los valores verdaderos frente a la referencia:
+   error máximo < 2e-4 K. Medido: 3.7e-7 K.
+2. Recuperación sin ruido y con ruido de semilla fija (0.05 K, semilla
+   `20261215`) desde (22.0 W/K; 0.495): error relativo ≤ 3 %, objetivo final
+   < 1 % del inicial, residuos relativos de balance < 1e-9, estado `ok`,
+   estimación utilizable y criterios reservados cumplidos. Medido sin ruido:
+   < 4e-9 relativo. Con ruido: 0.31 % en UA del depósito y 0.17 % en
+   eficiencia; razón de objetivo 0.0018.
+3. El ensayo reservado no entra en el objetivo. Si se desplazan sus datos, el
+   ajuste no cambia y solo empeora el contraste.
+4. Regla de diseño: la σ relativa local prevista de cada parámetro es ≤ 1 %
+   (umbral/3). Medido: 0.68 % en UA y 0.25 % en eficiencia.
+5. Con ruido, el objetivo ajustado no supera el objetivo evaluado en la verdad
+   sintética. Medido: 280.5 ≤ 281.3.
+
+### Diseño del ensayo sintético y sus límites
+
+La verdad y los valores iniciales se fijaron con dos reglas explícitas, y esas
+reglas se redactaron **después de ver resultados**. El gate conserva los
+diseños anteriores como casos informativos que no cuentan para su éxito.
+
+- **Regla de diseño.** La σ relativa local prevista de cada parámetro debe ser
+  ≤ umbral/3. Se calcula con un Jacobiano por diferencias centradas de la
+  referencia expm en los ensayos de ajuste, con σ = 0.05 K. Por eso la verdad
+  de UA del depósito es 40 W/K: un valor de diseño sin fuente de equipo, 5 veces
+  el de la plantilla (8 W/K).
+- **Límite de identificabilidad.** Con la verdad original de 15 W/K, la misma
+  semilla, el mismo ruido y 33 muestras, la σ prevista de UA es 1.74 %. No
+  cumple la regla. Con esta semilla el error medido fue 0.85 %, pero ese
+  resultado depende de la realización del ruido.
+- **Razón de objetivo con ruido.** El criterio «objetivo final < 1 % del
+  inicial» mide el desajuste inicial frente al ruido. El objetivo final vale
+  aproximadamente N − p, con N observaciones de ajuste y p parámetros, así que
+  la razón es ≈ (N − p)/(S0 + N), donde S0 es el desajuste inicial sin ruido.
+  No mide la recuperación de parámetros.
+- **Arranque 0.7.** El arranque original de la eficiencia era 0.7, con UA
+  inicial de 15 W/K. Recupera los parámetros (0.31 % y 0.17 %), pero da una
+  razón medida de 0.031 > 0.01. Los valores iniciales siguen ahora la regla
+  0.55 × verdad, la misma fracción que v1 (450/800 y 650/1200): (22.0; 0.495).
+- **Comprobación adicional.** Como la razón de objetivo depende del arranque,
+  v3 exige además que el objetivo ajustado no supere el objetivo en la verdad:
+  Σ((CSV − referencia sin ruido)/σ)² sobre los ensayos de ajuste.
+
+El diálogo Qt de calibración aún bloquea los casos v3. La CLI y la API ya los
+aceptan.
+
 ## Referencias primarias
 
 - [SciPy: `least_squares`](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.least_squares.html): mínimos cuadrados locales con límites y Jacobiano.

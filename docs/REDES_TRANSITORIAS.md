@@ -246,9 +246,13 @@ el caso dirigido con caudales prescritos y mezcla en inventarios finitos; no se
 implementan `inStream`, inversión de flujo, uniones algebraicas ni las ecuaciones
 de presión de Modelica. No se copió su código ni se ejecutó ese simulador.
 
-Quedan pendientes el editor de redes, adaptadores explícitos para equipos del
-piloto v1/v2/v3, restricciones de presión y determinación de caudales, uniones de
-volumen nulo, distintos fluidos, propiedades variables y transporte distribuido.
+Avances del 15 de diciembre de 2026: el [adaptador del piloto v1/v3](PILOTO_EN_RED.md)
+compila casos de tanque a esta red; la [determinación de caudales por nivel
+hidrostático](REDES_POR_GRAVEDAD.md) es un modelo aparte; y
+[`dynamic-network/v3`](REDES_MULTIFLUIDO.md) admite circuitos de fluidos
+distintos acoplados por pared. Quedan pendientes el adaptador desde el lienzo PFD,
+el soporte v3 en el editor de redes, presiones nodales, uniones de volumen nulo,
+propiedades variables y transporte distribuido.
 El siguiente modelo nuevo debe elegirse por una referencia completa y trazable,
 según [la ruta de verificación](VERIFICACION_SOLVER_TRANSITORIO.md). La validación
 experimental sigue fuera de los criterios de cierre de este hito.

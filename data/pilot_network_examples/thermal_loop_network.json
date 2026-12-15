@@ -1,0 +1,166 @@
+{
+  "schema_version": "dynamic-network/v1",
+  "case_id": "theoretical-closed-thermal-loop-network",
+  "title": "Circuito cerrado: calentador finito y retorno térmico (red compilada)",
+  "provenance": {
+    "classification": "documented_adaptation",
+    "source": "Caso piloto theoretical-closed-thermal-loop (dynamic-tank/v3); compilación determinista dynamic_pilot_network 1.0.0.",
+    "notes": "Compilado por dynamic_pilot_network.py 1.0.0 desde theoretical-closed-thermal-loop (dynamic-tank/v3). Pared representada como inventario fijo de masa equivalente 10.7655502392 kg = heat_capacity_J_K/cp; no es líquido y se excluye de la masa de líquido. Caudales de camisa calculados con solve_circuit por intervalo de entradas constantes. Inventarios fijos con límites de masa 0.5x-2x solo para cumplir el formato; no cambian de masa. Procedencia del piloto: https://github.com/modelica/ModelicaStandardLibrary/blob/v4.1.0/Modelica/Fluid/Examples/HeatingSystem.mo"
+  },
+  "fluid": {
+    "cp_J_kg_K": 4180.0,
+    "density_kg_m3": 998.0
+  },
+  "nodes": [
+    {
+      "id": "tank",
+      "initial_mass_kg": 500.0,
+      "min_mass_kg": 5.0,
+      "max_mass_kg": 998.0,
+      "initial_temperature_K": 298.15,
+      "initial_tracer_mass_fraction": 0.0,
+      "inventory_mode": "variable",
+      "heat_power_W": 0.0,
+      "ua_ambient_W_K": 0.0
+    },
+    {
+      "id": "wall",
+      "initial_mass_kg": 10.76555023923445,
+      "min_mass_kg": 5.382775119617225,
+      "max_mass_kg": 21.5311004784689,
+      "initial_temperature_K": 298.15,
+      "initial_tracer_mass_fraction": 0.0,
+      "inventory_mode": "fixed",
+      "heat_power_W": 0.0,
+      "ua_ambient_W_K": 12.0
+    },
+    {
+      "id": "jacket",
+      "initial_mass_kg": 35.0,
+      "min_mass_kg": 17.5,
+      "max_mass_kg": 70.0,
+      "initial_temperature_K": 298.15,
+      "initial_tracer_mass_fraction": 0.0,
+      "inventory_mode": "fixed",
+      "heat_power_W": 0.0,
+      "ua_ambient_W_K": 0.0
+    },
+    {
+      "id": "utility_reservoir",
+      "initial_mass_kg": 100.0,
+      "min_mass_kg": 50.0,
+      "max_mass_kg": 200.0,
+      "initial_temperature_K": 333.15,
+      "initial_tracer_mass_fraction": 0.0,
+      "inventory_mode": "fixed",
+      "heat_power_W": 4505.686424836877,
+      "ua_ambient_W_K": 8.0
+    }
+  ],
+  "sources": [
+    {
+      "id": "feed",
+      "temperature_K": 298.15,
+      "tracer_mass_fraction": 0.0
+    }
+  ],
+  "edges": [
+    {
+      "id": "feed_to_tank",
+      "source": "feed",
+      "target": "tank",
+      "mass_flow_kg_s": 0.08
+    },
+    {
+      "id": "tank_outlet",
+      "source": "tank",
+      "target": null,
+      "mass_flow_kg_s": 0.08
+    },
+    {
+      "id": "reservoir_to_jacket",
+      "source": "utility_reservoir",
+      "target": "jacket",
+      "mass_flow_kg_s": 0.4632492412571788
+    },
+    {
+      "id": "jacket_to_reservoir",
+      "source": "jacket",
+      "target": "utility_reservoir",
+      "mass_flow_kg_s": 0.4632492412571788
+    }
+  ],
+  "heat_links": [
+    {
+      "id": "wall_tank",
+      "first": "wall",
+      "second": "tank",
+      "ua_W_K": 800.0
+    },
+    {
+      "id": "wall_jacket",
+      "first": "wall",
+      "second": "jacket",
+      "ua_W_K": 1200.0
+    }
+  ],
+  "ambient_temperature_K": 298.15,
+  "simulation": {
+    "duration_s": 1800.0,
+    "output_interval_s": 10.0,
+    "max_step_s": 10.0,
+    "rtol": 1e-08,
+    "atol": 1e-09,
+    "method": "BDF",
+    "min_temperature_K": 278.15,
+    "max_temperature_K": 363.15
+  },
+  "events": [
+    {
+      "time_s": 600.0,
+      "changes": {
+        "nodes": {
+          "utility_reservoir": {
+            "heat_power_W": 95.68642483687739
+          }
+        }
+      }
+    },
+    {
+      "time_s": 1000.0,
+      "changes": {
+        "edges": {
+          "reservoir_to_jacket": {
+            "mass_flow_kg_s": 0.0
+          },
+          "jacket_to_reservoir": {
+            "mass_flow_kg_s": 0.0
+          }
+        },
+        "nodes": {
+          "utility_reservoir": {
+            "heat_power_W": 0.0
+          }
+        }
+      }
+    },
+    {
+      "time_s": 1300.0,
+      "changes": {
+        "edges": {
+          "reservoir_to_jacket": {
+            "mass_flow_kg_s": 0.4632492412571788
+          },
+          "jacket_to_reservoir": {
+            "mass_flow_kg_s": 0.4632492412571788
+          }
+        },
+        "nodes": {
+          "utility_reservoir": {
+            "heat_power_W": 4505.686424836877
+          }
+        }
+      }
+    }
+  ]
+}
