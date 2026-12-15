@@ -75,7 +75,7 @@ def test_evidencia_marca_la_suposicion_de_karma():
     assert "pendiente de confirmar por Karma" in txt
     assert "ISO 10628" in txt
     m = ie.sight_glass_metrics(b, fs)
-    assert {x["key"] for x in m["metrics"]} == {"m", "dP", "vf", "visto"}
+    assert {x["key"] for x in m["metrics"]} == {"m", "dP", "fase", "visto"}
     assert any("Karma" in w for w in m["warnings"])
     # no se presenta como válvula
     assert ie.valve_text(b, fs) is None
