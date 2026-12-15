@@ -1,0 +1,715 @@
+{
+  "schema_version": "steam-tables-if97-verification/v1",
+  "success": true,
+  "data_kind": "published_reference_and_identities",
+  "source": {
+    "document": "IAPWS R7-97(2012), Revised Release on the IAPWS Industrial Formulation 1997 for the Thermodynamic Properties of Water and Steam",
+    "url": "https://iapws.org/technical-guidance/release/IF97-Rev",
+    "pdf_sha256": "c92f887e989cbf074af1fa982083dc54195d57691eab4fbc950ef6098d4cf1f4",
+    "accessed": "2026-12-15"
+  },
+  "comparison_with_iapws_package_executed": true,
+  "comparison_with_external_simulator_executed": false,
+  "checks": [
+    {
+      "name": "reproduccion_tablas_oficiales",
+      "classification": "reproduccion_publicada",
+      "source": {
+        "document": "IAPWS R7-97(2012), Revised Release on the IAPWS Industrial Formulation 1997 for the Thermodynamic Properties of Water and Steam",
+        "url": "https://iapws.org/technical-guidance/release/IF97-Rev",
+        "pdf_sha256": "c92f887e989cbf074af1fa982083dc54195d57691eab4fbc950ef6098d4cf1f4",
+        "accessed": "2026-12-15"
+      },
+      "source_accessed": true,
+      "criterion": "valor calculado redondeado a 9 cifras significativas idéntico al publicado",
+      "rows_compared": 44,
+      "rows_identical": 44,
+      "passed": true,
+      "rows": [
+        {
+          "table": "tabla_5",
+          "p_MPa": 3.0,
+          "T_K": 300.0,
+          "property": "v_m3_kg",
+          "published": "0.100215168e-2",
+          "computed": 0.0010021516796866943,
+          "computed_9": "1.00215168e-03",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_5",
+          "p_MPa": 3.0,
+          "T_K": 300.0,
+          "property": "h_kJ_kg",
+          "published": "0.115331273e3",
+          "computed": 115.33127302143839,
+          "computed_9": "1.15331273e+02",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_5",
+          "p_MPa": 3.0,
+          "T_K": 300.0,
+          "property": "u_kJ_kg",
+          "published": "0.112324818e3",
+          "computed": 112.32481798237832,
+          "computed_9": "1.12324818e+02",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_5",
+          "p_MPa": 3.0,
+          "T_K": 300.0,
+          "property": "s_kJ_kg_K",
+          "published": "0.392294792",
+          "computed": 0.39229479240262427,
+          "computed_9": "3.92294792e-01",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_5",
+          "p_MPa": 3.0,
+          "T_K": 300.0,
+          "property": "cp_kJ_kg_K",
+          "published": "0.417301218e1",
+          "computed": 4.173012184067784,
+          "computed_9": "4.17301218e+00",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_5",
+          "p_MPa": 3.0,
+          "T_K": 300.0,
+          "property": "w_m_s",
+          "published": "0.150773921e4",
+          "computed": 1507.7392096690312,
+          "computed_9": "1.50773921e+03",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_5",
+          "p_MPa": 80.0,
+          "T_K": 300.0,
+          "property": "v_m3_kg",
+          "published": "0.971180894e-3",
+          "computed": 0.0009711808940216295,
+          "computed_9": "9.71180894e-04",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_5",
+          "p_MPa": 80.0,
+          "T_K": 300.0,
+          "property": "h_kJ_kg",
+          "published": "0.184142828e3",
+          "computed": 184.14282773425435,
+          "computed_9": "1.84142828e+02",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_5",
+          "p_MPa": 80.0,
+          "T_K": 300.0,
+          "property": "u_kJ_kg",
+          "published": "0.106448356e3",
+          "computed": 106.448356212524,
+          "computed_9": "1.06448356e+02",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_5",
+          "p_MPa": 80.0,
+          "T_K": 300.0,
+          "property": "s_kJ_kg_K",
+          "published": "0.368563852",
+          "computed": 0.36856385239848066,
+          "computed_9": "3.68563852e-01",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_5",
+          "p_MPa": 80.0,
+          "T_K": 300.0,
+          "property": "cp_kJ_kg_K",
+          "published": "0.401008987e1",
+          "computed": 4.010089869646331,
+          "computed_9": "4.01008987e+00",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_5",
+          "p_MPa": 80.0,
+          "T_K": 300.0,
+          "property": "w_m_s",
+          "published": "0.163469054e4",
+          "computed": 1634.6905431116584,
+          "computed_9": "1.63469054e+03",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_5",
+          "p_MPa": 3.0,
+          "T_K": 500.0,
+          "property": "v_m3_kg",
+          "published": "0.120241800e-2",
+          "computed": 0.0012024180033783393,
+          "computed_9": "1.20241800e-03",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_5",
+          "p_MPa": 3.0,
+          "T_K": 500.0,
+          "property": "h_kJ_kg",
+          "published": "0.975542239e3",
+          "computed": 975.542239097225,
+          "computed_9": "9.75542239e+02",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_5",
+          "p_MPa": 3.0,
+          "T_K": 500.0,
+          "property": "u_kJ_kg",
+          "published": "0.971934985e3",
+          "computed": 971.9349850870901,
+          "computed_9": "9.71934985e+02",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_5",
+          "p_MPa": 3.0,
+          "T_K": 500.0,
+          "property": "s_kJ_kg_K",
+          "published": "0.258041912e1",
+          "computed": 2.58041912005181,
+          "computed_9": "2.58041912e+00",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_5",
+          "p_MPa": 3.0,
+          "T_K": 500.0,
+          "property": "cp_kJ_kg_K",
+          "published": "0.465580682e1",
+          "computed": 4.6558068221112086,
+          "computed_9": "4.65580682e+00",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_5",
+          "p_MPa": 3.0,
+          "T_K": 500.0,
+          "property": "w_m_s",
+          "published": "0.124071337e4",
+          "computed": 1240.7133731017252,
+          "computed_9": "1.24071337e+03",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_15",
+          "p_MPa": 0.0035,
+          "T_K": 300.0,
+          "property": "v_m3_kg",
+          "published": "0.394913866e2",
+          "computed": 39.49138663776298,
+          "computed_9": "3.94913866e+01",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_15",
+          "p_MPa": 0.0035,
+          "T_K": 300.0,
+          "property": "h_kJ_kg",
+          "published": "0.254991145e4",
+          "computed": 2549.9114508400203,
+          "computed_9": "2.54991145e+03",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_15",
+          "p_MPa": 0.0035,
+          "T_K": 300.0,
+          "property": "u_kJ_kg",
+          "published": "0.241169160e4",
+          "computed": 2411.6915976078494,
+          "computed_9": "2.41169160e+03",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_15",
+          "p_MPa": 0.0035,
+          "T_K": 300.0,
+          "property": "s_kJ_kg_K",
+          "published": "0.852238967e1",
+          "computed": 8.522389667335792,
+          "computed_9": "8.52238967e+00",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_15",
+          "p_MPa": 0.0035,
+          "T_K": 300.0,
+          "property": "cp_kJ_kg_K",
+          "published": "0.191300162e1",
+          "computed": 1.9130016209834397,
+          "computed_9": "1.91300162e+00",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_15",
+          "p_MPa": 0.0035,
+          "T_K": 300.0,
+          "property": "w_m_s",
+          "published": "0.427920172e3",
+          "computed": 427.92017226310486,
+          "computed_9": "4.27920172e+02",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_15",
+          "p_MPa": 0.0035,
+          "T_K": 700.0,
+          "property": "v_m3_kg",
+          "published": "0.923015898e2",
+          "computed": 92.30158981741967,
+          "computed_9": "9.23015898e+01",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_15",
+          "p_MPa": 0.0035,
+          "T_K": 700.0,
+          "property": "h_kJ_kg",
+          "published": "0.333568375e4",
+          "computed": 3335.683753731224,
+          "computed_9": "3.33568375e+03",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_15",
+          "p_MPa": 0.0035,
+          "T_K": 700.0,
+          "property": "u_kJ_kg",
+          "published": "0.301262819e4",
+          "computed": 3012.628189370255,
+          "computed_9": "3.01262819e+03",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_15",
+          "p_MPa": 0.0035,
+          "T_K": 700.0,
+          "property": "s_kJ_kg_K",
+          "published": "0.101749996e2",
+          "computed": 10.174999578595989,
+          "computed_9": "1.01749996e+01",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_15",
+          "p_MPa": 0.0035,
+          "T_K": 700.0,
+          "property": "cp_kJ_kg_K",
+          "published": "0.208141274e1",
+          "computed": 2.0814127437023693,
+          "computed_9": "2.08141274e+00",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_15",
+          "p_MPa": 0.0035,
+          "T_K": 700.0,
+          "property": "w_m_s",
+          "published": "0.644289068e3",
+          "computed": 644.2890675665433,
+          "computed_9": "6.44289068e+02",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_15",
+          "p_MPa": 30.0,
+          "T_K": 700.0,
+          "property": "v_m3_kg",
+          "published": "0.542946619e-2",
+          "computed": 0.005429466194617728,
+          "computed_9": "5.42946619e-03",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_15",
+          "p_MPa": 30.0,
+          "T_K": 700.0,
+          "property": "h_kJ_kg",
+          "published": "0.263149474e4",
+          "computed": 2631.494744844808,
+          "computed_9": "2.63149474e+03",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_15",
+          "p_MPa": 30.0,
+          "T_K": 700.0,
+          "property": "u_kJ_kg",
+          "published": "0.246861076e4",
+          "computed": 2468.6107590062757,
+          "computed_9": "2.46861076e+03",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_15",
+          "p_MPa": 30.0,
+          "T_K": 700.0,
+          "property": "s_kJ_kg_K",
+          "published": "0.517540298e1",
+          "computed": 5.17540298229907,
+          "computed_9": "5.17540298e+00",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_15",
+          "p_MPa": 30.0,
+          "T_K": 700.0,
+          "property": "cp_kJ_kg_K",
+          "published": "0.103505092e2",
+          "computed": 10.350509208231538,
+          "computed_9": "1.03505092e+01",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_15",
+          "p_MPa": 30.0,
+          "T_K": 700.0,
+          "property": "w_m_s",
+          "published": "0.480386523e3",
+          "computed": 480.38652316973474,
+          "computed_9": "4.80386523e+02",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_35",
+          "T_K": 300.0,
+          "property": "p_sat_MPa",
+          "published": "0.353658941e-2",
+          "computed": 0.0035365894130130106,
+          "computed_9": "3.53658941e-03",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_35",
+          "T_K": 500.0,
+          "property": "p_sat_MPa",
+          "published": "0.263889776e1",
+          "computed": 2.638897756273222,
+          "computed_9": "2.63889776e+00",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_35",
+          "T_K": 600.0,
+          "property": "p_sat_MPa",
+          "published": "0.123443146e2",
+          "computed": 12.344314578376594,
+          "computed_9": "1.23443146e+01",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_36",
+          "p_MPa": 0.1,
+          "property": "T_sat_K",
+          "published": "0.372755919e3",
+          "computed": 372.7559186113376,
+          "computed_9": "3.72755919e+02",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_36",
+          "p_MPa": 1.0,
+          "property": "T_sat_K",
+          "published": "0.453035632e3",
+          "computed": 453.0356323914666,
+          "computed_9": "4.53035632e+02",
+          "identical_9_digits": true
+        },
+        {
+          "table": "tabla_36",
+          "p_MPa": 10.0,
+          "property": "T_sat_K",
+          "published": "0.584149488e3",
+          "computed": 584.1494879985282,
+          "computed_9": "5.84149488e+02",
+          "identical_9_digits": true
+        },
+        {
+          "table": "B23_ec5",
+          "T_K": 623.15,
+          "property": "p_B23_MPa",
+          "published": "0.165291643e2",
+          "computed": 16.529164252621626,
+          "computed_9": "1.65291643e+01",
+          "identical_9_digits": true
+        },
+        {
+          "table": "B23_ec6",
+          "p_MPa": 16.5291643,
+          "property": "T_B23_K",
+          "published": "0.623150000e3",
+          "computed": 623.1500004594166,
+          "computed_9": "6.23150000e+02",
+          "identical_9_digits": true
+        }
+      ]
+    },
+    {
+      "name": "cotejo_paquete_iapws",
+      "classification": "comparacion_ejecutada_misma_norma",
+      "note": "comparación entre dos implementaciones de la misma norma IF97, no entre simuladores",
+      "executed": true,
+      "iapws_version": "1.5.5",
+      "points": {
+        "region_1": 225,
+        "region_2": 240,
+        "region_4": 200
+      },
+      "tolerance_relative": 1e-09,
+      "max_relative_difference": {
+        "region_1:v": 2.7258017965708436e-14,
+        "region_1:h": 7.595731225304057e-11,
+        "region_1:s": 3.84269809584909e-11,
+        "region_1:cp": 3.0842774636298993e-13,
+        "region_2:v": 4.3691400747099965e-16,
+        "region_2:h": 4.793515089039966e-16,
+        "region_2:s": 5.100957427084575e-16,
+        "region_2:cp": 8.353468536615156e-15,
+        "region_4:p_sat": 6.2352012511247845e-15,
+        "region_4:T_sat": 4.084860821513372e-15,
+        "region_4:hf_kJ_kg": 1.107494680754078e-11,
+        "region_4:hg_kJ_kg": 5.193749163451984e-16,
+        "region_4:sf_kJ_kg_K": 7.273398773207988e-12,
+        "region_4:sg_kJ_kg_K": 6.900332069742123e-16,
+        "region_4:vf_m3_kg": 2.7890592245567423e-14,
+        "region_4:vg_m3_kg": 5.913203815676245e-16
+      },
+      "passed": true
+    },
+    {
+      "name": "identidades_termodinamicas",
+      "classification": "caso_limite_analitico",
+      "points": 465,
+      "checks": {
+        "h_igual_u_mas_pv": {
+          "max_relative": 4.1699537762523247e-16,
+          "tolerance": 1e-12,
+          "note": "absoluta en kJ/kg cuando |h| < 1 kJ/kg (cerca del punto triple)",
+          "passed": true
+        },
+        "cp_vs_dh_dT_numerica": {
+          "max_relative": 1.221673420160507e-09,
+          "tolerance": 1e-06,
+          "step_K": 0.001,
+          "passed": true
+        },
+        "ida_y_vuelta_ph": {
+          "max_relative_T": 1.9151899764221394e-15,
+          "tolerance": 1e-09,
+          "passed": true
+        },
+        "ida_y_vuelta_ps": {
+          "max_relative_T": 1.5291819728372707e-15,
+          "tolerance": 1e-09,
+          "passed": true
+        },
+        "Tsat_de_psat": {
+          "max_relative": 5.30570478296549e-15,
+          "tolerance": 1e-09,
+          "note": "la norma declara las Ecs. (30) y (31) «completamente consistentes»; se acepta redondeo de coma flotante",
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "name": "desvio_modelo_actual",
+      "classification": "informativo_sin_umbral",
+      "model": "thermo_db.vapor_pressure_bar (Antoine), steam_expander.saturation_temperature_C, stream_enthalpy.specific_enthalpy_kJ_kg (Cp + calor latente)",
+      "method": "h_fg y Δh sensible del líquido (25 °C → T_sat) evaluados a la T_sat de IF97; se comparan diferencias, no entalpías absolutas (las referencias de cero difieren)",
+      "rows": [
+        {
+          "p_bar": 1,
+          "T_sat_IF97_K": 372.7559186113376,
+          "p_sat_modelo_bar_a_T_sat_IF97": 0.9963610553085442,
+          "p_sat_desvio_pct": -0.3638944691455759,
+          "T_sat_modelo_K": 372.8579820318028,
+          "T_sat_desvio_K": 0.10206342046518557,
+          "h_fg_IF97_kJ_kg": 2257.5131550159144,
+          "h_fg_modelo_kJ_kg": 2270.875393801739,
+          "h_fg_desvio_pct": 0.5919008159990237,
+          "dh_liquido_25C_a_Tsat_IF97_kJ_kg": 312.50841830433546,
+          "dh_liquido_25C_a_Tsat_modelo_kJ_kg": 312.09511964942067,
+          "dh_liquido_desvio_pct": -0.13225200689227753
+        },
+        {
+          "p_bar": 2,
+          "T_sat_IF97_K": 393.3615459364888,
+          "p_sat_modelo_bar_a_T_sat_IF97": 1.9923062430850718,
+          "p_sat_desvio_pct": -0.384687845746412,
+          "T_sat_modelo_K": 393.4833634043486,
+          "T_sat_desvio_K": 0.12181746785978476,
+          "h_fg_IF97_kJ_kg": 2201.557495844998,
+          "h_fg_modelo_kJ_kg": 2223.072936852396,
+          "h_fg_desvio_pct": 0.9772827213463383,
+          "dh_liquido_25C_a_Tsat_IF97_kJ_kg": 399.6631681513436,
+          "dh_liquido_25C_a_Tsat_modelo_kJ_kg": 399.1582113617841,
+          "dh_liquido_desvio_pct": -0.12634559043686974
+        },
+        {
+          "p_bar": 3,
+          "T_sat_IF97_K": 406.67535794654543,
+          "p_sat_modelo_bar_a_T_sat_IF97": 2.9899643707272214,
+          "p_sat_desvio_pct": -0.3345209757592856,
+          "T_sat_modelo_K": 406.78946001718055,
+          "T_sat_desvio_K": 0.1141020706351128,
+          "h_fg_IF97_kJ_kg": 2163.4362562995434,
+          "h_fg_modelo_kJ_kg": 2191.940216214228,
+          "h_fg_desvio_pct": 1.3175317660359032,
+          "dh_liquido_25C_a_Tsat_IF97_kJ_kg": 456.3421306511617,
+          "dh_liquido_25C_a_Tsat_modelo_kJ_kg": 455.76514148503094,
+          "dh_liquido_desvio_pct": -0.12643784725891025
+        },
+        {
+          "p_bar": 5,
+          "T_sat_IF97_K": 424.9862438768451,
+          "p_sat_modelo_bar_a_T_sat_IF97": 4.9897189053258035,
+          "p_sat_desvio_pct": -0.20562189348392934,
+          "T_sat_modelo_K": 425.0635610667357,
+          "T_sat_desvio_K": 0.0773171898906071,
+          "h_fg_IF97_kJ_kg": 2107.9222792945825,
+          "h_fg_modelo_kJ_kg": 2148.7099580578797,
+          "h_fg_desvio_pct": 1.9349707132915182,
+          "dh_liquido_25C_a_Tsat_IF97_kJ_kg": 534.8868742035861,
+          "dh_liquido_25C_a_Tsat_modelo_kJ_kg": 534.1714585199204,
+          "dh_liquido_desvio_pct": -0.13375083932110074
+        },
+        {
+          "p_bar": 7,
+          "T_sat_IF97_K": 438.10275255074185,
+          "p_sat_modelo_bar_a_T_sat_IF97": 6.993936523640482,
+          "p_sat_desvio_pct": -0.08662109085026007,
+          "T_sat_modelo_K": 438.13757386578476,
+          "T_sat_desvio_K": 0.034821315042904644,
+          "h_fg_IF97_kJ_kg": 2065.6057220343023,
+          "h_fg_modelo_kJ_kg": 2117.3714525698383,
+          "h_fg_desvio_pct": 2.506079934972042,
+          "dh_liquido_25C_a_Tsat_IF97_kJ_kg": 591.6597485382233,
+          "dh_liquido_25C_a_Tsat_modelo_kJ_kg": 590.8095525763193,
+          "dh_liquido_desvio_pct": -0.14369677234331116
+        },
+        {
+          "p_bar": 10,
+          "T_sat_IF97_K": 453.0356323914666,
+          "p_sat_modelo_bar_a_T_sat_IF97": 10.005862006399848,
+          "p_sat_desvio_pct": 0.05862006399848241,
+          "T_sat_modelo_K": 453.0102747567814,
+          "T_sat_desvio_K": -0.02535763468517871,
+          "h_fg_IF97_kJ_kg": 2014.4366933492515,
+          "h_fg_modelo_kJ_kg": 2081.205280020806,
+          "h_fg_desvio_pct": 3.3145040939729697,
+          "dh_liquido_25C_a_Tsat_IF97_kJ_kg": 656.9215627499528,
+          "dh_liquido_25C_a_Tsat_modelo_kJ_kg": 655.8847343014683,
+          "dh_liquido_desvio_pct": -0.15783139225089454
+        },
+        {
+          "p_bar": 15,
+          "T_sat_IF97_K": 471.4452428824141,
+          "p_sat_modelo_bar_a_T_sat_IF97": 15.034113425546185,
+          "p_sat_desvio_pct": 0.2274228369745638,
+          "T_sat_modelo_K": 471.33794426431984,
+          "T_sat_desvio_K": -0.10729861809426211,
+          "h_fg_IF97_kJ_kg": 1946.2936215097366,
+          "h_fg_modelo_kJ_kg": 2035.682050404257,
+          "h_fg_desvio_pct": 4.592751469081119,
+          "dh_liquido_25C_a_Tsat_IF97_kJ_kg": 738.4930031362202,
+          "dh_liquido_25C_a_Tsat_modelo_kJ_kg": 737.2059586593386,
+          "dh_liquido_desvio_pct": -0.1742798471232271
+        },
+        {
+          "p_bar": 20,
+          "T_sat_IF97_K": 485.5345353184905,
+          "p_sat_modelo_bar_a_T_sat_IF97": 20.06628663219832,
+          "p_sat_desvio_pct": 0.33143316099160103,
+          "T_sat_modelo_K": 485.36781895968346,
+          "T_sat_desvio_K": -0.1667163588070366,
+          "h_fg_IF97_kJ_kg": 1889.7622891050582,
+          "h_fg_modelo_kJ_kg": 1999.921177007001,
+          "h_fg_desvio_pct": 5.829245748898456,
+          "dh_liquido_25C_a_Tsat_IF97_kJ_kg": 801.9354994177213,
+          "dh_liquido_25C_a_Tsat_modelo_kJ_kg": 800.4841593608777,
+          "dh_liquido_desvio_pct": -0.18097964959743165
+        },
+        {
+          "p_bar": 25,
+          "T_sat_IF97_K": 497.10648747437705,
+          "p_sat_modelo_bar_a_T_sat_IF97": 25.097672874640413,
+          "p_sat_desvio_pct": 0.390691498561651,
+          "T_sat_modelo_K": 496.8996287856493,
+          "T_sat_desvio_K": -0.20685868872772062,
+          "h_fg_IF97_kJ_kg": 1840.059536549743,
+          "h_fg_modelo_kJ_kg": 1969.7814964486479,
+          "h_fg_desvio_pct": 7.049878404594663,
+          "dh_liquido_25C_a_Tsat_IF97_kJ_kg": 854.8345648501954,
+          "dh_liquido_25C_a_Tsat_modelo_kJ_kg": 853.3039694629738,
+          "dh_liquido_desvio_pct": -0.17905164930829223
+        },
+        {
+          "p_bar": 30,
+          "T_sat_IF97_K": 507.0084450062522,
+          "p_sat_modelo_bar_a_T_sat_IF97": 30.125187235548832,
+          "p_sat_desvio_pct": 0.41729078516277457,
+          "T_sat_modelo_K": 506.7778029353288,
+          "T_sat_desvio_K": -0.23064207092340894,
+          "h_fg_IF97_kJ_kg": 1794.8933690447498,
+          "h_fg_modelo_kJ_kg": 1943.3199642647278,
+          "h_fg_desvio_pct": 8.269382336565839,
+          "dh_liquido_25C_a_Tsat_IF97_kJ_kg": 900.7607065840073,
+          "dh_liquido_25C_a_Tsat_modelo_kJ_kg": 899.230117485935,
+          "dh_liquido_desvio_pct": -0.16992183238951136
+        },
+        {
+          "p_bar": 35,
+          "T_sat_IF97_K": 515.7117115906159,
+          "p_sat_modelo_bar_a_T_sat_IF97": 35.14663182252575,
+          "p_sat_desvio_pct": 0.4189480643592804,
+          "T_sat_modelo_K": 515.4713906132804,
+          "T_sat_desvio_K": -0.24032097733550017,
+          "h_fg_IF97_kJ_kg": 1752.9682111622044,
+          "h_fg_modelo_kJ_kg": 1919.4586804022942,
+          "h_fg_desvio_pct": 9.497631969589907,
+          "dh_liquido_25C_a_Tsat_IF97_kJ_kg": 941.7027939102494,
+          "dh_liquido_25C_a_Tsat_modelo_kJ_kg": 940.2439983341596,
+          "dh_liquido_desvio_pct": -0.1549104011927556
+        },
+        {
+          "p_bar": 40,
+          "T_sat_IF97_K": 523.5075191240655,
+          "p_sat_modelo_bar_a_T_sat_IF97": 40.160344099345224,
+          "p_sat_desvio_pct": 0.40086024836305967,
+          "T_sat_modelo_K": 523.269902559601,
+          "T_sat_desvio_K": -0.237616564464588,
+          "h_fg_IF97_kJ_kg": 1713.4712983508518,
+          "h_fg_modelo_kJ_kg": 1897.5338502271165,
+          "h_fg_desvio_pct": 10.742085499384647,
+          "dh_liquido_25C_a_Tsat_IF97_kJ_kg": 978.8918044788483,
+          "dh_liquido_25C_a_Tsat_modelo_kJ_kg": 977.568481844346,
+          "dh_liquido_desvio_pct": -0.1351857915703724
+        }
+      ],
+      "max_abs": {
+        "p_sat_desvio_pct": 0.4189480643592804,
+        "T_sat_desvio_K": -0.24032097733550017,
+        "h_fg_desvio_pct": 10.742085499384647,
+        "dh_liquido_desvio_pct": -0.18097964959743165
+      },
+      "passed": true
+    }
+  ]
+}
