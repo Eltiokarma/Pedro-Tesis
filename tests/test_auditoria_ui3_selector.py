@@ -110,7 +110,10 @@ def test_texto_de_entrada_vive_en_un_solo_helper(app, turbina):
     s_unit = ec.EQUIPMENT_DATA[b.eq_type].get("S_unit", "")
     esperados = [ds.texto_entrada(e, s_unit)
                  for e in ds.entradas_para(b.eq_type)]
-    assert [cb.itemText(i) for i in range(1, cb.count())] == esperados
+    # los rótulos de marca (B8) no son entradas: no se pueden elegir
+    elegibles = [i for i in range(1, cb.count())
+                 if cb.model().item(i).isEnabled()]
+    assert [cb.itemText(i) for i in elegibles] == esperados
     # sin S escalar: la granularidad de la envolvente
     assert ds.texto_entrada({"marca": "M", "modelo": "X",
                              "granularidad": "familia"}) == \

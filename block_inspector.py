@@ -150,6 +150,12 @@ def _type_short(eq_type: str) -> str:
     if _is_reactor(eq_type):      return "REACTOR"
     if _is_tower(eq_type):        return "COLUMN"
     if _is_hx(eq_type):           return "HX"
+    # _is_pump_compressor agrupa bombas, compresores y turbinas porque
+    # comparten la sección del inspector, pero el chip dice QUÉ es: la
+    # turbina TB-101 se rotulaba «PUMP» (auditoría UI 3 §4.3, B7).
+    t = (eq_type or "").lower()
+    if "turbin" in t:             return "TURBINE"
+    if "compress" in t or "compresor" in t: return "COMPRESSOR"
     if _is_pump_compressor(eq_type): return "PUMP"
     if _is_vessel_flash(eq_type): return "FLASH"
     if _is_mixer(eq_type):        return "MIXER"
@@ -328,7 +334,11 @@ class SpecField(QFrame):
                 color: {TOK["ink_soft"]};
             }}
             #specToggle {{
-                background: rgba(255,255,255,0.5);
+                /* bg_elev, no un blanco al 50 %: en oscuro ese blanco
+                   sobre auto_bg daba gris y el texto ink_mute quedaba
+                   gris sobre gris (1,2:1).  Con bg_elev: 6,2:1 en
+                   oscuro y 6,0:1 en claro (auditoría UI 3 §4.3, B6). */
+                background: {TOK["bg_elev"]};
                 color: {TOK["ink_mute"]};
                 border: 1px solid {TOK["line"]};
                 border-radius: 4px;
@@ -2591,10 +2601,26 @@ class BlockInspectorPanel(QWidget):
             except Exception:
                 pass
             s_unit = (spec_cat or {}).get("S_unit", "")
-            # agrupados por fabricante (orden del catálogo); en QComboBox
-            # plano el grupo se lee como prefijo "Marca · Modelo"
+            # Agrupados por fabricante (auditoría UI 3 §4.3, B8): marcas en
+            # el orden en que aparecen en el catálogo y, si hay más de
+            # una, un rótulo por marca —no seleccionable, en FONT_LABEL y
+            # caps como los kickers— antes de sus modelos.  (El color lo
+            # pone el QSS del combo: el delegado del popup ignora el
+            # ForegroundRole, así que no se fuerza uno.)
+            # Cada entrada conserva su texto «Marca · Modelo — S», que es
+            # el que queda a la vista y en el tooltip al elegirla.
+            por_marca: Dict[str, list] = {}
             for e in entradas:
-                cb.addItem(ds.texto_entrada(e, s_unit), ds.clave_de(e))
+                por_marca.setdefault(e.get("marca", ""), []).append(e)
+            f_grupo = qfont(FONT_LABEL)
+            for marca, ents in por_marca.items():
+                if len(por_marca) > 1:
+                    cb.addItem(f"{marca.upper()} · {len(ents)}")
+                    it = cb.model().item(cb.count() - 1)
+                    it.setFlags(Qt.NoItemFlags)
+                    it.setFont(f_grupo)
+                for e in ents:
+                    cb.addItem(ds.texto_entrada(e, s_unit), ds.clave_de(e))
             cur = (self._equipo_pendiente
                    if self._equipo_pendiente is not None
                    else getattr(b, "equipo_comercial", "") or "")
