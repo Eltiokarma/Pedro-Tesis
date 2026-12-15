@@ -319,3 +319,64 @@ def test_b7_header_de_tb101_no_dice_pump(app):
     # el chip se lee entero en el header
     assert chip.width() >= chip.fontMetrics().horizontalAdvance(chip.text())
     panel.close()
+
+
+# ─────────────── B8 · combo comercial agrupado por marca ───────────────
+
+def _combo_tb101(app):
+    from export_examples import _headless_mocks
+    _headless_mocks()
+    import examples_registry as reg
+    import flowsheet_solver as fsv
+    from block_inspector import BlockInspectorPanel
+    fs = reg.load_example("steam_turbine")
+    fsv.solve(fs)
+    b = next(x for x in fs.blocks.values() if x.name == "TB-101")
+    b.equipo_comercial = ""
+    panel = BlockInspectorPanel()
+    panel.load_block(b, fs, lambda: None)
+    panel.show()
+    panel._switch_section("ficha")
+    app.processEvents()
+    return panel, panel._extras["equipo_comercial"]
+
+
+def test_b8_combo_comercial_agrupado_por_marca(app):
+    """Las 12 turbinas de vapor (Siemens Energy y Elliott Group) iban en
+    una lista plana.  Ahora cada marca abre con un rótulo no elegible y
+    sus modelos van todos juntos debajo."""
+    import datasheet as ds
+    panel, cb = _combo_tb101(app)
+    entradas = ds.entradas_para("Turbine — steam")
+    marcas = list(dict.fromkeys(e["marca"] for e in entradas))
+    assert len(marcas) >= 2
+    rotulos = [i for i in range(1, cb.count())
+               if not cb.model().item(i).isEnabled()]
+    assert [cb.itemText(i).split(" · ")[0] for i in rotulos] == \
+        [m.upper() for m in marcas]
+    for k, i in enumerate(rotulos):
+        assert not cb.model().item(i).isSelectable()
+        assert cb.itemData(i) is None
+        fin = rotulos[k + 1] if k + 1 < len(rotulos) else cb.count()
+        modelos = [cb.itemData(j) for j in range(i + 1, fin)]
+        assert modelos and all(m.startswith(marcas[k] + "|")
+                               for m in modelos)
+        assert cb.itemText(i).endswith(f"· {len(modelos)}")
+    # el rótulo de marca usa la tipografía de kicker del sistema
+    f = cb.model().item(rotulos[0]).font()
+    assert f.pointSizeF() == tokens.FONT_LABEL[1]
+    panel.close()
+
+
+def test_b8_el_teclado_salta_los_rotulos(app):
+    """Con flechas no se puede caer en un rótulo de marca."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    panel, cb = _combo_tb101(app)
+    cb.setFocus()
+    cb.setCurrentIndex(0)
+    for _ in range(cb.count()):
+        QTest.keyClick(cb, Qt.Key_Down)
+        assert cb.model().item(cb.currentIndex()).isEnabled(), \
+            f"quedó en el rótulo «{cb.currentText()}»"
+    panel.close()

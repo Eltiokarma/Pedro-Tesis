@@ -2601,10 +2601,26 @@ class BlockInspectorPanel(QWidget):
             except Exception:
                 pass
             s_unit = (spec_cat or {}).get("S_unit", "")
-            # agrupados por fabricante (orden del catálogo); en QComboBox
-            # plano el grupo se lee como prefijo "Marca · Modelo"
+            # Agrupados por fabricante (auditoría UI 3 §4.3, B8): marcas en
+            # el orden en que aparecen en el catálogo y, si hay más de
+            # una, un rótulo por marca —no seleccionable, en FONT_LABEL y
+            # caps como los kickers— antes de sus modelos.  (El color lo
+            # pone el QSS del combo: el delegado del popup ignora el
+            # ForegroundRole, así que no se fuerza uno.)
+            # Cada entrada conserva su texto «Marca · Modelo — S», que es
+            # el que queda a la vista y en el tooltip al elegirla.
+            por_marca: Dict[str, list] = {}
             for e in entradas:
-                cb.addItem(ds.texto_entrada(e, s_unit), ds.clave_de(e))
+                por_marca.setdefault(e.get("marca", ""), []).append(e)
+            f_grupo = qfont(FONT_LABEL)
+            for marca, ents in por_marca.items():
+                if len(por_marca) > 1:
+                    cb.addItem(f"{marca.upper()} · {len(ents)}")
+                    it = cb.model().item(cb.count() - 1)
+                    it.setFlags(Qt.NoItemFlags)
+                    it.setFont(f_grupo)
+                for e in ents:
+                    cb.addItem(ds.texto_entrada(e, s_unit), ds.clave_de(e))
             cur = (self._equipo_pendiente
                    if self._equipo_pendiente is not None
                    else getattr(b, "equipo_comercial", "") or "")
