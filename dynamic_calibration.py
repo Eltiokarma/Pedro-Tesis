@@ -18,7 +18,7 @@ from scipy.optimize import least_squares
 
 from dynamic_measurements import _metrics
 from dynamic_study import PARAMETER_UNITS, load_study
-from dynamic_tank import MODEL_VERSION, simulate_dynamic_tank
+from dynamic_tank import MODEL_VERSION, THERMAL_LOOP_SCHEMA_VERSION, simulate_dynamic_tank
 
 SCHEMA_VERSION = "dynamic-calibration-result/v1"
 JACOBIAN_STEP = 1e-4  # Fraction of each parameter's explicitly declared range.
@@ -172,7 +172,11 @@ def calibrate_study(study_path, *, cancel=None, progress=None):
     times = {experiment["experiment_id"]: _measurement_times(experiment, observables)
              for experiment in experiments}
     all_synthetic = all(experiment["data_kind"] == "synthetic" for experiment in experiments)
-    instrumented = experiments[0]["case"]["schema_version"] == "dynamic-tank/v2"
+    # load_study guarantees one case schema per study; v3 thermal loops also
+    # carry the v2 instrumentation block (sensors, actuator, tracking).
+    case_schema = experiments[0]["case"]["schema_version"]
+    instrumented = case_schema in ("dynamic-tank/v2", THERMAL_LOOP_SCHEMA_VERSION)
+    thermal_loop = case_schema == THERMAL_LOOP_SCHEMA_VERSION
     report = {
         "schema_version": SCHEMA_VERSION,
         "study_id": study["study_id"],
@@ -218,6 +222,19 @@ def calibrate_study(study_path, *, cancel=None, progress=None):
             "los residuos usan únicamente los canales seleccionados explícitamente en el estudio.",
         ]
         report["provenance"]["instrumentation_parameters"] = "declared_fixed_inputs_not_estimated_or_validated"
+    if thermal_loop:
+        fitted_paths = {parameter["path"] for parameter in parameters}
+        report["scope_notes"].append(
+            "Circuito térmico v3: masa del depósito, potencia máxima del calentador, curva de bomba, "
+            "resistencias y fracción de pérdidas de bomba son entradas declaradas fijas"
+            + ("" if "utility_loop.heater_efficiency" in fitted_paths else
+               "; la eficiencia del calentador también es fija") + "."
+        )
+        report["scope_notes"].append(
+            "La temperatura de suministro del servicio es el estado del depósito mezclado; "
+            "se observa solo como utility_reservoir_temperature_K para no duplicar residuos."
+        )
+        report["provenance"]["thermal_loop"] = "finite_mixed_reservoir_v3_PI_disabled_recorded_step_inputs"
     experiment_reports = {}
     for experiment in experiments:
         entry = {
