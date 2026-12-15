@@ -85,7 +85,7 @@ ul.q li,ul.bit li{margin-bottom:10px;max-width:80ch}
 <section class="frentes" id="frentes" aria-label="Frentes"></section>
 
 <h2>Tareas y dependencias</h2>
-<p class="ley"><span class="a">hecha</span><span class="b">en curso</span><span class="c">lista para empezar</span><span class="e">esperando otra tarea</span></p>
+<p class="ley"><span class="a">hecha</span><span class="b">en curso</span><span class="c">lista para empezar</span><span class="e">esperando otra tarea o a Karma</span></p>
 <div class="diag" id="diag">
   <svg class="arcs" id="arcs" aria-hidden="true"></svg>
   <div class="lanes" id="lanes"></div>
@@ -101,7 +101,7 @@ ul.q li,ul.bit li{margin-bottom:10px;max-width:80ch}
 <h2>Últimos cambios en main</h2>
 <ul class="bit" id="commits"><li class="sub">Cargando…</li></ul>
 
-<p class="pie">Esta página no se edita a mano: lee <code>docs/ROADMAP.md</code> y <code>docs/BITACORA.md</code>. Para que cambie, actualiza el roadmap (regla 5) y la bitácora en tu PR.</p>
+<p class="pie">Esta página no se edita a mano: lee <code>docs/ROADMAP.md</code> y <code>docs/BITACORA.md</code>. Para que cambie, actualiza el roadmap (regla 7) y la bitácora en tu PR.</p>
 </main>
 <script src="tablero_parser.js"></script>
 <script>
@@ -128,7 +128,7 @@ function pintar(d, origen) {
   datos = d;
   const g = d.global;
   $('global').innerHTML = `${g.porcentaje}%<small>${g.hechas} de ${g.total} tareas hechas</small>`;
-  $('fuente').textContent = `Leído de ${origen} el ${new Date().toLocaleDateString('es-PE')} a las ${new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'})} · ${g.enCurso} en curso, ${g.pendientes} pendientes.`;
+  $('fuente').textContent = `Leído de ${origen} el ${new Date().toLocaleDateString('es-PE')} a las ${new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'})} · ${g.enCurso} en curso, ${g.pendientes} pendientes${g.esperanKarma ? `, ${g.esperanKarma} esperando a Karma` : ''}.`;
   const sig = d.tareas.find(t => t.codigo === d.siguiente);
   const n = $('next');
   if (sig) { n.hidden = false; n.innerHTML = `<b>Siguiente tarea según el ritual:</b> ${esc(sig.codigo)} · ${esc(sig.titulo)}`; }
@@ -145,7 +145,7 @@ function pintar(d, origen) {
     </article>`).join('');
   $('lanes').innerHTML = d.frentes.map(f => `
     <section class="lane"><h3>${f.clave === '0' ? 'Fase 0' : esc(f.clave)} · ${esc(f.nombre)}</h3><ol>
-    ${f.tareas.map(t => `<li><button type="button" class="n ${clase(t)}${t.padre ? ' hija' : ''}${t.codigo === d.siguiente ? ' sig' : ''}" data-c="${esc(t.codigo)}" id="t-${esc(t.codigo).replace('.', '_')}"><code>${esc(t.codigo)}</code>${esc(t.titulo)}</button></li>`).join('')}
+    ${f.tareas.map(t => `<li><button type="button" class="n ${clase(t)}${t.padre ? ' hija' : ''}${t.codigo === d.siguiente ? ' sig' : ''}" data-c="${esc(t.codigo)}" id="t-${esc(t.codigo).replace(/[^\w-]/g, '_')}"><code>${esc(t.codigo)}</code>${esc(t.titulo)}</button></li>`).join('')}
     </ol></section>`).join('');
   $('preg').innerHTML = d.preguntas.length ? d.preguntas.map(q => `<li>${esc(q)}</li>`).join('') : '<li class="sub">Ninguna abierta.</li>';
   arcos();
@@ -182,6 +182,13 @@ function arcos() {
   });
 }
 
+let bitacora = [];
+function enBitacora(c) {
+  const raiz = c.split('·')[0];
+  const l = bitacora.filter(x => x.codigos.includes(c) || x.codigos.includes(raiz));
+  return l.length ? l.map(x => `${esc(x.fecha)} (${esc(x.tarea)})`).join('; ') : '—';
+}
+
 function detalle(c) {
   activo = activo === c ? '' : c;
   arcos();
@@ -192,8 +199,9 @@ function detalle(c) {
     <h3>${esc(t.codigo)} · ${esc(t.titulo)}</h3>
     <p class="meta">Estado: ${esc(t.estado)}${t.lista ? ' (lista para empezar)' : ''}${t.faltan.length ? ' · espera a ' + esc(t.faltan.join(', ')) : ''}${t.fecha ? ' · cerrada el ' + esc(t.fecha) : ''}${t.pr ? ' · PR #' + esc(t.pr) : ''}</p>
     <p>${esc(t.texto)}</p>
-    <p class="meta">Depende de: ${enlaces(t.requiere)}</p>
-    <p class="meta">Destraba: ${enlaces(t.desbloquea)}</p>`;
+    <p class="meta">Depende de: ${enlaces(t.requiere.filter(x => x !== 'Karma'))}${t.requiere.includes('Karma') ? ' · una decisión o un ajuste de Karma' : ''}</p>
+    <p class="meta">Destraba: ${enlaces(t.desbloquea)}</p>
+    <p class="meta">En la bitácora: ${enBitacora(t.codigo)}</p>`;
 }
 
 document.addEventListener('click', e => {
@@ -212,8 +220,8 @@ obs.observe($('diag'));
     $('fuente').innerHTML = '<span class="err">No pude leer docs/ROADMAP.md. Abre la página desde GitHub Pages, un servidor local (<code>python -m http.server</code> en <code>docs/</code>) o con conexión a internet.</span>';
   }
   try {
-    const b = TableroParser.parseBitacora((await leer('BITACORA.md')).texto);
-    $('bit').innerHTML = b.map(x => `<li><time>${esc(x.fecha)}</time> · ${esc(x.tarea)} · ${esc(x.pr)}<br>${esc(x.detalle.replace(/`/g, ''))}</li>`).join('') || '<li class="sub">Vacía.</li>';
+    const b = bitacora = TableroParser.parseBitacora((await leer('BITACORA.md')).texto);
+    $('bit').innerHTML = b.map(x => `<li><time>${esc(x.fecha)}</time> · ${esc(x.tarea)} · ${esc(x.pr.replace(/`/g, ''))}<br>${esc(x.detalle.replace(/`/g, ''))}${x.pendiente ? `<br><span class="sub">Pendiente: ${esc(x.pendiente.replace(/`/g, ''))}</span>` : ''}</li>`).join('') || '<li class="sub">Vacía.</li>';
   } catch (e) { $('bit').innerHTML = '<li class="err">No pude leer la bitácora.</li>'; }
   try {
     const r = await fetch(`https://api.github.com/repos/${REPO}/commits?sha=main&per_page=8`);

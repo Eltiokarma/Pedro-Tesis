@@ -1,16 +1,30 @@
 // Lee docs/ROADMAP.md y docs/BITACORA.md y devuelve el estado de los frentes.
 // Lo usan docs/tablero.html (navegador) y tests/test_tablero.py (node).
-// Formato que espera: ver la regla 5 de docs/ROADMAP.md.
+// Formato que espera: ver la regla 7 de docs/ROADMAP.md. Es tolerante a
+// propósito: el roadmap lo editan varios agentes a la vez.
 (function (root) {
   const ESTADO = { ' ': 'pendiente', '~': 'en curso', x: 'hecha', X: 'hecha' };
   const ORDEN = ['0', 'A', 'B', 'C', 'D']; // ritual diario del roadmap
+  // 0.3, A1, A3.7, C3a. El código va al inicio de la tarea.
+  const CODIGO = /^([0-9]+\.[0-9]+|[A-Z][0-9]+[a-z]?(?:\.[0-9]+)?)(?![\w.]*\w)/;
+  const CODIGOS = /\b([0-9]+\.[0-9]+|[A-Z][0-9]+[a-z]?(?:\.[0-9]+)?)\b/g;
+  const FECHA = /✅\s*(\d{4}-\d{2}-\d{2})/;
 
   const limpiar = s => s
     .replace(/\*Requiere:[^*]*\*/g, '')
     .replace(/✅\s*\d{4}-\d{2}-\d{2}/g, '')
+    .replace(/✅/g, '')
     .replace(/\*\*|`/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+
+  // Una viñeta es tarea si tiene casilla o si empieza con un código.
+  function esTarea(l) {
+    const m = l.match(/^( *)- (?:\[( |x|X|~)\] )?(.*)$/);
+    if (!m) return null;
+    if (m[2] === undefined && !CODIGO.test(limpiar(m[3]))) return null;
+    return { sangria: m[1].length, casilla: m[2], texto: m[3] };
+  }
 
   function parseRoadmap(md) {
     const lineas = md.replace(/\r/g, '').split('\n');
@@ -54,101 +68,123 @@
         continue;
       }
       if (!frente) continue;
-      const t = l.match(/^( *)- \[( |x|X|~)\] (.*)$/);
+      const t = esTarea(l);
       if (!t) {
         if (l.trim() === '' || /^#/.test(l)) cerrarParrafo();
         else if (!/^\s*-/.test(l)) parrafo.push(l.trim());
         continue;
       }
       cerrarParrafo();
-      const sangria = t[1].length;
-      let texto = t[3];
+      const sangria = t.sangria;
+      let texto = t.texto;
       while (i + 1 < lineas.length) {
         const sig = lineas[i + 1];
         const ind = sig.match(/^( *)/)[1].length;
-        if (sig.trim() === '' || ind <= sangria || /^ *- \[( |x|X|~)\] /.test(sig)) break;
+        if (sig.trim() === '' || ind <= sangria || esTarea(sig)) break;
         texto += ' ' + sig.trim();
         i++;
       }
-      const codigo = (limpiar(texto).match(/^([0-9]+\.[0-9]+|[A-Z][0-9]+(?:\.[0-9]+)?)\b/) || [])[1];
-      if (!codigo) continue;
+      const padre = sangria > 0 ? [...frente.tareas].reverse().find(p => p.sangria < sangria) : null;
+      let codigo = (limpiar(texto).match(CODIGO) || [])[1];
+      let sinCodigo = false;
+      if (!codigo) {
+        if (!padre) continue; // viñeta suelta con casilla y sin código: no es tarea
+        codigo = `${padre.codigo}·${padre.hijas.length + 1}`;
+        sinCodigo = true;
+      }
       const req = (texto.match(/\*Requiere:\s*([^*]+?)\.?\*/) || [])[1];
       // Título: la negrita inicial si la hay; si no, la primera frase.
-      const sinFecha = texto.replace(/^✅\s*\d{4}-\d{2}-\d{2}\s*/, '');
+      const sinFecha = texto.replace(/^✅\s*(\d{4}-\d{2}-\d{2})?\s*/, '');
       const negrita = sinFecha.match(/^\*\*([^*]+)\*\*/);
-      let titulo = limpiar(negrita ? negrita[1] : texto).slice(codigo.length).replace(/^[\s.:—-]+/, '');
+      let titulo = limpiar(negrita ? negrita[1] : texto);
+      if (!sinCodigo) titulo = titulo.slice(codigo.length).replace(/^[\s.:—-]+/, '');
       if (!negrita) {
         const corte = titulo.slice(15).search(/[.:;]\s/);
         if (corte >= 0) titulo = titulo.slice(0, corte + 16);
+        // Si el corte cayó dentro de un paréntesis, se quita el paréntesis.
+        const abre = titulo.lastIndexOf('(');
+        if (abre > 0 && titulo.indexOf(')', abre) < 0) titulo = titulo.slice(0, abre).trim();
       }
       titulo = titulo.replace(/[.:;]$/, '');
       if (titulo.length > 90) titulo = titulo.slice(0, 88).replace(/\s\S*$/, '') + '…';
+      const fecha = (texto.match(FECHA) || [])[1] || '';
+      // Estado: la casilla manda. Sin casilla (subtareas en viñeta simple),
+      // ✅ = hecha. Una pendiente con «*Avance …*» cuenta como en curso.
+      let estado = t.casilla !== undefined ? ESTADO[t.casilla] : (/✅/.test(texto) ? 'hecha' : 'pendiente');
+      if (estado === 'pendiente' && /\*Avance\b/.test(texto)) estado = 'en curso';
       const tarea = {
         codigo,
+        sinCodigo,
         frente: frente.clave,
         titulo,
         texto: limpiar(texto),
-        estado: ESTADO[t[2]],
-        fecha: (texto.match(/✅\s*(\d{4}-\d{2}-\d{2})/) || [])[1] || '',
-        pr: (texto.match(/#(\d+)/) || [])[1] || '',
+        estado,
+        marcada: estado,
+        fecha,
+        pr: (texto.match(/PR\s*#(\d+)/) || [])[1] || '',
         requiere: req ? req.split(',').map(s => s.trim()).filter(Boolean) : [],
-        padre: '',
+        padre: padre ? padre.codigo : '',
         hijas: [],
         sangria,
       };
-      if (sangria > 0) {
-        const padre = [...frente.tareas].reverse().find(p => p.sangria < sangria);
-        if (padre) { tarea.padre = padre.codigo; padre.hijas.push(codigo); }
-      }
+      if (padre) padre.hijas.push(codigo);
       frente.tareas.push(tarea);
       tareas.push(tarea);
     }
     cerrarParrafo();
 
     const porCodigo = Object.fromEntries(tareas.map(t => [t.codigo, t]));
-    // Una tarea con subtareas toma su estado de ellas.
-    for (const t of tareas) {
+    // Una tarea con subtareas toma su estado de ellas. Si todas están hechas
+    // pero la madre sigue sin marcar, queda en curso: le falta algo propio.
+    for (const t of [...tareas].reverse()) {
       if (!t.hijas.length) continue;
       const hs = t.hijas.map(c => porCodigo[c]);
-      if (hs.every(h => h.estado === 'hecha')) t.estado = 'hecha';
-      else if (hs.some(h => h.estado !== 'pendiente')) t.estado = 'en curso';
+      if (hs.every(h => h.estado === 'hecha')) t.estado = t.marcada === 'hecha' ? 'hecha' : 'en curso';
+      else if (hs.some(h => h.estado !== 'pendiente') || t.marcada === 'en curso') t.estado = 'en curso';
       else t.estado = 'pendiente';
     }
+    // «Karma» como dependencia: espera una decisión o un ajuste suyo.
     const hecha = c => {
-      const t = porCodigo[c];
-      return t ? t.estado === 'hecha' : true; // dependencia desconocida: no bloquea
+      if (c === 'Karma') return false;
+      const x = porCodigo[c];
+      return x ? x.estado === 'hecha' : true; // dependencia desconocida: no bloquea
     };
     for (const t of tareas) {
-      t.faltan = t.requiere.filter(c => !hecha(c));
+      t.faltan = t.estado === 'hecha' ? [] : t.requiere.filter(c => !hecha(c));
       t.lista = t.estado === 'pendiente' && t.faltan.length === 0;
       t.desbloquea = tareas.filter(o => o.requiere.includes(t.codigo)).map(o => o.codigo);
     }
-    const hojas = ts => ts.filter(t => !t.hijas.length);
+    // Se cuentan las hojas, más la madre a la que solo le falta lo suyo.
+    const cuenta = ts => ts.filter(t => !t.hijas.length ||
+      (t.marcada !== 'hecha' && t.hijas.every(c => porCodigo[c].estado === 'hecha')));
     const resumen = ts => {
-      const h = hojas(ts);
+      const h = cuenta(ts);
       const n = e => h.filter(t => t.estado === e).length;
       return {
         total: h.length,
         hechas: n('hecha'),
         enCurso: n('en curso'),
         pendientes: n('pendiente'),
+        esperanKarma: h.filter(t => t.faltan.includes('Karma')).length,
         porcentaje: h.length ? Math.round((100 * n('hecha')) / h.length) : 0,
       };
     };
     for (const f of frentes) {
       Object.assign(f, resumen(f.tareas));
-      f.siguiente = (hojas(f.tareas).find(t => t.estado === 'en curso') ||
-        hojas(f.tareas).find(t => t.lista) || {}).codigo || '';
+      f.siguiente = (cuenta(f.tareas).find(t => t.estado === 'en curso') ||
+        cuenta(f.tareas).find(t => t.lista) || {}).codigo || '';
     }
     frentes.sort((a, b) => ORDEN.indexOf(a.clave) - ORDEN.indexOf(b.clave));
     let siguiente = '';
     for (const f of frentes) {
-      const s = hojas(f.tareas).find(t => t.lista);
+      const s = cuenta(f.tareas).find(t => t.lista);
       if (s) { siguiente = s.codigo; break; }
     }
     return { frentes, tareas, preguntas, global: resumen(tareas), siguiente };
   }
 
+  // Formato: «- fecha · tarea · PR o rama · resultado · pendiente: …», en
+  // una o varias líneas (las siguientes con sangría).
   function parseBitacora(md) {
     const out = [];
     const lineas = md.replace(/\r/g, '').split('\n');
@@ -157,10 +193,23 @@
       if (!m) continue;
       let txt = m[2];
       while (i + 1 < lineas.length && /^ {2,}\S/.test(lineas[i + 1])) txt += ' ' + lineas[++i].trim();
-      const partes = txt.split(' · ');
-      out.push({ fecha: m[1], tarea: partes[0] || '', pr: partes[1] || '', detalle: partes.slice(2).join(' · ') });
+      const partes = txt.split(/\s+·\s+|\s+·$/).map(s => s.trim()).filter(Boolean);
+      let pendiente = '';
+      if (partes.length > 3 && /^pendiente\b/i.test(partes[partes.length - 1])) {
+        pendiente = partes.pop().replace(/^pendiente\s*:?\s*/i, '');
+      }
+      const tarea = partes[0] || '';
+      out.push({
+        fecha: m[1],
+        tarea,
+        pr: partes[1] || '',
+        detalle: partes.slice(2).join(' · '),
+        pendiente,
+        codigos: [...new Set([...tarea.matchAll(CODIGOS)].map(x => x[1]))],
+      });
     }
-    return out.sort((a, b) => b.fecha.localeCompare(a.fecha));
+    // Lo más nuevo primero; a igual fecha, la línea agregada después.
+    return out.reverse().sort((a, b) => b.fecha.localeCompare(a.fecha));
   }
 
   const api = { parseRoadmap, parseBitacora };
