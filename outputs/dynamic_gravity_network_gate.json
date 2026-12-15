@@ -1,0 +1,965 @@
+{
+  "schema_version": "dynamic-gravity-network-verification/v1",
+  "success": true,
+  "data_kind": "synthetic_theoretical_verification",
+  "comparison_with_external_simulator_executed": false,
+  "experimental_validation": false,
+  "checks": [
+    {
+      "name": "torricelli_exact",
+      "passed": true,
+      "reference": "sqrt(h) = sqrt(h0) - (a/(2A)) sqrt(2g) t; parada analítica en h = 0,05 h0",
+      "tolerances": {
+        "level_relative": 1e-07,
+        "stop_time_relative": 1e-06,
+        "conservation_relative": 1e-09
+      },
+      "errors": {
+        "level_relative": 8.627093851779414e-16,
+        "stop_time_relative": 0.0
+      },
+      "stop_time_s": {
+        "simulated": 495.7665445213945,
+        "analytical": 495.7665445213945
+      },
+      "drained_fraction": 0.95,
+      "summary": {
+        "success": false,
+        "status": "limit",
+        "stop_reason": "Drum.minimum_level",
+        "final_time_s": 495.7665445213945,
+        "requested_duration_s": 600.0,
+        "samples": 101,
+        "rhs_evaluations": 310
+      },
+      "audit": {
+        "max_residual": {
+          "mass_kg": 9.094947017729282e-13,
+          "energy_J": 3.725290298461914e-08,
+          "tracer_kg": 0.0
+        },
+        "max_relative_residual": {
+          "mass": 4.547473508864641e-16,
+          "energy": 2.228044436879135e-16,
+          "tracer": 0.0
+        },
+        "max_relative_rate_residual": {
+          "mass": 0.0,
+          "energy": 0.0,
+          "tracer": 0.0
+        },
+        "min_tracer_mass_fraction": 0.0,
+        "max_tracer_mass_fraction": 0.0,
+        "scope": "all tanks; pump suctions and discharges to the exterior",
+        "evaluated_at": "reported_samples_and_segment_endpoints"
+      },
+      "events": [
+        {
+          "time_s": 495.7665445213945,
+          "kind": "terminal_limit",
+          "reason": "Drum.minimum_level"
+        }
+      ],
+      "configuration_sha256": "ad2442fbc3185034d46ff19d25f0525d6eec0a14f9830768bab4978b67524462",
+      "solver_settings": {
+        "duration_s": 600.0,
+        "output_interval_s": 5.0,
+        "max_step_s": 5.0,
+        "rtol": 1e-10,
+        "atol": 1e-10,
+        "method": "BDF",
+        "min_temperature_K": 273.16,
+        "max_temperature_K": 373.0
+      }
+    },
+    {
+      "name": "quadruple_tank_minimum_phase_steady_state",
+      "passed": true,
+      "reference": "estacionario algebraico cerrado de Johansson (2000) y valores publicados del punto P-",
+      "classification": "documented_adaptation",
+      "tolerances": {
+        "steady_relative_simulated": 1e-06,
+        "steady_relative_steady_levels": 1e-10,
+        "published_levels_relative_h1_h2_h4": 0.02,
+        "time_constants_abs_s": 1.0,
+        "conservation_relative": 1e-09
+      },
+      "errors": {
+        "steady_relative_simulated": 1.737008945087978e-15,
+        "steady_relative_steady_levels": 6.155672253894558e-16,
+        "published_levels_relative": {
+          "Tank1": 0.011051006487847941,
+          "Tank2": 0.006547905748739363,
+          "Tank3": 0.09225492652401157,
+          "Tank4": 0.006460501809811881
+        },
+        "time_constants_abs_s": {
+          "Tank1": 0.3559594202159815,
+          "Tank2": 0.6305680505787734,
+          "Tank3": 0.23863099343790495,
+          "Tank4": 0.08971003075046013
+        }
+      },
+      "levels_cm": {
+        "simulated": {
+          "Tank1": 12.262967519550687,
+          "Tank2": 12.78315840300899,
+          "Tank3": 1.6339411322567794,
+          "Tank4": 1.4090447025337365
+        },
+        "closed_form": {
+          "Tank1": 12.262967519550692,
+          "Tank2": 12.783158403008969,
+          "Tank3": 1.6339411322567794,
+          "Tank4": 1.409044702533737
+        },
+        "published": {
+          "Tank1": 12.4,
+          "Tank2": 12.7,
+          "Tank3": 1.8,
+          "Tank4": 1.4
+        }
+      },
+      "time_constants_s": {
+        "model": {
+          "Tank1": 62.35595942021598,
+          "Tank2": 90.63056805057877,
+          "Tank3": 22.761369006562095,
+          "Tank4": 30.08971003075046
+        },
+        "published": {
+          "Tank1": 62.0,
+          "Tank2": 90.0,
+          "Tank3": 23.0,
+          "Tank4": 30.0
+        }
+      },
+      "known_discrepancy": {
+        "tank": "Tank3",
+        "published_cm": 1.8,
+        "closed_form_cm": 1.6339411322567794,
+        "relative_difference": 0.09225492652401157,
+        "gated": false,
+        "note": "h3 publicado (1,8 cm) no es coherente con los parámetros transcritos; T3 = 23 s publicado sí lo es con 1,63 cm. No se ajustan parámetros."
+      },
+      "summary": {
+        "success": true,
+        "status": "ok",
+        "stop_reason": "completed",
+        "final_time_s": 3000.0,
+        "requested_duration_s": 3000.0,
+        "samples": 301,
+        "rhs_evaluations": 2629
+      },
+      "audit": {
+        "max_residual": {
+          "mass_kg": 1.8492152253912764e-15,
+          "energy_J": 4.524736141320318e-10,
+          "tracer_kg": 0.0
+        },
+        "max_relative_residual": {
+          "mass": 5.890547236338568e-16,
+          "energy": 6.491602811356075e-16,
+          "tracer": 0.0
+        },
+        "max_relative_rate_residual": {
+          "mass": 1.5447613632883644e-17,
+          "energy": 2.4219492991499098e-17,
+          "tracer": 0.0
+        },
+        "min_tracer_mass_fraction": 0.0,
+        "max_tracer_mass_fraction": 0.0,
+        "scope": "all tanks; pump suctions and discharges to the exterior",
+        "evaluated_at": "reported_samples_and_segment_endpoints"
+      },
+      "events": [],
+      "configuration_sha256": "ad41a7736131b3909a9e7851452d25132495cea39ed434bef985136970478c4d",
+      "solver_settings": {
+        "duration_s": 3000.0,
+        "output_interval_s": 10.0,
+        "max_step_s": 10.0,
+        "rtol": 1e-10,
+        "atol": 1e-12,
+        "method": "BDF",
+        "min_temperature_K": 273.16,
+        "max_temperature_K": 373.0
+      }
+    },
+    {
+      "name": "quadruple_tank_linearised_step",
+      "passed": true,
+      "reference": "expm de la matriz linealizada analítica del artículo (diagonal -1/T_i; acoples A3/(A1 T3) y A4/(A2 T4)) con T_i del estacionario cerrado",
+      "tolerances": {
+        "relative_to_level_variation": 0.01,
+        "error_ratio_1pct_over_0p5pct": [
+          3.6,
+          4.4
+        ],
+        "conservation_relative": 1e-09
+      },
+      "errors": {
+        "relative_1pct": {
+          "Tank1": 0.003174873020299067,
+          "Tank2": 0.0016591221470842361,
+          "Tank4": 0.004999999999993278
+        },
+        "relative_0p5pct": {
+          "Tank1": 0.0015874366381222111,
+          "Tank2": 0.0008295648218803357,
+          "Tank4": 0.0024999999999532605
+        },
+        "absolute_m_1pct": {
+          "Tank1": 4.944356487897577e-06,
+          "Tank2": 1.4082486045996316e-06,
+          "Tank4": 1.4090447025318369e-06
+        },
+        "absolute_m_0p5pct": {
+          "Tank1": 1.2360892216228738e-06,
+          "Tank2": 3.520637419285235e-07,
+          "Tank4": 3.5226117562684703e-07
+        },
+        "ratio": {
+          "Tank1": 3.9999996775362883,
+          "Tank2": 3.999981926243164,
+          "Tank4": 4.000000000069405
+        }
+      },
+      "tanks_without_linear_response": [
+        "Tank3"
+      ],
+      "runs": [
+        {
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 1000.0,
+            "requested_duration_s": 1000.0,
+            "samples": 201,
+            "rhs_evaluations": 639
+          },
+          "audit": {
+            "max_residual": {
+              "mass_kg": 8.673617379884035e-16,
+              "energy_J": 8.526512829121202e-11,
+              "tracer_kg": 0.0
+            },
+            "max_relative_residual": {
+              "mass": 3.901641141274924e-16,
+              "energy": 3.088226584695813e-16,
+              "tracer": 0.0
+            },
+            "max_relative_rate_residual": {
+              "mass": 9.169349067890465e-18,
+              "energy": 0.0,
+              "tracer": 0.0
+            },
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.0,
+            "scope": "all tanks; pump suctions and discharges to the exterior",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "events": [],
+          "configuration_sha256": "17a352390f0a867caa990e769c879e8ff752ee143c40938c1ed0d83de3e94776",
+          "solver_settings": {
+            "duration_s": 1000.0,
+            "output_interval_s": 5.0,
+            "max_step_s": 5.0,
+            "rtol": 1e-10,
+            "atol": 1e-12,
+            "method": "BDF",
+            "min_temperature_K": 273.16,
+            "max_temperature_K": 373.0
+          }
+        },
+        {
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 1000.0,
+            "requested_duration_s": 1000.0,
+            "samples": 201,
+            "rhs_evaluations": 633
+          },
+          "audit": {
+            "max_residual": {
+              "mass_kg": 5.941427905220564e-16,
+              "energy_J": 2.162892087653745e-10,
+              "tracer_kg": 0.0
+            },
+            "max_relative_residual": {
+              "mass": 3.3323041908386183e-16,
+              "energy": 1.4816230677228607e-16,
+              "tracer": 0.0
+            },
+            "max_relative_rate_residual": {
+              "mass": 0.0,
+              "energy": 2.1609847310447498e-17,
+              "tracer": 0.0
+            },
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.0,
+            "scope": "all tanks; pump suctions and discharges to the exterior",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "events": [],
+          "configuration_sha256": "144dfd13a114f64ddbbc19da92ccaaecf32229736af00fea17eece6e278df628",
+          "solver_settings": {
+            "duration_s": 1000.0,
+            "output_interval_s": 5.0,
+            "max_step_s": 5.0,
+            "rtol": 1e-10,
+            "atol": 1e-12,
+            "method": "BDF",
+            "min_temperature_K": 273.16,
+            "max_temperature_K": 373.0
+          }
+        }
+      ]
+    },
+    {
+      "name": "linear_cascade_expm",
+      "passed": true,
+      "reference": "exponencial de la matriz afín aumentada de dos tanques con q = h/R",
+      "tolerances": {
+        "level_relative": 1e-07,
+        "conservation_relative": 1e-09
+      },
+      "errors": {
+        "level_relative": 1.1680285438643281e-09
+      },
+      "summary": {
+        "success": true,
+        "status": "ok",
+        "stop_reason": "completed",
+        "final_time_s": 800.0,
+        "requested_duration_s": 800.0,
+        "samples": 161,
+        "rhs_evaluations": 569
+      },
+      "audit": {
+        "max_residual": {
+          "mass_kg": 6.821210263296962e-13,
+          "energy_J": 4.470348358154297e-08,
+          "tracer_kg": 0.0
+        },
+        "max_relative_residual": {
+          "mass": 3.775935905435849e-16,
+          "energy": 4.45608887375827e-16,
+          "tracer": 0.0
+        },
+        "max_relative_rate_residual": {
+          "mass": 2.2709647181518267e-17,
+          "energy": 1.8482508192331677e-17,
+          "tracer": 0.0
+        },
+        "min_tracer_mass_fraction": 0.0,
+        "max_tracer_mass_fraction": 0.0,
+        "scope": "all tanks; pump suctions and discharges to the exterior",
+        "evaluated_at": "reported_samples_and_segment_endpoints"
+      },
+      "events": [],
+      "configuration_sha256": "d16c5f96af0eea5047c48bdc39ca1406dec52b991e64d1cb41a7e79da42e1a7f",
+      "solver_settings": {
+        "duration_s": 800.0,
+        "output_interval_s": 5.0,
+        "max_step_s": 5.0,
+        "rtol": 1e-10,
+        "atol": 1e-10,
+        "method": "BDF",
+        "min_temperature_K": 273.16,
+        "max_temperature_K": 373.0
+      }
+    },
+    {
+      "name": "steady_level_tracer_and_energy",
+      "passed": true,
+      "reference": "mezclador perfecto con nivel estacionario cerrado: x(t) = x_in + (x0 - x_in) exp(-t/tau), tau = m/mdot",
+      "tolerances": {
+        "temperature_K": 0.0002,
+        "tracer_fraction": 3e-06,
+        "level_drift_relative": 1e-09,
+        "conservation_relative": 1e-09
+      },
+      "errors": {
+        "temperature_K": 2.0853099158557598e-07,
+        "tracer_fraction": 5.214119025431785e-09,
+        "level_drift_relative": 0.0
+      },
+      "residence_times_s": {
+        "MixA": 127.42099898063199,
+        "MixB": 73.39449541284404
+      },
+      "summary": {
+        "success": true,
+        "status": "ok",
+        "stop_reason": "completed",
+        "final_time_s": 600.0,
+        "requested_duration_s": 600.0,
+        "samples": 121,
+        "rhs_evaluations": 564
+      },
+      "audit": {
+        "max_residual": {
+          "mass_kg": 8.698631929356712e-23,
+          "energy_J": 1.862645149230957e-08,
+          "tracer_kg": 1.7053025658242404e-13
+        },
+        "max_relative_residual": {
+          "mass": 3.867844824741362e-25,
+          "energy": 3.263749149855834e-16,
+          "tracer": 2.612671781883695e-16
+        },
+        "max_relative_rate_residual": {
+          "mass": 0.0,
+          "energy": 1.450549763593187e-17,
+          "tracer": 2.7755575615628914e-17
+        },
+        "min_tracer_mass_fraction": 0.0,
+        "max_tracer_mass_fraction": 0.999630181660359,
+        "scope": "all tanks; pump suctions and discharges to the exterior",
+        "evaluated_at": "reported_samples_and_segment_endpoints"
+      },
+      "events": [
+        {
+          "time_s": 20.0,
+          "kind": "input_change",
+          "changes": {
+            "sources": {
+              "Feed": {
+                "temperature_K": 333.15,
+                "tracer_mass_fraction": 1.0
+              }
+            }
+          }
+        }
+      ],
+      "configuration_sha256": "61f2455cb2fe921123702f0cb7294303a4c83f1a29ab209b736c8703f385c671",
+      "solver_settings": {
+        "duration_s": 600.0,
+        "output_interval_s": 5.0,
+        "max_step_s": 5.0,
+        "rtol": 1e-09,
+        "atol": 1e-09,
+        "method": "BDF",
+        "min_temperature_K": 273.16,
+        "max_temperature_K": 373.0
+      }
+    },
+    {
+      "name": "bdf_radau_and_refinement",
+      "passed": true,
+      "reference": "mismas referencias cerradas; BDF y Radau con rtol 1e-6 frente a BDF refinado",
+      "tolerances": {
+        "each_method_error": 0.0001,
+        "refinement_reduction": 5.0,
+        "refinement_floor": 1e-09,
+        "conservation_relative": 1e-09
+      },
+      "cases": [
+        {
+          "case": "linear_cascade",
+          "runs": [
+            {
+              "method": "BDF",
+              "error": 6.474794088064731e-07,
+              "completed_as_expected": true,
+              "summary": {
+                "success": true,
+                "status": "ok",
+                "stop_reason": "completed",
+                "final_time_s": 800.0,
+                "requested_duration_s": 800.0,
+                "samples": 161,
+                "rhs_evaluations": 399
+              },
+              "audit": {
+                "max_residual": {
+                  "mass_kg": 6.821210263296962e-13,
+                  "energy_J": 4.470348358154297e-08,
+                  "tracer_kg": 0.0
+                },
+                "max_relative_residual": {
+                  "mass": 3.549405454094494e-16,
+                  "energy": 1.9271929235253415e-16,
+                  "tracer": 0.0
+                },
+                "max_relative_rate_residual": {
+                  "mass": 2.403244311542323e-17,
+                  "energy": 1.8839595598234178e-17,
+                  "tracer": 0.0
+                },
+                "min_tracer_mass_fraction": 0.0,
+                "max_tracer_mass_fraction": 0.0,
+                "scope": "all tanks; pump suctions and discharges to the exterior",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [],
+              "configuration_sha256": "8b90579f4b8cf73e2f79217b438161a11eb472529cce9e2f58618b1d2a262d25",
+              "solver_settings": {
+                "duration_s": 800.0,
+                "output_interval_s": 5.0,
+                "max_step_s": 5.0,
+                "rtol": 1e-06,
+                "atol": 1e-09,
+                "method": "BDF",
+                "min_temperature_K": 273.16,
+                "max_temperature_K": 373.0
+              }
+            },
+            {
+              "method": "Radau",
+              "error": 4.174493158179776e-08,
+              "completed_as_expected": true,
+              "summary": {
+                "success": true,
+                "status": "ok",
+                "stop_reason": "completed",
+                "final_time_s": 800.0,
+                "requested_duration_s": 800.0,
+                "samples": 161,
+                "rhs_evaluations": 1210
+              },
+              "audit": {
+                "max_residual": {
+                  "mass_kg": 6.821210263296962e-13,
+                  "energy_J": 3.725290298461914e-08,
+                  "tracer_kg": 0.0
+                },
+                "max_relative_residual": {
+                  "mass": 2.3878265250150537e-16,
+                  "energy": 1.6745152014051347e-16,
+                  "tracer": 0.0
+                },
+                "max_relative_rate_residual": {
+                  "mass": 2.4032443537770353e-17,
+                  "energy": 1.8839595929321984e-17,
+                  "tracer": 0.0
+                },
+                "min_tracer_mass_fraction": 0.0,
+                "max_tracer_mass_fraction": 0.0,
+                "scope": "all tanks; pump suctions and discharges to the exterior",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [],
+              "configuration_sha256": "aa0508b20e3c555d4943f508c54483a97befc3c72bee664362f42e1539ab41ea",
+              "solver_settings": {
+                "duration_s": 800.0,
+                "output_interval_s": 5.0,
+                "max_step_s": 5.0,
+                "rtol": 1e-06,
+                "atol": 1e-09,
+                "method": "Radau",
+                "min_temperature_K": 273.16,
+                "max_temperature_K": 373.0
+              }
+            },
+            {
+              "method": "refined",
+              "error": 7.901852432282483e-11,
+              "completed_as_expected": true,
+              "summary": {
+                "success": true,
+                "status": "ok",
+                "stop_reason": "completed",
+                "final_time_s": 800.0,
+                "requested_duration_s": 800.0,
+                "samples": 161,
+                "rhs_evaluations": 1707
+              },
+              "audit": {
+                "max_residual": {
+                  "mass_kg": 8.526512829121202e-13,
+                  "energy_J": 1.1175870895385742e-07,
+                  "tracer_kg": 0.0
+                },
+                "max_relative_residual": {
+                  "mass": 4.2713034477819306e-16,
+                  "energy": 7.241144419857189e-16,
+                  "tracer": 0.0
+                },
+                "max_relative_rate_residual": {
+                  "mass": 2.3913079312750715e-17,
+                  "energy": 1.8746023514837693e-17,
+                  "tracer": 0.0
+                },
+                "min_tracer_mass_fraction": 0.0,
+                "max_tracer_mass_fraction": 0.0,
+                "scope": "all tanks; pump suctions and discharges to the exterior",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [],
+              "configuration_sha256": "e71cfe08231bd4da397413a48e89fed0f1f1ad44db2d0da6e50892820f37696c",
+              "solver_settings": {
+                "duration_s": 800.0,
+                "output_interval_s": 5.0,
+                "max_step_s": 1.0,
+                "rtol": 1e-11,
+                "atol": 1e-12,
+                "method": "BDF",
+                "min_temperature_K": 273.16,
+                "max_temperature_K": 373.0
+              }
+            }
+          ],
+          "refinement_ok": true,
+          "error_metric": "relative level"
+        },
+        {
+          "case": "steady_level_mixing",
+          "runs": [
+            {
+              "method": "BDF",
+              "error": 5.021566252594312e-07,
+              "completed_as_expected": true,
+              "summary": {
+                "success": true,
+                "status": "ok",
+                "stop_reason": "completed",
+                "final_time_s": 600.0,
+                "requested_duration_s": 600.0,
+                "samples": 121,
+                "rhs_evaluations": 350
+              },
+              "audit": {
+                "max_residual": {
+                  "mass_kg": 2.347911896617316e-19,
+                  "energy_J": 3.725290298461914e-08,
+                  "tracer_kg": 1.7053025658242404e-13
+                },
+                "max_relative_residual": {
+                  "mass": 6.533756506706499e-22,
+                  "energy": 3.2637491243283024e-16,
+                  "tracer": 1.0370585160104038e-15
+                },
+                "max_relative_rate_residual": {
+                  "mass": 0.0,
+                  "energy": 2.901099527186374e-17,
+                  "tracer": 2.7755575615628914e-17
+                },
+                "min_tracer_mass_fraction": 0.0,
+                "max_tracer_mass_fraction": 0.9996301817924048,
+                "scope": "all tanks; pump suctions and discharges to the exterior",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [
+                {
+                  "time_s": 20.0,
+                  "kind": "input_change",
+                  "changes": {
+                    "sources": {
+                      "Feed": {
+                        "temperature_K": 333.15,
+                        "tracer_mass_fraction": 1.0
+                      }
+                    }
+                  }
+                }
+              ],
+              "configuration_sha256": "e2d1cf629831093556e9a2d523ffda40a6c98f9a324d618c606ae567e0db957b",
+              "solver_settings": {
+                "duration_s": 600.0,
+                "output_interval_s": 5.0,
+                "max_step_s": 5.0,
+                "rtol": 1e-06,
+                "atol": 1e-09,
+                "method": "BDF",
+                "min_temperature_K": 273.16,
+                "max_temperature_K": 373.0
+              }
+            },
+            {
+              "method": "Radau",
+              "error": 8.037476106892427e-09,
+              "completed_as_expected": true,
+              "summary": {
+                "success": true,
+                "status": "ok",
+                "stop_reason": "completed",
+                "final_time_s": 600.0,
+                "requested_duration_s": 600.0,
+                "samples": 121,
+                "rhs_evaluations": 1016
+              },
+              "audit": {
+                "max_residual": {
+                  "mass_kg": 1.049662185488778e-18,
+                  "energy_J": 1.4901161193847656e-08,
+                  "tracer_kg": 1.9895196601282805e-13
+                },
+                "max_relative_residual": {
+                  "mass": 1.4108565118803162e-21,
+                  "energy": 1.794138537341042e-16,
+                  "tracer": 1.728431540516609e-16
+                },
+                "max_relative_rate_residual": {
+                  "mass": 0.0,
+                  "energy": 1.450549763593187e-17,
+                  "tracer": 2.7755575615628914e-17
+                },
+                "min_tracer_mass_fraction": 0.0,
+                "max_tracer_mass_fraction": 0.9996301821602852,
+                "scope": "all tanks; pump suctions and discharges to the exterior",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [
+                {
+                  "time_s": 20.0,
+                  "kind": "input_change",
+                  "changes": {
+                    "sources": {
+                      "Feed": {
+                        "temperature_K": 333.15,
+                        "tracer_mass_fraction": 1.0
+                      }
+                    }
+                  }
+                }
+              ],
+              "configuration_sha256": "7b40ae8f2f4a7b86b83bfe8a6d17ce5c28e9d83c665d4b4bc3938f35bf6aea1a",
+              "solver_settings": {
+                "duration_s": 600.0,
+                "output_interval_s": 5.0,
+                "max_step_s": 5.0,
+                "rtol": 1e-06,
+                "atol": 1e-09,
+                "method": "Radau",
+                "min_temperature_K": 273.16,
+                "max_temperature_K": 373.0
+              }
+            },
+            {
+              "method": "refined",
+              "error": 2.7554847292776685e-11,
+              "completed_as_expected": true,
+              "summary": {
+                "success": true,
+                "status": "ok",
+                "stop_reason": "completed",
+                "final_time_s": 600.0,
+                "requested_duration_s": 600.0,
+                "samples": 121,
+                "rhs_evaluations": 1339
+              },
+              "audit": {
+                "max_residual": {
+                  "mass_kg": 1.830388279681794e-23,
+                  "energy_J": 8.568167686462402e-08,
+                  "tracer_kg": 2.2737367544323206e-13
+                },
+                "max_relative_residual": {
+                  "mass": 3.3830393010656053e-26,
+                  "energy": 4.059174322249413e-16,
+                  "tracer": 6.913726699746936e-16
+                },
+                "max_relative_rate_residual": {
+                  "mass": 0.0,
+                  "energy": 1.450549763593187e-17,
+                  "tracer": 2.775557561562892e-17
+                },
+                "min_tracer_mass_fraction": 0.0,
+                "max_tracer_mass_fraction": 0.999630182160551,
+                "scope": "all tanks; pump suctions and discharges to the exterior",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [
+                {
+                  "time_s": 20.0,
+                  "kind": "input_change",
+                  "changes": {
+                    "sources": {
+                      "Feed": {
+                        "temperature_K": 333.15,
+                        "tracer_mass_fraction": 1.0
+                      }
+                    }
+                  }
+                }
+              ],
+              "configuration_sha256": "b30f13fe414cc4a22893e9120bffe9e976d61bb94119d9e90ecb39b875d0be64",
+              "solver_settings": {
+                "duration_s": 600.0,
+                "output_interval_s": 5.0,
+                "max_step_s": 1.0,
+                "rtol": 1e-11,
+                "atol": 1e-12,
+                "method": "BDF",
+                "min_temperature_K": 273.16,
+                "max_temperature_K": 373.0
+              }
+            }
+          ],
+          "refinement_ok": true,
+          "error_metric": "temperature error / 40 K step"
+        },
+        {
+          "case": "torricelli",
+          "runs": [
+            {
+              "method": "BDF",
+              "error": 1.2118084313798265e-12,
+              "completed_as_expected": true,
+              "summary": {
+                "success": false,
+                "status": "limit",
+                "stop_reason": "Drum.minimum_level",
+                "final_time_s": 495.766544521481,
+                "requested_duration_s": 600.0,
+                "samples": 101,
+                "rhs_evaluations": 262
+              },
+              "audit": {
+                "max_residual": {
+                  "mass_kg": 4.547473508864641e-13,
+                  "energy_J": 1.1920928955078125e-07,
+                  "tracer_kg": 0.0
+                },
+                "max_relative_residual": {
+                  "mass": 2.2737367544323206e-16,
+                  "energy": 7.129742198013233e-16,
+                  "tracer": 0.0
+                },
+                "max_relative_rate_residual": {
+                  "mass": 0.0,
+                  "energy": 0.0,
+                  "tracer": 0.0
+                },
+                "min_tracer_mass_fraction": 0.0,
+                "max_tracer_mass_fraction": 0.0,
+                "scope": "all tanks; pump suctions and discharges to the exterior",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [
+                {
+                  "time_s": 495.766544521481,
+                  "kind": "terminal_limit",
+                  "reason": "Drum.minimum_level"
+                }
+              ],
+              "configuration_sha256": "dfa9f1d2bb9c57ac0cf169a75c897c05ddb844f8df00adf87ee62ca94b943539",
+              "solver_settings": {
+                "duration_s": 600.0,
+                "output_interval_s": 5.0,
+                "max_step_s": 5.0,
+                "rtol": 1e-06,
+                "atol": 1e-09,
+                "method": "BDF",
+                "min_temperature_K": 273.16,
+                "max_temperature_K": 373.0
+              }
+            },
+            {
+              "method": "Radau",
+              "error": 1.4808245965813583e-15,
+              "completed_as_expected": true,
+              "summary": {
+                "success": false,
+                "status": "limit",
+                "stop_reason": "Drum.minimum_level",
+                "final_time_s": 495.7665445213946,
+                "requested_duration_s": 600.0,
+                "samples": 101,
+                "rhs_evaluations": 780
+              },
+              "audit": {
+                "max_residual": {
+                  "mass_kg": 5.115907697472721e-13,
+                  "energy_J": 4.470348358154297e-08,
+                  "tracer_kg": 0.0
+                },
+                "max_relative_residual": {
+                  "mass": 2.5579538487363605e-16,
+                  "energy": 2.6736533242549623e-16,
+                  "tracer": 0.0
+                },
+                "max_relative_rate_residual": {
+                  "mass": 0.0,
+                  "energy": 0.0,
+                  "tracer": 0.0
+                },
+                "min_tracer_mass_fraction": 0.0,
+                "max_tracer_mass_fraction": 0.0,
+                "scope": "all tanks; pump suctions and discharges to the exterior",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [
+                {
+                  "time_s": 495.7665445213946,
+                  "kind": "terminal_limit",
+                  "reason": "Drum.minimum_level"
+                }
+              ],
+              "configuration_sha256": "d7cbd5ff536f874908ff43a493ba468f7962141e3c16992bb1dc875d256af3fc",
+              "solver_settings": {
+                "duration_s": 600.0,
+                "output_interval_s": 5.0,
+                "max_step_s": 5.0,
+                "rtol": 1e-06,
+                "atol": 1e-09,
+                "method": "Radau",
+                "min_temperature_K": 273.16,
+                "max_temperature_K": 373.0
+              }
+            },
+            {
+              "method": "refined",
+              "error": 2.039978847128981e-15,
+              "completed_as_expected": true,
+              "summary": {
+                "success": false,
+                "status": "limit",
+                "stop_reason": "Drum.minimum_level",
+                "final_time_s": 495.7665445213944,
+                "requested_duration_s": 600.0,
+                "samples": 101,
+                "rhs_evaluations": 1015
+              },
+              "audit": {
+                "max_residual": {
+                  "mass_kg": 5.684341886080801e-13,
+                  "energy_J": 1.1920928955078125e-07,
+                  "tracer_kg": 0.0
+                },
+                "max_relative_residual": {
+                  "mass": 2.842170943040401e-16,
+                  "energy": 7.129742198013233e-16,
+                  "tracer": 0.0
+                },
+                "max_relative_rate_residual": {
+                  "mass": 0.0,
+                  "energy": 0.0,
+                  "tracer": 0.0
+                },
+                "min_tracer_mass_fraction": 0.0,
+                "max_tracer_mass_fraction": 0.0,
+                "scope": "all tanks; pump suctions and discharges to the exterior",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [
+                {
+                  "time_s": 495.7665445213944,
+                  "kind": "terminal_limit",
+                  "reason": "Drum.minimum_level"
+                }
+              ],
+              "configuration_sha256": "65efa29e78fae73164c82d9e9df28fc64161f86fd0998a46e719297eb11b6ac4",
+              "solver_settings": {
+                "duration_s": 600.0,
+                "output_interval_s": 5.0,
+                "max_step_s": 1.0,
+                "rtol": 1e-11,
+                "atol": 1e-12,
+                "method": "BDF",
+                "min_temperature_K": 273.16,
+                "max_temperature_K": 373.0
+              }
+            }
+          ],
+          "refinement_ok": true,
+          "error_metric": "relative level"
+        }
+      ]
+    }
+  ]
+}

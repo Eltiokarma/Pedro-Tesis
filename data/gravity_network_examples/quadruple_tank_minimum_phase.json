@@ -1,0 +1,121 @@
+{
+  "schema_version": "dynamic-gravity-network/v1",
+  "case_id": "johansson-quadruple-tank-p-minus",
+  "title": "Cuádruple tanque de Johansson, fase mínima P-",
+  "provenance": {
+    "classification": "documented_adaptation",
+    "source": "K. H. Johansson, \"The Quadruple-Tank Process: A Multivariable Laboratory Process with an Adjustable Zero\", IEEE Transactions on Control Systems Technology 8(3):456-465, 2000; punto de operación de fase mínima P-.",
+    "notes": "Parámetros A_i, a_i, k_i, gamma_i, v_i y g transcritos del artículo y convertidos de cm a SI; valores transcritos; cotejo con la fuente primaria pendiente. Cada bomba se representa por su caudal k_i*v_i (sin tensión ni curva). Adaptación: niveles iniciales, altura de 0,20 m, agua a 293,15 K y trazador son propios. El nivel publicado h3 = 1,8 cm no coincide con la solución algebraica con estos parámetros (aprox. 1,63 cm); se registra como discrepancia conocida."
+  },
+  "fluid": {
+    "cp_J_kg_K": 4180.0,
+    "density_kg_m3": 1000.0
+  },
+  "gravity_m_s2": 9.81,
+  "tanks": [
+    {
+      "id": "Tank1",
+      "area_m2": 0.0028,
+      "initial_level_m": 0.02,
+      "min_level_m": 0.0001,
+      "max_level_m": 0.2,
+      "initial_temperature_K": 293.15,
+      "initial_tracer_mass_fraction": 0.0
+    },
+    {
+      "id": "Tank2",
+      "area_m2": 0.0032,
+      "initial_level_m": 0.18,
+      "min_level_m": 0.0001,
+      "max_level_m": 0.2,
+      "initial_temperature_K": 293.15,
+      "initial_tracer_mass_fraction": 0.0
+    },
+    {
+      "id": "Tank3",
+      "area_m2": 0.0028,
+      "initial_level_m": 0.06,
+      "min_level_m": 0.0001,
+      "max_level_m": 0.2,
+      "initial_temperature_K": 293.15,
+      "initial_tracer_mass_fraction": 0.0
+    },
+    {
+      "id": "Tank4",
+      "area_m2": 0.0032,
+      "initial_level_m": 0.004,
+      "min_level_m": 0.0001,
+      "max_level_m": 0.2,
+      "initial_temperature_K": 293.15,
+      "initial_tracer_mass_fraction": 0.0
+    }
+  ],
+  "sources": [
+    {
+      "id": "Basin",
+      "temperature_K": 293.15,
+      "tracer_mass_fraction": 0.0
+    }
+  ],
+  "pumps": [
+    {
+      "id": "Pump1",
+      "source": "Basin",
+      "volumetric_flow_m3_s": 9.99e-06,
+      "split": {
+        "Tank1": 0.7,
+        "Tank4": 0.30000000000000004
+      }
+    },
+    {
+      "id": "Pump2",
+      "source": "Basin",
+      "volumetric_flow_m3_s": 1.005e-05,
+      "split": {
+        "Tank2": 0.6,
+        "Tank3": 0.4
+      }
+    }
+  ],
+  "outlets": [
+    {
+      "id": "out1",
+      "source": "Tank1",
+      "target": null,
+      "law": "orifice",
+      "effective_area_m2": 7.1e-06
+    },
+    {
+      "id": "out2",
+      "source": "Tank2",
+      "target": null,
+      "law": "orifice",
+      "effective_area_m2": 5.7000000000000005e-06
+    },
+    {
+      "id": "out3",
+      "source": "Tank3",
+      "target": "Tank1",
+      "law": "orifice",
+      "effective_area_m2": 7.1e-06
+    },
+    {
+      "id": "out4",
+      "source": "Tank4",
+      "target": "Tank2",
+      "law": "orifice",
+      "effective_area_m2": 5.7000000000000005e-06
+    }
+  ],
+  "simulation": {
+    "duration_s": 3000.0,
+    "output_interval_s": 10.0,
+    "max_step_s": 10.0,
+    "rtol": 1e-10,
+    "atol": 1e-12,
+    "method": "BDF",
+    "min_temperature_K": 273.16,
+    "max_temperature_K": 373.0
+  },
+  "events": []
+}
