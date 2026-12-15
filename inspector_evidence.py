@@ -1069,11 +1069,11 @@ def psv_metrics(block, fs) -> Optional[dict]:
                    else "Cerrada", "kind": "warn" if st["abierta"]
                    else "accent"}]
         metrics = [
-            {"key": "P", "label": "P entrada / ajuste",
+            {"key": "P", "label": "P / ajuste",
              "value": f"{st['P_in']:.2f} / {st['P_set']:.2f}",
              "unit": "bar a", "state": "info",
              "sub": f"ajuste {st['P_set'] - _sv.P_ATM_BAR:.2f} bar g"},
-            {"key": "dem", "label": "Caudal a aliviar",
+            {"key": "dem", "label": "A aliviar",
              "value": f"{st['demanda_kgh']:,.0f}", "unit": "kg/h",
              "state": "spec" if st["carga_declarada_kgh"] > 0 else "auto",
              "sub": ("carga declarada" if st["carga_declarada_kgh"] > 0
@@ -1084,16 +1084,16 @@ def psv_metrics(block, fs) -> Optional[dict]:
              "unit": "kg/h",
              "state": "danger" if st["excede_capacidad"] else "spec",
              "sub": "declarada (API 526)"},
-            {"key": "desc", "label": "Descarga → venteo",
+            {"key": "desc", "label": "Descarga",
              "value": f"{st['descarga_kgh']:,.0f}", "unit": "kg/h",
-             "state": "orange" if st["descarga_kgh"] > 0 else "auto"},
-            {"key": "paso", "label": "Paso → salida",
+             "state": "orange" if st["descarga_kgh"] > 0 else "auto",
+             "sub": "→ venteo"},
+            {"key": "paso", "label": "Paso",
              "value": f"{st['paso_kgh']:,.0f}", "unit": "kg/h",
-             "state": "auto"},
+             "state": "auto", "sub": "→ salida"},
             {"key": "src", "label": "Fuente",
              "value": "ASME / API", "state": "info", "span": 3,
-             "sub": (f"{_PSV_FUENTE} · área del orificio (Napier): "
-                     f"pendiente, tarea A6")},
+             "sub": (f"{_PSV_FUENTE} · área del orificio: tarea A6")},
         ]
         return {"status": status, "metrics": metrics, "figure": None,
                 "warnings": list(st["avisos"])}

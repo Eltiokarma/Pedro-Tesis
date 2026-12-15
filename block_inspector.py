@@ -2156,13 +2156,13 @@ class BlockInspectorPanel(QWidget):
         elif _is_psv(eq_type):
             l.addLayout(self._section_header(
                 "Válvula de seguridad (PSV)",
-                sub="ASME BPVC I / VIII · API 520 / 526",
                 help_text=(
                     "Con presión de ajuste > 0 el solver la modela como PSV: "
                     "si P de entrada ≥ ajuste descarga por «venteo» el caudal "
                     "a aliviar hasta su capacidad y advierte si no alcanza. "
                     "0 = sin ajuste (paso directo, como antes de A3.7). "
                     "Presiones en bar absolutos: P placa [bar g] + 1,013. "
+                    "Fuente: ASME BPVC I / VIII, API 520 / 526 / 521. "
                     "El área del orificio (API 520, Napier) es la tarea A6.")))
             ps = float(getattr(b, "psv_set_pressure_bar", 0.0) or 0.0)
             l.addWidget(self._row(
