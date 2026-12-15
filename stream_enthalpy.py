@@ -404,6 +404,96 @@ def _liquid_enthalpy(s, temperature):
     return gas_to_boiling - latent + liquid_sensible
 
 
+# ──────────────────────────────────────────────────────────────────────
+# IAPWS-IF97 para el vapor de agua pura (tarea A2 del roadmap).
+#
+# Criterio de «agua pura»: fracción másica de especies que no son agua
+# <= PURE_WATER_TOLERANCE (1 ppm). Solo ahí la parte VAPOR del agua usa
+# IF97; las trazas siguen con el modelo de Cp y las mezclas no cambian.
+# El líquido conserva el modelo de Cp (A1 midió <= 0,18 % de desvío en
+# Δh sensible frente a IF97 hasta 250 °C), y así no se mueve ninguna
+# corriente de agua de enfriamiento ni ejemplo sin vapor.
+#
+# Traslado del cero: IF97 refiere u = s = 0 al líquido en el punto
+# triple; este módulo, al líquido a 25 °C. Desfase constante:
+#     h_vap = h_IF97(p_ef, T) − H_REF_IF97,  H_REF_IF97 = h_f,IF97(25 °C)
+# (104,838 kJ/kg; el líquido saturado, a 3,17 kPa; a 1 atm serían 0,1
+# kJ/kg más). Con desfase constante toda diferencia vapor–vapor
+# (turbina, válvula reductora, desobrecalentamiento) es IF97 exacta, y a
+# 25 °C el vapor saturado vale h_fg,IF97 = 2441,7 kJ/kg frente a 2442,4
+# del modelo anterior (ΔH_f gas − líquido): los balances que mezclan agua
+# pura con otras corrientes no saltan por el cambio de cero.
+# p_ef = min(p, p_sat(T)): una corriente rotulada vapor por debajo de su
+# saturación a p se evalúa como vapor saturado a T (continuo en T).
+# Fuera del dominio implementado de IF97 (región 3, T < 0 °C o > 800 °C,
+# presión no positiva o ausente) se usa el modelo anterior.
+# ──────────────────────────────────────────────────────────────────────
+PURE_WATER_TOLERANCE = 1e-6
+_BAR_PER_MPA = 10.0
+
+
+def _is_water(name):
+    import thermo_db
+    water = thermo_db.get("water")
+    return water is not None and thermo_db.get(name) is water
+
+
+def pure_water_fraction(composition, main_component=""):
+    """Fracción másica de agua si la corriente es «agua pura», si no None.
+
+    Agua pura = especies distintas del agua suman <= PURE_WATER_TOLERANCE
+    (fracción másica normalizada). Composición vacía: decide
+    ``main_component``.
+    """
+    comp = composition or ({main_component: 1.0} if main_component else {})
+    if not comp or any(not math.isfinite(w) or w < 0 for w in comp.values()):
+        return None
+    total = sum(comp.values())
+    if total <= 0:
+        return None
+    water = sum(w for name, w in comp.items() if w > 0 and _is_water(name)) / total
+    return water if water > 0 and 1.0 - water <= PURE_WATER_TOLERANCE else None
+
+
+@lru_cache(maxsize=1)
+def if97_reference_kJ_kg():
+    """H_REF_IF97: h IF97 del líquido saturado a 25 °C (cero de este módulo)."""
+    import steam_tables as st
+    return st.saturation_properties(T_K=T_REF_C + 273.15)["hf_kJ_kg"]
+
+
+@lru_cache(maxsize=65536)
+def _if97_vapor_h(T_C, pressure_bar):
+    """h IF97 absoluta del vapor a (p_ef, T) [kJ/kg], o None fuera de dominio."""
+    import steam_tables as st
+    try:
+        T_K = T_C + 273.15
+        p_MPa = pressure_bar / _BAR_PER_MPA
+        if not (math.isfinite(T_K) and math.isfinite(p_MPa)) or p_MPa <= 0:
+            return None
+        if T_K <= st.T_R1_MAX_K and p_MPa >= st.saturation_pressure_MPa(T_K):
+            return st.saturation_properties(T_K=T_K)["hg_kJ_kg"]
+        return st.properties_pT(p_MPa, T_K)["h_kJ_kg"]   # región 2 o ValueError
+    except ValueError:
+        return None
+
+
+def water_vapor_enthalpy_if97_kJ_kg(T_C, pressure_bar):
+    """Entalpía del vapor de agua pura por IF97 en la base de este módulo.
+
+    h = h_IF97(p_ef, T) − H_REF_IF97 con p_ef = min(p, p_sat(T)).
+    Devuelve None fuera del dominio implementado de IF97 o sin presión.
+    """
+    if pressure_bar is None:
+        return None
+    try:
+        T_C, pressure_bar = float(T_C), float(pressure_bar)
+    except (TypeError, ValueError):
+        return None
+    h = _if97_vapor_h(T_C, pressure_bar)
+    return None if h is None else h - if97_reference_kJ_kg()
+
+
 def temperature_for_enthalpy(s, target_kW, lo_C=-273.14, hi_C=2000.0):
     """Invert the same fixed-phase caloric model without mutating the stream.
 
