@@ -63,6 +63,14 @@ def _fl101_outlets(fs):
                for s in outs]
 
 
+def _liq_frac(comp, solids):
+    """Fracción de líquido (todo lo que no es sólido objetivo) de una
+    corriente: la misma definición de humedad del solver.  Desde el PR #151
+    sugar.json FL-101 declara solo «sucrose» como sólido, así que la
+    glucosa disuelta también cuenta como líquido de la torta."""
+    return 1.0 - sum(comp.get(c, 0.0) for c in solids)
+
+
 def _assert_same_outlets(a, b, rel=1e-12):
     assert [x[0] for x in a] == [y[0] for y in b]
     for (na, ma, ca, pa), (_, mb, cb, pb) in zip(a, b):
@@ -164,10 +172,13 @@ def test_carga_legacy_siembra_desde_cake_moisture():
 
 def test_mech_sep_guardado_sin_la_clave_no_se_siembra():
     """Un mech_sep ya guardado (sin la clave) conserva su comportamiento:
-    torta seca, aunque arrastre un cake_moisture legacy inerte
-    (salt_crystal FL-101 trae 0.08)."""
-    fs = reg.load_example("salt_crystal")
-    b = next(b for b in fs.blocks.values() if b.name == "FL-101")
+    torta seca, aunque arrastre un cake_moisture legacy inerte de 0.08.
+    (Antes se usaba salt_crystal FL-101; el PR #151 rehízo ese ejemplo sin
+    filtro, así que el caso se arma a mano con los mismos datos.)"""
+    fs, _ = _filtro(mech_sep_active=True, cake_moisture=0.08)
+    d = fs.to_dict()
+    del d["blocks"][1]["mech_sep_cake_moisture"]
+    b = fm.Flowsheet.from_dict(d).blocks[1]
     assert b.mech_sep_active and b.cake_moisture == pytest.approx(0.08)
     assert b.mech_sep_cake_moisture == 0.0
 
@@ -197,7 +208,8 @@ def test_fl101_convertido_a_mech_sep_da_lo_mismo():
     fsv.solve(fs2)
     _, despues = _fl101_outlets(fs2)
     _assert_same_outlets(antes, despues)
-    assert any(abs(x[2].get("water", 0) - 0.03) < 1e-12 for x in despues)
+    assert any(abs(_liq_frac(x[2], b.solid_components) - 0.03) < 1e-12
+               for x in despues)
 
 
 # ─────────────────────── 3. inspector «Modo especial» ───────────────────────
@@ -227,14 +239,15 @@ def test_fl101_abrir_y_guardar_no_cambia_el_balance(app):
 
     fs2 = reg.load_example("sugar")
     b = next(b for b in fs2.blocks.values() if b.name == "FL-101")
+    eta = b.solids_recovery            # 0.83 desde el PR #151 (antes 0.75)
     p = _panel_especial(b, fs2)
     assert p._fields["mech_sep_cake_moisture"].value() == "3.00"
     assert float(p._fields["mech_sep_efficiency"].value()) == \
-        pytest.approx(0.75)
+        pytest.approx(eta)
     p._apply_to_block()
     assert b.mech_sep_active and not b.separator_active
     assert b.mech_sep_cake_moisture == 0.03
-    assert b.mech_sep_efficiency == pytest.approx(0.75)
+    assert b.mech_sep_efficiency == pytest.approx(eta)
     fsv.solve(fs2)
     _, despues = _fl101_outlets(fs2)
     _assert_same_outlets(antes, despues)
@@ -251,9 +264,10 @@ def test_inspector_humedad_editable_mueve_liquido(app):
     assert b.mech_sep_cake_moisture == pytest.approx(0.10)
     fsv.solve(fs)
     _, nuevo = _fl101_outlets(fs)
-    torta0 = next(x for x in base if abs(x[2]["water"] - 0.03) < 1e-9)
+    sol = b.solid_components
+    torta0 = next(x for x in base if abs(_liq_frac(x[2], sol) - 0.03) < 1e-9)
     torta1 = next(x for x in nuevo if x[0] == torta0[0])
-    assert torta1[2]["water"] == pytest.approx(0.10, rel=1e-12)
+    assert _liq_frac(torta1[2], sol) == pytest.approx(0.10, rel=1e-12)
     assert torta1[1] > torta0[1]                       # la torta gana líquido
     assert sum(x[1] for x in nuevo) == pytest.approx(feed_m, rel=1e-9)
 
