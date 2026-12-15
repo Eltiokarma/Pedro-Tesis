@@ -153,7 +153,7 @@ def cap_b3(app, sufijo):
     lay.setSpacing(10)
     lay.addWidget(hx.make_correlation_badges(b, None))
     lay.addWidget(hx.WHBSubcomponent(vm["whb"], None))
-    return _guardar(_host(col, 334), "B3", sufijo, app)
+    return _guardar(_host(col, 400), "B3", sufijo, app)
 
 
 def cap_b4(app, sufijo):

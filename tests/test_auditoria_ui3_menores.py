@@ -110,3 +110,60 @@ def test_b2_nota_wang_henke_sin_nombre_interno():
         [str(v) for _k, v in spec["context"]]
     assert not any("_wh_result" in t for t in visibles), visibles
     assert "Wang-Henke" in spec["note"]
+
+
+# ─────────────── B3 · hx_inspector: edición, unidad y horas ───────────────
+
+def _textos(w):
+    from PySide6.QtWidgets import QAbstractButton, QLabel
+    return ([l.text() for l in w.findChildren(QLabel)]
+            + [b.text() for b in w.findChildren(QAbstractButton)])
+
+
+@pytest.fixture(scope="module")
+def whb_methanol(app):
+    """(fs, E-102) de `methanol`: WHB packaged, correlación Sinnott."""
+    from export_examples import _headless_mocks
+    _headless_mocks()
+    import examples_registry as reg
+    import flowsheet_solver as fsv
+    fs = reg.load_example("methanol")
+    fsv.solve(fs)
+    return fs, next(b for b in fs.blocks.values() if b.name == "E-102")
+
+
+def test_b3_badge_y_tarjeta_citan_la_misma_edicion(app, whb_methanol):
+    """El badge de Economía decía «Sinnott 2024» y la tarjeta WHB
+    «Sinnott '19».  La edición citada en equipment_costs es la 6ª de
+    Sinnott & Towler (2019); Turton es la 5ª (2018)."""
+    import equipment_costs as ec
+    import hx_inspector as hx
+    fs, b = whb_methanol
+    assert ec.EQUIPMENT_DATA[b.eq_type]["source"].startswith("Sinnott_2019")
+    fila = hx.make_correlation_badges(b, None)
+    badge = " ".join(fila.findChildren(hx.CorrelationBadge)[0]
+                     .text().split())
+    vm = hx.build_hx_viewmodel(b, fs)
+    tarjeta = _textos(hx.WHBSubcomponent(vm["whb"], None))
+    assert badge == "Sinnott 2019", badge
+    assert "Sinnott 2019" in tarjeta, tarjeta
+    assert not any("2024" in t or "'19" in t for t in tarjeta + [badge])
+    # y Turton cita el año de su `source` (Turton_2018_AppA)
+    assert hx.EDICION_CORRELACION["turton"] in \
+        ec.EQUIPMENT_DATA["Heat exch. — fixed tube"]["source"]
+
+
+def test_b3_rango_whb_con_unidad_y_horas_del_sistema(app, whb_methanol):
+    """El rango «5 000 – 50 000» no decía en qué; y el vapor exportado
+    usaba 8000 h/año contra las 8760 del sistema de unidades."""
+    import flowsheet_units as funits
+    import hx_inspector as hx
+    fs, b = whb_methanol
+    vm = hx.build_hx_viewmodel(b, fs)
+    w = vm["whb"]
+    assert w["steam_exported_t_y"] == pytest.approx(
+        w["steam_kg_per_h"] * funits.HOURS_PER_YEAR / 1000.0)
+    textos = [t.replace("⁠", "")
+              for t in _textos(hx.WHBSubcomponent(w, None))]
+    assert any(t.startswith("Rango ") and t.endswith("(kg/h)")
+               for t in textos), textos
