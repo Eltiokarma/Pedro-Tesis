@@ -144,7 +144,7 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   - A3.5 Recuperación de calor de purga de caldera (flash + intercambiador
     al makeup).
   - A3.6 Economizador de gases de chimenea (precalienta BFW).
-  - [x] ✅ 2026-12-15 (PR de la rama `claude/zealous-johnson-qqt4r9-a3-psv-mirilla`)
+  - [x] ✅ 2026-12-15 (PR #163)
     A3.7 Válvula de seguridad (PSV) como equipo de proceso: puerto de
     entrada, descarga a venteo, presión de ajuste y capacidad declarada.
     Va **antes de A4** para que el ejemplo nazca con su seguridad puesta
@@ -154,7 +154,7 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
     advierte si no alcanza), glifo ISA de ángulo con resorte y tarjeta en el
     inspector. Sin ajuste se comporta como antes. El área API 520 es de A6.
     Ver `docs/A3_PSV_MIRILLA.md`.
-  - [x] ✅ 2026-12-15 (mismo PR) A3.8 Mirilla/visor de flujo (sin balance
+  - [x] ✅ 2026-12-15 (PR #163) A3.8 Mirilla/visor de flujo (sin balance
     propio: paso directo con ΔP despreciable), para ubicarla aguas abajo de
     las trampas.
     *Hecho:* `"Sight glass — flow"` (tag FG), paso directo con ΔP 0 como
