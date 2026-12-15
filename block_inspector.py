@@ -167,6 +167,9 @@ def _sections_for(eq_type: str) -> List[str]:
         secs.append("flash")
     if _has_special_mode(eq_type):
         secs.append("especial")
+    # Predictor de reacciones (Fase 8): aplica a TODO bloque (opt-in vía
+    # allow_reactions), no solo a reactores.  Migrado del BlockEditDialog.
+    secs.append("predictor")
     secs.append("sizing")
     secs.append("ficha")
     secs.append("utility")
@@ -796,6 +799,7 @@ class _InspectorSidebar(QFrame):
         "columna":     "Etapas y reflujo",
         "flash":       "Flash VLE",
         "especial":    "Modo especial",
+        "predictor":   "Predictor rxn",
         "sizing":      "Sizing",
         "ficha":       "Ficha técnica",
         "utility":     "Utility",
@@ -809,6 +813,7 @@ class _InspectorSidebar(QFrame):
         "columna":     "≡",
         "flash":       "V",
         "especial":    "★",
+        "predictor":   "P",
         "sizing":      "□",
         "ficha":       "▤",
         "utility":     "♨",
@@ -836,6 +841,12 @@ class _InspectorSidebar(QFrame):
         self._dof_dot = QLabel(self._dof); self._dof_dot.setFixedSize(8, 8)
         self._dof_text = QLabel("Sistema determinado", self._dof)
         self._dof_text.setFont(qfont(FONT_HINT))
+        # El sidebar es de ancho fijo (186 px) y deja ~140 px al texto:
+        # «Sistema determinado» y «N sobre-especificado» piden ~155 px en
+        # una línea y Qt los cortaba a mitad de palabra («Sistema
+        # determin»).  Con word-wrap el chip crece en alto y parte en un
+        # límite de palabra; nunca recorta.
+        self._dof_text.setWordWrap(True)
         df_lay.addWidget(self._dof_dot)
         df_lay.addWidget(self._dof_text, 1)
         self._lay.addWidget(self._dof)
@@ -969,7 +980,12 @@ class BlockInspectorPanel(QWidget):
         self._fields: Dict[str, SpecField] = {}
         self._extras: Dict[str, object] = {}   # widgets no-SpecField
         self._reaction_rows: List[Tuple[str, ReactionRow]] = []
-        self._open_advanced_cb: Optional[Callable] = None
+        # (rxn_id, QCheckBox) de la sección Predictor rxn
+        self._predictor_rows: List[Tuple[str, QCheckBox]] = []
+        # Equipo comercial elegido en la Ficha y todavía NO guardado
+        # (None = sin tocar).  Vive en el panel, no en el Block, para que
+        # «Cancelar» lo descarte (auditoría UI 3 §4.1).
+        self._equipo_pendiente: Optional[str] = None
         # Suscribirse al bus de prefs para re-construir el panel al
         # cambiar tema/densidad/acento (Vista > Preferencias…).
         try:
@@ -1103,9 +1119,10 @@ class BlockInspectorPanel(QWidget):
         if self.block is None or self.fs is None:
             return
         active = self._sidebar.active() or "identidad"
-        self.load_block(self.block, self.fs,
-                        on_save=self._on_save,
-                        open_advanced=self._open_advanced_cb)
+        pendiente = self._equipo_pendiente
+        self.load_block(self.block, self.fs, on_save=self._on_save)
+        # cambiar de tema no es cancelar: la elección sin guardar sigue
+        self._equipo_pendiente = pendiente
         # restaurar sección activa
         try:
             self._switch_section(active)
@@ -1113,17 +1130,17 @@ class BlockInspectorPanel(QWidget):
             pass
 
     # ─── API pública ─────────────────────────────────────
-    def load_block(self, block, flowsheet, on_save: Optional[Callable] = None,
-                   open_advanced: Optional[Callable] = None):
+    def load_block(self, block, flowsheet, on_save: Optional[Callable] = None):
         """Carga un Block en el panel. on_save() se invoca tras un Guardar OK."""
         self.block = block
         self.fs = flowsheet
         self._on_save = on_save
-        self._open_advanced_cb = open_advanced
         self._hx_vm_cache = None
         self._fields.clear()
         self._extras.clear()
         self._reaction_rows.clear()
+        self._predictor_rows.clear()
+        self._equipo_pendiente = None
 
         eq_type = block.eq_type
         type_short = _type_short(eq_type)
@@ -1274,6 +1291,7 @@ class BlockInspectorPanel(QWidget):
         self._fields.clear()
         self._extras.clear()
         self._reaction_rows.clear()
+        self._predictor_rows.clear()
         # custom reactions: drop el snapshot local — se re-crea desde el
         # block.custom_reactions cuando se vuelve a entrar a Reactividad
         if hasattr(self, "_custom_rxns_data"):
@@ -1290,6 +1308,7 @@ class BlockInspectorPanel(QWidget):
             "columna":     self._section_columna,
             "flash":       self._section_flash,
             "especial":    self._section_especial,
+            "predictor":   self._section_predictor,
             "sizing":      self._section_sizing,
             "ficha":       self._section_ficha,
             "utility":     self._section_utility,
@@ -1301,33 +1320,15 @@ class BlockInspectorPanel(QWidget):
             sect = fn(b, eq_type)
             self._content_lay.insertWidget(self._content_lay.count() - 1, sect)
 
-        # Nota: el link 'Opciones avanzadas…' fue retirado en V2 — todas
-        # las opciones de nicho (custom rxns, FUG columna, flash VLE,
-        # separadores mecánicos, dryer, crystallizer, evaporator, cyclone)
-        # están migradas a secciones nativas del inspector.
+        # El link 'Opciones avanzadas…' y el BlockEditDialog que abría ya
+        # no existen (auditoría UI 3 §3.1): todo campo editable del bloque
+        # vive en una sección nativa del inspector.  Ver
+        # tests/test_auditoria_ui3_blockedit.py.
 
         # asegurar que el scroll empieza arriba al cambiar de sección
         # (defer un tick para que el layout calcule range primero)
         from PySide6.QtCore import QTimer
         QTimer.singleShot(0, lambda: self._content_scroll.verticalScrollBar().setValue(0))
-
-    def _build_advanced_link(self) -> QFrame:
-        f = QFrame(); f.setObjectName("advLink")
-        lay = QHBoxLayout(f); lay.setContentsMargins(0, 8, 0, 4)
-        btn = QPushButton("Opciones avanzadas…")
-        btn.setCursor(Qt.PointingHandCursor)
-        btn.setStyleSheet(
-            f"QPushButton {{ background: transparent; color: {TOK['accent']}; "
-            f"border: 0; padding: 4px 0; text-align: left; }} "
-            f"QPushButton:hover {{ color: {TOK['accent_deep']}; text-decoration: underline; }}"
-        )
-        btn.clicked.connect(self._do_open_advanced)
-        lay.addWidget(btn); lay.addStretch(1)
-        return f
-
-    def _do_open_advanced(self):
-        if self._open_advanced_cb:
-            self._open_advanced_cb(self.block)
 
     # ─── HX riguroso (extensión Sinnott/WHB) ─────────────
     def _hx_viewmodel(self):
@@ -2023,8 +2024,17 @@ class BlockInspectorPanel(QWidget):
             self._add_active_toggle(l, "mech_sep_active",
                                     "Activar separación automática",
                                     init_active)
-            # Eficiencia η — inicial desde mech o, si no, del legacy.
-            eff = float(getattr(b, "mech_sep_efficiency", 0.0) or 0.0)
+            # Eficiencia η — del modelo mech si ya está activo; un bloque
+            # legacy (separator/cyclone_active) trae la suya en
+            # solids_recovery / collection_efficiency: convertirlo no debe
+            # cambiarle la η por el default de mech_sep_efficiency.
+            mech_on = bool(getattr(b, "mech_sep_active", False))
+            if not mech_on and getattr(b, "separator_active", False):
+                eff = float(getattr(b, "solids_recovery", 0.95) or 0.0)
+            elif not mech_on and getattr(b, "cyclone_active", False):
+                eff = float(getattr(b, "collection_efficiency", 0.90) or 0.0)
+            else:
+                eff = float(getattr(b, "mech_sep_efficiency", 0.0) or 0.0)
             if eff <= 0:
                 eff = float((getattr(b, "collection_efficiency", 0.90) if is_cyc
                              else getattr(b, "solids_recovery", 0.95)) or 0.95)
@@ -2057,6 +2067,26 @@ class BlockInspectorPanel(QWidget):
                 l.addWidget(self._row(
                     "Componentes target", sc,
                     info="Override explícito de qué componentes son la fase objetivo"))
+            if _is_mech_separator(eq_type) and not is_dec and not is_cyc:
+                # Humedad de torta (filtro/centrífuga): líquido arrastrado en
+                # la salida target.  Un legacy separator_active la trae en
+                # cake_moisture; se pinta en % y se guarda como fracción.
+                if not mech_on and getattr(b, "separator_active", False):
+                    moist = float(getattr(b, "cake_moisture", 0.0) or 0.0)
+                else:
+                    moist = float(getattr(b, "mech_sep_cake_moisture", 0.0)
+                                  or 0.0)
+                txt = f"{moist * 100.0:.2f}"
+                sf_m = self._spec_field("mech_sep_cake_moisture", value=txt,
+                                        unit="%", state="spec")
+                # lo pintado: abrir y guardar sin tocar conserva el valor
+                # exacto (el % redondea a 2 decimales).
+                sf_m._painted = (txt, moist)
+                l.addWidget(self._row(
+                    "Humedad de torta", sf_m,
+                    info=("Líquido arrastrado en la torta: "
+                          "líquido / (sólido + líquido).  0 = torta seca; "
+                          "solo con fase objetivo solid")))
 
         elif _is_dryer(eq_type):
             l.addLayout(self._section_header(
@@ -2172,6 +2202,80 @@ class BlockInspectorPanel(QWidget):
             f"QLineEdit::placeholder {{ color: {TOK['ink_ghost']}; }}"
         )
 
+    def _section_predictor(self, b, eq_type) -> QFrame:
+        """Predictor de reacciones (Fase 8 / Capa 4b): toggle
+        allow_reactions + selección de active_reactions entre las
+        reacciones curadas/predichas que dejó el último Solve en
+        block.feed_analysis_cache.  Migrado del BlockEditDialog."""
+        sect = QFrame()
+        l = QVBoxLayout(sect); l.setContentsMargins(0, 0, 0, 0); l.setSpacing(8)
+        fa = getattr(b, "feed_analysis_cache", None) or {}
+        if fa:
+            sub = (f"{fa.get('n_curated', 0)} curadas · "
+                   f"{fa.get('n_predicted', 0)} predichas · "
+                   f"{fa.get('n_warnings', 0)} warnings")
+        else:
+            sub = "sin análisis"
+        l.addLayout(self._section_header(
+            "Predictor de reacciones", sub=sub,
+            help_text="Si está permitido, las reacciones marcadas abajo se "
+                      "incluyen en el balance al correr Solve; si no, se "
+                      "ignoran todas.  El asistente de reactividad puede "
+                      "sugerir activarlo."
+        ))
+
+        try:
+            from chemfx.defaults import default_allow_reactions
+            default_allow = default_allow_reactions(eq_type or "")
+        except Exception:
+            default_allow = False
+        allow = QCheckBox("Permitir reacciones en este bloque  "
+                          f"(default por tipo: {'ON' if default_allow else 'OFF'})")
+        allow.setChecked(bool(getattr(b, "allow_reactions", default_allow)))
+        allow.setFont(qfont(FONT_HINT))
+        allow.setStyleSheet(self._checkbox_style())
+        self._extras["allow_reactions"] = allow
+        l.addWidget(allow)
+
+        rows: list = []
+        for rid, name in zip(fa.get("curated_ids", []) or [],
+                             fa.get("curated_names", []) or []):
+            rows.append((rid, name or rid, "ALTA"))
+        for r in fa.get("predicted_summary", []) or []:
+            rid = r.get("id", "")
+            if not rid:
+                continue
+            rows.append((rid, r.get("display_label", "") or rid,
+                         (r.get("confidence_mechanism", "alta")
+                          or "alta").upper()))
+
+        if not rows:
+            msg = ("El predictor todavía no corrió sobre este bloque: "
+                   "apretá Solve balances para activar el análisis."
+                   if not fa else
+                   "El análisis no detectó reacciones para este bloque.")
+            ph = QLabel(msg); ph.setWordWrap(True)
+            ph.setFont(qfont(FONT_HINT))
+            ph.setStyleSheet(f"color:{TOK['ink_soft']}; font-style:italic;")
+            l.addWidget(ph)
+            return sect
+
+        lbl = QLabel("Reacciones detectadas")
+        lbl.setFont(qfont(FONT_LABEL))
+        lbl.setStyleSheet(f"color:{TOK['ink_soft']}; padding-top:8px; "
+                          f"letter-spacing:1px;")
+        l.addWidget(lbl)
+        active = set(getattr(b, "active_reactions", []) or [])
+        for rid, label, conf in rows:
+            cb = QCheckBox(f"{label[:80]}  · {conf}")
+            cb.setToolTip(rid)
+            cb.setChecked(rid in active)
+            cb.setFont(qfont(FONT_HINT))
+            cb.setStyleSheet(self._checkbox_style())
+            self._predictor_rows.append((rid, cb))
+            l.addWidget(cb)
+        return sect
+
     def _section_sizing(self, b, eq_type) -> QFrame:
         sect = QFrame()
         l = QVBoxLayout(sect); l.setContentsMargins(0, 0, 0, 0); l.setSpacing(8)
@@ -2227,6 +2331,35 @@ class BlockInspectorPanel(QWidget):
                                     unit="m",
                                     state="spec" if head > 0 else "empty")
             l.addWidget(self._row("Head height", sf_h, info="Default canónico: 3 m"))
+            # Tipo de interno + eficiencia de plato / HETP (migrados del
+            # antiguo BlockEditDialog).  Metros y adimensional: fuera del
+            # sistema de unidades, se pintan y guardan tal cual.
+            pk = QComboBox()
+            pk.addItem("Platos (default)", "")
+            pk.addItem("Empaque random", "random")
+            pk.addItem("Empaque estructurado", "structured")
+            i = pk.findData(getattr(b, "packing_type", "") or "")
+            pk.setCurrentIndex(max(0, i))
+            pk.setStyleSheet(self._combo_style())
+            self._extras["packing_type"] = pk
+            l.addWidget(self._row("Tipo interno", pk,
+                                  info="Platos: N_real = N/η_plato · spacing. "
+                                       "Empaque: H = N·HETP"))
+            te = float(getattr(b, "tray_efficiency", None) or 0.0)
+            sf_te = self._spec_field("tray_efficiency",
+                                     value=f"{te:.3f}" if te > 0 else "",
+                                     unit="·",
+                                     state="spec" if te > 0 else "empty")
+            l.addWidget(self._row("Tray efficiency", sf_te,
+                                  info="Solo platos. Default canónico: 1.0"))
+            hetp = float(getattr(b, "HETP_m", None) or 0.0)
+            sf_hetp = self._spec_field("HETP_m",
+                                       value=f"{hetp:.3f}" if hetp > 0 else "",
+                                       unit="m",
+                                       state="spec" if hetp > 0 else "empty")
+            l.addWidget(self._row("HETP (empaque)", sf_hetp,
+                                  info="Solo empaque. Default canónico: 0.5 m "
+                                       "(estructurado ~0.3 m)"))
 
         # Pump/Compressor — efficiency
         if _is_pump_compressor(eq_type):
@@ -2260,12 +2393,17 @@ class BlockInspectorPanel(QWidget):
     _ORIGEN_GLIFO = {"declarado": "▪", "calculado": "◦",
                      "tipico": "≈", "estimado": "~", "pendiente": "…"}
 
-    def _ficha_row(self, parent_lay, label, value, mute=False):
+    def _ficha_row(self, parent_lay, label, value, mute=False, label_w=140):
         row = QHBoxLayout()
         l1 = QLabel(label); l1.setFont(qfont(FONT_HINT))
         l1.setStyleSheet(f"color:{TOK['ink_mute']};")
-        l1.setMinimumWidth(140)
-        l2 = QLabel(value); l2.setFont(qfont(FONT_VALUE))
+        l1.setMinimumWidth(label_w)
+        # Identificadores como «Turton_2018_AppA» no tienen espacios donde
+        # cortar: un espacio de ancho cero tras «_» le da al word-wrap un
+        # punto de quiebre y la fila deja de exigir más que el viewport
+        # del inspector (auditoría UI 3 §4.1).
+        l2 = QLabel(str(value).replace("_", "_\u200b"))
+        l2.setFont(qfont(FONT_VALUE))
         l2.setStyleSheet(
             f"color:{TOK['ink_mute'] if mute else TOK['ink']};")
         l2.setWordWrap(True)
@@ -2309,22 +2447,42 @@ class BlockInspectorPanel(QWidget):
         lay.setContentsMargins(12, 10, 12, 10); lay.setSpacing(6)
         t = QLabel(titulo); t.setFont(qfont(FONT_LABEL))
         t.setStyleSheet(f"color:{color};")
+        # «NO ENTRA — el proceso excede el modelo» mide ~266 px: sin
+        # word-wrap la tarjeta exigía más que el viewport del inspector.
+        t.setWordWrap(True)
         lay.addWidget(t)
 
+        # Requerido/instalado y los checks llegan en unidades canónicas
+        # (kW, bar, °C): se pintan en el sistema activo, igual que la
+        # ficha de abajo y que el mensaje que arma datasheet.py — si no,
+        # la misma caja mezclaba MMBtu/h con kW (auditoría UI 3 §4.1).
+        # Magnitudes fuera del sistema (m², m³/h, m) salen tal cual.
+        # Columna de rótulos más angosta que la de la ficha (140 px): la
+        # tarjeta tiene ~28 px menos de ancho útil y los valores
+        # convertidos («2.344 MMBtu/h», «752.0 > 732.2 °F») se partían.
+        _w = 104
         if estado == "escalar" and v.get("utilizacion") is not None:
             self._ficha_row(lay, "Requerido",
-                            f"{v['S_requerido']:g} {v['S_unit']}")
+                            funits.fmt_canonica(v["S_requerido"],
+                                                v["S_unit"]), label_w=_w)
             self._ficha_row(lay, "Instalado",
-                            f"{v['S_modelo']:g} {v['S_unit']}")
+                            funits.fmt_canonica(v["S_modelo"], v["S_unit"]),
+                            label_w=_w)
             self._ficha_row(lay, "Utilización",
-                            f"{v['utilizacion'] * 100:.0f}%")
+                            f"{v['utilizacion'] * 100:.0f}%", label_w=_w)
         for c in v.get("checks", []):
             marca = "✓" if c["ok"] else "✗"
+            # El check es requerido ≤ límite: si falló, lo que vale es
+            # «>».  Imprimir «≤» siempre afirmaba lo contrario de lo que
+            # pasó («✗ Presión 30 ≤ 16 bar», auditoría UI 3 §4.1).
+            op = "≤" if c["ok"] else ">"
             tag = "  · FAMILIA" if c.get("familia") else ""
+            req, _u = funits.partes_canonica(c["requerido"], c["unidad"])
             self._ficha_row(
                 lay, f"{marca} {c['label']}",
-                f"{c['requerido']:g} ≤ {c['limite']:g} {c['unidad']}{tag}",
-                mute=c.get("familia", False))
+                f"{req} {op} "
+                f"{funits.fmt_canonica(c['limite'], c['unidad'])}{tag}",
+                mute=c.get("familia", False), label_w=_w)
         if v.get("mensaje"):
             m = QLabel(v["mensaje"]); m.setFont(qfont(FONT_HINT))
             m.setStyleSheet(f"color:{TOK['ink_mute']};")
@@ -2332,10 +2490,16 @@ class BlockInspectorPanel(QWidget):
             lay.addWidget(m)
         # Trazabilidad — no negociable: fuente + fecha siempre visibles.
         if v.get("fuente"):
-            src = QLabel(f"▤ <a href=\"{v['fuente']}\">fuente del "
+            # El link toma el acento del tema: el azul por defecto de Qt
+            # era casi ilegible sobre la tarjeta en oscuro (auditoría UI 3
+            # §4.1).  Inline en el <a> porque el QSS de la etiqueta no
+            # alcanza a los anchors del rich text.
+            src = QLabel(f"▤ <a href=\"{v['fuente']}\" "
+                         f"style=\"color:{TOK['accent']};\">fuente del "
                          f"fabricante</a> · consultado "
                          f"{v.get('fecha_consulta', '')}")
             src.setFont(qfont(FONT_HINT))
+            src.setWordWrap(True)
             src.setOpenExternalLinks(True)
             src.setStyleSheet(f"color:{TOK['ink_ghost']};")
             lay.addWidget(src)
@@ -2430,40 +2594,73 @@ class BlockInspectorPanel(QWidget):
             # agrupados por fabricante (orden del catálogo); en QComboBox
             # plano el grupo se lee como prefijo "Marca · Modelo"
             for e in entradas:
-                if "S" in e:
-                    texto = f"{e['marca']} · {e['modelo']} — {e['S']:g} {s_unit}"
-                else:
-                    gran = e.get("granularidad", "")
-                    sufijo = ("envolvente de familia" if gran == "familia"
-                              else "envolvente del modelo")
-                    texto = f"{e['marca']} · {e['modelo']} — {sufijo}"
-                cb.addItem(texto, ds.clave_de(e))
-            cur = getattr(b, "equipo_comercial", "") or ""
+                cb.addItem(ds.texto_entrada(e, s_unit), ds.clave_de(e))
+            cur = (self._equipo_pendiente
+                   if self._equipo_pendiente is not None
+                   else getattr(b, "equipo_comercial", "") or "")
             idx = cb.findData(cur) if cur else 0
             cb.setCurrentIndex(max(0, idx))
             cb.setStyleSheet(self._combo_style())
+            # Sin esto el combo pide el ancho de su entrada más larga
+            # (~420 px: «Siemens Energy · Dresser-Rand AVTTW/GTW — 4500
+            # kW») y la sección entera desborda el viewport del inspector
+            # (auditoría UI 3 §4.1).  El combo se achica al espacio que
+            # le den; el texto completo sigue alcanzable en el popup —
+            # que se abre al ancho de la entrada más larga — y en el
+            # tooltip de la entrada elegida.
+            cb.setSizeAdjustPolicy(
+                QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            cb.setMinimumContentsLength(12)
+            fm = cb.view().fontMetrics()
+            cb.view().setMinimumWidth(
+                max(fm.horizontalAdvance(cb.itemText(i))
+                    for i in range(cb.count())) + 32)
+            cb.view().setTextElideMode(Qt.ElideNone)
+            for i in range(cb.count()):
+                cb.setItemData(i, cb.itemText(i), Qt.ToolTipRole)
+            cb.setToolTip(cb.currentText())
+            cb.currentIndexChanged.connect(
+                lambda _i: cb.setToolTip(cb.currentText()))
             self._extras["equipo_comercial"] = cb
 
             def _on_equipo(_i):
-                b.equipo_comercial = cb.currentData() or ""
+                # NO se escribe en el Block: la elección queda pendiente
+                # hasta «Guardar cambios» (_apply_to_block).  La sección
+                # se reconstruye para que el veredicto ya la muestre.
+                self._equipo_pendiente = cb.currentData() or ""
                 from PySide6.QtCore import QTimer
                 QTimer.singleShot(0, lambda:
                                   self._build_section_content("ficha"))
             cb.currentIndexChanged.connect(_on_equipo)
 
-            fila = QHBoxLayout()
+            # Rótulo ARRIBA del combo, no en la columna de 140 px de las
+            # filas: ahí «Equipo comercial · 12 modelos» se cortaba en
+            # «Equipo comercial · 1» y se leía como un solo modelo
+            # (auditoría UI 3 §4.1).  Con todo el ancho de la sección y
+            # word-wrap como red, el conteo se lee entero.
+            col = QVBoxLayout()
+            col.setContentsMargins(0, 0, 0, 0); col.setSpacing(4)
             lbl = QLabel(f"Equipo comercial · {len(entradas)} "
                          f"modelo{'s' if len(entradas) != 1 else ''}")
             lbl.setFont(qfont(FONT_HINT))
             lbl.setStyleSheet(f"color:{TOK['ink_mute']};")
-            lbl.setMinimumWidth(140)
-            fila.addWidget(lbl); fila.addWidget(cb, 1)
-            wrap = QFrame(); wrap.setLayout(fila)
+            lbl.setWordWrap(True)
+            col.addWidget(lbl); col.addWidget(cb)
+            wrap = QFrame(); wrap.setLayout(col)
             l.addWidget(wrap)
 
         # ── Veredicto ──
+        # Con una elección pendiente, el veredicto y la ficha se calculan
+        # sobre una COPIA del bloque con ese equipo: el Block real no se
+        # toca hasta guardar.
+        vista = b
+        if (self._equipo_pendiente is not None and self._equipo_pendiente
+                != (getattr(b, "equipo_comercial", "") or "")):
+            import copy
+            vista = copy.copy(b)
+            vista.equipo_comercial = self._equipo_pendiente
         try:
-            v = ds.verificacion(b, self.fs)
+            v = ds.verificacion(vista, self.fs)
         except Exception as exc:
             v = {"estado": "no_aplica", "mensaje": f"verificación no "
                  f"disponible: {exc}"}
@@ -2483,7 +2680,7 @@ class BlockInspectorPanel(QWidget):
         #    catálogo comercial: el fallback genérico del agregador
         #    garantiza contenido en los 60 tipos ──
         try:
-            spec = ds.datasheet_spec(b, self.fs)
+            spec = ds.datasheet_spec(vista, self.fs)
         except Exception as exc:
             err = QLabel(f"ficha no disponible: {exc}")
             err.setFont(qfont(FONT_HINT)); err.setWordWrap(True)
@@ -3244,6 +3441,19 @@ class BlockInspectorPanel(QWidget):
         # custom reactions (lista in-memory de dicts)
         if hasattr(self, "_custom_rxns_data"):
             b.custom_reactions = list(self._custom_rxns_data)
+        # ─── Predictor rxn (Fase 8) ───
+        if "allow_reactions" in self._extras:
+            b.allow_reactions = bool(self._extras["allow_reactions"].isChecked())
+        if self._predictor_rows:
+            # Solo se decide sobre las reacciones mostradas; un id activo
+            # que el último análisis ya no lista se conserva (no se pierde
+            # en silencio al guardar).
+            shown = {rid for rid, _ in self._predictor_rows}
+            kept = [rid for rid in (getattr(b, "active_reactions", []) or [])
+                    if rid not in shown]
+            b.active_reactions = list(dict.fromkeys(
+                kept + [rid for rid, cb in self._predictor_rows
+                        if cb.isChecked()]))
         # ─── Columna ───
         for key, attr in (
             ("column_N_stages", "column_N_stages"),
@@ -3314,6 +3524,21 @@ class BlockInspectorPanel(QWidget):
                     setattr(b, key, float(v) if v else 0.0)
                 except Exception:
                     pass
+        if "mech_sep_cake_moisture" in f:
+            sf_m = f["mech_sep_cake_moisture"]
+            txt = str(sf_m.value() or "").strip()
+            painted = getattr(sf_m, "_painted", None)
+            if painted is not None and txt == painted[0]:
+                b.mech_sep_cake_moisture = painted[1]      # sin editar
+            else:
+                v = self._parse_num(txt)
+                try:
+                    pct = float(v) if v else 0.0
+                except Exception:
+                    pct = None
+                if pct is not None:
+                    # fracción 0 ≤ x < 1 (el solver la acota a 0.95)
+                    b.mech_sep_cake_moisture = min(max(pct / 100.0, 0.0), 0.95)
         for key in ("solute_component", "moisture_component", "volatile_component"):
             if key in self._extras:
                 setattr(b, key, self._extras[key].text().strip())
@@ -3334,8 +3559,10 @@ class BlockInspectorPanel(QWidget):
                 b.dtlm_override = float(v) if v else None
             except Exception:
                 b.dtlm_override = None
+        if "packing_type" in self._extras:
+            b.packing_type = self._extras["packing_type"].currentData() or ""
         for key in ("tray_spacing_m", "K_souders_brown", "column_head_height_m",
-                    "efficiency"):
+                    "tray_efficiency", "HETP_m", "efficiency"):
             if key in f:
                 v = self._parse_num(f[key].value())
                 try:
@@ -3348,12 +3575,16 @@ class BlockInspectorPanel(QWidget):
             data = cb.currentData()
             b.heat_source = data if data else ""
         # ─── Ficha técnica: equipo comercial declarado ───
-        # (el combo también escribe en vivo al cambiar; esto lo hace
-        # idempotente en el pase de apply)
+        # Único punto donde la elección del combo llega al Block: elegir
+        # un modelo solo la deja pendiente en el panel, y «Cancelar» la
+        # descarta.  Si la Ficha no está renderizada (el usuario eligió y
+        # cambió de sección) vale la pendiente.
         if "equipo_comercial" in self._extras:
             cb = self._extras["equipo_comercial"]
             data = cb.currentData()
             b.equipo_comercial = data if data else ""
+        elif self._equipo_pendiente is not None:
+            b.equipo_comercial = self._equipo_pendiente
 
     @staticmethod
     def _parse_num(s: str) -> str:
@@ -3401,10 +3632,8 @@ class BlockInspectorDock(QDockWidget):
         self.setWidget(self.panel)
         self.hide()
 
-    def show_for(self, block, flowsheet, on_save=None, open_advanced=None):
-        self.panel.load_block(block, flowsheet,
-                              on_save=on_save,
-                              open_advanced=open_advanced)
+    def show_for(self, block, flowsheet, on_save=None):
+        self.panel.load_block(block, flowsheet, on_save=on_save)
         self.show()
         self.raise_()
         # Ancho por defecto = PANEL_W en pantallas grandes, acotado en chicas.

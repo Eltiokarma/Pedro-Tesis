@@ -61,7 +61,8 @@ def test_roundtrip_ejemplo_real_solo_agrega_claves_nuevas():
                  "electrolysis_voltage_V", "electrolysis_current_efficiency",
                  "electrolysis_electrons_per_extent",
                  "cooling_tower_active", "cooling_tower_blowdown_fraction",
-                 "crystallizer_solubility_kg_per_kg_solvent", "crystallizer_solvent_component"}
+                 "crystallizer_solubility_kg_per_kg_solvent", "crystallizer_solvent_component",
+                 "mech_sep_cake_moisture"}
     STREAM_NEW = {"pressure_lock_origin", "split_fraction", "component_vapor_fractions"}
     path = os.path.join(aec.DATA_DIR, "gas_sweet.json")
     with open(path, encoding="utf-8") as f:
