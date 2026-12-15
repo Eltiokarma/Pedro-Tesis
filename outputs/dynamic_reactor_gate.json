@@ -1,0 +1,1213 @@
+{
+  "schema_version": "dynamic-reactor-verification/v1",
+  "success": false,
+  "data_kind": "synthetic_theoretical_verification",
+  "comparison_with_external_simulator_executed": false,
+  "checks": [
+    {
+      "name": "seborg_published_nominal",
+      "passed": true,
+      "reference": "brentq escalar sobre el balance de energía con C_A(T) eliminado (raíz algebraica independiente)",
+      "published": {
+        "C_A_mol_L": 0.5,
+        "T_K": 350.0,
+        "k_350_1_min": 0.99993
+      },
+      "computed": {
+        "C_A_mol_L": 0.49991828595865617,
+        "T_K": 350.0055286902127,
+        "k_350_1_min": 0.9999319582774095
+      },
+      "errors": {
+        "C_A_mol_L": 8.171404134384375e-05,
+        "T_K": 0.005528690212713627,
+        "k_350_1_min": 1.958277409563891e-06,
+        "api_vs_reference_T_K": 1.1368683772161603e-13
+      },
+      "tolerances": {
+        "C_A_mol_L": 0.001,
+        "T_K": 0.05,
+        "k_350_1_min": 5e-05,
+        "api_vs_reference_T_K": 1e-08
+      },
+      "classification": "documented_adaptation",
+      "notes": "Valores publicados transcritos; cotejo con la fuente primaria pendiente. El nominal publicado deja un residuo de energía de −175 J/min por redondeo de k(350 K)."
+    },
+    {
+      "name": "seborg_multiplicity_and_stability",
+      "passed": true,
+      "reference": "raíces algebraicas en [300, 450] K con T_c=300 K; autovalores del jacobiano analítico 2×2",
+      "steady_states": [
+        {
+          "temperature_K": 324.4754434315989,
+          "concentration_A_mol_m3": 877.2529460809682,
+          "concentration_B_mol_m3": 122.74705391903183,
+          "eigenvalues_1_s": [
+            [
+              -0.017481744940074283,
+              0.008980416042899127
+            ],
+            [
+              -0.017481744940074283,
+              -0.008980416042899127
+            ]
+          ],
+          "trace_1_min": -2.097809392808914,
+          "determinant_1_min2": 1.390533402432142,
+          "stable": true,
+          "type": "focus"
+        },
+        {
+          "temperature_K": 350.0055286902127,
+          "concentration_A_mol_m3": 499.91828595865616,
+          "concentration_B_mol_m3": 500.08171404134384,
+          "eigenvalues_1_s": [
+            [
+              -0.007570456127133571,
+              0.0
+            ],
+            [
+              0.047240718825506865,
+              0.0
+            ]
+          ],
+          "trace_1_min": 2.3802157619023974,
+          "determinant_1_min2": -1.2874816414179118,
+          "stable": false,
+          "type": "saddle"
+        },
+        {
+          "temperature_K": 369.7049134225605,
+          "concentration_A_mol_m3": 208.76137961455586,
+          "concentration_B_mol_m3": 791.2386203854442,
+          "eigenvalues_1_s": [
+            [
+              0.02262209630872488,
+              0.02567000024005454
+            ],
+            [
+              0.02262209630872488,
+              -0.02567000024005454
+            ]
+          ],
+          "trace_1_min": 2.7146515570469862,
+          "determinant_1_min2": 4.2145493534122505,
+          "stable": false,
+          "type": "focus"
+        }
+      ],
+      "nominal_trace_1_min": 2.3802157619023974,
+      "nominal_determinant_1_min2": -1.2874816414179118,
+      "finding": "El nominal (350,0 K) es un punto de silla: traza +2,38 1/min y determinante −1,29 1/min²; el estacionario inferior (324,48 K) es un foco estable y el superior (369,70 K) un foco inestable. Ambas perturbaciones ± convergen al estacionario inferior; no se observó ciclo límite con T_c=300 K.",
+      "runs": [
+        {
+          "perturbation": {
+            "C_A_mol_m3": 10.0,
+            "T_K": 1.0
+          },
+          "method": "BDF",
+          "final_state": {
+            "concentration_A_mol_m3": 877.2529460809773,
+            "concentration_B_mol_m3": 122.747053919024,
+            "temperature_K": 324.47544343159313
+          },
+          "distance_from_nominal_K": 25.53008525861958,
+          "error_vs_lower_root_K": 5.7411853049416095e-12,
+          "error_vs_lower_root_C_A_mol_m3": 9.094947017729282e-12,
+          "steady_residual_relative": {
+            "A": 4.812150677935278e-14,
+            "B": 4.018063657844255e-13,
+            "energy": 1.1500350401721973e-13
+          },
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 1800.0,
+            "requested_duration_s": 1800.0,
+            "samples": 361,
+            "rhs_evaluations": 1859,
+            "final_state": {
+              "concentration_A_mol_m3": 877.2529460809773,
+              "concentration_B_mol_m3": 122.747053919024,
+              "temperature_K": 324.47544343159313
+            }
+          },
+          "audit": {
+            "max_relative_residual": {
+              "moles_A": 4.040523018208061e-15,
+              "moles_B": 1.3168206862311966e-15,
+              "moles_total": 3.932636529349793e-15,
+              "energy": 3.3247089705271683e-15
+            },
+            "max_absolute_residual": {
+              "moles_total_mol": 1.1645795439108042e-11,
+              "energy_J": 1.2689270079135895e-07
+            },
+            "tolerance_relative": 1e-08,
+            "min_concentration_A_mol_m3": 8.452543523146803,
+            "scope": "moles de A, de B y A+B; energía sensible del líquido con entalpías de entrada y salida, calor de reacción, camisa y calor externo",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "events": [],
+          "configuration_sha256": "aaacad45e61b5c1e447c50fb90b45f3c5e7e3c1aaf166a51ca7ca31d37aa09ef",
+          "solver_settings": {
+            "method": "BDF",
+            "rtol": 1e-08,
+            "atol": 1e-09,
+            "max_step_s": 5.0
+          }
+        },
+        {
+          "perturbation": {
+            "C_A_mol_m3": 10.0,
+            "T_K": 1.0
+          },
+          "method": "Radau",
+          "final_state": {
+            "concentration_A_mol_m3": 877.2529460809989,
+            "concentration_B_mol_m3": 122.74705391900201,
+            "temperature_K": 324.47544343159416
+          },
+          "distance_from_nominal_K": 25.530085258618556,
+          "error_vs_lower_root_K": 4.718003765447065e-12,
+          "error_vs_lower_root_C_A_mol_m3": 3.069544618483633e-11,
+          "steady_residual_relative": {
+            "A": 1.3002932064409832e-14,
+            "B": 1.1287915192217108e-13,
+            "energy": 1.0823859201620226e-13
+          },
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 1800.0,
+            "requested_duration_s": 1800.0,
+            "samples": 361,
+            "rhs_evaluations": 5155,
+            "final_state": {
+              "concentration_A_mol_m3": 877.2529460809989,
+              "concentration_B_mol_m3": 122.74705391900201,
+              "temperature_K": 324.47544343159416
+            }
+          },
+          "audit": {
+            "max_relative_residual": {
+              "moles_A": 3.7190846608321485e-15,
+              "moles_B": 1.933668613493709e-15,
+              "moles_total": 4.350533178979008e-15,
+              "energy": 3.8200157557891994e-15
+            },
+            "max_absolute_residual": {
+              "moles_total_mol": 9.698908343125368e-12,
+              "energy_J": 1.4423858374357224e-07
+            },
+            "tolerance_relative": 1e-08,
+            "min_concentration_A_mol_m3": 8.452516722196965,
+            "scope": "moles de A, de B y A+B; energía sensible del líquido con entalpías de entrada y salida, calor de reacción, camisa y calor externo",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "events": [],
+          "configuration_sha256": "8b14cc4d5659548dab614766746c560ae6e0c69ddbaf4c9bf53925406c308b57",
+          "solver_settings": {
+            "method": "Radau",
+            "rtol": 1e-08,
+            "atol": 1e-09,
+            "max_step_s": 5.0
+          }
+        },
+        {
+          "perturbation": {
+            "C_A_mol_m3": -10.0,
+            "T_K": -1.0
+          },
+          "method": "BDF",
+          "final_state": {
+            "concentration_A_mol_m3": 877.25294608098,
+            "concentration_B_mol_m3": 122.7470539190188,
+            "temperature_K": 324.47544343159774
+          },
+          "distance_from_nominal_K": 25.530085258614974,
+          "error_vs_lower_root_K": 1.1368683772161603e-12,
+          "error_vs_lower_root_C_A_mol_m3": 1.1823431123048067e-11,
+          "steady_residual_relative": {
+            "A": 1.9984014443252818e-15,
+            "B": 2.7134411519748216e-14,
+            "energy": 3.0832387389226185e-14
+          },
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 1800.0,
+            "requested_duration_s": 1800.0,
+            "samples": 361,
+            "rhs_evaluations": 934,
+            "final_state": {
+              "concentration_A_mol_m3": 877.25294608098,
+              "concentration_B_mol_m3": 122.7470539190188,
+              "temperature_K": 324.47544343159774
+            }
+          },
+          "audit": {
+            "max_relative_residual": {
+              "moles_A": 3.256654205567115e-15,
+              "moles_B": 8.271649972475091e-16,
+              "moles_total": 3.22112706877911e-15,
+              "energy": 3.537373316891753e-15
+            },
+            "max_absolute_residual": {
+              "moles_total_mol": 9.663381206337363e-12,
+              "energy_J": 1.2095551937818527e-07
+            },
+            "tolerance_relative": 1e-08,
+            "min_concentration_A_mol_m3": 489.91828595865616,
+            "scope": "moles de A, de B y A+B; energía sensible del líquido con entalpías de entrada y salida, calor de reacción, camisa y calor externo",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "events": [],
+          "configuration_sha256": "797341b78e12d4562f01db37348a09096adfa489d3e00794c6a59bfa28bb73bc",
+          "solver_settings": {
+            "method": "BDF",
+            "rtol": 1e-08,
+            "atol": 1e-09,
+            "max_step_s": 5.0
+          }
+        },
+        {
+          "perturbation": {
+            "C_A_mol_m3": -10.0,
+            "T_K": -1.0
+          },
+          "method": "Radau",
+          "final_state": {
+            "concentration_A_mol_m3": 877.2529460809811,
+            "concentration_B_mol_m3": 122.74705391901807,
+            "temperature_K": 324.47544343159825
+          },
+          "distance_from_nominal_K": 25.530085258614463,
+          "error_vs_lower_root_K": 6.252776074688882e-13,
+          "error_vs_lower_root_C_A_mol_m3": 1.2960299500264227e-11,
+          "steady_residual_relative": {
+            "A": 8.15347789284715e-15,
+            "B": 7.380559933371215e-14,
+            "energy": 2.029473600303453e-14
+          },
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 1800.0,
+            "requested_duration_s": 1800.0,
+            "samples": 361,
+            "rhs_evaluations": 2946,
+            "final_state": {
+              "concentration_A_mol_m3": 877.2529460809811,
+              "concentration_B_mol_m3": 122.74705391901807,
+              "temperature_K": 324.47544343159825
+            }
+          },
+          "audit": {
+            "max_relative_residual": {
+              "moles_A": 3.730349362740513e-15,
+              "moles_B": 1.201077411450991e-15,
+              "moles_total": 3.588240815588493e-15,
+              "energy": 3.4145373249075504e-15
+            },
+            "max_absolute_residual": {
+              "moles_total_mol": 1.0764722446765518e-11,
+              "energy_J": 1.1641532182693481e-07
+            },
+            "tolerance_relative": 1e-08,
+            "min_concentration_A_mol_m3": 489.91828595865616,
+            "scope": "moles de A, de B y A+B; energía sensible del líquido con entalpías de entrada y salida, calor de reacción, camisa y calor externo",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "events": [],
+          "configuration_sha256": "4dbc4b2d004fe202a054e4a08cf99c2d829700a962e8d739e90a65a28f78647c",
+          "solver_settings": {
+            "method": "Radau",
+            "rtol": 1e-08,
+            "atol": 1e-09,
+            "max_step_s": 5.0
+          }
+        }
+      ],
+      "tolerances": {
+        "distance_from_nominal_min_K": 1.0,
+        "steady_residual_relative": 1e-06,
+        "final_vs_root_K": 0.0002,
+        "conservation_relative": 1e-08
+      }
+    },
+    {
+      "name": "linear_response_vs_expm",
+      "passed": false,
+      "reference": "desviación expm(J t)·δx0 con J analítico en el estacionario intermedio (silla); desviación simulada = perturbada − base, mismas tolerancias",
+      "levels": [
+        {
+          "relative_perturbation": 0.0001,
+          "relative_error_C_A": 0.008502498958436617,
+          "relative_error_T": 0.008894977246762673,
+          "max_deviation_T_K": 0.2097642467624259,
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 30.0,
+            "requested_duration_s": 30.0,
+            "samples": 61,
+            "rhs_evaluations": 204,
+            "final_state": {
+              "concentration_A_mol_m3": 498.60335516712564,
+              "concentration_B_mol_m3": 501.4269664096531,
+              "temperature_K": 350.2171587851773
+            }
+          },
+          "audit": {
+            "max_relative_residual": {
+              "moles_A": 5.684702548768123e-16,
+              "moles_B": 4.728567826145656e-16,
+              "moles_total": 4.528229680376338e-16,
+              "energy": 9.359749711255133e-15
+            },
+            "max_absolute_residual": {
+              "moles_total_mol": 2.2648549702353193e-14,
+              "energy_J": 1.1641532182693481e-08
+            },
+            "tolerance_relative": 1e-08,
+            "min_concentration_A_mol_m3": 498.60335516712564,
+            "scope": "moles de A, de B y A+B; energía sensible del líquido con entalpías de entrada y salida, calor de reacción, camisa y calor externo",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "events": [],
+          "configuration_sha256": "5b7eeaa14b23dc66affef3ded46d031fe621cfa60303e207d418b425c21dae63",
+          "solver_settings": {
+            "method": "BDF",
+            "rtol": 1e-12,
+            "atol": 1e-10,
+            "max_step_s": 0.5
+          }
+        },
+        {
+          "relative_perturbation": 5e-05,
+          "relative_error_C_A": 0.004230078824829647,
+          "relative_error_T": 0.004424031393066219,
+          "max_deviation_T_K": 0.10488212338121294,
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 30.0,
+            "requested_duration_s": 30.0,
+            "samples": 61,
+            "rhs_evaluations": 200,
+            "final_state": {
+              "concentration_A_mol_m3": 499.26360584938936,
+              "concentration_B_mol_m3": 500.75155493899996,
+              "temperature_K": 350.11087481540034
+            }
+          },
+          "audit": {
+            "max_relative_residual": {
+              "moles_A": 1.0659350193158466e-15,
+              "moles_B": 2.4852044269192248e-16,
+              "moles_total": 8.519277657733953e-16,
+              "energy": 4.107946385114567e-15
+            },
+            "max_absolute_residual": {
+              "moles_total_mol": 4.263256414560601e-14,
+              "energy_J": 5.093170329928398e-09
+            },
+            "tolerance_relative": 1e-08,
+            "min_concentration_A_mol_m3": 499.26360584938936,
+            "scope": "moles de A, de B y A+B; energía sensible del líquido con entalpías de entrada y salida, calor de reacción, camisa y calor externo",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "events": [],
+          "configuration_sha256": "d2487f3f17b010583a18528b77b1815f07b8a5491f5bd1d45b7532685fc79fe5",
+          "solver_settings": {
+            "method": "BDF",
+            "rtol": 1e-12,
+            "atol": 1e-10,
+            "max_step_s": 0.5
+          }
+        }
+      ],
+      "error_ratio_half_perturbation": 2.0106044592503944,
+      "criteria_met": {
+        "relative_error_below_1e-3": false,
+        "error_decreases_O_delta2": true
+      },
+      "failure_cause": "Error no lineal, no numérico: el error relativo se divide por ~2 al dividir δ por 2 (desviación O(δ²)). En la silla la desviación crece como exp(0,0472 s⁻¹·t) ≈ ×4,1 en 30 s, de 0,035 K a ~0,14 K; con E/(R T²)=0,0714 1/K la curvatura de Arrhenius da un término cuadrático de ~0,9 % de la desviación. Con este punto de operación δ=1e-4 no cumple 1e-3; se estima que haría falta δ≲1e-5.",
+      "tolerances": {
+        "relative_error": 0.001,
+        "min_error_ratio_for_half_delta": 1.8
+      }
+    },
+    {
+      "name": "isothermal_first_order_limit",
+      "passed": true,
+      "reference": "C_A(t)=C_ss+(C_0−C_ss)exp(−(q/V+k)t)",
+      "runs": [
+        {
+          "run": "BDF",
+          "relative_error_C_A": 4.78773075169011e-10,
+          "temperature_drift_K": 0.0,
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 3000.0,
+            "requested_duration_s": 3000.0,
+            "samples": 301,
+            "rhs_evaluations": 672,
+            "final_state": {
+              "concentration_A_mol_m3": 326.66121664122943,
+              "concentration_B_mol_m3": 633.5091286625582,
+              "temperature_K": 300.0
+            }
+          },
+          "audit": {
+            "max_relative_residual": {
+              "moles_A": 7.055034255774045e-16,
+              "moles_B": 8.090424543438022e-16,
+              "moles_total": 5.362586684981888e-16,
+              "energy": 0.0
+            },
+            "max_absolute_residual": {
+              "moles_total_mol": 1.4210854715202004e-12,
+              "energy_J": 0.0
+            },
+            "tolerance_relative": 1e-08,
+            "min_concentration_A_mol_m3": 200.0,
+            "scope": "moles de A, de B y A+B; energía sensible del líquido con entalpías de entrada y salida, calor de reacción, camisa y calor externo",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "events": [],
+          "configuration_sha256": "25b53b7d016e27d83d6117d158339ac97fdbccab27da96bb750b6e783a5ef35a",
+          "solver_settings": {
+            "method": "BDF",
+            "rtol": 1e-08,
+            "atol": 1e-09,
+            "max_step_s": 10.0
+          }
+        },
+        {
+          "run": "Radau",
+          "relative_error_C_A": 1.0875879071837245e-10,
+          "temperature_drift_K": 0.0,
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 3000.0,
+            "requested_duration_s": 3000.0,
+            "samples": 301,
+            "rhs_evaluations": 2228,
+            "final_state": {
+              "concentration_A_mol_m3": 326.6612166417784,
+              "concentration_B_mol_m3": 633.509128663929,
+              "temperature_K": 300.0
+            }
+          },
+          "audit": {
+            "max_relative_residual": {
+              "moles_A": 4.305913851713973e-16,
+              "moles_B": 1.3610037473963127e-15,
+              "moles_total": 7.200166389035682e-16,
+              "energy": 0.0
+            },
+            "max_absolute_residual": {
+              "moles_total_mol": 2.1600499167107046e-12,
+              "energy_J": 0.0
+            },
+            "tolerance_relative": 1e-08,
+            "min_concentration_A_mol_m3": 200.0,
+            "scope": "moles de A, de B y A+B; energía sensible del líquido con entalpías de entrada y salida, calor de reacción, camisa y calor externo",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "events": [],
+          "configuration_sha256": "2dc30d6048c9e297591acc315a423da55a5033e563b0aaf9250e4963980662db",
+          "solver_settings": {
+            "method": "Radau",
+            "rtol": 1e-08,
+            "atol": 1e-09,
+            "max_step_s": 10.0
+          }
+        },
+        {
+          "run": "refined",
+          "relative_error_C_A": 3.1003126707648324e-10,
+          "temperature_drift_K": 0.0,
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 3000.0,
+            "requested_duration_s": 3000.0,
+            "samples": 301,
+            "rhs_evaluations": 730,
+            "final_state": {
+              "concentration_A_mol_m3": 326.6612166412569,
+              "concentration_B_mol_m3": 633.5091286625938,
+              "temperature_K": 300.0
+            }
+          },
+          "audit": {
+            "max_relative_residual": {
+              "moles_A": 6.282693663562991e-16,
+              "moles_B": 1.0412567543728474e-15,
+              "moles_total": 5.115907697472721e-16,
+              "energy": 0.0
+            },
+            "max_absolute_residual": {
+              "moles_total_mol": 1.5347723092418164e-12,
+              "energy_J": 0.0
+            },
+            "tolerance_relative": 1e-08,
+            "min_concentration_A_mol_m3": 200.0,
+            "scope": "moles de A, de B y A+B; energía sensible del líquido con entalpías de entrada y salida, calor de reacción, camisa y calor externo",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "events": [],
+          "configuration_sha256": "013a9affa5f4ad835b6e58fd0270d019c74dfa4f15e26cd1feb77f9188210234",
+          "solver_settings": {
+            "method": "BDF",
+            "rtol": 1e-10,
+            "atol": 1e-12,
+            "max_step_s": 10.0
+          }
+        }
+      ],
+      "tolerances": {
+        "relative_error_C_A": 1e-06,
+        "temperature_drift_K": 1e-09,
+        "conservation_relative": 1e-08
+      }
+    },
+    {
+      "name": "adiabatic_batch_invariant",
+      "passed": true,
+      "reference": "invariante T−T0=(−ΔH)(C_A0−C_A)/(ρCp); C_A(t) por inversión de la cuadratura t(C_A)",
+      "adiabatic_rise_K": 25.0,
+      "final_temperature_K": 324.9999999999993,
+      "expected_final_temperature_K": 325.0,
+      "errors": {
+        "invariant_K": 3.552713678800501e-13,
+        "final_temperature_K": 6.821210263296962e-13,
+        "C_A_relative_to_C_A0": 3.58208620809819e-08,
+        "T_vs_quadrature_K": 8.95521623078821e-07
+      },
+      "tolerances": {
+        "invariant_K": 0.0002,
+        "final_temperature_K": 0.0002,
+        "C_A_relative_to_C_A0": 1e-06,
+        "T_vs_quadrature_K": 0.0002,
+        "conservation_relative": 1e-08
+      },
+      "summary": {
+        "success": true,
+        "status": "ok",
+        "stop_reason": "completed",
+        "final_time_s": 3600.0,
+        "requested_duration_s": 3600.0,
+        "samples": 181,
+        "rhs_evaluations": 1086,
+        "final_state": {
+          "concentration_A_mol_m3": 1.333039310756196e-11,
+          "concentration_B_mol_m3": 999.999999999987,
+          "temperature_K": 324.9999999999993
+        }
+      },
+      "audit": {
+        "max_relative_residual": {
+          "moles_A": 1.3642420526593924e-15,
+          "moles_B": 0.0,
+          "moles_total": 1.3642420526593924e-15,
+          "energy": 3.312698610056509e-14
+        },
+        "max_absolute_residual": {
+          "moles_total_mol": 1.3642420526593924e-12,
+          "energy_J": 1.341104507446289e-06
+        },
+        "tolerance_relative": 1e-08,
+        "min_concentration_A_mol_m3": 1.333039310756196e-11,
+        "scope": "moles de A, de B y A+B; energía sensible del líquido con entalpías de entrada y salida, calor de reacción, camisa y calor externo",
+        "evaluated_at": "reported_samples_and_segment_endpoints"
+      },
+      "events": [],
+      "configuration_sha256": "b2263cb97e3b6fb90b68e4dd481e3c8d428a48d933fb9ec84c86ac2fc7ee1eb3",
+      "solver_settings": {
+        "method": "BDF",
+        "rtol": 1e-08,
+        "atol": 1e-09,
+        "max_step_s": 20.0
+      }
+    },
+    {
+      "name": "bdf_radau_and_refinement",
+      "passed": false,
+      "failure_cause": "Con las tolerancias del ejemplo (rtol=1e-8, atol=1e-9) BDF y Radau difieren más que 2e-4 K en el transitorio rápido que sale de la silla (máximo cerca de t=40 s). La diferencia baja con rtol (barrido diagnóstico), por lo que es error de truncamiento acumulado, no un defecto del modelo; el criterio no se cumple con la configuración por defecto.",
+      "diagnostic_tolerance_sweep_perturbation_plus": [
+        {
+          "rtol": 1e-08,
+          "atol": 1e-09,
+          "max_difference_T_K": 0.0004417875480271505,
+          "max_difference_C_relative": 2.3550240612451036e-06
+        },
+        {
+          "rtol": 1e-09,
+          "atol": 1e-10,
+          "max_difference_T_K": 5.2992587370681576e-05,
+          "max_difference_C_relative": 2.8257833420752834e-07
+        },
+        {
+          "rtol": 1e-10,
+          "atol": 1e-12,
+          "max_difference_T_K": 7.323292948058224e-06,
+          "max_difference_C_relative": 3.906338653791863e-08
+        }
+      ],
+      "reference": "BDF frente a Radau en trayectorias no lineales de Seborg; refinamiento rtol=1e-10 frente a fórmula cerrada (isotermo) y cuadratura (lote adiabático)",
+      "comparisons": [
+        {
+          "scenario": "perturbation_plus",
+          "max_difference_T_K": 0.0004417875480271505,
+          "max_difference_C_relative": 2.355024085545665e-06,
+          "bdf": {
+            "summary": {
+              "success": true,
+              "status": "ok",
+              "stop_reason": "completed",
+              "final_time_s": 1800.0,
+              "requested_duration_s": 1800.0,
+              "samples": 361,
+              "rhs_evaluations": 1859,
+              "final_state": {
+                "concentration_A_mol_m3": 877.2529460809773,
+                "concentration_B_mol_m3": 122.747053919024,
+                "temperature_K": 324.47544343159313
+              }
+            },
+            "audit": {
+              "max_relative_residual": {
+                "moles_A": 4.040523018208061e-15,
+                "moles_B": 1.3168206862311966e-15,
+                "moles_total": 3.932636529349793e-15,
+                "energy": 3.3247089705271683e-15
+              },
+              "max_absolute_residual": {
+                "moles_total_mol": 1.1645795439108042e-11,
+                "energy_J": 1.2689270079135895e-07
+              },
+              "tolerance_relative": 1e-08,
+              "min_concentration_A_mol_m3": 8.452543523146803,
+              "scope": "moles de A, de B y A+B; energía sensible del líquido con entalpías de entrada y salida, calor de reacción, camisa y calor externo",
+              "evaluated_at": "reported_samples_and_segment_endpoints"
+            },
+            "events": [],
+            "configuration_sha256": "aaacad45e61b5c1e447c50fb90b45f3c5e7e3c1aaf166a51ca7ca31d37aa09ef",
+            "solver_settings": {
+              "method": "BDF",
+              "rtol": 1e-08,
+              "atol": 1e-09,
+              "max_step_s": 5.0
+            }
+          },
+          "radau": {
+            "summary": {
+              "success": true,
+              "status": "ok",
+              "stop_reason": "completed",
+              "final_time_s": 1800.0,
+              "requested_duration_s": 1800.0,
+              "samples": 361,
+              "rhs_evaluations": 5155,
+              "final_state": {
+                "concentration_A_mol_m3": 877.2529460809989,
+                "concentration_B_mol_m3": 122.74705391900201,
+                "temperature_K": 324.47544343159416
+              }
+            },
+            "audit": {
+              "max_relative_residual": {
+                "moles_A": 3.7190846608321485e-15,
+                "moles_B": 1.933668613493709e-15,
+                "moles_total": 4.350533178979008e-15,
+                "energy": 3.8200157557891994e-15
+              },
+              "max_absolute_residual": {
+                "moles_total_mol": 9.698908343125368e-12,
+                "energy_J": 1.4423858374357224e-07
+              },
+              "tolerance_relative": 1e-08,
+              "min_concentration_A_mol_m3": 8.452516722196965,
+              "scope": "moles de A, de B y A+B; energía sensible del líquido con entalpías de entrada y salida, calor de reacción, camisa y calor externo",
+              "evaluated_at": "reported_samples_and_segment_endpoints"
+            },
+            "events": [],
+            "configuration_sha256": "8b14cc4d5659548dab614766746c560ae6e0c69ddbaf4c9bf53925406c308b57",
+            "solver_settings": {
+              "method": "Radau",
+              "rtol": 1e-08,
+              "atol": 1e-09,
+              "max_step_s": 5.0
+            }
+          }
+        },
+        {
+          "scenario": "coolant_step_290",
+          "max_difference_T_K": 1.0466172739143076e-05,
+          "max_difference_C_relative": 5.7519880215295416e-08,
+          "bdf": {
+            "summary": {
+              "success": true,
+              "status": "ok",
+              "stop_reason": "completed",
+              "final_time_s": 3600.0,
+              "requested_duration_s": 3600.0,
+              "samples": 721,
+              "rhs_evaluations": 1567,
+              "final_state": {
+                "concentration_A_mol_m3": 951.9412326460582,
+                "concentration_B_mol_m3": 48.05876735394124,
+                "temperature_K": 312.656208887276
+              }
+            },
+            "audit": {
+              "max_relative_residual": {
+                "moles_A": 6.95839855525222e-15,
+                "moles_B": 1.0049997323993106e-14,
+                "moles_total": 7.698173395416294e-15,
+                "energy": 2.0407843927561666e-14
+              },
+              "max_absolute_residual": {
+                "moles_total_mol": 3.3303138025075896e-11,
+                "energy_J": 1.369859091937542e-06
+              },
+              "tolerance_relative": 1e-08,
+              "min_concentration_A_mol_m3": 499.91828595865616,
+              "scope": "moles de A, de B y A+B; energía sensible del líquido con entalpías de entrada y salida, calor de reacción, camisa y calor externo",
+              "evaluated_at": "reported_samples_and_segment_endpoints"
+            },
+            "events": [
+              {
+                "time_s": 60.0,
+                "kind": "input_change",
+                "changes": {
+                  "coolant_temperature_K": 290.0
+                }
+              }
+            ],
+            "configuration_sha256": "25406253235f56b65be2c2c3bc3c777690dbf18666ed9133afc9f55c78431363",
+            "solver_settings": {
+              "method": "BDF",
+              "rtol": 1e-08,
+              "atol": 1e-09,
+              "max_step_s": 5.0
+            }
+          },
+          "radau": {
+            "summary": {
+              "success": true,
+              "status": "ok",
+              "stop_reason": "completed",
+              "final_time_s": 3600.0,
+              "requested_duration_s": 3600.0,
+              "samples": 721,
+              "rhs_evaluations": 5601,
+              "final_state": {
+                "concentration_A_mol_m3": 951.9412326460581,
+                "concentration_B_mol_m3": 48.058767353941235,
+                "temperature_K": 312.656208887276
+              }
+            },
+            "audit": {
+              "max_relative_residual": {
+                "moles_A": 6.542758221615674e-15,
+                "moles_B": 8.717279557967639e-15,
+                "moles_total": 7.18267906274647e-15,
+                "energy": 2.015484242458617e-14
+              },
+              "max_absolute_residual": {
+                "moles_total_mol": 3.409894588912721e-11,
+                "energy_J": 1.3549579307436943e-06
+              },
+              "tolerance_relative": 1e-08,
+              "min_concentration_A_mol_m3": 499.91828595865616,
+              "scope": "moles de A, de B y A+B; energía sensible del líquido con entalpías de entrada y salida, calor de reacción, camisa y calor externo",
+              "evaluated_at": "reported_samples_and_segment_endpoints"
+            },
+            "events": [
+              {
+                "time_s": 60.0,
+                "kind": "input_change",
+                "changes": {
+                  "coolant_temperature_K": 290.0
+                }
+              }
+            ],
+            "configuration_sha256": "7aa19d539532562513dd2bcf8a9bb6203758695046b52805ff1303a446027c63",
+            "solver_settings": {
+              "method": "Radau",
+              "rtol": 1e-08,
+              "atol": 1e-09,
+              "max_step_s": 5.0
+            }
+          }
+        }
+      ],
+      "refinement": [
+        {
+          "case": "isothermal_first_order",
+          "default_error_relative": 4.78773075169011e-10,
+          "refined_error_relative": 3.1003126707648324e-10,
+          "reduction": 1.5442735169382125,
+          "passed": true
+        },
+        {
+          "case": "adiabatic_batch",
+          "default_error_relative": 3.58208620809819e-08,
+          "refined_error_relative": 6.061028443582473e-10,
+          "reduction": 59.100303544870634,
+          "passed": true
+        }
+      ],
+      "tolerances": {
+        "bdf_radau_T_K": 0.0002,
+        "bdf_radau_C_relative": 1e-06,
+        "refinement_reduction": 5.0,
+        "refinement_floor": 1e-08
+      }
+    },
+    {
+      "name": "coolant_steps_vs_algebraic_roots",
+      "passed": false,
+      "reference": "raíces algebraicas con la T_c final; arranque en el estacionario intermedio (nominal), escalón a 60 s",
+      "steps": [
+        {
+          "coolant_temperature_K": 290.0,
+          "algebraic_steady_states": [
+            {
+              "temperature_K": 312.6562088872762,
+              "concentration_A_mol_m3": 951.9412326460581,
+              "concentration_B_mol_m3": 48.0587673539419,
+              "eigenvalues_1_s": [
+                [
+                  -0.018196275690608978,
+                  0.0
+                ],
+                [
+                  -0.035846801447975245,
+                  0.0
+                ]
+              ],
+              "trace_1_min": -3.2425846283150532,
+              "determinant_1_min2": 2.348201814385963,
+              "stable": true,
+              "type": "node"
+            }
+          ],
+          "final_state_bdf": {
+            "concentration_A_mol_m3": 951.9412326460582,
+            "concentration_B_mol_m3": 48.05876735394124,
+            "temperature_K": 312.656208887276
+          },
+          "final_state_radau": {
+            "concentration_A_mol_m3": 951.9412326460581,
+            "concentration_B_mol_m3": 48.058767353941235,
+            "temperature_K": 312.656208887276
+          },
+          "bdf": {
+            "summary": {
+              "success": true,
+              "status": "ok",
+              "stop_reason": "completed",
+              "final_time_s": 3600.0,
+              "requested_duration_s": 3600.0,
+              "samples": 7201,
+              "rhs_evaluations": 1567,
+              "final_state": {
+                "concentration_A_mol_m3": 951.9412326460582,
+                "concentration_B_mol_m3": 48.05876735394124,
+                "temperature_K": 312.656208887276
+              }
+            },
+            "audit": {
+              "max_relative_residual": {
+                "moles_A": 6.9904546793467164e-15,
+                "moles_B": 1.0151112523132071e-14,
+                "moles_total": 7.730681796771947e-15,
+                "energy": 2.057899493931465e-14
+              },
+              "max_absolute_residual": {
+                "moles_total_mol": 3.3644198538240744e-11,
+                "energy_J": 1.3773096725344658e-06
+              },
+              "tolerance_relative": 1e-08,
+              "min_concentration_A_mol_m3": 499.91828595865616,
+              "scope": "moles de A, de B y A+B; energía sensible del líquido con entalpías de entrada y salida, calor de reacción, camisa y calor externo",
+              "evaluated_at": "reported_samples_and_segment_endpoints"
+            },
+            "events": [
+              {
+                "time_s": 60.0,
+                "kind": "input_change",
+                "changes": {
+                  "coolant_temperature_K": 290.0
+                }
+              }
+            ],
+            "configuration_sha256": "b0f7fd708aae485206b107e2384a0d47246ac50e0538d15a0dd48d21170a331f",
+            "solver_settings": {
+              "method": "BDF",
+              "rtol": 1e-08,
+              "atol": 1e-09,
+              "max_step_s": 5.0
+            }
+          },
+          "radau": {
+            "summary": {
+              "success": true,
+              "status": "ok",
+              "stop_reason": "completed",
+              "final_time_s": 3600.0,
+              "requested_duration_s": 3600.0,
+              "samples": 7201,
+              "rhs_evaluations": 5601,
+              "final_state": {
+                "concentration_A_mol_m3": 951.9412326460581,
+                "concentration_B_mol_m3": 48.058767353941235,
+                "temperature_K": 312.656208887276
+              }
+            },
+            "audit": {
+              "max_relative_residual": {
+                "moles_A": 6.592289671093457e-15,
+                "moles_B": 8.730031870320208e-15,
+                "moles_total": 7.232990269544883e-15,
+                "energy": 2.0275012272414845e-14
+              },
+              "max_absolute_residual": {
+                "moles_total_mol": 3.540634452292579e-11,
+                "energy_J": 1.3624085113406181e-06
+              },
+              "tolerance_relative": 1e-08,
+              "min_concentration_A_mol_m3": 499.91828595865616,
+              "scope": "moles de A, de B y A+B; energía sensible del líquido con entalpías de entrada y salida, calor de reacción, camisa y calor externo",
+              "evaluated_at": "reported_samples_and_segment_endpoints"
+            },
+            "events": [
+              {
+                "time_s": 60.0,
+                "kind": "input_change",
+                "changes": {
+                  "coolant_temperature_K": 290.0
+                }
+              }
+            ],
+            "configuration_sha256": "4cf86c4986f7ba780fb113e7c368c29468951d634109d8f92e67a4c904b8ef33",
+            "solver_settings": {
+              "method": "Radau",
+              "rtol": 1e-08,
+              "atol": 1e-09,
+              "max_step_s": 5.0
+            }
+          },
+          "matched_root": {
+            "temperature_K": 312.6562088872762,
+            "concentration_A_mol_m3": 951.9412326460581,
+            "concentration_B_mol_m3": 48.0587673539419,
+            "eigenvalues_1_s": [
+              [
+                -0.018196275690608978,
+                0.0
+              ],
+              [
+                -0.035846801447975245,
+                0.0
+              ]
+            ],
+            "trace_1_min": -3.2425846283150532,
+            "determinant_1_min2": 2.348201814385963,
+            "stable": true,
+            "type": "node"
+          },
+          "error_T_K": 1.7053025658242404e-13,
+          "error_C_A_relative": 1.1368683772161603e-16,
+          "passed": true
+        },
+        {
+          "coolant_temperature_K": 305.0,
+          "algebraic_steady_states": [
+            {
+              "temperature_K": 378.0652229545289,
+              "concentration_A_mol_m3": 135.1960047320629,
+              "concentration_B_mol_m3": 864.8039952679371,
+              "eigenvalues_1_s": [
+                [
+                  0.004890067506214539,
+                  0.05703131980471766
+                ],
+                [
+                  0.004890067506214539,
+                  -0.05703131980471766
+                ]
+              ],
+              "trace_1_min": 0.5868081007457424,
+              "determinant_1_min2": 11.795343115979925,
+              "stable": false,
+              "type": "focus"
+            }
+          ],
+          "final_state_bdf": {
+            "concentration_A_mol_m3": 225.73818810271663,
+            "concentration_B_mol_m3": 774.2618118972836,
+            "temperature_K": 364.41673387337016
+          },
+          "final_state_radau": {
+            "concentration_A_mol_m3": 225.7182131005347,
+            "concentration_B_mol_m3": 774.2817868994647,
+            "temperature_K": 364.4181199275436
+          },
+          "bdf": {
+            "summary": {
+              "success": true,
+              "status": "ok",
+              "stop_reason": "completed",
+              "final_time_s": 3600.0,
+              "requested_duration_s": 3600.0,
+              "samples": 7201,
+              "rhs_evaluations": 18389,
+              "final_state": {
+                "concentration_A_mol_m3": 225.73818810271663,
+                "concentration_B_mol_m3": 774.2618118972836,
+                "temperature_K": 364.41673387337016
+              }
+            },
+            "audit": {
+              "max_relative_residual": {
+                "moles_A": 5.8572970814853656e-15,
+                "moles_B": 5.30251602183282e-15,
+                "moles_total": 7.604936425081654e-15,
+                "energy": 3.5381144726439452e-15
+              },
+              "max_absolute_residual": {
+                "moles_total_mol": 4.547118237496761e-11,
+                "energy_J": 5.823094397783279e-07
+              },
+              "tolerance_relative": 1e-08,
+              "min_concentration_A_mol_m3": 6.172789661681746,
+              "scope": "moles de A, de B y A+B; energía sensible del líquido con entalpías de entrada y salida, calor de reacción, camisa y calor externo",
+              "evaluated_at": "reported_samples_and_segment_endpoints"
+            },
+            "events": [
+              {
+                "time_s": 60.0,
+                "kind": "input_change",
+                "changes": {
+                  "coolant_temperature_K": 305.0
+                }
+              }
+            ],
+            "configuration_sha256": "bb8e36ea552e478154dddcc78b3b62b36a6f0b1ba3a3fcbf85c4915ea64c3020",
+            "solver_settings": {
+              "method": "BDF",
+              "rtol": 1e-08,
+              "atol": 1e-09,
+              "max_step_s": 5.0
+            }
+          },
+          "radau": {
+            "summary": {
+              "success": true,
+              "status": "ok",
+              "stop_reason": "completed",
+              "final_time_s": 3600.0,
+              "requested_duration_s": 3600.0,
+              "samples": 7201,
+              "rhs_evaluations": 43907,
+              "final_state": {
+                "concentration_A_mol_m3": 225.7182131005347,
+                "concentration_B_mol_m3": 774.2817868994647,
+                "temperature_K": 364.4181199275436
+              }
+            },
+            "audit": {
+              "max_relative_residual": {
+                "moles_A": 1.030101986354311e-14,
+                "moles_B": 6.108990907968187e-15,
+                "moles_total": 8.2038950796124e-15,
+                "energy": 4.023246728069739e-15
+              },
+              "max_absolute_residual": {
+                "moles_total_mol": 4.462918923309189e-11,
+                "energy_J": 8.323695510625839e-07
+              },
+              "tolerance_relative": 1e-08,
+              "min_concentration_A_mol_m3": 6.172767358795827,
+              "scope": "moles de A, de B y A+B; energía sensible del líquido con entalpías de entrada y salida, calor de reacción, camisa y calor externo",
+              "evaluated_at": "reported_samples_and_segment_endpoints"
+            },
+            "events": [
+              {
+                "time_s": 60.0,
+                "kind": "input_change",
+                "changes": {
+                  "coolant_temperature_K": 305.0
+                }
+              }
+            ],
+            "configuration_sha256": "c0f10e481fce55fb36619dd21782b5accb505ba690c9f7bfa492e60d2861f2cf",
+            "solver_settings": {
+              "method": "Radau",
+              "rtol": 1e-08,
+              "atol": 1e-09,
+              "max_step_s": 5.0
+            }
+          },
+          "limit_cycle": {
+            "BDF": {
+              "period_s": 131.57379527028814,
+              "period_spread_s": 0.0095815598133413,
+              "max_K": 405.4532956335934,
+              "min_K": 362.45058380341277,
+              "peak_spread_K": 0.002817278679060564,
+              "trough_spread_K": 4.321230034065593e-05,
+              "cycles": 13
+            },
+            "Radau": {
+              "period_s": 131.57406319965995,
+              "period_spread_s": 0.009483583149176411,
+              "max_K": 405.45347854310563,
+              "min_K": 362.4505231131906,
+              "peak_spread_K": 0.0027666369937833224,
+              "trough_spread_K": 7.783881642353663e-06,
+              "cycles": 13
+            }
+          },
+          "passed": false,
+          "failure_cause": "Con T_c=305 K el único estacionario algebraico en [300, 450] K es un foco inestable; no existe estacionario final y la trayectoria converge a un ciclo límite. El criterio 'estacionario final = raíz algebraica' no es alcanzable para este escalón.",
+          "limit_cycle_agreement": {
+            "period_relative": 2.036342960627964e-06,
+            "max_K": 0.00018290951220478746,
+            "min_K": 6.069022214205688e-05
+          },
+          "limit_cycle_consistent": true,
+          "limit_cycle_tolerances": {
+            "period_relative": 0.0001,
+            "extrema_K": 0.001,
+            "min_peak_to_peak_K": 1.0
+          }
+        }
+      ],
+      "published_curve_reproduced": false,
+      "tolerances": {
+        "final_T_K": 0.0002,
+        "final_C_A_relative": 1e-06,
+        "distinct_final_T_K": 1.0
+      }
+    }
+  ]
+}
