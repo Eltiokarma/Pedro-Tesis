@@ -231,6 +231,12 @@ código: esta queda identificada por el commit y la ejecución de CI.
 
 ## Alcance que queda pendiente
 
+[Soplo único de Anzelius–Schumann](INTERCAMBIADOR_SOPLO_UNICO.md) reproduce una
+solución publicada del límite un fluido + pared, con convergencia espacial y
+temporal. Es una reproducción parcial: el caso publicado de dos corrientes sigue
+pendiente. [`dynamic-network/v3`](REDES_MULTIFLUIDO.md) conecta el intercambiador
+con fluidos distintos en cada lado.
+
 El componente está conectado mediante
 [`dynamic-network/v2`](REDES_CON_INTERCAMBIADOR.md), con editor de conexiones en
 el menú Simulación, API y CLI. La red exige un fluido común y conserva las

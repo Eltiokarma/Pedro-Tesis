@@ -210,6 +210,9 @@ deshabilitado y entradas prescritas para cada ensayo. Su objetivo utiliza la
 salida densa del integrador en los tiempos observados; la comparación simple
 de CSV descrita arriba conserva su interpolación propia.
 
+Los casos v1/v3 con entradas prescritas se pueden compilar a una red
+conservativa pública con el [adaptador del piloto](PILOTO_EN_RED.md).
+
 Quedan para etapas posteriores los intervalos de incertidumbre paramétrica,
 la identificabilidad estructural, generación de modelos por IA y conexión
 OPC UA. La prioridad experimental es obtener una ficha real y registros de

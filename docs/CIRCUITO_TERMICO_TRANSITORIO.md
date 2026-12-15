@@ -78,7 +78,7 @@ Para crear un caso editable desde CLI:
 python dynamic_cli.py --thermal-loop --write-example circuito.json
 ```
 
-Después puede ejecutarse el JSON con la misma CLI usada para los casos anteriores. El nuevo formato v3 todavía no está admitido por la calibración: esa función mantiene soporte para v1/v2. El foco actual es comprobar las ecuaciones y el solver del circuito; no se estima automáticamente su configuración a partir de registros.
+Después puede ejecutarse el JSON con la misma CLI usada para los casos anteriores. Desde el 15 de diciembre de 2026 la calibración admite el formato v3 (UA ambiente del depósito y eficiencia del calentador, con verdad sintética por exponencial matricial; ver [CALIBRACION_TRANSITORIA.md](CALIBRACION_TRANSITORIA.md)); el diálogo Qt del tanque todavía no lo ofrece. El foco actual es comprobar las ecuaciones y el solver del circuito; no se estima automáticamente su configuración a partir de registros.
 
 ```console
 python gate_dynamic_thermal_loop.py --out outputs/dynamic_thermal_loop_gate.json --overwrite
@@ -101,4 +101,4 @@ Todos los casos del motor deben terminar correctamente y tener residuos relativo
 
 Ampliar una colección de casos publicados con parámetros, condiciones iniciales, secuencias de perturbaciones, unidades y resultados de referencia completos. Cada ficha debe distinguir reproducción exacta, adaptación y prueba límite propia. Incorporar nuevas familias físicas solo cuando haya un caso trazable que las exija y permita comprobarlas.
 
-El trabajo pendiente incluye propiedades variables, presión y cambios de fase, transporte distribuido, inicialización de redes más generales y equipos industriales adicionales. Una comparación instalada contra DWSIM/Modelica/IDAES también es pendiente; citar sus modelos no equivale a ejecutarlos. La validación experimental no forma parte del criterio de cierre actual.
+El circuito v3 con entradas prescritas puede compilarse a red con el [adaptador del piloto](PILOTO_EN_RED.md). El trabajo pendiente incluye propiedades variables, presión y cambios de fase, transporte distribuido, inicialización de redes más generales y equipos industriales adicionales. Una comparación instalada contra DWSIM/Modelica/IDAES también es pendiente; citar sus modelos no equivale a ejecutarlos. La validación experimental no forma parte del criterio de cierre actual.
