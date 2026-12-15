@@ -236,3 +236,50 @@ def test_b5_fichas_moleculares_usan_la_familia_del_token(app, spec_atomos):
     assert all(f"font-family:'{fam}'" in l.text() for l in chips)
     pesos = [l for l in w.findChildren(QLabel) if l.text().startswith("A = ")]
     assert pesos and all(l.font().family() == fam for l in pesos)
+
+
+# ─────────────── B6 · chip «auto» legible en oscuro ───────────────
+
+def _luminancia(c):
+    def lin(v):
+        v = v / 255.0
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    return (0.2126 * lin(c.red()) + 0.7152 * lin(c.green())
+            + 0.0722 * lin(c.blue()))
+
+
+def _contraste(a, b):
+    la, lb = sorted((_luminancia(a), _luminancia(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+@pytest.mark.parametrize("tema", ["dark", "light"])
+@pytest.mark.parametrize("estado", ["auto", "spec"])
+def test_b6_chip_del_campo_tiene_contraste(app, tema_restaurado, tema,
+                                           estado):
+    """El chip «auto» pintaba un blanco al 50 % sobre auto_bg: en oscuro
+    eso es gris, y el texto ink_mute quedaba gris sobre gris (~1,2:1).
+    Se mide sobre el render real: fondo muestreado del chip contra la
+    tinta del texto, ≥ 4,5:1 (WCAG AA, texto chico)."""
+    from PySide6.QtGui import QColor
+    from PySide6.QtWidgets import QWidget, QVBoxLayout
+    tokens.apply_preferences(theme=tema)
+    tokens._PrefsBus.emit()
+    from block_inspector import SpecField
+    host = QWidget()
+    host.setStyleSheet(f"background:{tokens.TOK['bg_elev']};")
+    lay = QVBoxLayout(host)
+    f = SpecField("38.7", "kW", state=estado)
+    lay.addWidget(f)
+    host.resize(300, 60)
+    host.show()
+    app.processEvents()
+    assert "rgba(" not in f.styleSheet(), "color literal fuera de tokens"
+    t = f._toggle
+    img = t.grab().toImage()
+    fondo = img.pixelColor(6, t.height() // 2 - 3)
+    tinta = QColor(tokens.TOK["ink_mute"])
+    assert _contraste(fondo, tinta) >= 4.5, \
+        f"{tema}/{estado}: {fondo.name()} vs {tinta.name()} " \
+        f"= {_contraste(fondo, tinta):.2f}:1"
+    host.close()

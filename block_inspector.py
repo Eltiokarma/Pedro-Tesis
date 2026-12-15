@@ -328,7 +328,11 @@ class SpecField(QFrame):
                 color: {TOK["ink_soft"]};
             }}
             #specToggle {{
-                background: rgba(255,255,255,0.5);
+                /* bg_elev, no un blanco al 50 %: en oscuro ese blanco
+                   sobre auto_bg daba gris y el texto ink_mute quedaba
+                   gris sobre gris (1,2:1).  Con bg_elev: 6,2:1 en
+                   oscuro y 6,0:1 en claro (auditoría UI 3 §4.3, B6). */
+                background: {TOK["bg_elev"]};
                 color: {TOK["ink_mute"]};
                 border: 1px solid {TOK["line"]};
                 border-radius: 4px;
