@@ -364,17 +364,26 @@ def _specific_stream_enthalpy(s):
     parts = _species_streams(s)
     if parts is None:
         return None
+    # Agua pura (A2): la parte vapor del agua usa IF97 a la presión de la
+    # corriente. Un ΔH_vap manual del usuario conserva el modelo anterior.
+    pure_water = (s.delta_h_vap_override <= 0 and pure_water_fraction(
+        s.composition, s.main_component) is not None)
+    pressure = getattr(s, "pressure_bar", None)
     result = 0.0
     for w, probe in parts:
         beta = qualities[_canonical_caloric_name(probe.main_component)] if qualities else bulk_beta
         hl = _liquid_enthalpy(probe, s.temperature) if beta < 1 else 0.0
-        hg = 0.0
-        if beta > 0:
+        hg = None
+        if beta > 0 and pure_water and _is_water(probe.main_component):
+            hg = water_vapor_enthalpy_if97_kJ_kg(s.temperature, pressure)
+        if beta > 0 and hg is None:
             offset = _gas_reference_offset(probe)
             sensible = _integral_cp(probe, T_REF_C, s.temperature, "gas")
             if offset is None or sensible is None:
                 return None
             hg = offset + sensible
+        if hg is None:
+            hg = 0.0
         if hl is None:
             return None
         result += w * ((1 - beta) * hl + beta * hg)
@@ -494,6 +503,29 @@ def water_vapor_enthalpy_if97_kJ_kg(T_C, pressure_bar):
     return None if h is None else h - if97_reference_kJ_kg()
 
 
+def _if97_superheat_floor_C(probe, target, lo_C):
+    """Cota inferior de T para invertir vapor de agua pura por IF97.
+
+    Por debajo de T_sat(p) el vapor se evalúa saturado a T, y h_g(T) tiene
+    un máximo cerca de 235 °C: sobre ~31 bar la función h(T) no es monótona
+    entre ese máximo y T_sat(p). Si el objetivo está en la rama
+    sobrecalentada (h >= h a T_sat(p)), la raíz se busca desde T_sat(p).
+    """
+    import steam_tables as st
+    if (probe.delta_h_vap_override > 0 or resolved_vapor_fraction(probe) != 1.0
+            or pure_water_fraction(probe.composition, probe.main_component) is None):
+        return lo_C
+    try:
+        t_sat = st.saturation_temperature_K(float(probe.pressure_bar) / _BAR_PER_MPA) - 273.15
+    except (AttributeError, TypeError, ValueError):
+        return lo_C
+    saved = probe.temperature
+    probe.temperature = t_sat
+    h_sat = _specific_stream_enthalpy(probe)
+    probe.temperature = saved
+    return max(lo_C, t_sat) if h_sat is not None and target >= h_sat else lo_C
+
+
 def temperature_for_enthalpy(s, target_kW, lo_C=-273.14, hi_C=2000.0):
     """Invert the same fixed-phase caloric model without mutating the stream.
 
@@ -504,6 +536,7 @@ def temperature_for_enthalpy(s, target_kW, lo_C=-273.14, hi_C=2000.0):
         return None
     target = target_kW * SEC_PER_YEAR / (s.mass_flow * TM_TO_KG)
     probe = copy.copy(s)
+    lo_C = _if97_superheat_floor_C(probe, target, lo_C)
     # Expand around the current state: avoids evaluating invalid Cp at
     # arbitrary extreme temperatures when the answer is nearby.
     centre = min(max(s.temperature, lo_C), hi_C)
@@ -544,9 +577,10 @@ class _CompStream:
     """Stream mínimo construido desde (composition, T, phase, vfrac) para
     alimentar _resolve_cp / _resolve_dh_vap sin un Stream real."""
     __slots__ = ("composition", "temperature", "phase", "vapor_fraction",
-                 "main_component", "cp", "delta_h_vap_override", "mass_flow")
+                 "main_component", "cp", "delta_h_vap_override", "mass_flow",
+                 "pressure_bar")
 
-    def __init__(self, composition, T_C, phase, vapor_fraction):
+    def __init__(self, composition, T_C, phase, vapor_fraction, pressure_bar=None):
         self.composition = composition or {}
         self.temperature = float(T_C)
         self.phase = (phase or "liquid")
@@ -555,18 +589,22 @@ class _CompStream:
         self.cp = 0.0
         self.delta_h_vap_override = 0.0
         self.mass_flow = 1.0
+        self.pressure_bar = pressure_bar
 
 
 def specific_enthalpy_kJ_kg(composition: Dict[str, float], T_C: float,
                             phase: str = "liquid",
-                            vapor_fraction: float = 0.0) -> Optional[float]:
+                            vapor_fraction: float = 0.0,
+                            pressure_bar: Optional[float] = None) -> Optional[float]:
     """Entalpía específica [kJ/kg] mediante el mismo modelo que el solver.
 
     h_liq = integral(Cp_liq, 25, T); h_gas = offset + integral(Cp_gas,25,T).
     Two-phase interpolates these with the MASS vapor fraction.  Pressure
-    departures and excess/mixing enthalpy are outside this caloric model.
+    departures and excess/mixing enthalpy are outside this caloric model,
+    salvo el vapor de agua pura con ``pressure_bar`` dado, que usa IF97
+    (ver ``water_vapor_enthalpy_if97_kJ_kg``). Sin presión, modelo anterior.
     """
-    sh = _CompStream(composition, T_C, phase, vapor_fraction)
+    sh = _CompStream(composition, T_C, phase, vapor_fraction, pressure_bar)
     return _specific_stream_enthalpy(sh)
 
 

@@ -101,5 +101,101 @@ class TestVaporIF97(unittest.TestCase):
         self.assertIsNone(se.water_vapor_enthalpy_if97_kJ_kg(150.0, None))
 
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
+# ── Conexión al solver (A2): estados tomados de los ejemplos ──────────────
+from flowsheet_model import SEC_PER_YEAR, TM_TO_KG, Stream  # noqa: E402
+
+KG_S = SEC_PER_YEAR / TM_TO_KG   # 1 kg/s en t/a: H [kW] = h [kJ/kg]
+
+
+def _stream(T, p, phase="vapor", x=0.0, comp=None):
+    return Stream(1, "s", 0, 1, mass_flow=KG_S, composition=comp or {"water": 1.0},
+                  phase=phase, vapor_fraction=x, temperature=T, pressure_bar=p)
+
+
+class TestCorrientesDeAguaPura(unittest.TestCase):
+    # Valores impresos: tablas de vapor de Çengel y Boles, Termodinámica,
+    # Tablas A-5 y A-6 (redondeo a 0,1 kJ/kg; basadas en IAPWS-95, que
+    # IF97 reproduce dentro de esa cifra).
+    def test_rankine_60_bar_450C(self):
+        h = se.stream_enthalpy_kW(_stream(450.0, 60.0))
+        self.assertAlmostEqual(h + H0, 3302.9, delta=0.2)
+
+    def test_steam_turbine_40_bar_400C(self):
+        h = se.stream_enthalpy_kW(_stream(400.0, 40.0))
+        self.assertAlmostEqual(h + H0, 3214.5, delta=0.2)
+
+    def test_vapor_de_media_saturado_30_bar(self):
+        # Ejemplo industrial: S-MP-steam a 30 bar saturado; h_g = 2803,2.
+        T_sat = st.saturation_temperature_K(3.0) - 273.15
+        h = se.stream_enthalpy_kW(_stream(T_sat, 30.0))
+        self.assertAlmostEqual(h + H0, 2803.2, delta=0.1)
+
+    def test_dos_fases_mezcla_liquido_del_modelo_y_vapor_if97(self):
+        T_sat = st.saturation_temperature_K(0.01) - 273.15
+        hg = st.saturation_properties(p_MPa=0.01)["hg_kJ_kg"] - H0
+        h = se.stream_enthalpy_kW(_stream(T_sat, 0.1, "two_phase", 0.8))
+        self.assertAlmostEqual(h, 0.2 * _h_liq(T_sat) + 0.8 * hg, places=6)
+
+    def test_liquido_y_mezclas_no_cambian(self):
+        # El líquido conserva el modelo de Cp (con o sin presión).
+        self.assertEqual(se.stream_enthalpy_kW(_stream(80.0, 30.0, "liquid")), _h_liq(80.0))
+        # Una mezcla (1 % de etanol) sigue con el modelo anterior.
+        comp = {"water": 0.99, "ethanol": 0.01}
+        self.assertEqual(
+            se.stream_enthalpy_kW(_stream(200.0, 25.0, comp=comp)),
+            se.specific_enthalpy_kJ_kg(comp, 200.0, "vapor", 1.0))
+
+    def test_sin_presion_conserva_el_modelo_anterior(self):
+        with_p = se.specific_enthalpy_kJ_kg({"water": 1.0}, 450.0, "vapor", 1.0, 60.0)
+        without = se.specific_enthalpy_kJ_kg({"water": 1.0}, 450.0, "vapor", 1.0)
+        self.assertAlmostEqual(with_p, se.stream_enthalpy_kW(_stream(450.0, 60.0)), places=9)
+        self.assertGreater(without - with_p, 50.0)   # el gas ideal sobrestima a 60 bar
+
+    def test_override_manual_de_latente_conserva_el_modelo_anterior(self):
+        # Con ΔH_vap manual la h no depende de p (modelo anterior), y difiere de IF97.
+        a, b = _stream(450.0, 60.0), _stream(450.0, 1.0)
+        a.delta_h_vap_override = b.delta_h_vap_override = 2257.0
+        self.assertEqual(se.stream_enthalpy_kW(a), se.stream_enthalpy_kW(b))
+        self.assertGreater(abs(se.stream_enthalpy_kW(a)
+                               - se.stream_enthalpy_kW(_stream(450.0, 60.0))), 1.0)
+
+    def test_inversion_vuelve_a_la_rama_sobrecalentada(self):
+        for T in (250.6, 300.0, 400.0):
+            s = _stream(T, 40.0)
+            target = se.stream_enthalpy_kW(s)
+            s.temperature = 200.0
+            self.assertAlmostEqual(se.temperature_for_enthalpy(s, target), T, places=6)
+
+
+class TestMaquinasDeVapor(unittest.TestCase):
+    def test_expansion_isentropica_rankine_contra_tabla(self):
+        # 6 MPa, 450 °C: s = 6.7219 kJ/(kg K). A 10 kPa: s_f = 0.6492,
+        # s_fg = 7.5010, h_f = 191.81, h_fg = 2392.1 → x_s = 0.8096,
+        # Δh_s = 3302.9 − (191.81 + 0.8096·2392.1) = 1174.4 kJ/kg.
+        from steam_expander import wet_steam_expander
+        r = wet_steam_expander(_stream(450.0, 60.0), 0.1, 1.0, 1.0)
+        self.assertAlmostEqual(r["isentropic_vapor_fraction"], 0.8096, delta=5e-4)
+        self.assertAlmostEqual(-r["W_isen_kW"], 1174.4, delta=1.0)
+        self.assertAlmostEqual(r["s_out_kJ_kgK"], r["s_in_kJ_kgK"], places=9)
+
+    def test_expansion_real_cierra_primera_ley(self):
+        from steam_expander import wet_steam_expander
+        feed = _stream(400.0, 40.0)
+        r = wet_steam_expander(feed, 4.0, 0.75, 0.95)
+        out = _stream(r["T_out_C"], 4.0, r["phase"], r["vapor_fraction"])
+        dh = se.stream_enthalpy_kW(out) - se.stream_enthalpy_kW(feed)
+        self.assertAlmostEqual(dh, r["W_act_kW"] - r["Q_mechanical_loss_kW"], places=8)
+        # Salida sobrecalentada: T_sat(4 bar) = 143.6 °C.
+        self.assertEqual(r["phase"], "vapor")
+        self.assertGreater(r["T_out_C"], 143.6)
+
+    def test_compresor_de_vapor_isentropico_y_cierre(self):
+        from compressor_thermo import gas_machine_for_stream
+        feed = _stream(180.0, 1.0, "gas")
+        r = gas_machine_for_stream(feed, 3.0, 1.0, 1.0)
+        self.assertAlmostEqual(r["s_out_kJ_kgK"], r["s_in_kJ_kgK"], places=8)
+        ref = st.properties_ps(0.3, st.properties_pT(0.1, 453.15)["s_kJ_kg_K"])
+        self.assertAlmostEqual(r["T_out_K"], ref["T_K"], places=6)
+        out = _stream(r["T_out_C"], 3.0, "vapor")
+        self.assertAlmostEqual(se.stream_enthalpy_kW(out) - se.stream_enthalpy_kW(feed),
+                               r["W_act_kW"], places=8)
