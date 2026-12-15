@@ -213,3 +213,26 @@ def test_b4_foco_usa_el_estilo_de_foco_del_inspector():
     qss = rb._hd.styleSheet()
     foco = qss.split(":focus", 1)[1]
     assert tokens.TOK["accent"] in foco and tokens.TOK["bg_mute"] in foco
+
+
+# ─────────────── B5 · book_table sin la familia escrita a mano ───────────────
+
+def test_b5_book_table_no_hardcodea_la_fuente():
+    """Las fichas IN/OUT y el «A = …» escribían «IBM Plex Mono» literal
+    en vez de pasar por los tokens: sin el fallback de pfd_fonts."""
+    import book_table
+    with open(book_table.__file__, encoding="utf-8") as f:
+        src = f.read()
+    assert "IBM Plex" not in src
+
+
+def test_b5_fichas_moleculares_usan_la_familia_del_token(app, spec_atomos):
+    from PySide6.QtWidgets import QLabel
+    from book_table import AtomBalanceCard
+    fam = tokens.qfont(tokens.FONT_VALUE).family()
+    w = AtomBalanceCard(spec_atomos)
+    chips = [l for l in w.findChildren(QLabel) if "font-family" in l.text()]
+    assert chips
+    assert all(f"font-family:'{fam}'" in l.text() for l in chips)
+    pesos = [l for l in w.findChildren(QLabel) if l.text().startswith("A = ")]
+    assert pesos and all(l.font().family() == fam for l in pesos)

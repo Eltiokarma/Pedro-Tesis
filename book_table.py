@@ -750,8 +750,13 @@ class AtomBalanceCard(QFrame):
         nm.setStyleSheet(f"color:{_tok('ink')}; border:0;")
         name_col.addWidget(nm)
         aw = QLabel(f"A = {el.get('A', '')}")
-        f_a = qfont(FONT_LABEL)
-        aw.setFont(QFont("IBM Plex Mono", int(FONT_LABEL[1])))
+        # Mono del token de valores, al tamaño del de labels y peso
+        # regular: lo mismo que pintaba el QFont literal, pero resuelto
+        # por qfont (fallback de pfd_fonts si Plex no está embebido).
+        f_a = qfont(FONT_VALUE)
+        f_a.setPointSizeF(float(int(FONT_LABEL[1])))
+        f_a.setWeight(QFont.Normal)
+        aw.setFont(f_a)
         aw.setStyleSheet(f"color:{_tok('ink_soft')}; border:0;")
         name_col.addWidget(aw)
         cell0.addLayout(name_col)
@@ -836,7 +841,7 @@ class AtomBalanceCard(QFrame):
     def _mol_chip(self, m: dict) -> QLabel:
         chip = QLabel()
         chip.setTextFormat(Qt.RichText)
-        mono = "'IBM Plex Mono',monospace"
+        mono = f"'{qfont(FONT_VALUE).family()}',monospace"
         chip.setText(
             f'<span style="font-family:{mono}; font-size:{FONT_VALUE[1]}pt; '
             f'font-weight:600; color:{_tok("ink")};">{m.get("f", "")}</span>'

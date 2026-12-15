@@ -12,8 +12,10 @@ por ítem en `docs/capturas/`.  Se corre una vez sobre el código previo
     QT_QPA_PLATFORM=offscreen python tools/capturas_frente_b.py --sufijo despues --items B6,B7
 
 Casos:
-  B1, B5  AtomBalanceCard de R-101 (`sulfuric`) en un scroll del ancho de
-          tarjeta del inspector por defecto (280 px, auditoría UI 3 §3.2).
+  B1, B5  AtomBalanceCard de R-101 (`sulfuric`) en un scroll: B1 al ancho
+          de tarjeta del inspector por defecto (280 px, auditoría UI 3
+          §3.2); B5 a 480 px, donde IN/OUT no se apilan y la captura
+          compara solo la tipografía.
   B2      Tabla de etapas Wang-Henke (benceno/tolueno, N = 8, el mismo
           caso de tests/test_ciclo4_design.py).
   B3      Badge de correlación + tarjeta WHB de E-102 (`methanol`).
@@ -106,21 +108,22 @@ def _scroll_tarjeta(widget, ancho, alto):
 
 # ─────────────────────────── casos ───────────────────────────
 
-def cap_atomos(app, sufijo, nombre):
-    """B1 / B5: tarjeta de balance de átomos al ancho de la tarjeta."""
+def cap_atomos(app, sufijo, nombre, ancho=ANCHO_TARJETA):
+    """B1 / B5: tarjeta de balance de átomos (B1 al ancho de la tarjeta;
+    B5 ancho, donde B1 no apila, para comparar solo la tipografía)."""
     import inspector_evidence as ev
     from book_table import AtomBalanceCard
     fs = _resolver("sulfuric")
     spec = ev.atom_balance_book_spec(_bloque(fs, "R-101"), fs)
     card = AtomBalanceCard(spec)
-    sa = _scroll_tarjeta(card, ANCHO_TARJETA, 10)
+    sa = _scroll_tarjeta(card, ancho, 10)
     sa.show(); app.processEvents(); app.processEvents()
-    alto = card.heightForWidth(ANCHO_TARJETA) if card.hasHeightForWidth() \
+    alto = card.heightForWidth(ancho) if card.hasHeightForWidth() \
         else card.sizeHint().height()
     alto = max(alto, card.minimumSizeHint().height(), card.height())
-    sa.setFixedSize(ANCHO_TARJETA + 2,
+    sa.setFixedSize(ancho + 2,
                     alto + 2 + sa.horizontalScrollBar().sizeHint().height())
-    return _guardar(_host(sa, ANCHO_TARJETA + 2,
+    return _guardar(_host(sa, ancho + 2,
                           alto=sa.height() + 20), nombre, sufijo, app)
 
 
@@ -253,7 +256,7 @@ CASOS = {
     "B2": cap_b2,
     "B3": cap_b3,
     "B4": cap_b4,
-    "B5": lambda app, s: cap_atomos(app, s, "B5"),
+    "B5": lambda app, s: cap_atomos(app, s, "B5", ancho=480),
     "B6": cap_b6,
     "B7": cap_b7,
     "B8": cap_b8,
