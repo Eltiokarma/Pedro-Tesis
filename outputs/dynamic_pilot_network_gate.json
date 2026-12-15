@@ -1,0 +1,1241 @@
+{
+  "schema_version": "dynamic-pilot-network-verification/v1",
+  "success": true,
+  "data_kind": "synthetic_theoretical_verification",
+  "comparison_with_external_simulator_executed": false,
+  "checks": [
+    {
+      "name": "heating_500kg_pi_disabled",
+      "passed": true,
+      "classification": "documented_adaptation",
+      "reference": "simulate_dynamic_tank en los mismos tiempos (tanque, pared, camisa)",
+      "tolerances": {
+        "temperature_K": 0.0002
+      },
+      "errors": {
+        "data/dynamic_examples/heating_500kg.json": {
+          "max_abs_temperature_error_K": {
+            "tank": 3.104247525698156e-08,
+            "wall": 2.1697775309803546e-06,
+            "jacket": 2.6712977501119894e-06
+          },
+          "max_relative_tank_mass_error": 0.0,
+          "max_relative_liquid_mass_error_excluding_wall": 0.0,
+          "max_abs_tracer_mass_fraction_error": 0.0,
+          "max_relative_heat_power_error": {
+            "jacket": 0.0
+          },
+          "max_relative_utility_flow_error": 0.0,
+          "max_relative_total_energy_error": 4.41717182266183e-09,
+          "initial_total_energy_relative_error": 0.0
+        }
+      },
+      "audit": {
+        "data/dynamic_examples/heating_500kg.json": {
+          "max_residual": {
+            "mass_kg": 0.0,
+            "energy_J": 1.9371509552001953e-07,
+            "tracer_kg": 0.0
+          },
+          "max_relative_residual": {
+            "mass": 0.0,
+            "energy": 8.491434511901966e-16,
+            "tracer": 0.0
+          },
+          "max_relative_rate_residual": {
+            "mass": 0.0,
+            "energy": 1.1353841888833957e-17,
+            "tracer": 0.0
+          },
+          "min_tracer_mass_fraction": 0.0,
+          "max_tracer_mass_fraction": 0.0,
+          "scope": "all finite inventories; boundary mass/enthalpy/tracer and external heat",
+          "evaluated_at": "reported_samples_and_segment_endpoints"
+        }
+      },
+      "configuration_sha256": {
+        "data/dynamic_examples/heating_500kg.json": {
+          "pilot": "f09481ef60815c0a9ad88855b59c185f71c9be293f4a4fd619aebba527324a9b",
+          "network": "c1a7f4154248581f79a8ffc9e24ba068f14d35f98520f873f0316f7a5ab21c17"
+        }
+      },
+      "runs": [
+        {
+          "case": "data/dynamic_examples/heating_500kg.json",
+          "adaptations": [
+            "controller.enabled=false"
+          ],
+          "expected_rejection_of_original": null,
+          "pilot_success": true,
+          "network_success": true,
+          "time_grids_identical": true,
+          "compared_samples": 361,
+          "errors": {
+            "max_abs_temperature_error_K": {
+              "tank": 3.104247525698156e-08,
+              "wall": 2.1697775309803546e-06,
+              "jacket": 2.6712977501119894e-06
+            },
+            "max_relative_tank_mass_error": 0.0,
+            "max_relative_liquid_mass_error_excluding_wall": 0.0,
+            "max_abs_tracer_mass_fraction_error": 0.0,
+            "max_relative_heat_power_error": {
+              "jacket": 0.0
+            },
+            "max_relative_utility_flow_error": 0.0,
+            "max_relative_total_energy_error": 4.41717182266183e-09,
+            "initial_total_energy_relative_error": 0.0
+          },
+          "equivalent_wall_mass_kg": 10.76555023923445,
+          "network_audit": {
+            "max_residual": {
+              "mass_kg": 0.0,
+              "energy_J": 1.9371509552001953e-07,
+              "tracer_kg": 0.0
+            },
+            "max_relative_residual": {
+              "mass": 0.0,
+              "energy": 8.491434511901966e-16,
+              "tracer": 0.0
+            },
+            "max_relative_rate_residual": {
+              "mass": 0.0,
+              "energy": 1.1353841888833957e-17,
+              "tracer": 0.0
+            },
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.0,
+            "scope": "all finite inventories; boundary mass/enthalpy/tracer and external heat",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "pilot_audit": {
+            "max_mass_residual_kg": 0.0,
+            "max_tracer_residual_kg": 0.0,
+            "max_energy_residual_J": 1.564621925354004e-07,
+            "max_mass_residual_relative": 0.0,
+            "max_tracer_residual_relative": 0.0,
+            "max_energy_residual_relative": 2.743386534614481e-15,
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.0,
+            "tracer_fraction_absolute_tolerance": 1e-06,
+            "scope": "tank+wall+jacket; integrated external fluxes",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "network_max_relative_residual": 8.491434511901966e-16,
+          "configuration_sha256": {
+            "pilot": "f09481ef60815c0a9ad88855b59c185f71c9be293f4a4fd619aebba527324a9b",
+            "network": "c1a7f4154248581f79a8ffc9e24ba068f14d35f98520f873f0316f7a5ab21c17"
+          },
+          "solver_settings": {
+            "duration_s": 3600.0,
+            "output_interval_s": 10.0,
+            "max_step_s": 10.0,
+            "rtol": 1e-07,
+            "atol": 1e-08,
+            "method": "BDF",
+            "min_temperature_K": 278.15,
+            "max_temperature_K": 363.15
+          }
+        }
+      ]
+    },
+    {
+      "name": "variable_mass_and_tracer_events",
+      "passed": true,
+      "classification": "documented_adaptation",
+      "reference": "simulate_dynamic_tank en los mismos tiempos; masa de líquido sin la masa equivalente de pared",
+      "tolerances": {
+        "temperature_K": 0.0002,
+        "mass_relative": 1e-06,
+        "tracer_fraction": 3e-06
+      },
+      "errors": {
+        "data/dynamic_examples/cooling_feed_step.json": {
+          "max_abs_temperature_error_K": {
+            "tank": 4.918437070955406e-07,
+            "wall": 2.5034341888385825e-06,
+            "jacket": 1.6106538964777428e-06
+          },
+          "max_relative_tank_mass_error": 0.0,
+          "max_relative_liquid_mass_error_excluding_wall": 0.0,
+          "max_abs_tracer_mass_fraction_error": 0.0,
+          "max_relative_heat_power_error": {
+            "jacket": 0.0
+          },
+          "max_relative_utility_flow_error": 0.0,
+          "max_relative_total_energy_error": 1.0785943790088442e-08,
+          "initial_total_energy_relative_error": 0.0
+        },
+        "data/dynamic_examples/fill_drain_tracer.json": {
+          "max_abs_temperature_error_K": {
+            "tank": 0.0,
+            "wall": 0.0,
+            "jacket": 0.0
+          },
+          "max_relative_tank_mass_error": 5.962596384000841e-16,
+          "max_relative_liquid_mass_error_excluding_wall": 5.312469052411964e-16,
+          "max_abs_tracer_mass_fraction_error": 1.0310218095943569e-09,
+          "max_relative_heat_power_error": {
+            "jacket": 0.0
+          },
+          "max_relative_utility_flow_error": 0.0,
+          "max_relative_total_energy_error": 3.818548806693384e-16,
+          "initial_total_energy_relative_error": 0.0
+        }
+      },
+      "audit": {
+        "data/dynamic_examples/cooling_feed_step.json": {
+          "max_residual": {
+            "mass_kg": 0.0,
+            "energy_J": 9.313225746154785e-08,
+            "tracer_kg": 0.0
+          },
+          "max_relative_residual": {
+            "mass": 0.0,
+            "energy": 6.804034064024011e-16,
+            "tracer": 0.0
+          },
+          "max_relative_rate_residual": {
+            "mass": 0.0,
+            "energy": 2.957785012706999e-17,
+            "tracer": 0.0
+          },
+          "min_tracer_mass_fraction": 0.0,
+          "max_tracer_mass_fraction": 0.0,
+          "scope": "all finite inventories; boundary mass/enthalpy/tracer and external heat",
+          "evaluated_at": "reported_samples_and_segment_endpoints"
+        },
+        "data/dynamic_examples/fill_drain_tracer.json": {
+          "max_residual": {
+            "mass_kg": 1.4210854715202004e-13,
+            "energy_J": 2.2351741790771484e-08,
+            "tracer_kg": 0.0
+          },
+          "max_relative_residual": {
+            "mass": 5.782280999663621e-16,
+            "energy": 5.381749847534145e-16,
+            "tracer": 0.0
+          },
+          "max_relative_rate_residual": {
+            "mass": 0.0,
+            "energy": 0.0,
+            "tracer": 0.0
+          },
+          "min_tracer_mass_fraction": 0.0,
+          "max_tracer_mass_fraction": 0.16597649567596043,
+          "scope": "all finite inventories; boundary mass/enthalpy/tracer and external heat",
+          "evaluated_at": "reported_samples_and_segment_endpoints"
+        }
+      },
+      "configuration_sha256": {
+        "data/dynamic_examples/cooling_feed_step.json": {
+          "pilot": "f37f825b9c765c6d5ba7a9192a27348e7b8041ae023c1aa2bf8c0cb3613f49e1",
+          "network": "15011e2e82bea0fbfeeb3388297d6ab5f3e17d0e25f7039fb377ed2908f8799a"
+        },
+        "data/dynamic_examples/fill_drain_tracer.json": {
+          "pilot": "6cd29ee41326174ef2c4b2a2f31a10ec36760c3d389c120a4ea6bc3cc21d6147",
+          "network": "579dbb743874ced589a4b156ffed4d66788eb7daf57a76f75bf4f4fc11d13e18"
+        }
+      },
+      "runs": [
+        {
+          "case": "data/dynamic_examples/cooling_feed_step.json",
+          "adaptations": [
+            "controller.enabled=false"
+          ],
+          "expected_rejection_of_original": null,
+          "pilot_success": true,
+          "network_success": true,
+          "time_grids_identical": true,
+          "compared_samples": 361,
+          "errors": {
+            "max_abs_temperature_error_K": {
+              "tank": 4.918437070955406e-07,
+              "wall": 2.5034341888385825e-06,
+              "jacket": 1.6106538964777428e-06
+            },
+            "max_relative_tank_mass_error": 0.0,
+            "max_relative_liquid_mass_error_excluding_wall": 0.0,
+            "max_abs_tracer_mass_fraction_error": 0.0,
+            "max_relative_heat_power_error": {
+              "jacket": 0.0
+            },
+            "max_relative_utility_flow_error": 0.0,
+            "max_relative_total_energy_error": 1.0785943790088442e-08,
+            "initial_total_energy_relative_error": 0.0
+          },
+          "equivalent_wall_mass_kg": 10.76555023923445,
+          "network_audit": {
+            "max_residual": {
+              "mass_kg": 0.0,
+              "energy_J": 9.313225746154785e-08,
+              "tracer_kg": 0.0
+            },
+            "max_relative_residual": {
+              "mass": 0.0,
+              "energy": 6.804034064024011e-16,
+              "tracer": 0.0
+            },
+            "max_relative_rate_residual": {
+              "mass": 0.0,
+              "energy": 2.957785012706999e-17,
+              "tracer": 0.0
+            },
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.0,
+            "scope": "all finite inventories; boundary mass/enthalpy/tracer and external heat",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "pilot_audit": {
+            "max_mass_residual_kg": 0.0,
+            "max_tracer_residual_kg": 0.0,
+            "max_energy_residual_J": 5.587935447692871e-08,
+            "max_mass_residual_relative": 0.0,
+            "max_tracer_residual_relative": 0.0,
+            "max_energy_residual_relative": 4.0824204384144064e-16,
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.0,
+            "tracer_fraction_absolute_tolerance": 1e-06,
+            "scope": "tank+wall+jacket; integrated external fluxes",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "network_max_relative_residual": 6.804034064024011e-16,
+          "configuration_sha256": {
+            "pilot": "f37f825b9c765c6d5ba7a9192a27348e7b8041ae023c1aa2bf8c0cb3613f49e1",
+            "network": "15011e2e82bea0fbfeeb3388297d6ab5f3e17d0e25f7039fb377ed2908f8799a"
+          },
+          "solver_settings": {
+            "duration_s": 3600.0,
+            "output_interval_s": 10.0,
+            "max_step_s": 10.0,
+            "rtol": 1e-07,
+            "atol": 1e-08,
+            "method": "BDF",
+            "min_temperature_K": 278.15,
+            "max_temperature_K": 363.15
+          }
+        },
+        {
+          "case": "data/dynamic_examples/fill_drain_tracer.json",
+          "adaptations": [],
+          "expected_rejection_of_original": null,
+          "pilot_success": true,
+          "network_success": true,
+          "time_grids_identical": true,
+          "compared_samples": 121,
+          "errors": {
+            "max_abs_temperature_error_K": {
+              "tank": 0.0,
+              "wall": 0.0,
+              "jacket": 0.0
+            },
+            "max_relative_tank_mass_error": 5.962596384000841e-16,
+            "max_relative_liquid_mass_error_excluding_wall": 5.312469052411964e-16,
+            "max_abs_tracer_mass_fraction_error": 1.0310218095943569e-09,
+            "max_relative_heat_power_error": {
+              "jacket": 0.0
+            },
+            "max_relative_utility_flow_error": 0.0,
+            "max_relative_total_energy_error": 3.818548806693384e-16,
+            "initial_total_energy_relative_error": 0.0
+          },
+          "equivalent_wall_mass_kg": 10.76555023923445,
+          "network_audit": {
+            "max_residual": {
+              "mass_kg": 1.4210854715202004e-13,
+              "energy_J": 2.2351741790771484e-08,
+              "tracer_kg": 0.0
+            },
+            "max_relative_residual": {
+              "mass": 5.782280999663621e-16,
+              "energy": 5.381749847534145e-16,
+              "tracer": 0.0
+            },
+            "max_relative_rate_residual": {
+              "mass": 0.0,
+              "energy": 0.0,
+              "tracer": 0.0
+            },
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.16597649567596043,
+            "scope": "all finite inventories; boundary mass/enthalpy/tracer and external heat",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "pilot_audit": {
+            "max_mass_residual_kg": 9.947598300641403e-14,
+            "max_tracer_residual_kg": 0.0,
+            "max_energy_residual_J": 1.210719347000122e-08,
+            "max_mass_residual_relative": 3.552713678800501e-16,
+            "max_tracer_residual_relative": 0.0,
+            "max_energy_residual_relative": 4.029213903178682e-16,
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.1659764953749945,
+            "tracer_fraction_absolute_tolerance": 1e-06,
+            "scope": "tank+wall+jacket; integrated external fluxes",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "network_max_relative_residual": 5.782280999663621e-16,
+          "configuration_sha256": {
+            "pilot": "6cd29ee41326174ef2c4b2a2f31a10ec36760c3d389c120a4ea6bc3cc21d6147",
+            "network": "579dbb743874ced589a4b156ffed4d66788eb7daf57a76f75bf4f4fc11d13e18"
+          },
+          "solver_settings": {
+            "duration_s": 1200.0,
+            "output_interval_s": 10.0,
+            "max_step_s": 10.0,
+            "rtol": 1e-07,
+            "atol": 1e-08,
+            "method": "BDF",
+            "min_temperature_K": 278.15,
+            "max_temperature_K": 363.15
+          }
+        }
+      ]
+    },
+    {
+      "name": "thermal_loop_reservoir_heater_pump",
+      "passed": true,
+      "classification": "documented_adaptation",
+      "reference": "simulate_dynamic_tank v3: depósito, calor de calentador y de bomba por muestra",
+      "tolerances": {
+        "temperature_K": 0.0002,
+        "heat_relative": 1e-09,
+        "utility_flow_relative": 1e-09
+      },
+      "errors": {
+        "data/thermal_loop_examples/energyplus_adiabatic.json": {
+          "max_abs_temperature_error_K": {
+            "tank": 0.0,
+            "wall": 0.0,
+            "jacket": 0.0,
+            "utility_reservoir": 0.0
+          },
+          "max_relative_tank_mass_error": 0.0,
+          "max_relative_liquid_mass_error_excluding_wall": 0.0,
+          "max_abs_tracer_mass_fraction_error": 0.0,
+          "max_relative_heat_power_error": {
+            "utility_reservoir": 0.0
+          },
+          "max_relative_utility_flow_error": 0.0,
+          "max_relative_total_energy_error": 0.0,
+          "initial_total_energy_relative_error": 0.0
+        },
+        "data/thermal_loop_examples/insufficient_power.json": {
+          "max_abs_temperature_error_K": {
+            "tank": 0.0,
+            "wall": 0.0,
+            "jacket": 0.0,
+            "utility_reservoir": 1.0533085514907725e-10
+          },
+          "max_relative_tank_mass_error": 0.0,
+          "max_relative_liquid_mass_error_excluding_wall": 0.0,
+          "max_abs_tracer_mass_fraction_error": 0.0,
+          "max_relative_heat_power_error": {
+            "utility_reservoir": 0.0
+          },
+          "max_relative_utility_flow_error": 0.0,
+          "max_relative_total_energy_error": 7.579503114843295e-14,
+          "initial_total_energy_relative_error": 0.0
+        },
+        "data/thermal_loop_examples/coupled_disturbances.json": {
+          "max_abs_temperature_error_K": {
+            "tank": 1.3445685453916667e-08,
+            "wall": 8.006584835129615e-07,
+            "jacket": 6.773804557269614e-07,
+            "utility_reservoir": 2.2918192144061322e-07
+          },
+          "max_relative_tank_mass_error": 0.0,
+          "max_relative_liquid_mass_error_excluding_wall": 0.0,
+          "max_abs_tracer_mass_fraction_error": 0.0,
+          "max_relative_heat_power_error": {
+            "utility_reservoir": 0.0
+          },
+          "max_relative_utility_flow_error": 0.0,
+          "max_relative_total_energy_error": 4.799137468235484e-12,
+          "initial_total_energy_relative_error": 0.0
+        }
+      },
+      "audit": {
+        "data/thermal_loop_examples/energyplus_adiabatic.json": {
+          "max_residual": {
+            "mass_kg": 0.0,
+            "energy_J": 1.4915713109076023e-08,
+            "tracer_kg": 0.0
+          },
+          "max_relative_residual": {
+            "mass": 0.0,
+            "energy": 1.6094355810881618e-16,
+            "tracer": 0.0
+          },
+          "max_relative_rate_residual": {
+            "mass": 0.0,
+            "energy": 0.0,
+            "tracer": 0.0
+          },
+          "min_tracer_mass_fraction": 0.0,
+          "max_tracer_mass_fraction": 0.0,
+          "scope": "all finite inventories; boundary mass/enthalpy/tracer and external heat",
+          "evaluated_at": "reported_samples_and_segment_endpoints"
+        },
+        "data/thermal_loop_examples/insufficient_power.json": {
+          "max_residual": {
+            "mass_kg": 0.0,
+            "energy_J": 4.336470738053322e-09,
+            "tracer_kg": 0.0
+          },
+          "max_relative_residual": {
+            "mass": 0.0,
+            "energy": 7.466696634761003e-17,
+            "tracer": 0.0
+          },
+          "max_relative_rate_residual": {
+            "mass": 0.0,
+            "energy": 0.0,
+            "tracer": 0.0
+          },
+          "min_tracer_mass_fraction": 0.0,
+          "max_tracer_mass_fraction": 0.0,
+          "scope": "all finite inventories; boundary mass/enthalpy/tracer and external heat",
+          "evaluated_at": "reported_samples_and_segment_endpoints"
+        },
+        "data/thermal_loop_examples/coupled_disturbances.json": {
+          "max_residual": {
+            "mass_kg": 0.0,
+            "energy_J": 4.260800778865814e-08,
+            "tracer_kg": 0.0
+          },
+          "max_relative_residual": {
+            "mass": 0.0,
+            "energy": 5.18897948408076e-16,
+            "tracer": 0.0
+          },
+          "max_relative_rate_residual": {
+            "mass": 0.0,
+            "energy": 7.543276037797997e-18,
+            "tracer": 0.0
+          },
+          "min_tracer_mass_fraction": 0.0,
+          "max_tracer_mass_fraction": 0.0,
+          "scope": "all finite inventories; boundary mass/enthalpy/tracer and external heat",
+          "evaluated_at": "reported_samples_and_segment_endpoints"
+        }
+      },
+      "configuration_sha256": {
+        "data/thermal_loop_examples/energyplus_adiabatic.json": {
+          "pilot": "be9b6ebbec6f355c16aabf0e157141047ed38f4565f71a0c41a37d86d8cc172e",
+          "network": "49c9c1c7f69333f4d2da91b9498dcf43f57444b9a43eb176db2fe59c4d60487e"
+        },
+        "data/thermal_loop_examples/insufficient_power.json": {
+          "pilot": "ee88cdf0fd7ee3eb53f8d8c412c41295d191c752f92042406fe7200054943dc0",
+          "network": "b760e42f1febaf7a5318d3bb6c6ddc072132b278cbc1270f748b84cfa7b28fdb"
+        },
+        "data/thermal_loop_examples/coupled_disturbances.json": {
+          "pilot": "db789ce72432a6d1512a7f153a03cdb7019b2146a67e5e519152bbe9db410101",
+          "network": "1900b3b21d34b32f45bcd3bc16ab4522b0bdb848946c4b21d1dc51e7397218a4"
+        }
+      },
+      "runs": [
+        {
+          "case": "data/thermal_loop_examples/energyplus_adiabatic.json",
+          "adaptations": [
+            "tank.cp_J_kg_K = jacket.cp_J_kg_K (tanque térmicamente desacoplado)"
+          ],
+          "expected_rejection_of_original": "jacket.cp_J_kg_K/jacket.density_kg_m3: dynamic-network/v1 exige un fluido común; tanque cp=4180, rho=998; camisa cp=4183.9, rho=998.",
+          "pilot_success": true,
+          "network_success": true,
+          "time_grids_identical": true,
+          "compared_samples": 271,
+          "errors": {
+            "max_abs_temperature_error_K": {
+              "tank": 0.0,
+              "wall": 0.0,
+              "jacket": 0.0,
+              "utility_reservoir": 0.0
+            },
+            "max_relative_tank_mass_error": 0.0,
+            "max_relative_liquid_mass_error_excluding_wall": 0.0,
+            "max_abs_tracer_mass_fraction_error": 0.0,
+            "max_relative_heat_power_error": {
+              "utility_reservoir": 0.0
+            },
+            "max_relative_utility_flow_error": 0.0,
+            "max_relative_total_energy_error": 0.0,
+            "initial_total_energy_relative_error": 0.0
+          },
+          "equivalent_wall_mass_kg": 10.755515189177563,
+          "network_audit": {
+            "max_residual": {
+              "mass_kg": 0.0,
+              "energy_J": 1.4915713109076023e-08,
+              "tracer_kg": 0.0
+            },
+            "max_relative_residual": {
+              "mass": 0.0,
+              "energy": 1.6094355810881618e-16,
+              "tracer": 0.0
+            },
+            "max_relative_rate_residual": {
+              "mass": 0.0,
+              "energy": 0.0,
+              "tracer": 0.0
+            },
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.0,
+            "scope": "all finite inventories; boundary mass/enthalpy/tracer and external heat",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "pilot_audit": {
+            "max_mass_residual_kg": 0.0,
+            "max_tracer_residual_kg": 0.0,
+            "max_energy_residual_J": 1.490843715146184e-08,
+            "max_mass_residual_relative": 0.0,
+            "max_tracer_residual_relative": 0.0,
+            "max_energy_residual_relative": 1.6086504905608017e-16,
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.0,
+            "tracer_fraction_absolute_tolerance": 1e-07,
+            "scope": "tank+wall+jacket+utility_reservoir; integrated external fluxes",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "network_max_relative_residual": 1.6094355810881618e-16,
+          "configuration_sha256": {
+            "pilot": "be9b6ebbec6f355c16aabf0e157141047ed38f4565f71a0c41a37d86d8cc172e",
+            "network": "49c9c1c7f69333f4d2da91b9498dcf43f57444b9a43eb176db2fe59c4d60487e"
+          },
+          "solver_settings": {
+            "duration_s": 269.2,
+            "output_interval_s": 1.0,
+            "max_step_s": 10.0,
+            "rtol": 1e-08,
+            "atol": 1e-09,
+            "method": "BDF",
+            "min_temperature_K": 278.15,
+            "max_temperature_K": 363.15
+          }
+        },
+        {
+          "case": "data/thermal_loop_examples/insufficient_power.json",
+          "adaptations": [],
+          "expected_rejection_of_original": null,
+          "pilot_success": true,
+          "network_success": true,
+          "time_grids_identical": true,
+          "compared_samples": 201,
+          "errors": {
+            "max_abs_temperature_error_K": {
+              "tank": 0.0,
+              "wall": 0.0,
+              "jacket": 0.0,
+              "utility_reservoir": 1.0533085514907725e-10
+            },
+            "max_relative_tank_mass_error": 0.0,
+            "max_relative_liquid_mass_error_excluding_wall": 0.0,
+            "max_abs_tracer_mass_fraction_error": 0.0,
+            "max_relative_heat_power_error": {
+              "utility_reservoir": 0.0
+            },
+            "max_relative_utility_flow_error": 0.0,
+            "max_relative_total_energy_error": 7.579503114843295e-14,
+            "initial_total_energy_relative_error": 0.0
+          },
+          "equivalent_wall_mass_kg": 10.76555023923445,
+          "network_audit": {
+            "max_residual": {
+              "mass_kg": 0.0,
+              "energy_J": 4.336470738053322e-09,
+              "tracer_kg": 0.0
+            },
+            "max_relative_residual": {
+              "mass": 0.0,
+              "energy": 7.466696634761003e-17,
+              "tracer": 0.0
+            },
+            "max_relative_rate_residual": {
+              "mass": 0.0,
+              "energy": 0.0,
+              "tracer": 0.0
+            },
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.0,
+            "scope": "all finite inventories; boundary mass/enthalpy/tracer and external heat",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "pilot_audit": {
+            "max_mass_residual_kg": 0.0,
+            "max_tracer_residual_kg": 0.0,
+            "max_energy_residual_J": 5.529727786779404e-09,
+            "max_mass_residual_relative": 0.0,
+            "max_tracer_residual_relative": 0.0,
+            "max_energy_residual_relative": 9.521291010769065e-17,
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.0,
+            "tracer_fraction_absolute_tolerance": 1e-07,
+            "scope": "tank+wall+jacket+utility_reservoir; integrated external fluxes",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "network_max_relative_residual": 7.466696634761003e-17,
+          "configuration_sha256": {
+            "pilot": "ee88cdf0fd7ee3eb53f8d8c412c41295d191c752f92042406fe7200054943dc0",
+            "network": "b760e42f1febaf7a5318d3bb6c6ddc072132b278cbc1270f748b84cfa7b28fdb"
+          },
+          "solver_settings": {
+            "duration_s": 12000.0,
+            "output_interval_s": 60.0,
+            "max_step_s": 30.0,
+            "rtol": 1e-08,
+            "atol": 1e-09,
+            "method": "BDF",
+            "min_temperature_K": 278.15,
+            "max_temperature_K": 363.15
+          }
+        },
+        {
+          "case": "data/thermal_loop_examples/coupled_disturbances.json",
+          "adaptations": [],
+          "expected_rejection_of_original": null,
+          "pilot_success": true,
+          "network_success": true,
+          "time_grids_identical": true,
+          "compared_samples": 181,
+          "errors": {
+            "max_abs_temperature_error_K": {
+              "tank": 1.3445685453916667e-08,
+              "wall": 8.006584835129615e-07,
+              "jacket": 6.773804557269614e-07,
+              "utility_reservoir": 2.2918192144061322e-07
+            },
+            "max_relative_tank_mass_error": 0.0,
+            "max_relative_liquid_mass_error_excluding_wall": 0.0,
+            "max_abs_tracer_mass_fraction_error": 0.0,
+            "max_relative_heat_power_error": {
+              "utility_reservoir": 0.0
+            },
+            "max_relative_utility_flow_error": 0.0,
+            "max_relative_total_energy_error": 4.799137468235484e-12,
+            "initial_total_energy_relative_error": 0.0
+          },
+          "equivalent_wall_mass_kg": 10.76555023923445,
+          "network_audit": {
+            "max_residual": {
+              "mass_kg": 0.0,
+              "energy_J": 4.260800778865814e-08,
+              "tracer_kg": 0.0
+            },
+            "max_relative_residual": {
+              "mass": 0.0,
+              "energy": 5.18897948408076e-16,
+              "tracer": 0.0
+            },
+            "max_relative_rate_residual": {
+              "mass": 0.0,
+              "energy": 7.543276037797997e-18,
+              "tracer": 0.0
+            },
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.0,
+            "scope": "all finite inventories; boundary mass/enthalpy/tracer and external heat",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "pilot_audit": {
+            "max_mass_residual_kg": 0.0,
+            "max_tracer_residual_kg": 0.0,
+            "max_energy_residual_J": 8.498318493366241e-08,
+            "max_mass_residual_relative": 0.0,
+            "max_tracer_residual_relative": 0.0,
+            "max_energy_residual_relative": 1.0349603889013539e-15,
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.0,
+            "tracer_fraction_absolute_tolerance": 1e-07,
+            "scope": "tank+wall+jacket+utility_reservoir; integrated external fluxes",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "network_max_relative_residual": 5.18897948408076e-16,
+          "configuration_sha256": {
+            "pilot": "db789ce72432a6d1512a7f153a03cdb7019b2146a67e5e519152bbe9db410101",
+            "network": "1900b3b21d34b32f45bcd3bc16ab4522b0bdb848946c4b21d1dc51e7397218a4"
+          },
+          "solver_settings": {
+            "duration_s": 1800.0,
+            "output_interval_s": 10.0,
+            "max_step_s": 10.0,
+            "rtol": 1e-08,
+            "atol": 1e-09,
+            "method": "BDF",
+            "min_temperature_K": 278.15,
+            "max_temperature_K": 363.15
+          }
+        }
+      ]
+    },
+    {
+      "name": "constant_mass_matrix_exponential",
+      "passed": true,
+      "classification": "analytical_limit",
+      "reference": "expm([[A, b], [0, 0]] t) construida aparte desde capacidades, UA y caudales de solve_circuit",
+      "tolerances": {
+        "temperature_K": 2e-05,
+        "solver_settings": {
+          "rtol": 1e-10,
+          "atol": 1e-08,
+          "max_step_s": 5.0
+        }
+      },
+      "errors": {
+        "heating_500kg sin PI, alimentación=descarga 0.05 kg/s a 288.15 K, pump_heat_fraction=0.3": {
+          "pilot_vs_expm_K": {
+            "tank": 1.3013732313993387e-09,
+            "wall": 4.6665945774293505e-08,
+            "jacket": 5.3508244945987826e-08
+          },
+          "network_vs_expm_K": {
+            "tank": 1.5797354535607155e-09,
+            "wall": 5.443439476948697e-08,
+            "jacket": 6.495474735856988e-08
+          }
+        },
+        "coupled_disturbances sin eventos": {
+          "pilot_vs_expm_K": {
+            "tank": 7.141238711483311e-10,
+            "wall": 4.4512546537589515e-08,
+            "jacket": 3.466965381448972e-08,
+            "utility_reservoir": 1.1793588328146143e-08
+          },
+          "network_vs_expm_K": {
+            "tank": 1.0325038601877168e-09,
+            "wall": 4.9443997340858914e-08,
+            "jacket": 5.07671984451008e-08,
+            "utility_reservoir": 1.719484998830012e-08
+          }
+        }
+      },
+      "audit": {
+        "heating_500kg sin PI, alimentación=descarga 0.05 kg/s a 288.15 K, pump_heat_fraction=0.3": {
+          "max_residual": {
+            "mass_kg": 0.0,
+            "energy_J": 1.6391277313232422e-07,
+            "tracer_kg": 0.0
+          },
+          "max_relative_residual": {
+            "mass": 0.0,
+            "energy": 9.471215417121423e-16,
+            "tracer": 0.0
+          },
+          "max_relative_rate_residual": {
+            "mass": 0.0,
+            "energy": 2.334991032049598e-17,
+            "tracer": 0.0
+          },
+          "min_tracer_mass_fraction": 0.0,
+          "max_tracer_mass_fraction": 0.0,
+          "scope": "all finite inventories; boundary mass/enthalpy/tracer and external heat",
+          "evaluated_at": "reported_samples_and_segment_endpoints"
+        },
+        "coupled_disturbances sin eventos": {
+          "max_residual": {
+            "mass_kg": 0.0,
+            "energy_J": 7.671769708395004e-08,
+            "tracer_kg": 0.0
+          },
+          "max_relative_residual": {
+            "mass": 0.0,
+            "energy": 9.342998579260167e-16,
+            "tracer": 0.0
+          },
+          "max_relative_rate_residual": {
+            "mass": 0.0,
+            "energy": 9.240226092118957e-18,
+            "tracer": 0.0
+          },
+          "min_tracer_mass_fraction": 0.0,
+          "max_tracer_mass_fraction": 0.0,
+          "scope": "all finite inventories; boundary mass/enthalpy/tracer and external heat",
+          "evaluated_at": "reported_samples_and_segment_endpoints"
+        }
+      },
+      "configuration_sha256": {
+        "heating_500kg sin PI, alimentación=descarga 0.05 kg/s a 288.15 K, pump_heat_fraction=0.3": {
+          "pilot": "ed4b40a2ab2d8a68f74c427b5006ce6261c92b2cf2310322234cd2128cad5548",
+          "network": "4209a4a108a737113b2408f8f9cf7a1579d1c16b3c219e5551f67817a50972b6"
+        },
+        "coupled_disturbances sin eventos": {
+          "pilot": "1f3b7fbd0c73343eb684fb67a17a37237bc1ddbd53e732ee60df68c02bb189a1",
+          "network": "e042213ea1e64587b3a83331d128f5acf6be6200e0dc9246fe0ff53acde5765b"
+        }
+      },
+      "runs": [
+        {
+          "case": "heating_500kg sin PI, alimentación=descarga 0.05 kg/s a 288.15 K, pump_heat_fraction=0.3",
+          "pilot_success": true,
+          "network_success": true,
+          "time_grids_identical": true,
+          "compared_samples": 361,
+          "errors": {
+            "pilot_vs_expm_K": {
+              "tank": 1.3013732313993387e-09,
+              "wall": 4.6665945774293505e-08,
+              "jacket": 5.3508244945987826e-08
+            },
+            "network_vs_expm_K": {
+              "tank": 1.5797354535607155e-09,
+              "wall": 5.443439476948697e-08,
+              "jacket": 6.495474735856988e-08
+            }
+          },
+          "network_max_relative_residual": 9.471215417121423e-16,
+          "network_audit": {
+            "max_residual": {
+              "mass_kg": 0.0,
+              "energy_J": 1.6391277313232422e-07,
+              "tracer_kg": 0.0
+            },
+            "max_relative_residual": {
+              "mass": 0.0,
+              "energy": 9.471215417121423e-16,
+              "tracer": 0.0
+            },
+            "max_relative_rate_residual": {
+              "mass": 0.0,
+              "energy": 2.334991032049598e-17,
+              "tracer": 0.0
+            },
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.0,
+            "scope": "all finite inventories; boundary mass/enthalpy/tracer and external heat",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "pilot_audit": {
+            "max_mass_residual_kg": 0.0,
+            "max_tracer_residual_kg": 0.0,
+            "max_energy_residual_J": 1.341104507446289e-07,
+            "max_mass_residual_relative": 0.0,
+            "max_tracer_residual_relative": 0.0,
+            "max_energy_residual_relative": 1.5817825807053887e-15,
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.0,
+            "tracer_fraction_absolute_tolerance": 2e-08,
+            "scope": "tank+wall+jacket; integrated external fluxes",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "configuration_sha256": {
+            "pilot": "ed4b40a2ab2d8a68f74c427b5006ce6261c92b2cf2310322234cd2128cad5548",
+            "network": "4209a4a108a737113b2408f8f9cf7a1579d1c16b3c219e5551f67817a50972b6"
+          },
+          "solver_settings": {
+            "duration_s": 3600.0,
+            "output_interval_s": 10.0,
+            "max_step_s": 5.0,
+            "rtol": 1e-10,
+            "atol": 1e-08,
+            "method": "BDF",
+            "min_temperature_K": 278.15,
+            "max_temperature_K": 363.15
+          }
+        },
+        {
+          "case": "coupled_disturbances sin eventos",
+          "pilot_success": true,
+          "network_success": true,
+          "time_grids_identical": true,
+          "compared_samples": 181,
+          "errors": {
+            "pilot_vs_expm_K": {
+              "tank": 7.141238711483311e-10,
+              "wall": 4.4512546537589515e-08,
+              "jacket": 3.466965381448972e-08,
+              "utility_reservoir": 1.1793588328146143e-08
+            },
+            "network_vs_expm_K": {
+              "tank": 1.0325038601877168e-09,
+              "wall": 4.9443997340858914e-08,
+              "jacket": 5.07671984451008e-08,
+              "utility_reservoir": 1.719484998830012e-08
+            }
+          },
+          "network_max_relative_residual": 9.342998579260167e-16,
+          "network_audit": {
+            "max_residual": {
+              "mass_kg": 0.0,
+              "energy_J": 7.671769708395004e-08,
+              "tracer_kg": 0.0
+            },
+            "max_relative_residual": {
+              "mass": 0.0,
+              "energy": 9.342998579260167e-16,
+              "tracer": 0.0
+            },
+            "max_relative_rate_residual": {
+              "mass": 0.0,
+              "energy": 9.240226092118957e-18,
+              "tracer": 0.0
+            },
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.0,
+            "scope": "all finite inventories; boundary mass/enthalpy/tracer and external heat",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "pilot_audit": {
+            "max_mass_residual_kg": 0.0,
+            "max_tracer_residual_kg": 0.0,
+            "max_energy_residual_J": 8.42846930027008e-08,
+            "max_mass_residual_relative": 0.0,
+            "max_tracer_residual_relative": 0.0,
+            "max_energy_residual_relative": 1.0264538651569591e-15,
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.0,
+            "tracer_fraction_absolute_tolerance": 2e-08,
+            "scope": "tank+wall+jacket+utility_reservoir; integrated external fluxes",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "configuration_sha256": {
+            "pilot": "1f3b7fbd0c73343eb684fb67a17a37237bc1ddbd53e732ee60df68c02bb189a1",
+            "network": "e042213ea1e64587b3a83331d128f5acf6be6200e0dc9246fe0ff53acde5765b"
+          },
+          "solver_settings": {
+            "duration_s": 1800.0,
+            "output_interval_s": 10.0,
+            "max_step_s": 5.0,
+            "rtol": 1e-10,
+            "atol": 1e-08,
+            "method": "BDF",
+            "min_temperature_K": 278.15,
+            "max_temperature_K": 363.15
+          }
+        }
+      ]
+    },
+    {
+      "name": "conservation_audit_and_total_energy",
+      "passed": true,
+      "classification": "documented_adaptation",
+      "reference": "auditoría integrada de la red; energía almacenada total del piloto (incluida pared y depósito)",
+      "tolerances": {
+        "network_residual_relative": 1e-09,
+        "total_energy_relative": 1e-08,
+        "total_energy_trajectory_solver_settings": {
+          "rtol": 1e-10,
+          "atol": 1e-08
+        }
+      },
+      "errors": {},
+      "audit": {},
+      "configuration_sha256": {
+        "data/dynamic_examples/heating_500kg.json": null,
+        "data/dynamic_examples/cooling_feed_step.json": null,
+        "data/dynamic_examples/fill_drain_tracer.json": null,
+        "data/thermal_loop_examples/energyplus_adiabatic.json": null,
+        "data/thermal_loop_examples/insufficient_power.json": null,
+        "data/thermal_loop_examples/coupled_disturbances.json": null
+      },
+      "runs": [
+        {
+          "case": "data/dynamic_examples/heating_500kg.json",
+          "solver_settings": {
+            "duration_s": 3600.0,
+            "output_interval_s": 10.0,
+            "max_step_s": 10.0,
+            "rtol": 1e-10,
+            "atol": 1e-08,
+            "method": "BDF",
+            "min_temperature_K": 278.15,
+            "max_temperature_K": 363.15
+          },
+          "pilot_success": true,
+          "network_success": true,
+          "max_relative_total_energy_error": 2.6094767296106393e-11,
+          "network_max_relative_residual": 4.245717255950983e-16
+        },
+        {
+          "case": "data/dynamic_examples/cooling_feed_step.json",
+          "solver_settings": {
+            "duration_s": 3600.0,
+            "output_interval_s": 10.0,
+            "max_step_s": 10.0,
+            "rtol": 1e-10,
+            "atol": 1e-08,
+            "method": "BDF",
+            "min_temperature_K": 278.15,
+            "max_temperature_K": 363.15
+          },
+          "pilot_success": true,
+          "network_success": true,
+          "max_relative_total_energy_error": 5.415409808261345e-10,
+          "network_max_relative_residual": 7.992186168499231e-16
+        },
+        {
+          "case": "data/dynamic_examples/fill_drain_tracer.json",
+          "solver_settings": {
+            "duration_s": 1200.0,
+            "output_interval_s": 10.0,
+            "max_step_s": 10.0,
+            "rtol": 1e-10,
+            "atol": 1e-08,
+            "method": "BDF",
+            "min_temperature_K": 278.15,
+            "max_temperature_K": 363.15
+          },
+          "pilot_success": true,
+          "network_success": true,
+          "max_relative_total_energy_error": 7.749155560676705e-16,
+          "network_max_relative_residual": 9.401499107416925e-16
+        },
+        {
+          "case": "data/thermal_loop_examples/energyplus_adiabatic.json",
+          "solver_settings": {
+            "duration_s": 269.2,
+            "output_interval_s": 1.0,
+            "max_step_s": 10.0,
+            "rtol": 1e-10,
+            "atol": 1e-08,
+            "method": "BDF",
+            "min_temperature_K": 278.15,
+            "max_temperature_K": 363.15
+          },
+          "pilot_success": true,
+          "network_success": true,
+          "max_relative_total_energy_error": 1.6078480510281118e-16,
+          "network_max_relative_residual": 6.280724218880631e-19
+        },
+        {
+          "case": "data/thermal_loop_examples/insufficient_power.json",
+          "solver_settings": {
+            "duration_s": 12000.0,
+            "output_interval_s": 60.0,
+            "max_step_s": 30.0,
+            "rtol": 1e-10,
+            "atol": 1e-08,
+            "method": "BDF",
+            "min_temperature_K": 278.15,
+            "max_temperature_K": 363.15
+          },
+          "pilot_success": true,
+          "network_success": true,
+          "max_relative_total_energy_error": 7.579503114847273e-14,
+          "network_max_relative_residual": 8.068041330177997e-17
+        },
+        {
+          "case": "data/thermal_loop_examples/coupled_disturbances.json",
+          "solver_settings": {
+            "duration_s": 1800.0,
+            "output_interval_s": 10.0,
+            "max_step_s": 10.0,
+            "rtol": 1e-10,
+            "atol": 1e-08,
+            "method": "BDF",
+            "min_temperature_K": 278.15,
+            "max_temperature_K": 363.15
+          },
+          "pilot_success": true,
+          "network_success": true,
+          "max_relative_total_energy_error": 2.2759782283001815e-13,
+          "network_max_relative_residual": 9.75414722690591e-16
+        }
+      ],
+      "network_residuals": {
+        "data/dynamic_examples/heating_500kg.json": 8.491434511901966e-16,
+        "data/dynamic_examples/cooling_feed_step.json": 6.804034064024011e-16,
+        "data/dynamic_examples/fill_drain_tracer.json": 5.782280999663621e-16,
+        "data/thermal_loop_examples/energyplus_adiabatic.json": 1.6094355810881618e-16,
+        "data/thermal_loop_examples/insufficient_power.json": 7.466696634761003e-17,
+        "data/thermal_loop_examples/coupled_disturbances.json": 5.18897948408076e-16,
+        "heating_500kg sin PI, alimentación=descarga 0.05 kg/s a 288.15 K, pump_heat_fraction=0.3": 9.471215417121423e-16,
+        "coupled_disturbances sin eventos": 9.342998579260167e-16
+      },
+      "initial_energy_relative_error": {
+        "data/dynamic_examples/heating_500kg.json": 0.0,
+        "data/dynamic_examples/cooling_feed_step.json": 0.0,
+        "data/dynamic_examples/fill_drain_tracer.json": 0.0,
+        "data/thermal_loop_examples/energyplus_adiabatic.json": 0.0,
+        "data/thermal_loop_examples/insufficient_power.json": 0.0,
+        "data/thermal_loop_examples/coupled_disturbances.json": 0.0
+      },
+      "case_tolerance_total_energy_relative_error": {
+        "data/dynamic_examples/heating_500kg.json": 4.41717182266183e-09,
+        "data/dynamic_examples/cooling_feed_step.json": 1.0785943790088442e-08,
+        "data/dynamic_examples/fill_drain_tracer.json": 3.818548806693384e-16,
+        "data/thermal_loop_examples/energyplus_adiabatic.json": 0.0,
+        "data/thermal_loop_examples/insufficient_power.json": 7.579503114843295e-14,
+        "data/thermal_loop_examples/coupled_disturbances.json": 4.799137468235484e-12
+      },
+      "note": "La identidad de energía en t=0 verifica el mapeo de estados (masa equivalente de pared incluida). La comparación de trayectorias a 1e-8 se evalúa con rtol=1e-10: con las tolerancias de cada caso (rtol=1e-7) la diferencia entre dos integradores se informa sin criterio en case_tolerance_total_energy_relative_error."
+    },
+    {
+      "name": "round_trip_validate_and_stable_sha",
+      "passed": true,
+      "classification": "documented_adaptation",
+      "reference": "validate_network público; SHA-256 de JSON canónico (sort_keys)",
+      "tolerances": {
+        "sha256": "idéntico entre compilaciones"
+      },
+      "errors": {},
+      "audit": {},
+      "configuration_sha256": {
+        "data/dynamic_examples/heating_500kg.json": "c1a7f4154248581f79a8ffc9e24ba068f14d35f98520f873f0316f7a5ab21c17",
+        "data/dynamic_examples/cooling_feed_step.json": "15011e2e82bea0fbfeeb3388297d6ab5f3e17d0e25f7039fb377ed2908f8799a",
+        "data/dynamic_examples/fill_drain_tracer.json": "579dbb743874ced589a4b156ffed4d66788eb7daf57a76f75bf4f4fc11d13e18",
+        "data/thermal_loop_examples/energyplus_adiabatic.json": "49c9c1c7f69333f4d2da91b9498dcf43f57444b9a43eb176db2fe59c4d60487e",
+        "data/thermal_loop_examples/insufficient_power.json": "b760e42f1febaf7a5318d3bb6c6ddc072132b278cbc1270f748b84cfa7b28fdb",
+        "data/thermal_loop_examples/coupled_disturbances.json": "1900b3b21d34b32f45bcd3bc16ab4522b0bdb848946c4b21d1dc51e7397218a4",
+        "data/pilot_network_examples/heating_500kg_network.json": "59a45eec393b145894c37b656de60c3e292563faae582046ee19fff3b97ac2ac",
+        "data/pilot_network_examples/thermal_loop_network.json": "1900b3b21d34b32f45bcd3bc16ab4522b0bdb848946c4b21d1dc51e7397218a4"
+      },
+      "runs": [
+        {
+          "case": "data/dynamic_examples/heating_500kg.json",
+          "sha256": "c1a7f4154248581f79a8ffc9e24ba068f14d35f98520f873f0316f7a5ab21c17",
+          "stable": true,
+          "json_round_trip_equal": true,
+          "validate_network_idempotent": true
+        },
+        {
+          "case": "data/dynamic_examples/cooling_feed_step.json",
+          "sha256": "15011e2e82bea0fbfeeb3388297d6ab5f3e17d0e25f7039fb377ed2908f8799a",
+          "stable": true,
+          "json_round_trip_equal": true,
+          "validate_network_idempotent": true
+        },
+        {
+          "case": "data/dynamic_examples/fill_drain_tracer.json",
+          "sha256": "579dbb743874ced589a4b156ffed4d66788eb7daf57a76f75bf4f4fc11d13e18",
+          "stable": true,
+          "json_round_trip_equal": true,
+          "validate_network_idempotent": true
+        },
+        {
+          "case": "data/thermal_loop_examples/energyplus_adiabatic.json",
+          "sha256": "49c9c1c7f69333f4d2da91b9498dcf43f57444b9a43eb176db2fe59c4d60487e",
+          "stable": true,
+          "json_round_trip_equal": true,
+          "validate_network_idempotent": true
+        },
+        {
+          "case": "data/thermal_loop_examples/insufficient_power.json",
+          "sha256": "b760e42f1febaf7a5318d3bb6c6ddc072132b278cbc1270f748b84cfa7b28fdb",
+          "stable": true,
+          "json_round_trip_equal": true,
+          "validate_network_idempotent": true
+        },
+        {
+          "case": "data/thermal_loop_examples/coupled_disturbances.json",
+          "sha256": "1900b3b21d34b32f45bcd3bc16ab4522b0bdb848946c4b21d1dc51e7397218a4",
+          "stable": true,
+          "json_round_trip_equal": true,
+          "validate_network_idempotent": true
+        },
+        {
+          "case": "data/pilot_network_examples/heating_500kg_network.json",
+          "sha256": "59a45eec393b145894c37b656de60c3e292563faae582046ee19fff3b97ac2ac",
+          "stable": true,
+          "json_round_trip_equal": true,
+          "validate_network_idempotent": true
+        },
+        {
+          "case": "data/pilot_network_examples/thermal_loop_network.json",
+          "sha256": "1900b3b21d34b32f45bcd3bc16ab4522b0bdb848946c4b21d1dc51e7397218a4",
+          "stable": true,
+          "json_round_trip_equal": true,
+          "validate_network_idempotent": true
+        }
+      ]
+    }
+  ]
+}
