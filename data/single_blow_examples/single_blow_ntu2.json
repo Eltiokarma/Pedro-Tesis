@@ -1,0 +1,59 @@
+{
+  "schema_version": "dynamic-heat-exchanger/v1",
+  "case_id": "anzelius-schumann-single-blow-ntu2",
+  "title": "Soplo único de Anzelius–Schumann, NTU 2, C_w/C_f 2",
+  "provenance": {
+    "classification": "published_reproduction",
+    "source": "A. Anzelius, Über Erwärmung vermittels durchströmender Medien, ZAMM 6 (1926) 291-294. | T. E. W. Schumann, Heat transfer: a liquid flowing through a porous prism, J. Franklin Inst. 208 (1929) 405-416. | W. M. Kays y A. L. London, Compact Heat Exchangers, McGraw-Hill (regeneradores, soplo único).",
+    "notes": "Se reproduce la solución cerrada publicada del soplo único (fluido en flujo pistón más pared de capacidad finita sin conducción axial) para NTU = xi_L y C_w/C_f propios; las propiedades dimensionales son sintéticas y solo fijan (xi, tau). Lado frío inerte: película fría nula. Valores transcritos; cotejo con la fuente primaria pendiente (no se tuvo acceso a las tablas originales). No es validación experimental ni un intercambiador de dos corrientes publicado completo."
+  },
+  "cells": 32,
+  "flow_arrangement": "counter_current",
+  "geometry": {
+    "length_m": 1.0,
+    "hot_cross_area_m2": 0.001,
+    "cold_cross_area_m2": 0.001,
+    "hot_heat_area_m2": 1.0,
+    "cold_heat_area_m2": 1.0
+  },
+  "hot_fluid": {
+    "density_kg_m3": 1000.0,
+    "cp_J_kg_K": 4180.0
+  },
+  "cold_fluid": {
+    "density_kg_m3": 1000.0,
+    "cp_J_kg_K": 4180.0
+  },
+  "wall": {
+    "thickness_m": 0.001,
+    "conductivity_W_m_K": 50.0,
+    "density_kg_m3": 8000.0,
+    "cp_J_kg_K": 1045.0
+  },
+  "heat_transfer": {
+    "hot_h_W_m2_K": 843.0478802791337,
+    "cold_h_W_m2_K": 0.0
+  },
+  "initial": {
+    "hot_temperature_K": 300.0,
+    "cold_temperature_K": 300.0,
+    "wall_temperature_K": 300.0
+  },
+  "inputs": {
+    "hot_flow_kg_s": 0.1,
+    "cold_flow_kg_s": 0.1,
+    "hot_inlet_temperature_K": 360.0,
+    "cold_inlet_temperature_K": 300.0
+  },
+  "simulation": {
+    "duration_s": 150.0,
+    "output_interval_s": 0.125,
+    "max_step_s": 1.0,
+    "rtol": 1e-09,
+    "atol": 1e-10,
+    "method": "BDF",
+    "min_temperature_K": 275.0,
+    "max_temperature_K": 370.0
+  },
+  "events": []
+}
