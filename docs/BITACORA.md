@@ -31,3 +31,9 @@ resultado · qué quedó pendiente.
   `expm` de dos circuitos 4,5e-6 K, ε–NTU con Cr = 0,754 de orden 0,996,
   cotejo con el intercambiador aislado 1,2e-5 K; v1/v2 y gates dependientes
   idénticos · pendiente: adaptador del lienzo, Cp(T), editor Qt v3.
+- 2026-12-15 · Tablero + corrección de 0.3 · PR #160 · `docs/tablero.html`
+  rescatado de #158 y su parser adaptado al roadmap y la bitácora de `main`
+  (regla 7 nueva; dependencias en A4–A9); 0.3 desmarcada: la rama por
+  defecto en GitHub sigue siendo la antigua; rescatados y corregidos cuatro
+  docs de #158; suite 2142 passed, 3 skipped, salida 0 · pendiente: Karma
+  cambia la rama por defecto y decide si cierra #158; Pages sin publicar.
