@@ -143,8 +143,10 @@
     const porCodigo = Object.fromEntries(tareas.map(t => [t.codigo, t]));
     // Una tarea con subtareas toma su estado de ellas. Si todas están hechas
     // pero la madre sigue sin marcar, queda en curso: le falta algo propio.
+    // Si la madre está marcada hecha, la marca manda: sus hijas pendientes
+    // son tareas nuevas que salieron de ella (D3 → D3.1…D3.4).
     for (const t of [...tareas].reverse()) {
-      if (!t.hijas.length) continue;
+      if (!t.hijas.length || t.marcada === 'hecha') continue;
       const hs = t.hijas.map(c => porCodigo[c]);
       if (hs.every(h => h.estado === 'hecha')) t.estado = t.marcada === 'hecha' ? 'hecha' : 'en curso';
       else if (hs.some(h => h.estado !== 'pendiente') || t.marcada === 'en curso') t.estado = 'en curso';
@@ -161,9 +163,10 @@
       t.lista = t.estado === 'pendiente' && t.faltan.length === 0;
       t.desbloquea = tareas.filter(o => o.requiere.includes(t.codigo)).map(o => o.codigo);
     }
-    // Se cuentan las hojas, más la madre a la que solo le falta lo suyo.
-    const cuenta = ts => ts.filter(t => !t.hijas.length ||
-      (t.marcada !== 'hecha' && t.hijas.every(c => porCodigo[c].estado === 'hecha')));
+    // Se cuentan las hojas, la madre marcada hecha (su trabajo propio) y la
+    // madre a la que solo le falta lo suyo.
+    const cuenta = ts => ts.filter(t => !t.hijas.length || t.marcada === 'hecha' ||
+      t.hijas.every(c => porCodigo[c].estado === 'hecha'));
     const resumen = ts => {
       const h = cuenta(ts);
       const n = e => h.filter(t => t.estado === e).length;

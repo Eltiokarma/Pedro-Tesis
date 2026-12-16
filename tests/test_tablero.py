@@ -192,3 +192,8 @@ def test_pr_entre_fecha_y_codigo():
     assert t["D3"]["titulo"].startswith("Revisar los 10 ejemplos")
     assert not t["D2"]["hijas"]
     assert r["bitacora"][0]["codigos"] == [f"B{i}" for i in range(1, 9)]
+    # D3 está marcada hecha: la marca manda aunque D3.1 siga pendiente, y
+    # D3 cuenta como tarea hecha además de su hija.
+    assert t["D3"]["estado"] == "hecha"
+    fd = r["frentes"][1]
+    assert (fd["total"], fd["hechas"], fd["pendientes"]) == (3, 1, 2)
