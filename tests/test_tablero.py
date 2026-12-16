@@ -157,3 +157,38 @@ def test_formatos_que_agregan_los_prs_paralelos():
     assert [e["tarea"] for e in b] == ["0.3 (corrección)", "A1", "Roadmap inicial"]
     assert b[0]["pr"] == "PR #170" and b[0]["pendiente"] == "Karma cambia el ajuste."
     assert b[0]["codigos"] == ["0.3"] and b[1]["pendiente"] == "A2."
+
+
+def test_pr_entre_fecha_y_codigo():
+    """Así cerraron D3 (#161) y A3.7/A3.8 (#163): «✅ fecha (PR #N) código».
+
+    Antes D3 se perdía del tablero (sus subtareas colgaban de D2) y A4 no
+    veía A3.7 como dependencia.
+    """
+    md = """## 3. Frente A — Vapor
+
+- [ ] **A3 Bloques nuevos**, uno por PR:
+  - A3.1 Trampa de vapor.
+  - [x] ✅ 2026-12-15 (PR #163) A3.7 Válvula de seguridad (PSV) como
+    equipo de proceso: puerto de entrada.
+- [ ] **A4 Ejemplo.** *Requiere: A3.1, A3.7.*
+
+## 6. Frente D — Motor
+
+- [ ] D2 Falta un ejemplo del compresor axial.
+- [x] ✅ 2026-12-15 (PR #161) **D3** Revisar los 10 ejemplos en `warning` y
+  decidir, uno por uno.
+  - [ ] D3.1 Underwood: acotar θ.
+"""
+    bit = """- 2026-12-15 · B1–B8 (Auditoría UI 3 §4.3) · PR #164 · ocho arreglos.
+"""
+    r = _parse(md, bit)
+    t = {x["codigo"]: x for x in r["tareas"]}
+    assert t["A3"]["hijas"] == ["A3.1", "A3.7"]
+    assert t["A3.7"]["pr"] == "163" and t["A3.7"]["fecha"] == "2026-12-15"
+    assert t["A3.7"]["titulo"] == "Válvula de seguridad (PSV) como equipo de proceso"
+    assert t["A4"]["faltan"] == ["A3.1"]
+    assert t["D3"]["pr"] == "161" and t["D3"]["hijas"] == ["D3.1"]
+    assert t["D3"]["titulo"].startswith("Revisar los 10 ejemplos")
+    assert not t["D2"]["hijas"]
+    assert r["bitacora"][0]["codigos"] == [f"B{i}" for i in range(1, 9)]

@@ -9,6 +9,9 @@
   const CODIGO = /^([0-9]+\.[0-9]+|[A-Z][0-9]+[a-z]?(?:\.[0-9]+)?)(?![\w.]*\w)/;
   const CODIGOS = /\b([0-9]+\.[0-9]+|[A-Z][0-9]+[a-z]?(?:\.[0-9]+)?)\b/g;
   const FECHA = /✅\s*(\d{4}-\d{2}-\d{2})/;
+  // Lo que puede ir antes del código: «✅ fecha» y «(PR #N)», en cualquier
+  // orden (así cierran tareas algunos PRs: «✅ 2026-12-15 (PR #161) **D3** …»).
+  const PREFIJO = /^(?:\s*(?:✅\s*(?:\d{4}-\d{2}-\d{2})?|\(PR\s*#\d+\)))+\s*/;
 
   const limpiar = s => s
     .replace(/\*Requiere:[^*]*\*/g, '')
@@ -22,7 +25,7 @@
   function esTarea(l) {
     const m = l.match(/^( *)- (?:\[( |x|X|~)\] )?(.*)$/);
     if (!m) return null;
-    if (m[2] === undefined && !CODIGO.test(limpiar(m[3]))) return null;
+    if (m[2] === undefined && !CODIGO.test(limpiar(m[3].replace(PREFIJO, '')))) return null;
     return { sangria: m[1].length, casilla: m[2], texto: m[3] };
   }
 
@@ -85,7 +88,9 @@
         i++;
       }
       const padre = sangria > 0 ? [...frente.tareas].reverse().find(p => p.sangria < sangria) : null;
-      let codigo = (limpiar(texto).match(CODIGO) || [])[1];
+      // Sin «✅ fecha» ni «(PR #N)» delante: ahí empieza el código.
+      const sinFecha = texto.replace(PREFIJO, '');
+      let codigo = (limpiar(sinFecha).match(CODIGO) || [])[1];
       let sinCodigo = false;
       if (!codigo) {
         if (!padre) continue; // viñeta suelta con casilla y sin código: no es tarea
@@ -94,9 +99,11 @@
       }
       const req = (texto.match(/\*Requiere:\s*([^*]+?)\.?\*/) || [])[1];
       // Título: la negrita inicial si la hay; si no, la primera frase.
-      const sinFecha = texto.replace(/^✅\s*(\d{4}-\d{2}-\d{2})?\s*/, '');
-      const negrita = sinFecha.match(/^\*\*([^*]+)\*\*/);
-      let titulo = limpiar(negrita ? negrita[1] : texto);
+      // Si la negrita es solo el código («**D3** Revisar…»), el título es lo
+      // que sigue.
+      let negrita = sinFecha.match(/^\*\*([^*]+)\*\*/);
+      if (negrita && limpiar(negrita[1]) === codigo) negrita = null;
+      let titulo = limpiar(negrita ? negrita[1] : sinFecha);
       if (!sinCodigo) titulo = titulo.slice(codigo.length).replace(/^[\s.:—-]+/, '');
       if (!negrita) {
         const corte = titulo.slice(15).search(/[.:;]\s/);
@@ -183,6 +190,16 @@
     return { frentes, tareas, preguntas, global: resumen(tareas), siguiente };
   }
 
+  // Códigos citados en la tarea de una línea de bitácora. «B1–B8» se
+  // expande; «§4.3» es una sección de un documento, no una tarea.
+  function codigosDe(txt) {
+    const t = txt.replace(/§\s*[0-9.]+/g, '').replace(
+      /\b([A-Z])([0-9]+)\s*[–-]\s*\1?([0-9]+)\b/g,
+      (_, l, a, b) => +b > +a && +b - +a < 30
+        ? Array.from({length: +b - +a + 1}, (_, k) => l + (+a + k)).join(' ') : _);
+    return [...new Set([...t.matchAll(CODIGOS)].map(x => x[1]))];
+  }
+
   // Formato: «- fecha · tarea · PR o rama · resultado · pendiente: …», en
   // una o varias líneas (las siguientes con sangría).
   function parseBitacora(md) {
@@ -205,7 +222,7 @@
         pr: partes[1] || '',
         detalle: partes.slice(2).join(' · '),
         pendiente,
-        codigos: [...new Set([...tarea.matchAll(CODIGOS)].map(x => x[1]))],
+        codigos: codigosDe(tarea),
       });
     }
     // Lo más nuevo primero; a igual fecha, la línea agregada después.
