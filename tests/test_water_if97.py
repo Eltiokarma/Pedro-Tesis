@@ -199,3 +199,23 @@ class TestMaquinasDeVapor(unittest.TestCase):
         out = _stream(r["T_out_C"], 3.0, "vapor")
         self.assertAlmostEqual(se.stream_enthalpy_kW(out) - se.stream_enthalpy_kW(feed),
                                r["W_act_kW"], places=8)
+
+    def test_interenfriador_no_condensa_y_baja_el_trabajo(self):
+        """1 → 20 bar desde vapor saturado a 100 °C, en 3 etapas.
+
+        A 2,7 bar T_sat = 130 °C: enfriar a 100 °C condensaría. Antes el
+        vapor quedaba evaluado saturado a 1 bar y el trabajo salía 1,84
+        veces el de una sola etapa. Interenfriar debe bajarlo.
+        """
+        from steam_expander import steam_compressor
+        feed = _stream(100.0, 1.0, "vapor")
+        tres = steam_compressor(feed, 20.0, max_ratio_per_stage=4.0)
+        una = steam_compressor(feed, 20.0, max_ratio_per_stage=25.0)
+        self.assertEqual((tres["n_stages"], una["n_stages"]), (3, 1))
+        self.assertLess(tres["W_gas_kW"], una["W_gas_kW"])
+        self.assertLess(tres["T_out_C"], una["T_out_C"])
+        self.assertGreater(tres["Q_intercool_kW"], 0)
+        out = _stream(tres["T_out_C"], 20.0, "vapor")
+        self.assertAlmostEqual(
+            se.stream_enthalpy_kW(out) - se.stream_enthalpy_kW(feed),
+            tres["W_gas_kW"] - tres["Q_intercool_kW"], places=6)

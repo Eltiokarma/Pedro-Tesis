@@ -183,8 +183,9 @@ def steam_compressor(feed, pressure_out_bar, efficiency=.75,
     """Compresor de vapor de agua pura (p. ej. recompresión mecánica) con IF97.
 
     Mismo reparto en etapas que `compressor_thermo.gas_machine_for_stream`
-    (razón por etapa <= max_ratio_per_stage) e interenfriamiento a la
-    temperatura de entrada entre etapas. Cada etapa: isentrópica por IF97 y
+    (razón por etapa <= max_ratio_per_stage) e interenfriamiento entre
+    etapas a la temperatura de entrada o, si es menor, a T_sat(p) de la
+    etapa: el interenfriador no condensa vapor. Cada etapa: isentrópica por IF97 y
     Δh_real = Δh_s / η. Con la misma regla de evaluación del vapor que la
     corriente, H_salida − H_entrada = W_act − Q_interenfriamiento − Q_mecánica.
     Devuelve None si la entrada no es vapor de agua pura o si algún estado
@@ -223,10 +224,16 @@ def steam_compressor(feed, pressure_out_bar, efficiency=.75,
             t_isen, tout = isentropic["T_K"] - _T0_K, outlet["T_K"] - _T0_K
             s_out = outlet["s_kJ_kg_K"]
             if k < stages - 1:
-                h_cooled = _h_vapor_model(tin, p_next)
+                # El interenfriador no condensa: enfría hasta T de entrada o
+                # hasta T_sat(p) de la etapa, lo que sea mayor (vapor
+                # saturado, como el desobrecalentamiento de un MVR). Enfriar
+                # a T de entrada por debajo de T_sat(p) dejaba el vapor
+                # evaluado saturado a 1 bar y el trabajo casi se duplicaba.
+                t_cool = max(tin, _tsat_C(p_next))
+                h_cooled = _h_vapor_model(t_cool, p_next)
                 q_ic += h_stage + dh - h_cooled
                 p_stage, h_stage = p_next, h_cooled
-                s_stage, _ = _vapor_state(p_stage, tin)
+                s_stage, _ = _vapor_state(p_stage, t_cool)
         mass = feed.mass_flow * TM_TO_KG / SEC_PER_YEAR
         w_gas_kW = mass * w_gas
         w_actual = w_gas_kW / eta_m

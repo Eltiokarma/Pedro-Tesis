@@ -77,11 +77,16 @@ subtarea A2.3.
   45,77 °C por Antoine). Las entropías que devuelve se refieren al
   líquido saturado a 25 °C (mismo cero que antes).
 - `steam_expander.steam_compressor` (nuevo; `compressor_thermo` lo usa
-  para vapor de agua pura que se comprime): mismas etapas e
-  interenfriamiento que el compresor de gas, cada etapa isentrópica por
-  IF97. Con IF97 h depende de p, así que Q_interenfriamiento ya no es
-  (n − 1)·Δh (eso era propiedad del gas ideal); el cierre de primera ley
-  se conserva.
+  para vapor de agua pura que se comprime): mismas etapas que el
+  compresor de gas, cada etapa isentrópica por IF97. El interenfriador
+  enfría hasta la T de entrada o, si es menor, hasta T_sat(p) de la etapa:
+  no condensa vapor (revisión del PR: enfriar a la T de entrada por debajo
+  de T_sat dejaba el vapor evaluado saturado a la presión de entrada, y de
+  1 a 20 bar en 3 etapas el trabajo salía 1804 kW frente a 983 kW sin
+  interenfriar; ahora 813 kW). Con IF97 h depende de p, así que
+  Q_interenfriamiento ya no es (n − 1)·Δh (eso era propiedad del gas
+  ideal); el cierre de primera ley se conserva. Ningún ejemplo usa este
+  compresor hoy.
 - `temperature_for_enthalpy`: h_g(T) tiene un máximo cerca de 235 °C, así
   que sobre ~31 bar la h del vapor no es monótona entre ese máximo y
   T_sat(p). Si el objetivo está en la rama sobrecalentada, la raíz se
