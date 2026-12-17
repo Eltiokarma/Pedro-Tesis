@@ -49,6 +49,14 @@ ajuste) resuelve idéntico.
 - **Abierta** (`P_entrada ≥ P_ajuste`): alivia el *caudal a aliviar* —la
   carga declarada o, si no se declaró, todo lo que entra (salida
   bloqueada)— hasta la *capacidad declarada*. El resto sigue por `salida`.
+- **Abierta sin carga declarada y con `salida` conectada:** el solver
+  advierte. Suponer salida bloqueada cuando la salida de paso está
+  conectada suele significar que la presión aguas arriba supera el ajuste
+  por error. Sin este aviso, una bomba que llevaba la línea a 12 bar con
+  una PSV ajustada a 10 bar mandaba todo el caudal al venteo, dejaba el
+  producto en 0 y el estado quedaba en «ok» (revisión del PR,
+  2026-12-17). Con la carga declarada no avisa: es un escenario de alivio
+  simulado a propósito.
 - **Capacidad insuficiente:** si el caudal a aliviar supera la capacidad,
   la PSV descarga su capacidad y el solver advierte «EXCEDE la capacidad
   declarada». En la planta real la presión seguiría subiendo: un modelo

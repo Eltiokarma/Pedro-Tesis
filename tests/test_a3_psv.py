@@ -99,7 +99,11 @@ def test_abierta_satura_en_capacidad_y_advierte():
     assert _kgh(fs, "vent") == pytest.approx(300.0)
     assert _kgh(fs, "out") == pytest.approx(700.0)
     w = _psv_warnings(res)
-    assert len(w) == 1 and "EXCEDE la capacidad" in w[0]
+    # Sin carga declarada: además del exceso, avisa que se asumió salida
+    # bloqueada con la salida de paso conectada.
+    assert len(w) == 2
+    assert any("EXCEDE la capacidad" in x for x in w)
+    assert any("sin carga a aliviar declarada" in x for x in w)
     st = sv.psv_state(fs.blocks[1], fs)
     assert st["excede_capacidad"] and st["demanda_kgh"] == pytest.approx(1000)
 
@@ -108,6 +112,18 @@ def test_justo_en_la_presion_de_ajuste_abre():
     fs = _fs(P_in=9.0, P_set=9.0, cap=2000.0)
     fsv.solve(fs)
     assert _kgh(fs, "vent") == pytest.approx(1000.0)
+
+
+def test_abierta_sin_carga_declarada_con_paso_advierte():
+    """Revisión del PR: sin escenario declarado y con la salida de paso
+    conectada, la PSV mandaba todo el caudal al venteo con estado «ok»."""
+    fs = _fs(P_in=10.0, P_set=9.0, cap=5000.0)
+    res = fsv.solve(fs)
+    assert _kgh(fs, "vent") == pytest.approx(1000.0)
+    assert _kgh(fs, "out") == pytest.approx(0.0, abs=1e-9)
+    w = _psv_warnings(res)
+    assert len(w) == 1 and "sin carga a aliviar declarada" in w[0]
+    assert res.overall_status == "warning"
 
 
 def test_ramal_de_alivio_sin_paso_descarga_todo():

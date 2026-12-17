@@ -176,6 +176,19 @@ def psv_state(block, fs) -> Optional[Dict]:
             descarga_kgh = min(demanda_kgh, m_in_kgh)
             if cap_kgh > 0:
                 descarga_kgh = min(descarga_kgh, cap_kgh)
+            if load_kgh <= 0:
+                # Sin escenario declarado, «todo lo que entra» es el caso
+                # de salida bloqueada; pero la salida de paso está
+                # conectada.  Lo más probable es que la presión aguas
+                # arriba supere el ajuste por error y el proceso esté
+                # mandando su caudal al venteo: no puede quedar en «ok».
+                avisos.append(
+                    f"abierta sin carga a aliviar declarada (P = {p_in:.2f} "
+                    f"≥ ajuste {p_set:.2f} bar a): se asume salida bloqueada "
+                    f"y descarga {descarga_kgh:,.0f} de {m_in_kgh:,.0f} kg/h "
+                    f"al venteo aunque la salida de paso está conectada. "
+                    f"Revisar la presión aguas arriba o declarar la carga del "
+                    f"escenario (API 521)")
         if load_kgh > m_in_kgh * (1 + 1e-9):
             avisos.append(
                 f"la carga a aliviar declarada ({load_kgh:,.0f} kg/h) "
