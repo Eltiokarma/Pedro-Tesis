@@ -31,3 +31,9 @@ resultado · qué quedó pendiente.
   `expm` de dos circuitos 4,5e-6 K, ε–NTU con Cr = 0,754 de orden 0,996,
   cotejo con el intercambiador aislado 1,2e-5 K; v1/v2 y gates dependientes
   idénticos · pendiente: adaptador del lienzo, Cp(T), editor Qt v3.
+- 2026-12-15 · A2.1 y A2.2 (IF97 en el solver) · PR #162 · el vapor de
+  agua pura (≤ 1 ppm de otras especies) usa IF97 con H_REF = 104,838 kJ/kg;
+  turbina y compresor de vapor por IF97; 16/64 goldens movidos, todos con
+  vapor de agua pura, justificados en `docs/A2_IF97_SOLVER.md`; barrido
+  físico 64/64 con los mismos 10 warnings · pendiente: A2.3–A2.6 y revisar
+  ejemplos con vapor bajo su saturación.
