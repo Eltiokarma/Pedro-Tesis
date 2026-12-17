@@ -68,6 +68,28 @@ cadena de intercambiadores de 4 puertos en contracorriente. La prueba es
 `tests/test_d3_intercambio_sobreespecificado.py`, que falla con los JSON
 de `main` y pasa con los nuevos.
 
+#### La otra salida posible (decisión de Karma)
+
+Con un solo grado de libertad se puede liberar cualquiera de las dos
+salidas. Este PR libera la caliente y conserva el precalentamiento
+declarado. La alternativa es fijar la temperatura del producto y dejar
+flotar el precalentamiento, que recupera más calor del efluente. Medido
+con el solver de esta rama (revisión del PR, 2026-12-17):
+
+| Ejemplo | Opción | Salidas | Duty de F-101 | Estado |
+|---|---|---|---|---|
+| `feed_effluent` | este PR | S-prehot 150 °C (fija), S-product 155,7 °C | 385,7 kW | ok |
+| | alternativa | S-product 130 °C (fija), S-prehot 174,6 °C | 298,6 kW (−23 %) | warning |
+| `hen` | este PR | S-c2 110 y S-c3 190 °C (fijas), S-eff2 193,3, S-prod 126,4 °C | 347,4 kW | ok |
+| | alternativa | S-eff2 180 y S-prod 100 °C (fijas), S-c2 120,7, S-c3 211,7 °C | 246,3 kW (−29 %) | warning |
+
+La alternativa queda en `warning` por una razón distinta y honesta: con
+esa recuperación el factor F de un intercambiador 1-2 de un casco no es
+computable («F no computable … Considerar n_shell=2»). Recuperar más calor
+pide dos cascos en serie. Las dos opciones cierran el balance. La de este
+PR conserva el diseño de un casco que el ejemplo ya tenía. La alternativa
+ahorra combustible a cambio de otro casco, y elegirla es decisión de diseño.
+
 Capturas (Qt offscreen, `widget.grab()`, sin estilos nuevos):
 
 - Informe del solver, antes y después:
