@@ -152,10 +152,20 @@ def test_energia_isoentalpica_y_composicion(phase, T):
     h_in = fsv._stream_enthalpy_kW(s_in)
     h_out = sum(fsv._stream_enthalpy_kW(s) for s in outs)
     assert h_out == pytest.approx(h_in, rel=1e-6)
+    h_esp_in = h_in / s_in.mass_flow
     for s in outs:
         assert s.composition == {"water": 1.0}
         assert s.phase == phase
-        assert s.temperature == pytest.approx(T, abs=0.5)
+        # Cada salida conserva la entalpía específica (estrangulamiento).
+        assert fsv._stream_enthalpy_kW(s) / s.mass_flow == pytest.approx(h_esp_in, rel=1e-6)
+        if phase == "liquid":
+            # La h del líquido no depende de p: la T no cambia.
+            assert s.temperature == pytest.approx(T, abs=0.5)
+        else:
+            # Vapor: con gas ideal la T no cambia; con IF97 (A2, PR #162)
+            # el vapor de 10 bar estrangulado a 1 atm sale a ~150 °C.  En
+            # ningún caso se calienta.
+            assert s.temperature <= T + 0.5
 
 
 # ── sin presión de ajuste: comportamiento previo intacto ─────────────
