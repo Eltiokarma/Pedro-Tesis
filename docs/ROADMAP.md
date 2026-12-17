@@ -144,12 +144,23 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   - A3.5 Recuperación de calor de purga de caldera (flash + intercambiador
     al makeup).
   - A3.6 Economizador de gases de chimenea (precalienta BFW).
-  - A3.7 Válvula de seguridad (PSV) como equipo de proceso: puerto de
+  - [x] ✅ 2026-12-15 (PR #163)
+    A3.7 Válvula de seguridad (PSV) como equipo de proceso: puerto de
     entrada, descarga a venteo, presión de ajuste y capacidad declarada.
     Va **antes de A4** para que el ejemplo nazca con su seguridad puesta
     donde corresponde y no se parche después.
-  - A3.8 Mirilla/visor de flujo (sin balance propio: paso directo con ΔP
-    despreciable), para ubicarla aguas abajo de las trampas.
+    *Hecho:* `"Valve — relief"` con puertos entrada/salida/venteo, modelo en
+    `safety_valve.py` (abre a P ≥ ajuste, alivia hasta la capacidad y
+    advierte si no alcanza), glifo ISA de ángulo con resorte y tarjeta en el
+    inspector. Sin ajuste se comporta como antes. El área API 520 es de A6.
+    Ver `docs/A3_PSV_MIRILLA.md`.
+  - [x] ✅ 2026-12-15 (PR #163) A3.8 Mirilla/visor de flujo (sin balance
+    propio: paso directo con ΔP despreciable), para ubicarla aguas abajo de
+    las trampas.
+    *Hecho:* `"Sight glass — flow"` (tag FG), paso directo con ΔP 0 como
+    supuesto, glifo ISO 10628 y evidencia de lo que se vería en la ventana;
+    costo supuesto. **Depende de que Karma confirme que «ojos de
+    seguridad» = mirilla** (§8).
 - [ ] **A4 Ejemplo del lazo en la planta láctea piloto** (Karma eligió la
   industria láctea como piloto el 2026-12-11; base: `leche_gloria`, que ya
   tiene pasteurización, evaporadores EV-101/102 y esterilización UHT E-107,
@@ -279,7 +290,9 @@ Siguen abiertas:
 - Lazo de vapor: ¿qué significa exactamente «ojos de seguridad»
   (¿mirillas/visores, válvulas de seguridad u otra cosa?) y cuál fue la
   conversación donde se vio «cómo tenían que entrar al proceso»? Pegarla
-  aquí cuando se tenga.
+  aquí cuando se tenga. *(2026-12-15: la mirilla ya existe como bloque
+  —A3.8— bajo la suposición de que son mirillas/visores; falta que Karma
+  lo confirme.)*
 
 ## 9. Ritual diario sugerido para el agente
 
