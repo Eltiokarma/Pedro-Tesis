@@ -391,7 +391,7 @@ que los propios documentos dejaron escritos:
   - [ ] D4.2 `_sep_by_phase` rotula `liquid` la salida sólida cuando el
     portador es líquido, también una torta seca. Cambiarlo mueve otros
     ejemplos de filtros y centrífugas.
-  - [x] ✅ 2026-12-24 (PR #PRNUM) D4.3 (interfaz, Frente B) El inspector de
+  - [x] ✅ 2026-12-24 (PR #186) D4.3 (interfaz, Frente B) El inspector de
     corrientes calculaba M, ρ y Cp solo con `thermo_db` y saltaba sin avisar
     los componentes que solo están en `components.py` (en `centrifuge`:
     M = 18,02 en vez de 20,54 g/mol). Ahora resuelve cada componente con la

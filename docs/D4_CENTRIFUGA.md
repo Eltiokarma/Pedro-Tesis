@@ -129,7 +129,7 @@ tiene MW. Pasaba igual antes de D4. Es interfaz (Frente B): que el
 inspector use el mismo resolvedor que el solver o que diga qué componente
 dejó fuera.
 
-**Resuelto el 2026-12-24 (PR #PRNUM).** El inspector resuelve cada componente
+**Resuelto el 2026-12-24 (PR #186).** El inspector resuelve cada componente
 con la cadena del solver: M de `thermo_db` y, si no está, de `components.py`;
 Cp con `stream_enthalpy._resolve_cp` (`thermo_db` → `components.py` → Cp
 manual). S-slurry muestra M = 1 / (0,15/100,09 + 0,85/18,015) = 20,54 g/mol

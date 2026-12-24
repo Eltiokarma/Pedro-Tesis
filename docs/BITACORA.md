@@ -91,7 +91,7 @@ resultado · qué quedó pendiente.
   como pendiente suya. «Ojos de seguridad» = mirillas, confirmado («creo que
   sí se refiere a las mirillas»): el inspector de la mirilla deja de mostrar
   la advertencia de suposición (capturas `a3_8_confirmada_{antes,despues}_*`).
-- 2026-12-24 · D4.3 Inspector: M, ρ y Cp con la fuente del solver · PR #PRNUM ·
+- 2026-12-24 · D4.3 Inspector: M, ρ y Cp con la fuente del solver · PR #186 ·
   S-slurry de `centrifuge` pasa de M = 18,02 a 20,54 g/mol y de Cp 3,555 a
   3,681 kJ/(kg·K) (el del solver); ρ y μ, sin dato para la caliza, salen
   «parcial» diciendo qué falta (15 % en masa). Corriente sin faltantes,
