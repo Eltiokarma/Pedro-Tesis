@@ -319,7 +319,7 @@ def design_pump_for_block(block, fs) -> Optional[Dict]:
 
 def design_compressor_for_block(block, fs) -> Optional[Dict]:
     """Size from the same Cp(T), enthalpy and efficiencies as propagation."""
-    from compressor_thermo import gas_machine_for_stream
+    from compressor_thermo import gas_machine_for_stream, max_ratio_per_stage_for
     ins = [s for s in fs.streams.values() if s.dst == block.id
            and getattr(s, "stream_kind", "mass") == "mass"]
     outs = [s for s in fs.streams.values() if s.src == block.id
@@ -335,4 +335,6 @@ def design_compressor_for_block(block, fs) -> Optional[Dict]:
         pout = out.pressure_bar
     if pout <= feed.pressure_bar:
         return None
-    return gas_machine_for_stream(feed, pout, block.efficiency or 0.75)
+    return gas_machine_for_stream(
+        feed, pout, block.efficiency or 0.75,
+        max_ratio_per_stage=max_ratio_per_stage_for(block.eq_type))
