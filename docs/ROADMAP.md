@@ -311,7 +311,7 @@ que los propios documentos dejaron escritos:
     DAE de índice 1 reducida por gradiente global, tanques con gas fijo o
     colchón cerrado, tuberías, válvulas Kv, bombas con curva y retención,
     diagnóstico sub/sobredeterminado; gate 10/10 con referencias cerradas,
-    Hardy Cross, `solve_circuit`, Kron + `expm` y linealización (PR PR_C5A).
+    Hardy Cross, `solve_circuit`, Kron + `expm` y linealización (PR #178).
     Falta cotejar una red mallada publicada; sin inercia del fluido.
 - [ ] C6 Comparación **ejecutada** contra otro simulador (OpenModelica o
   DWSIM instalados), no solo leer su código.
