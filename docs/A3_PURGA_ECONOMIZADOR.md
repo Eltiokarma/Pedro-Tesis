@@ -126,3 +126,117 @@ páginas no se verificaron en esta sesión.
   el código de A3.2, donde la caldera no reparte y la cadena queda sin
   caudales; «después», con la purga por TDS y la recuperación:
   `docs/capturas/a3_5_{lienzo,inspector,inspector_especial}_{antes,despues}_{claro,oscuro}.png`.
+
+## A3.6 Economizador de gases de chimenea
+
+### Decisión: un eq_type propio sobre el intercambiador de 4 puertos
+
+En el catálogo no había economizador. Los intercambiadores existentes
+resuelven el balance, pero no saben qué lado es el gas ni avisan de lo que
+importa en un economizador (rocío ácido, ebullición del agua). Se agrega
+`"Heat exch. — economizer"` con los nombres de puerto de los
+intercambiadores (`tube_*` para el agua, `shell_*` para el gas): así el
+solver lo trata con sus dos lados separados (propagación de masa por lado,
+detección de ciclos por lado) sin código nuevo, y lo propio del
+economizador vive en `economizer.py`.
+
+### Qué es en el simulador
+
+eq_type `"Heat exch. — economizer"`, tag `E`.
+
+| Puerto      | Lado / posición | Clase       | Para qué                                   |
+|-------------|-----------------|-------------|--------------------------------------------|
+| `shell_in`  | abajo, 0,50     | proceso in  | gas de combustión de la caldera (`chimenea`) |
+| `shell_out` | arriba, 0,50    | proceso out | gas a la chimenea                          |
+| `tube_in`   | derecha, 0,30   | proceso in  | agua de alimentación (BFW) del desaireador |
+| `tube_out`  | izquierda, 0,70 | proceso out | BFW precalentada a la caldera              |
+
+El agua entra arriba y sale abajo, en contracorriente con el gas que sube.
+
+Datos del bloque («Modo especial» del inspector):
+
+| Campo             | Unidad | Default | Significado |
+|-------------------|--------|---------|-------------|
+| `econ_gas_out_C`  | °C     | 0       | T de salida del gas; 0 = sin dato (se resuelve como cualquier intercambiador, o con la T fijada en la corriente) |
+| `econ_acid_dew_C` | °C     | 120     | límite de rocío ácido **declarado** para los avisos |
+
+### Modelo (`economizer.py`)
+
+    Q = H_gas,in − H_gas,out(T_gas,out)
+    h_agua,out = h_agua,in + Q/ṁ_agua   →   estado del agua por (h, P)
+
+con H de la misma función del solver. El estado del agua sale de la
+entalpía (`steam_trap.isenthalpic_state`): líquido subenfriado, o mezcla
+saturada a T_sat de IF97 con su título si h_out ≥ h_l(P). El solver lo
+resuelve en la pasada de masa, en el lazo térmico y tras el solver
+hidráulico; la propagación de presión no pisa sus salidas (ΔP = 0,
+supuesto). Sin dato de la T del gas, el bloque queda en manos del
+intercambiador genérico de 4 puertos y aquí solo se evalúan los avisos.
+
+**Avisos:**
+
+- **Ebullición** (economizador vaporizante, *steaming*): el agua llega a
+  h_l(P); sale como mezcla a T_sat con su título.
+- **Rocío ácido:** el gas sale bajo el límite declarado; y, aparte, el
+  agua *entra* bajo ese límite: con el coeficiente del agua mucho mayor
+  que el del gas, el metal del extremo frío queda cerca de la T del agua
+  y condensa aunque el gas salga por encima. Con el default de 120 °C y
+  BFW de desaireador (~105 °C) este segundo aviso aparece: es correcto
+  para un combustible con azufre y conservador para gas natural sin
+  azufre, donde el usuario puede bajar el límite a su rocío real.
+- Cruce de temperaturas (el gas sale más frío que el agua que entra, o el
+  agua sale más caliente que el gas que entra), gas que no se enfría,
+  lado de tubos que no es agua pura, salidas sin conectar.
+
+El inspector muestra además la aproximación a la saturación,
+T_sat − T_agua,out.
+
+### Verificación
+
+**No se pudo consultar el ejemplo resuelto del DOE** (*Use Feedwater
+Economizers for Waste Heat Recovery*, Steam Tip Sheet #3): la red de la
+sesión no alcanza energy.gov ni nrel.gov. Tampoco se verificó la regla
+práctica de esa hoja (≈ 1 % de eficiencia por cada 40 °F de enfriamiento
+del gas); queda para cotejar con el PDF y no se usa en el código. Caso
+tipo (`tests/test_a3_economizador.py`, números elegidos): gas de gas
+natural (72 % N₂, 15 % CO₂, 11 % H₂O, 2 % O₂ en masa), 11 t/h de 250 a
+150 °C; BFW 10 t/h a 105 °C y 11,5 bar a.
+
+| Caso | Clase (VERIFICACION_SOLVER_TRANSITORIO) | Resultado |
+|---|---|---|
+| Σ(ṁ·h) entra = sale; Q del gas = Q del agua | límite analítico (conservación) | 3,9e-12 (líquido, inversión de T); 1,3e-16 vaporizante |
+| T de salida del agua frente a IF97 región 1 con el mismo Q | comparación ejecutada | 134,71 frente a 134,68 °C (Q = 349,9 kW) |
+| Umbral de ebullición h_out = h_l(P) | límite analítico | 3 618 kg/h: con +0,1 % de agua sale líquida, con −0,1 % hierve |
+| Vaporizante (1 t/h de agua, gas a 110 °C) | caso de prueba | sale a T_sat 186,05 °C con título 0,705 y los tres avisos |
+
+El lado del gas usa el modelo de entalpía de gases del solver; aquí no se
+cotejó contra tablas independientes (no es parte de A3.6).
+
+### Supuestos y límites
+
+- Rocío ácido: límite declarado, no calculado (no hay SO₃ en el modelo).
+  120 °C (gas natural) y ~150 °C (combustibles con azufre) son los valores
+  de diseño usuales que da la literatura de economizadores; no se
+  verificó una página en esta sesión.
+- Sin pérdidas al ambiente ni caída de presión; no dimensiona el banco
+  (aletas, pasos).
+- Costo: curva del enfriador por aire de Turton (banco de tubos aleteados
+  con gas por fuera), **supuesto**; U = 50 W/m²·K y ΔT_lm = 70 K de
+  `equipment_sizing` son órdenes de magnitud supuestos, no datos de un
+  fabricante. El catálogo comercial (A7) los reemplaza.
+
+### Glifo, paleta e inspector
+
+- Glifo `economizador`: tramo de ducto vertical con el serpentín del BFW
+  cruzándolo, gas de abajo arriba (flecha) y las conexiones de agua en
+  contracorriente; tokens de tema y trazos de `glyph_specs`. Grupo de
+  paleta «hx», ícono `eq-economizer`, símbolo `hx-air-cooled` de
+  `pfd_symbols` (banco de tubos con gas por fuera).
+- «Modo especial»: T de salida del gas y límite de rocío ácido.
+  Diagnóstico: tarjeta «Economizador» (calor recuperado, gas, agua,
+  aproximación, fuente; estado «Sin ebullición»/«Vaporizante» y «Bajo
+  rocío ácido»).
+- Capturas (`tools/capturas_a3_vapor.py economizador …`): «antes» con el
+  código de A3.5 (el bloque es un intercambiador de tubo y coraza con la
+  T de la chimenea fijada), «después» con el economizador:
+  `docs/capturas/a3_6_{lienzo,paleta,glifos,inspector,inspector_especial}_{antes,despues}_{claro,oscuro}.png`.
