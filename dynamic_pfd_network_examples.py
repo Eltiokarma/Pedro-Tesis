@@ -1,0 +1,112 @@
+"""Casos y referencia independiente del adaptador lienzo PFD → red transitoria.
+
+* ``synthetic_two_fluid_flowsheet()``: lienzo sintético con dos líquidos
+  (tolueno caliente y agua fría) que solo intercambian calor en un
+  intercambiador de dos lados de proceso. Sus temperaturas se fijan con el mismo
+  modelo calórico del solver estacionario para que el PFD cierre su balance de
+  energía; no es una planta ni un caso publicado.
+* ``linear_reference(network, step)``: trayectoria de temperaturas con
+  exponencial matricial construida aquí, desde los campos públicos del JSON
+  (caudales, masas, Cp, UA, potencias). No importa el ensamblador, el RHS ni el
+  integrador de ``dynamic_network``. Vale para redes con masas constantes
+  (caudales equilibrados en cada inventario), que es lo que produce el
+  adaptador a partir de un PFD convergido.
+"""
+from __future__ import annotations
+
+import copy
+
+import numpy as np
+from scipy.linalg import expm
+
+from flowsheet_model import Block, Flowsheet, Stream, SEC_PER_YEAR, TM_TO_KG
+
+EXAMPLE_KEYS = ("hydraulic", "pasteurizer")
+REJECTED_EXAMPLE_KEYS = ("feed_effluent", "distillation", "cw_natural", "leche_gloria")
+
+
+def _tm_y(kg_s):
+    return kg_s * SEC_PER_YEAR / TM_TO_KG
+
+
+def synthetic_two_fluid_flowsheet():
+    """Tolueno 2 kg/s a 80 °C → tanque 2 m³ → bomba → tubos de E-1 → producto;
+    agua 3 kg/s a 20 °C → coraza de E-1 → producto. Salida de tolueno 50 °C; la
+    del agua se calcula para cerrar Q con las entalpías del solver."""
+    import stream_enthalpy as se
+    m_h, m_c = 2.0, 3.0
+    T_h_in, T_h_out, T_c_in = 80.0, 50.0, 20.0
+    tol, wat = {"toluene": 1.0}, {"water": 1.0}
+    q_kW = m_h * (se.specific_enthalpy_kJ_kg(tol, T_h_in) - se.specific_enthalpy_kJ_kg(tol, T_h_out))
+    h_target = se.specific_enthalpy_kJ_kg(wat, T_c_in) + q_kW / m_c
+    lo, hi = T_c_in, 99.0
+    for _ in range(200):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (mid, hi) if se.specific_enthalpy_kJ_kg(wat, mid) < h_target else (lo, mid)
+    T_c_out = 0.5 * (lo + hi)
+    fs = Flowsheet()
+    for bid, name, kind, S in ((1, "TK-1", "Vessel — vertical", 2.0), (2, "P-1", "Pump — centrifugal", 1.0),
+                               (3, "E-1", "Heat exch. — floating head", 20.0)):
+        fs.blocks[bid] = Block(id=bid, name=name, eq_type=kind, S=S)
+    fs.blocks[3].duty = q_kW
+    rows = ((10, "S-tol", 0, 1, "", "", m_h, T_h_in, tol, "feed"),
+            (11, "S-tol-tk", 1, 2, "", "", m_h, T_h_in, tol, "internal"),
+            (12, "S-tol-p", 2, 3, "", "tube_in", m_h, T_h_in, tol, "internal"),
+            (13, "S-tol-f", 3, 0, "tube_out", "", m_h, T_h_out, tol, "product"),
+            (14, "S-agua", 0, 3, "", "shell_in", m_c, T_c_in, wat, "feed"),
+            (15, "S-agua-c", 3, 0, "shell_out", "", m_c, T_c_out, wat, "product"))
+    for sid, name, src, dst, sp, dp, m, T, comp, role in rows:
+        fs.streams[sid] = Stream(id=sid, name=name, src=src, dst=dst, src_port=sp, dst_port=dp,
+                                 mass_flow=_tm_y(m), temperature=T, composition=dict(comp),
+                                 main_component=next(iter(comp)), role=role, phase="liquid")
+    fs._next_id = 16
+    return fs
+
+
+def linear_reference(network, times, *, source_step=None):
+    """Temperaturas de inventarios en ``times`` con masas constantes.
+
+    ``source_step = (source_id, nueva_T_K)`` aplica un escalón en t = 0+. El
+    sistema lineal se arma desde el JSON público:
+    M_i·cp_i·dT_i/dt = Σ ṁ·cp·(T_donante − T_i) + P_i − UA_a·(T_i − T_a) + Σ UA·(T_j − T_i).
+    """
+    nodes = network["nodes"]
+    index = {n["id"]: i for i, n in enumerate(nodes)}
+    fluids = network["fluids"]
+    sources = {s["id"]: s for s in network["sources"]}
+    temps = {k: v["temperature_K"] for k, v in sources.items()}
+    if source_step is not None:
+        temps[source_step[0]] = source_step[1]
+    n = len(nodes)
+    A, b = np.zeros((n, n)), np.zeros(n)
+    capacity = np.array([nd["initial_mass_kg"] * fluids[nd["fluid"]]["cp_J_kg_K"] for nd in nodes])
+    for edge in network["edges"]:
+        if edge["target"] is None:
+            continue           # la descarga se lleva el estado del donante: sin efecto en dT/dt
+        j = index[edge["target"]]
+        cp = fluids[nodes[j]["fluid"]]["cp_J_kg_K"]
+        g = edge["mass_flow_kg_s"] * cp
+        A[j, j] -= g
+        if edge["source"] in index:
+            A[j, index[edge["source"]]] += g
+        else:
+            b[j] += g * temps[edge["source"]]
+    for link in network["heat_links"]:
+        i, j, ua = index[link["first"]], index[link["second"]], link["ua_W_K"]
+        A[i, i] -= ua; A[i, j] += ua; A[j, j] -= ua; A[j, i] += ua
+    for i, nd in enumerate(nodes):
+        A[i, i] -= nd["ua_ambient_W_K"]
+        b[i] += nd["heat_power_W"] + nd["ua_ambient_W_K"] * network["ambient_temperature_K"]
+    A /= capacity[:, None]
+    b /= capacity
+    T0 = np.array([nd["initial_temperature_K"] for nd in nodes])
+    steady = np.linalg.solve(A, -b)
+    out = np.array([steady + expm(A * t) @ (T0 - steady) for t in times])
+    return {"ids": [nd["id"] for nd in nodes], "temperature_K": out, "steady_K": steady}
+
+
+def with_source_step(network, source_id, temperature_K, time_s):
+    """Copia de la red con un escalón de temperatura de alimentación."""
+    case = copy.deepcopy(network)
+    case["events"] = [{"time_s": time_s, "changes": {"sources": {source_id: {"temperature_K": temperature_K}}}}]
+    return case

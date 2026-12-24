@@ -1,0 +1,307 @@
+{
+  "schema_version": "dynamic-pfd-network-verification/v1",
+  "success": true,
+  "data_kind": "synthetic_theoretical_verification",
+  "comparison_with_external_simulator_executed": false,
+  "checks": [
+    {
+      "name": "pfd_steady_state_is_network_steady_state",
+      "passed": true,
+      "classification": "documented_adaptation",
+      "reference": "Estacionario del PFD (examples_registry resuelto por flowsheet_solver; caso sintético).",
+      "tolerances": {
+        "steady_dT_dt_K_s": 1e-09,
+        "steady_drift_K": 1e-06,
+        "relative_residual": 1e-09
+      },
+      "runs": [
+        {
+          "case": "examples/hydraulic",
+          "sha256": "730f323d01dfb253454e6f03149f982b4388ad4316d31a61813fe1ae2b71856e",
+          "steady_state_t0": {
+            "max_abs_dT_dt_K_s": 0.0,
+            "max_abs_dM_dt_kg_s": 0.0,
+            "max_relative_energy_rate": 0.0
+          },
+          "drift_over_run": {
+            "temperature_K": 0.0,
+            "relative_mass": 0.0
+          },
+          "duration_s": 420000.0,
+          "status": "ok",
+          "max_relative_residual": 1.8411207789037892e-32,
+          "fluids": [
+            "water"
+          ]
+        },
+        {
+          "case": "examples/pasteurizer",
+          "sha256": "bf1864f60182621e620d214ef791e8e392be90823f3319d45cf84c6813a73be6",
+          "steady_state_t0": {
+            "max_abs_dT_dt_K_s": 0.0,
+            "max_abs_dM_dt_kg_s": 0.0,
+            "max_relative_energy_rate": 0.0
+          },
+          "drift_over_run": {
+            "temperature_K": 0.0,
+            "relative_mass": 0.0
+          },
+          "duration_s": 232000.0,
+          "status": "ok",
+          "max_relative_residual": 2.1742036533791013e-33,
+          "fluids": [
+            "water_mezcla"
+          ]
+        },
+        {
+          "case": "synthetic_two_fluid",
+          "sha256": "1462e12695d4da199a0948d7d613e4eb4946b923202bc2ea33f11a1a74568af0",
+          "steady_state_t0": {
+            "max_abs_dT_dt_K_s": 1.3293881921226442e-16,
+            "max_abs_dM_dt_kg_s": 0.0,
+            "max_relative_energy_rate": 1.3402890947934847e-17
+          },
+          "drift_over_run": {
+            "temperature_K": 0.0,
+            "relative_mass": 0.0
+          },
+          "duration_s": 1240.0,
+          "status": "ok",
+          "max_relative_residual": 1.3402890947934849e-17,
+          "fluids": [
+            "toluene",
+            "water"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "feed_step_vs_matrix_exponential",
+      "passed": true,
+      "classification": "analytical_limit",
+      "reference": "Exponencial matricial armada desde el JSON público (dynamic_pfd_network_examples.linear_reference).",
+      "tolerances": {
+        "temperature_K": 0.0002,
+        "relative_residual": 1e-09
+      },
+      "runs": [
+        {
+          "case": "synthetic_two_fluid",
+          "method": "BDF",
+          "step_K": 10.0,
+          "source": "S-tol_alim",
+          "event_time_s": 124.0,
+          "status": "ok",
+          "max_abs_error_K": 3.3328657309539267e-06,
+          "max_relative_residual": 3.917832400465381e-16,
+          "final_response_K": {
+            "TK-1": 9.332214783528343,
+            "P-1": 9.324018281740564,
+            "E-1_tubos": 4.645143172189478,
+            "E-1_coraza": 1.3451109741976666
+          }
+        },
+        {
+          "case": "synthetic_two_fluid",
+          "method": "Radau",
+          "step_K": 10.0,
+          "source": "S-tol_alim",
+          "event_time_s": 124.0,
+          "status": "ok",
+          "max_abs_error_K": 1.7191467804877902e-07,
+          "max_relative_residual": 1.7184196679311586e-16,
+          "final_response_K": {
+            "TK-1": 9.33221478290102,
+            "P-1": 9.324018281105566,
+            "E-1_tubos": 4.645143171856148,
+            "E-1_coraza": 1.3451109740954053
+          }
+        },
+        {
+          "case": "examples/pasteurizer",
+          "method": "BDF",
+          "step_K": 5.0,
+          "source": "S-jugo-crudo_alim",
+          "event_time_s": 23200.0,
+          "status": "ok",
+          "max_abs_error_K": 5.7181011925422354e-08,
+          "max_relative_residual": 1.0884071614577702e-15,
+          "final_response_K": {
+            "E-101": 5.0,
+            "V-101": 4.6638077662818205,
+            "E-102": 4.663670596914756,
+            "P-101": 5.0
+          }
+        },
+        {
+          "case": "examples/pasteurizer",
+          "method": "Radau",
+          "step_K": 5.0,
+          "source": "S-jugo-crudo_alim",
+          "event_time_s": 23200.0,
+          "status": "ok",
+          "max_abs_error_K": 4.629896466212813e-10,
+          "max_relative_residual": 9.139757801200077e-16,
+          "final_response_K": {
+            "E-101": 5.0,
+            "V-101": 4.663807766273635,
+            "E-102": 4.66367059690657,
+            "P-101": 5.0
+          }
+        }
+      ]
+    },
+    {
+      "name": "untranslatable_elements_rejected_with_reason",
+      "passed": true,
+      "classification": "documented_adaptation",
+      "reference": "Lista de rechazos de docs/PFD_A_RED_TRANSITORIA.md",
+      "runs": [
+        {
+          "case": "examples/feed_effluent",
+          "rejected": true,
+          "reasons": [
+            "F-101 (Fired heater — non-reformer): horno: sin modelo transitorio de combustión ni de su serpentín.",
+            "R-101 (Reactor — PFR (tubular)): reactor: la red no tiene reacción química."
+          ]
+        },
+        {
+          "case": "examples/distillation",
+          "rejected": true,
+          "reasons": [
+            "T-101 (Tower (column shell)): columna: requiere equilibrio de fases por etapa.",
+            "E-103 (Heat exch. — kettle reboiler): rehervidor: cambio de fase.",
+            "S-4: fase 'vapor' (fracción de vapor 1); la red solo admite líquido incompresible."
+          ]
+        },
+        {
+          "case": "examples/cw_natural",
+          "rejected": true,
+          "reasons": [
+            "CT-301 (Cooling tower — natural draft): torre de enfriamiento: contacto con aire y evaporación.",
+            "PSV-301 (Valve — relief): válvula de alivio: abre por presión y la red no tiene presiones.",
+            "S-humid-air: fase 'gas' (fracción de vapor 0); la red solo admite líquido incompresible.",
+            "S-natural-air: fase 'gas' (fracción de vapor 0); la red solo admite líquido incompresible."
+          ]
+        },
+        {
+          "case": "examples/leche_gloria",
+          "rejected": true,
+          "reasons": [
+            "SEP-101 (Centrifuge — disc stack): separador: reparte composiciones.",
+            "EV-101 (Evaporator — vertical): evaporador: cambio de fase.",
+            "EV-102 (Evaporator — vertical): evaporador: cambio de fase.",
+            "S-manteq: fase 'solid' (fracción de vapor 0); la red solo admite líquido incompresible.",
+            "S-vap-1-a-condensacion: fase 'vapor' (fracción de vapor 0); la red solo admite líquido incompresible.",
+            "S-vap-2-a-condensacion: fase 'vapor' (fracción de vapor 0); la red solo admite líquido incompresible."
+          ]
+        },
+        {
+          "case": "synthetic/vapor_stream",
+          "rejected": true,
+          "reasons": [
+            "S-agua-c: fase 'vapor' (fracción de vapor 1); la red solo admite líquido incompresible."
+          ]
+        },
+        {
+          "case": "synthetic/mixed_compositions",
+          "rejected": true,
+          "reasons": [
+            "Circuito de S-tol: S-tol-tk tiene otra composición; la red transitoria no mezcla composiciones distintas en un mismo circuito."
+          ]
+        },
+        {
+          "case": "synthetic/outlets_at_different_temperature",
+          "rejected": true,
+          "reasons": [
+            "TK-1: salidas a temperaturas distintas (80 °C, 60 °C); no es un inventario mezclado."
+          ]
+        },
+        {
+          "case": "synthetic/unconverged_mass_balance",
+          "rejected": true,
+          "reasons": [
+            "E-1: entra 5 kg/s y sale 5.02 kg/s; resuelva el balance del lienzo (F5) antes de traducirlo."
+          ]
+        },
+        {
+          "case": "synthetic/reactor_block",
+          "rejected": true,
+          "reasons": [
+            "P-1 (Reactor — CSTR (agitado)): reactor: la red no tiene reacción química."
+          ]
+        },
+        {
+          "case": "synthetic/energy_stream",
+          "rejected": true,
+          "reasons": [
+            "S-tol-tk: corriente de energía; la red solo transporta materia."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "every_deduced_value_has_provenance",
+      "classification": "documented_adaptation",
+      "passed": true,
+      "runs": [
+        {
+          "case": "examples/hydraulic",
+          "provenances": [
+            "assumed_default",
+            "from_pfd"
+          ],
+          "assumptions": 15,
+          "all_declared": true
+        },
+        {
+          "case": "examples/pasteurizer",
+          "provenances": [
+            "assumed_default",
+            "from_pfd"
+          ],
+          "assumptions": 17,
+          "all_declared": true
+        },
+        {
+          "case": "synthetic_two_fluid",
+          "provenances": [
+            "assumed_default",
+            "from_pfd"
+          ],
+          "assumptions": 20,
+          "all_declared": true
+        },
+        {
+          "case": "synthetic_two_fluid/user_options",
+          "user_overrides_marked": true
+        }
+      ]
+    },
+    {
+      "name": "round_trip_validate_and_stable_sha",
+      "classification": "documented_adaptation",
+      "passed": true,
+      "runs": [
+        {
+          "case": "examples/hydraulic",
+          "sha256": "730f323d01dfb253454e6f03149f982b4388ad4316d31a61813fe1ae2b71856e",
+          "stable": true,
+          "validate_network_idempotent": true
+        },
+        {
+          "case": "examples/pasteurizer",
+          "sha256": "bf1864f60182621e620d214ef791e8e392be90823f3319d45cf84c6813a73be6",
+          "stable": true,
+          "validate_network_idempotent": true
+        },
+        {
+          "case": "synthetic_two_fluid",
+          "sha256": "1462e12695d4da199a0948d7d613e4eb4946b923202bc2ea33f11a1a74568af0",
+          "stable": true,
+          "validate_network_idempotent": true
+        }
+      ]
+    }
+  ]
+}

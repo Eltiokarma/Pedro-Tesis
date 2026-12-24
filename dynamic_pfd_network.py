@@ -1,0 +1,560 @@
+"""Adaptador explícito del lienzo PFD estacionario a una red ``dynamic-network/v3``.
+
+El lienzo describe un estado estacionario: caudales, temperaturas y
+composiciones de corrientes, y equipos con tamaño y duty. No tiene volúmenes de
+líquido retenido ni inventarios. Este módulo construye una red transitoria de
+inventarios mezclados cuya condición inicial es ese estacionario, y declara de
+dónde sale cada número (ver ``docs/PFD_A_RED_TRANSITORIA.md``):
+
+* ``from_pfd``: leído del lienzo o deducido de él sin supuestos (caudal en kg/s,
+  temperatura en K, volumen de un recipiente, potencia que reproduce las
+  temperaturas del PFD con el Cp constante del fluido).
+* ``assumed_default``: valor por defecto de este adaptador (nivel de llenado,
+  tiempo de residencia de equipos sin volumen, pérdidas al ambiente, duración).
+* ``user``: valor dado por quien llama en ``options``.
+
+Traducción por equipo:
+
+* Recipientes y tanques de almacenamiento: un inventario ``variable`` con masa
+  ``rho · V · llenado`` y límites ``rho · V · (0,05; 0,95)``.
+* Intercambiador con un solo lado de proceso (el otro es un servicio): un
+  inventario ``fixed`` con la potencia neta que reproduce sus temperaturas.
+* Intercambiador con dos lados de proceso: dos inventarios ``fixed`` (un lado
+  por inventario) acoplados por un ``heat_link`` con UA deducido para
+  reproducir el calor del PFD con las temperaturas de salida. Es un modelo
+  agrupado (una celda por lado), no el intercambiador distribuido de v2/v3, y
+  ese UA no es el UA de diseño del equipo.
+* Bombas, válvulas de control, mezcladores y divisores: un inventario ``fixed``
+  pequeño (residencia supuesta) con la potencia que reproduce su salida.
+
+Se rechaza, con un mensaje por causa y sin aproximar, todo lo que una red de
+líquidos incompresibles con caudales impuestos no representa: reactores,
+columnas, separadores, evaporadores y calderas, compresores y turbinas,
+corrientes de energía, corrientes con vapor, mezclas de composiciones distintas
+en un mismo circuito y bloques cuyas salidas no comparten temperatura.
+
+Todas las magnitudes de la red son SI. Coincidir con el estacionario del PFD
+verifica el adaptador; no acredita la dinámica de una instalación.
+"""
+from __future__ import annotations
+
+import copy
+import math
+import re
+from typing import Any
+
+import numpy as np
+
+from dynamic_network import REFERENCE_TEMPERATURE_K, validate_network
+
+ADAPTER_VERSION = "1.0.0"
+SCHEMA_VERSION = "dynamic-network/v3"
+# Inventarios fijos: holgura 0,5x–2x solo para cumplir min < inicial < max
+# (igual que dynamic_pilot_network.FIXED_MASS_BAND); un fijo no cambia de masa.
+FIXED_MASS_BAND = (0.5, 2.0)
+DEFAULTS = {
+    "vessel_fill_fraction": 0.5,
+    "vessel_min_fraction": 0.05,
+    "vessel_max_fraction": 0.95,
+    "exchanger_residence_s": 30.0,
+    "pass_through_residence_s": 5.0,
+    "minimum_holdup_kg": 1.0,
+    "ua_ambient_W_K": 0.0,
+    "ambient_temperature_K": 298.15,
+    "density_kg_m3": 1000.0,
+    "duration_residence_factor": 3.0,
+    "samples": 200,
+}
+OPTION_KEYS = set(DEFAULTS) | {"holdup_kg", "volume_m3", "duration_s"}
+SEC_PER_YEAR = 8760.0 * 3600.0
+TM_TO_KG = 1000.0
+# Tolerancias para considerar el PFD convergido en un bloque.
+MASS_BALANCE_RTOL = 1e-9
+TEMPERATURE_ATOL_K = 1e-6
+COMPOSITION_ATOL = 1e-6
+
+_DASHES = str.maketrans({"\u2014": "-", "\u2013": "-"})
+_VESSEL = ("Vessel - ", "Storage tank - ")
+_EXCHANGERS = {"Heat exch. - fixed tube", "Heat exch. - U-tube", "Heat exch. - floating head",
+               "Heat exch. - double pipe", "Heat exch. - multiple pipe", "Heat exch. - flat plate",
+               "Heat exch. - spiral plate", "Heat exch. - air cooler"}
+_PASS_THROUGH = ("Pump - ", "Splitter - ", "Mixer - static", "Mixer - inline", "Mixer - impeller",
+                 "Valve - control globe", "Valve - control", "Valve - 3-way")
+_REJECT_BY_PREFIX = (
+    ("Reactor", "reactor: la red no tiene reacción química"),
+    ("Tower", "columna: requiere equilibrio de fases por etapa"),
+    ("Heat exch. - kettle", "rehervidor: cambio de fase"),
+    ("Heat exch. - condenser", "condensador: cambio de fase"),
+    ("Heat exch. - WHB", "caldera de recuperación: genera vapor (cambio de fase)"),
+    ("Evaporator", "evaporador: cambio de fase"),
+    ("Boiler", "caldera: cambio de fase"),
+    ("Fired heater", "horno: sin modelo transitorio de combustión ni de su serpentín"),
+    ("Crystallizer", "cristalizador: cambio de fase sólido-líquido"),
+    ("Dryer", "secador: cambio de fase"),
+    ("Cooling tower", "torre de enfriamiento: contacto con aire y evaporación"),
+    ("Compressor", "compresor: gas compresible"),
+    ("Turbine", "turbina: gas o vapor compresible"),
+    ("Fan", "ventilador: gas"),
+    ("Blower", "soplador: gas"),
+    ("Decanter", "separador: reparte composiciones"),
+    ("Centrifuge", "separador: reparte composiciones"),
+    ("Filter", "separador: reparte composiciones"),
+    ("Cyclone", "separador: reparte composiciones"),
+    ("Valve - relief", "válvula de alivio: abre por presión y la red no tiene presiones"),
+    ("Ambient", "nodo de ambiente sin inventario de líquido"),
+)
+
+
+class PFDTranslationError(ValueError):
+    """El lienzo tiene elementos sin traducción; ``reasons`` lista cada causa."""
+
+    def __init__(self, reasons):
+        self.reasons = list(reasons)
+        super().__init__("El lienzo no se puede traducir a una red transitoria:\n- " + "\n- ".join(self.reasons))
+
+
+def _eq_type(block):
+    return str(block.eq_type).translate(_DASHES)
+
+
+def classify_block(block):
+    """``('vessel'|'exchanger'|'pass_through', None)`` o ``(None, motivo)``."""
+    kind = _eq_type(block)
+    for prefix, reason in _REJECT_BY_PREFIX:
+        if kind.startswith(prefix):
+            return None, reason
+    if kind.startswith(_VESSEL):
+        return "vessel", None
+    if kind in _EXCHANGERS:
+        return "exchanger", None
+    if kind.startswith(_PASS_THROUGH):
+        return "pass_through", None
+    return None, "equipo sin traducción transitoria definida"
+
+
+def _ident(text, used, fallback):
+    base = re.sub(r"[^A-Za-z0-9_-]", "", str(text).replace(" ", "_").translate(_DASHES)) or fallback
+    if not base[0].isalpha():
+        base = fallback[0] + base
+    base, candidate, i = base[:56], base[:56], 2
+    while candidate in used:
+        candidate, i = f"{base}_{i}", i + 1
+    used.add(candidate)
+    return candidate
+
+
+def _composition(stream):
+    raw = stream.composition or ({stream.main_component: 1.0} if stream.main_component else {})
+    total = math.fsum(v for v in raw.values() if isinstance(v, (int, float)))
+    if not raw or total <= 0:
+        return None
+    return {k: v / total for k, v in sorted(raw.items()) if v}
+
+
+def _same(a, b):
+    return a.keys() == b.keys() and all(abs(a[k] - b[k]) <= COMPOSITION_ATOL for k in a)
+
+
+def _kg_s(stream):
+    return stream.mass_flow * TM_TO_KG / SEC_PER_YEAR
+
+
+def _record(assumptions, target, value, unit, provenance, detail):
+    assumptions.append({"target": target, "value": value, "unit": unit, "provenance": provenance, "detail": detail})
+
+
+def _fluid_properties(composition, temperatures_C):
+    """Cp secante del modelo calórico del solver sobre el intervalo de T del
+    fluido y densidad de mezcla a la T media; ``None`` en densidad si falta."""
+    import stream_enthalpy
+    import thermo_db
+    lo, hi = min(temperatures_C), max(temperatures_C)
+    if hi - lo > 1e-6:
+        h_lo = stream_enthalpy.specific_enthalpy_kJ_kg(composition, lo)
+        h_hi = stream_enthalpy.specific_enthalpy_kJ_kg(composition, hi)
+        cp = None if h_lo is None or h_hi is None else (h_hi - h_lo) / (hi - lo)
+    else:
+        from flowsheet_model import Stream
+        probe = Stream(id=0, name="probe", src=0, dst=0, temperature=lo, composition=dict(composition))
+        cp = stream_enthalpy._resolve_cp(probe)
+    try:
+        rho = thermo_db.density_mix_kg_m3(composition, 0.5 * (lo + hi))
+    except Exception:
+        rho = None
+    return (None if cp is None or not math.isfinite(cp) or cp <= 0 else 1000.0 * cp,
+            None if rho is None or not math.isfinite(rho) or rho <= 0 else float(rho))
+
+
+def _option(options, key, assumptions, target, unit, detail):
+    if key in options:
+        _record(assumptions, target, options[key], unit, "user", detail)
+        return float(options[key])
+    _record(assumptions, target, DEFAULTS[key], unit, "assumed_default", detail)
+    return float(DEFAULTS[key])
+
+
+def compile_flowsheet_to_network(fs, *, options=None, case_id="pfd-network", title=None):
+    """Traduce un ``Flowsheet`` ya resuelto a ``dynamic-network/v3``.
+
+    Usa los valores actuales de las corrientes (resuelva el balance antes, o
+    use :func:`compile_solved_copy`). Devuelve ``{"network", "assumptions",
+    "mapping", "warnings", "steady_state"}``. Lanza :class:`PFDTranslationError`
+    con todas las causas si algo no tiene traducción.
+    """
+    options = dict(options or {})
+    unknown = set(options) - OPTION_KEYS
+    if unknown:
+        raise ValueError(f"options: claves desconocidas {sorted(unknown)}; admitidas {sorted(OPTION_KEYS)}.")
+    reasons, warnings, assumptions = [], [], []
+    blocks = dict(fs.blocks)
+    kinds = {}
+    for bid, block in blocks.items():
+        kind, reason = classify_block(block)
+        if kind is None:
+            reasons.append(f"{block.name} ({block.eq_type}): {reason}.")
+        kinds[bid] = kind
+    streams = []
+    for stream in fs.streams.values():
+        if getattr(stream, "stream_kind", "mass") != "mass":
+            reasons.append(f"{stream.name}: corriente de energía; la red solo transporta materia.")
+            continue
+        if stream.src not in blocks and stream.dst not in blocks:
+            reasons.append(f"{stream.name}: corriente sin equipo en ningún extremo.")
+            continue
+        phase = (stream.phase or "liquid").lower()
+        if phase != "liquid" or stream.vapor_fraction > 0:
+            reasons.append(f"{stream.name}: fase {phase!r} (fracción de vapor {stream.vapor_fraction:g}); "
+                           "la red solo admite líquido incompresible.")
+            continue
+        if not math.isfinite(stream.mass_flow) or stream.mass_flow < 0:
+            reasons.append(f"{stream.name}: caudal no válido ({stream.mass_flow!r}).")
+            continue
+        if _composition(stream) is None:
+            reasons.append(f"{stream.name}: sin composición; no hay Cp ni densidad.")
+            continue
+        streams.append(stream)
+    if not blocks:
+        reasons.append("El lienzo no tiene equipos.")
+    if reasons:
+        raise PFDTranslationError(reasons)
+
+    by_block_in = {bid: [s for s in streams if s.dst == bid] for bid in blocks}
+    by_block_out = {bid: [s for s in streams if s.src == bid] for bid in blocks}
+    for bid, block in blocks.items():
+        ins, outs = by_block_in[bid], by_block_out[bid]
+        if not ins or not outs:
+            reasons.append(f"{block.name}: necesita al menos una entrada y una salida de materia.")
+            continue
+        m_in, m_out = math.fsum(_kg_s(s) for s in ins), math.fsum(_kg_s(s) for s in outs)
+        if abs(m_in - m_out) > MASS_BALANCE_RTOL * max(m_in, m_out, 1e-300):
+            reasons.append(f"{block.name}: entra {m_in:.9g} kg/s y sale {m_out:.9g} kg/s; "
+                           "resuelva el balance del lienzo (F5) antes de traducirlo.")
+    if reasons:
+        raise PFDTranslationError(reasons)
+
+    # Lados de cada intercambiador: dos lados de proceso solo con puertos explícitos.
+    sides = {}
+    for bid, block in blocks.items():
+        if kinds[bid] != "exchanger":
+            continue
+        ins, outs = by_block_in[bid], by_block_out[bid]
+        if len(ins) == 1 and len(outs) == 1:
+            sides[bid] = {"single": (ins, outs)}
+            continue
+        groups = {}
+        for s in ins:
+            groups.setdefault((s.dst_port or "").rsplit("_", 1)[0], [[], []])[0].append(s)
+        for s in outs:
+            groups.setdefault((s.src_port or "").rsplit("_", 1)[0], [[], []])[1].append(s)
+        if set(groups) == {"tube", "shell"} and all(len(a) == 1 and len(b) == 1 for a, b in groups.values()):
+            sides[bid] = {k: tuple(v) for k, v in groups.items()}
+        else:
+            reasons.append(f"{block.name}: {len(ins)} entradas y {len(outs)} salidas sin puertos tube/shell "
+                           "explícitos; no se puede emparejar cada entrada con su salida.")
+    if reasons:
+        raise PFDTranslationError(reasons)
+
+    # Unidades de la red: un inventario por bloque, o uno por lado de proceso.
+    used, units = set(), {}
+    stream_endpoint = {}
+    for bid, block in blocks.items():
+        if bid in sides and "tube" in sides[bid]:
+            for side, label in (("tube", "tubos"), ("shell", "coraza")):
+                ins, outs = sides[bid][side]
+                uid = _ident(f"{block.name}_{label}", used, "U")
+                units[uid] = {"block": bid, "kind": "exchanger_side", "side": side, "ins": list(ins), "outs": list(outs)}
+                for s in ins:
+                    stream_endpoint.setdefault(s.id, {})["target"] = uid
+                for s in outs:
+                    stream_endpoint.setdefault(s.id, {})["source"] = uid
+        else:
+            uid = _ident(block.name, used, "U")
+            units[uid] = {"block": bid, "kind": kinds[bid], "ins": by_block_in[bid], "outs": by_block_out[bid]}
+            for s in by_block_in[bid]:
+                stream_endpoint.setdefault(s.id, {})["target"] = uid
+            for s in by_block_out[bid]:
+                stream_endpoint.setdefault(s.id, {})["source"] = uid
+    sources = {}
+    for s in streams:
+        ends = stream_endpoint.setdefault(s.id, {})
+        if s.src not in blocks:
+            sid = _ident(f"{s.name or s.id}_alim", used, "F")
+            sources[sid] = s
+            ends["source"] = sid
+        ends.setdefault("target", None)
+
+    # Temperatura de cada inventario: la de sus salidas (mezcla perfecta).
+    for uid, unit in units.items():
+        temps = [s.temperature for s in unit["outs"]]
+        if max(temps) - min(temps) > TEMPERATURE_ATOL_K:
+            reasons.append(f"{blocks[unit['block']].name}: salidas a temperaturas distintas "
+                           f"({', '.join(f'{t:g} °C' for t in temps)}); no es un inventario mezclado.")
+        unit["T_C"] = temps[0]
+    if reasons:
+        raise PFDTranslationError(reasons)
+
+    # Circuitos hidráulicos (componentes conexas por materia) y su fluido.
+    parent = {k: k for k in list(units) + list(sources)}
+
+    def find(k):
+        while parent[k] != k:
+            parent[k] = parent[parent[k]]
+            k = parent[k]
+        return k
+
+    for s in streams:
+        a, b = stream_endpoint[s.id]["source"], stream_endpoint[s.id]["target"]
+        if b is not None:
+            parent[find(a)] = find(b)
+    circuits = {}
+    for s in streams:
+        circuits.setdefault(find(stream_endpoint[s.id]["source"]), []).append(s)
+    fluids, fluid_of_circuit, fluid_used = {}, {}, set()
+    compositions = []          # [(composición, fluid_id, [T °C], [corrientes])]
+    for root, members in circuits.items():
+        ref = _composition(members[0])
+        for s in members[1:]:
+            if not _same(ref, _composition(s)):
+                reasons.append(f"Circuito de {members[0].name}: {s.name} tiene otra composición; la red "
+                               "transitoria no mezcla composiciones distintas en un mismo circuito.")
+                break
+        for entry in compositions:
+            if _same(entry[0], ref):
+                entry[2].extend(s.temperature for s in members)
+                entry[3].extend(members)
+                fluid_of_circuit[root] = entry[1]
+                break
+        else:
+            principal = max(ref, key=ref.get)
+            fid = _ident(principal if len(ref) == 1 else principal + "_mezcla", fluid_used, "fluido")
+            compositions.append((ref, fid, [s.temperature for s in members], list(members)))
+            fluid_of_circuit[root] = fid
+    if reasons:
+        raise PFDTranslationError(reasons)
+    for composition, fid, temps, members in compositions:
+        cp, rho = _fluid_properties(composition, temps)
+        if cp is None:
+            reasons.append(f"Fluido {fid} ({composition}): el modelo calórico no da Cp.")
+            continue
+        _record(assumptions, f"fluids.{fid}.cp_J_kg_K", cp, "J/(kg K)", "from_pfd",
+                f"Cp constante: secante de la entalpía del solver entre {min(temps):g} y {max(temps):g} °C.")
+        if rho is None:
+            rho = _option(options, "density_kg_m3", assumptions, f"fluids.{fid}.density_kg_m3", "kg/m3",
+                          "Sin densidad de mezcla en thermo_db para esta composición.")
+        else:
+            _record(assumptions, f"fluids.{fid}.density_kg_m3", rho, "kg/m3", "from_pfd",
+                    f"Densidad de mezcla (thermo_db, Rackett) a {0.5 * (min(temps) + max(temps)):g} °C.")
+        fluids[fid] = {"cp_J_kg_K": cp, "density_kg_m3": rho}
+    if reasons:
+        raise PFDTranslationError(reasons)
+
+    def fluid_of(key):
+        return fluid_of_circuit[find(key)]
+
+    ambient = _option(options, "ambient_temperature_K", assumptions, "ambient_temperature_K", "K",
+                      "Temperatura ambiente única de la red.")
+    ua_ambient = _option(options, "ua_ambient_W_K", assumptions, "nodes.*.ua_ambient_W_K", "W/K",
+                         "Pérdidas al ambiente: el PFD estacionario es adiabático salvo los duty declarados.")
+    holdups, volumes = dict(options.get("holdup_kg", {})), dict(options.get("volume_m3", {}))
+
+    nodes, heat_links, residences = [], [], []
+    hx_pairs = {}
+    for uid, unit in units.items():
+        block = blocks[unit["block"]]
+        fid = fluid_of(uid)
+        cp, rho = fluids[fid]["cp_J_kg_K"], fluids[fid]["density_kg_m3"]
+        throughput = math.fsum(_kg_s(s) for s in unit["outs"])
+        T_K = unit["T_C"] + 273.15
+        energy_in = math.fsum(_kg_s(s) * (s.temperature + 273.15 - REFERENCE_TEMPERATURE_K) for s in unit["ins"])
+        energy_out = throughput * (T_K - REFERENCE_TEMPERATURE_K)
+        heat = cp * (energy_out - energy_in)
+        mode = "fixed"
+        if unit["kind"] == "vessel":
+            if block.name in volumes:
+                volume = float(volumes[block.name])
+                _record(assumptions, f"nodes.{uid}.volume_m3", volume, "m3", "user", "Volumen del recipiente.")
+            elif block.S > 0:
+                volume = float(block.S)
+                _record(assumptions, f"nodes.{uid}.volume_m3", volume, "m3", "from_pfd",
+                        f"Tamaño S del equipo {block.eq_type} (m³).")
+            else:
+                raise PFDTranslationError([f"{block.name}: recipiente sin volumen (S = 0); indíquelo en "
+                                           "options['volume_m3']."])
+            fill = _option(options, "vessel_fill_fraction", assumptions, f"nodes.{uid}.initial_mass_kg", "-",
+                           "Fracción de llenado inicial: el PFD no tiene nivel.")
+            lo_f = _option(options, "vessel_min_fraction", assumptions, f"nodes.{uid}.min_mass_kg", "-",
+                           "Nivel mínimo de parada.")
+            hi_f = _option(options, "vessel_max_fraction", assumptions, f"nodes.{uid}.max_mass_kg", "-",
+                           "Nivel máximo de parada.")
+            capacity = rho * volume
+            mass, low, high, mode = fill * capacity, lo_f * capacity, hi_f * capacity, "variable"
+        else:
+            key = "exchanger_residence_s" if unit["kind"] in ("exchanger", "exchanger_side") else "pass_through_residence_s"
+            if block.name in holdups:
+                mass = float(holdups[block.name]) / (2 if unit["kind"] == "exchanger_side" else 1)
+                _record(assumptions, f"nodes.{uid}.initial_mass_kg", mass, "kg", "user", "Masa retenida.")
+            else:
+                tau = _option(options, key, assumptions, f"nodes.{uid}.initial_mass_kg", "s",
+                              "Tiempo de residencia supuesto: el PFD no da volumen retenido para este equipo.")
+                minimum = float(options.get("minimum_holdup_kg", DEFAULTS["minimum_holdup_kg"]))
+                mass = max(throughput * tau, minimum)
+            low, high = FIXED_MASS_BAND[0] * mass, FIXED_MASS_BAND[1] * mass
+        node = {"id": uid, "fluid": fid, "initial_mass_kg": mass, "min_mass_kg": low, "max_mass_kg": high,
+                "initial_temperature_K": T_K, "initial_tracer_mass_fraction": 0.0, "inventory_mode": mode,
+                "heat_power_W": 0.0, "ua_ambient_W_K": ua_ambient}
+        residences.append(mass / throughput if throughput > 0 else 0.0)
+        nodes.append(node)
+        if unit["kind"] == "exchanger_side":
+            hx_pairs.setdefault(unit["block"], {})[unit["side"]] = (node, heat, unit)
+            continue
+        node["heat_power_W"] = heat
+        duty_W = 1000.0 * float(block.duty or 0.0)
+        _record(assumptions, f"nodes.{uid}.heat_power_W", heat, "W", "from_pfd",
+                f"Potencia neta que reproduce las temperaturas del PFD con el Cp del fluido; "
+                f"duty declarado en el PFD: {duty_W:.6g} W.")
+        if abs(heat - duty_W) > max(1e-3 * max(abs(heat), abs(duty_W)), 1.0):
+            warnings.append(f"{block.name}: el duty del PFD ({duty_W:.6g} W) difiere de la potencia que "
+                            f"reproduce sus temperaturas ({heat:.6g} W); la red usa la segunda.")
+    for bid, pair in hx_pairs.items():
+        block = blocks[bid]
+        (n_t, q_t, u_t), (n_s, q_s, u_s) = pair["tube"], pair["shell"]
+        hot, cold = ((n_t, q_t), (n_s, q_s)) if u_t["ins"][0].temperature >= u_s["ins"][0].temperature \
+            else ((n_s, q_s), (n_t, q_t))
+        q_cold, q_hot = cold[1], -hot[1]
+        gap = hot[0]["initial_temperature_K"] - cold[0]["initial_temperature_K"]
+        if q_cold <= 0 or gap <= 0:
+            reasons.append(f"{block.name}: el modelo agrupado de dos inventarios necesita calor positivo y salida "
+                           f"caliente sobre la fría (Q = {q_cold:.6g} W, ΔT de salidas = {gap:.6g} K).")
+            continue
+        ua = q_cold / gap
+        link_id = _ident(f"{block.name}_pared", used, "L")
+        heat_links.append({"id": link_id, "first": hot[0]["id"], "second": cold[0]["id"], "ua_W_K": ua})
+        hot[0]["heat_power_W"] = q_cold - q_hot
+        _record(assumptions, f"heat_links.{link_id}.ua_W_K", ua, "W/K", "from_pfd",
+                f"UA = Q / (T salida caliente − T salida fría) del modelo agrupado; Q del lado frío = {q_cold:.6g} W. "
+                "No es el UA de diseño del equipo.")
+        _record(assumptions, f"nodes.{hot[0]['id']}.heat_power_W", q_cold - q_hot, "W", "from_pfd",
+                f"Cierre entre los dos lados con Cp constantes (lado caliente cede {q_hot:.6g} W).")
+        _record(assumptions, f"nodes.{cold[0]['id']}.heat_power_W", 0.0, "W", "from_pfd",
+                "El lado frío solo recibe calor por la pared.")
+    if reasons:
+        raise PFDTranslationError(reasons)
+
+    edges, edge_of, edge_ids = [], {}, set()
+    for s in streams:
+        eid = _ident(s.name or f"s{s.id}", edge_ids, "E")
+        edge_of[s.name] = eid
+        edges.append({"id": eid, "source": stream_endpoint[s.id]["source"],
+                      "target": stream_endpoint[s.id]["target"], "mass_flow_kg_s": _kg_s(s)})
+    source_list = [{"id": sid, "fluid": fluid_of(sid), "temperature_K": s.temperature + 273.15,
+                    "tracer_mass_fraction": 0.0} for sid, s in sources.items()]
+    _record(assumptions, "sources.*.tracer_mass_fraction / nodes.*.initial_tracer_mass_fraction", 0.0, "-",
+            "assumed_default", "Trazador pasivo en cero: el PFD no lo define.")
+
+    temps = [n["initial_temperature_K"] for n in nodes] + [s["temperature_K"] for s in source_list] + [ambient]
+    lo_T, hi_T = max(1.0, min(temps) - 60.0), max(temps) + 60.0
+    if "duration_s" in options:
+        duration = float(options["duration_s"])
+        _record(assumptions, "simulation.duration_s", duration, "s", "user", "Duración de la corrida.")
+    else:
+        factor = float(options.get("duration_residence_factor", DEFAULTS["duration_residence_factor"]))
+        duration = float(f"{max(factor * max(residences + [1.0]), 10.0):.3g}")
+        _record(assumptions, "simulation.duration_s", duration, "s",
+                "user" if "duration_residence_factor" in options else "assumed_default",
+                f"{factor:g} veces la mayor residencia de un inventario.")
+    samples = int(options.get("samples", DEFAULTS["samples"]))
+    interval = duration / samples
+    network = {
+        "schema_version": SCHEMA_VERSION,
+        "case_id": case_id,
+        "title": title or "Red transitoria generada desde el lienzo PFD",
+        "provenance": {
+            "classification": "documented_adaptation",
+            "source": f"Lienzo PFD estacionario traducido por dynamic_pfd_network {ADAPTER_VERSION}.",
+            "notes": ("Condición inicial = estacionario del PFD. Inventarios, residencias, niveles, ambiente y "
+                      "duración son supuestos del adaptador o del usuario (ver assumptions); no son datos de "
+                      "planta. Cp constante por fluido."),
+        },
+        "fluids": fluids,
+        "nodes": nodes,
+        "sources": source_list,
+        "edges": edges,
+        "heat_links": heat_links,
+        "heat_exchangers": [],
+        "ambient_temperature_K": ambient,
+        "simulation": {"duration_s": duration, "output_interval_s": interval, "max_step_s": interval,
+                       "rtol": 1e-8, "atol": 1e-9, "method": "BDF",
+                       "min_temperature_K": lo_T, "max_temperature_K": hi_T},
+        "events": [],
+    }
+    network = validate_network(network)
+    mapping = {"blocks": {}, "streams": edge_of, "sources": {sid: s.name for sid, s in sources.items()}}
+    for uid, unit in units.items():
+        mapping["blocks"].setdefault(blocks[unit["block"]].name, []).append(uid)
+    return {"network": network, "assumptions": assumptions, "mapping": mapping, "warnings": warnings,
+            "steady_state": steady_state_residual(network), "adapter_version": ADAPTER_VERSION}
+
+
+def compile_solved_copy(fs, **kwargs):
+    """Resuelve una COPIA del lienzo con el solver estacionario y la traduce.
+
+    El lienzo original no cambia. Si el solver termina en ``error`` se rechaza.
+    Devuelve lo mismo que :func:`compile_flowsheet_to_network` más
+    ``solver_status``.
+    """
+    from flowsheet_model import Flowsheet
+    import flowsheet_solver
+    clone = Flowsheet.from_dict(copy.deepcopy(fs.to_dict()))
+    status = getattr(flowsheet_solver.solve(clone), "overall_status", "unknown")
+    if status == "error":
+        raise PFDTranslationError(["El solver estacionario terminó con error; corrija el lienzo antes de traducirlo."])
+    result = compile_flowsheet_to_network(clone, **kwargs)
+    result["solver_status"] = status
+    if status != "ok":
+        result["warnings"].insert(0, f"El solver estacionario terminó con estado {status!r}.")
+    return result
+
+
+def steady_state_residual(network):
+    """Derivadas del modelo de red en t = 0: deben ser ≈ 0 si la red arranca en
+    el estacionario. Usa el ensamblador de producción (no es una referencia
+    independiente; la independiente es la simulación del gate)."""
+    from dynamic_network import _initial_state, _rates
+    from dynamic_network_components import prepare_multifluid_network
+    graph = prepare_multifluid_network(network)[1]
+    state = _initial_state(graph)
+    rates, external, absolute, _, _ = _rates(graph, state)
+    inventory = state.reshape((-1, 3))
+    cp = np.array([graph.get("_materials", {}).get(n["id"], graph["fluid"])["cp_J_kg_K"] for n in graph["nodes"]])
+    temperature = REFERENCE_TEMPERATURE_K + inventory[:, 1] / (inventory[:, 0] * cp)
+    dT = (rates[:, 1] - cp * (temperature - REFERENCE_TEMPERATURE_K) * rates[:, 0]) / (inventory[:, 0] * cp)
+    scale = max(float(absolute[1]), 1e-300)
+    return {"max_abs_dT_dt_K_s": float(np.max(np.abs(dT))),
+            "max_abs_dM_dt_kg_s": float(np.max(np.abs(rates[:, 0]))),
+            "max_relative_energy_rate": float(np.max(np.abs(rates[:, 1]))) / scale}
+
+
+def assumptions_table(result):
+    """Filas legibles (destino, valor, unidad, procedencia, detalle) para la UI."""
+    return [[a["target"], f"{a['value']:.6g}" if isinstance(a["value"], (int, float)) else str(a["value"]),
+             a["unit"], a["provenance"], a["detail"]] for a in result["assumptions"]]
