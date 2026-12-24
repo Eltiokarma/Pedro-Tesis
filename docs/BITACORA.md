@@ -37,3 +37,8 @@ resultado · qué quedó pendiente.
   defecto en GitHub sigue siendo la antigua; rescatados y corregidos cuatro
   docs de #158; suite 2142 passed, 3 skipped, salida 0 · pendiente: Karma
   cambia la rama por defecto y decide si cierra #158; Pages sin publicar.
+- 2026-12-15 · D3 · PR #161 · Los 10 `warning` revisados sin tocar umbrales:
+  `feed_effluent` y `hen` arreglados (intercambiadores sobreespecificados),
+  4 honestos, 2 a D3.1 (bug de Underwood que también mueve `ethylene_crk`),
+  `centrifuge` a D4 y `boiler_ft` a A2; barrido 64/64 con 8 `warning` ·
+  pendiente: D3.1 a D3.4.

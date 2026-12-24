@@ -36,6 +36,9 @@
 - Barrido físico: 64/64 ejemplos pasan; 10 con estado `warning` (ethanol,
   rxn_flash_col, talara, soap, cement, glass, centrifuge, boiler_ft,
   feed_effluent, hen), casi todas por pseudocomponentes o fase declarada.
+  *Actualización 2026-12-15 (D3, PR #161): quedan 8 en `warning`;
+  `feed_effluent` y `hen` se arreglaron. La causa de cada uno está en
+  `docs/D3_EJEMPLOS_WARNING.md`.*
 - No existía un roadmap ni un documento de visión. Lo más cercano es
   `docs/CONCEPTO_FICHA_SIMULABLE.md`, que se declara a sí mismo «concepto,
   no plan».
@@ -276,8 +279,29 @@ que los propios documentos dejaron escritos:
   presión. Conectarlo donde importa (metanol integrado a 80 bar, HDA).
 - [ ] D2 Falta un ejemplo dedicado al compresor axial (lo dice
   `AUDITORIA_MOTOR_2026-11.md`).
-- [ ] D3 Revisar los 10 ejemplos en `warning` y decidir, uno por uno, si la
-  advertencia es honesta (se queda) o arreglable (se arregla).
+- [x] ✅ 2026-12-15 (PR #161) **D3** Revisar los 10 ejemplos en `warning` y
+  decidir, uno por uno, si la advertencia es honesta (se queda) o arreglable
+  (se arregla). Resultado en `docs/D3_EJEMPLOS_WARNING.md`: 2 arreglados
+  (`feed_effluent` y `hen` tenían los intercambiadores sobreespecificados),
+  4 honestos (`talara`, `glass`, `soap`, `cement`), 2 a la tarea nueva D3.1
+  (`ethanol`, `rxn_flash_col`) y 2 remitidos (`centrifuge` a D4, `boiler_ft`
+  a A2). Ningún umbral cambió. Barrido 64/64 con 8 `warning`.
+  - [ ] D3.1 Underwood: acotar θ entre α_HK y α_LK cuando hay un ligero no
+    clave (`distillation_fug.py:110`). Hoy devuelve una raíz fuera de los
+    claves en `ethanol` y `rxn_flash_col` (R_min recortado a 0) y en
+    `ethylene_crk` (R_min 1,14 en vez de 3,12). Mueve esos tres goldens, y
+    con el reflujo corregido hay que revisar el cierre de energía de la
+    columna. Fenske y Underwood reciben fracciones másicas como molares.
+  - [ ] D3.2 `feed_effluent` y `hen`: el efluente se declara líquido por
+    encima de su presión de vapor (tolueno a 250 °C: 16,4 bar contra 5 bar).
+    Corregir la presión o la fase, y agregar un detector de fase imposible.
+  - [ ] D3.3 Cp con fuente para `quicklime` (Shomate de NIST para CaO) y
+    `sodium_oleate`. Decidir si `limestone` y `soap` (hoy `info`) deben
+    avisar igual que `quicklime`.
+  - [ ] D3.4 (interfaz, Frente B) Informe del solver: `_n_warn` no cuenta
+    `hx_warnings` ni `consistency_warnings`, así que muestra «Convergió con
+    advertencias» con 0 advertencias. Listarlas, y que el aviso `model_scope`
+    no diga «cracking» en hornos que no lo son.
 - [ ] D4 Centrífuga: `S-slurry` sin entalpía resoluble.
 
 ## 7. Visión (no es plan todavía)
