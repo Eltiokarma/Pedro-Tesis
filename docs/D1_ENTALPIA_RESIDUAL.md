@@ -1,7 +1,8 @@
 # D1 — Entalpía residual de Peng-Robinson a alta presión
 
 **Fecha:** 2026-12-24 · **Tarea:** D1 del `docs/ROADMAP.md` · **Base:**
-`claude/zealous-johnson-qqt4r9-d2-axial` (PR #179, apilado sobre #167).
+`main` (se escribió sobre `claude/zealous-johnson-qqt4r9-d2-axial`, PR #179,
+ya mergeado; los goldens de `main` son los mismos de esa base).
 Código en `eos.py` (sección «Entalpía residual»), `stream_enthalpy.py`
 (sección «Entalpía residual de Peng-Robinson para el vapor»),
 `compressor_thermo.py` (`_real_gas_machine`), `cooling_tower.py`
