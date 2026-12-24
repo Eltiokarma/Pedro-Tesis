@@ -127,7 +127,10 @@ def test_haber_rec_no_activa_s2c_byte_identico():
     sols = [(rs.tear_stream, rs.converged, rs.iterations, rs.s2c_activated)
             for rs in res.recycle_solutions]
     assert sols == [("S-recycle", True, 3, [])], sols
-    assert res.overall_status == "ok"
+    # D1: 'warning' solo por el Joule-Thomson de la purga de V-102
+    # (docs/D1_ENTALPIA_RESIDUAL.md, §5); el reciclo no cambia.
+    assert res.overall_status == "warning"
+    assert all(w.startswith("V-102 → ") for w in res.energy_warnings)
 
 
 def test_gate_examples_no_activan_s2c():

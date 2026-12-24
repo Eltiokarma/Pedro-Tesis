@@ -1293,9 +1293,27 @@ def size_utility_streams(fs):
         util = ep.UTILITIES.get(util_key, {})
         t_lo, t_hi = util.get("T_range", (None, None))
         utype = util.get("type", "")
+        # Vapor de calefacción (A2.6): entra vapor saturado y sale
+        # condensado saturado a la presión declarada del servicio, el mismo
+        # estado con que utility_consumption calcula ṁ = Q/(η·Δh_IF97).
+        p_steam = T_steam = None
+        if utype == "heating":
+            import steam_utilities as su
+            p_steam = su.utility_pressure_bar_a(util)
+            if p_steam is not None:
+                T_steam = su.saturation_temperature_C(p_steam)
         for s in aux:
             if not getattr(s, "mass_flow_locked", False):
                 s.mass_flow = float(cons)
+            if T_steam is not None:
+                if not getattr(s, "temperature_locked", False):
+                    s.temperature = float(T_steam)
+                # presión solo en los tramos que tocan el HX: la bomba de
+                # condensado del lazo fija la de su descarga.
+                if (s.src == b.id or s.dst == b.id) \
+                        and not _is_pressure_locked(s):
+                    s.pressure_bar = float(p_steam)
+                continue
             if t_lo is not None and not getattr(s, "temperature_locked", False):
                 # supply = sale del header / entra al HX; return = sale del HX
                 # / entra al header.  Para tramos intermedios (HDR→pump) usar
@@ -7013,6 +7031,28 @@ def _compute_awareness_warnings(fs):
                 f"del inlet en un equipo pass-through ({b.name}) — override "
                 f"manual conservado. Si hay transformación química, declarar "
                 f"una reacción; si no, considerar dejar que el motor propague.")
+
+    # ── 1.4 [W-EOS-RESIDUAL] (D1) vapor sin entalpía residual
+    #    de Peng-Robinson: falta tc_c/pc_bar/omega de alguna especie, o la
+    #    EOS solo ve un líquido comprimido en una corriente rotulada vapor.
+    #    Esa corriente sigue con h de gas ideal.  Advisory.
+    from stream_enthalpy import vapor_residual
+    for s in sorted(fs.streams.values(), key=lambda x: x.name):
+        r = vapor_residual(s)
+        if r is None or r["status"] == "aplicado":
+            continue
+        if r["status"] == "sin_constantes":
+            why = ("faltan Tc, Pc u ω de " + ", ".join(r["faltan"])
+                   + " en thermo_db")
+        elif r["status"] == "fase_liquida":
+            why = (f"Peng-Robinson solo da una raíz de líquido (Z = "
+                   f"{r['Z']:.3f}): a {s.temperature:.0f} °C y "
+                   f"{s.pressure_bar:.0f} bar la corriente no es vapor")
+        else:
+            why = "la cúbica de Peng-Robinson no tiene raíz física"
+        warns.append(
+            f"[W-EOS-RESIDUAL] {s.name}: vapor a {s.pressure_bar:.1f} bar sin "
+            f"entalpía residual ({why}); se usa h de gas ideal.")
 
     return warns
 

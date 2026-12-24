@@ -34,10 +34,10 @@ def test_compressor_power_equals_enthalpy_rise_plus_rejected_heat(component, tin
     assert b.duty > dh > 0
     assert b._q_mechanical_loss_kW > 0
     assert b._n_stages == (1 if ratio == 3 else 2)
-    if component != "water":
-        # Gas ideal: h no depende de p, el interenfriador a T de entrada
-        # retira el Δh de cada etapa. El vapor de agua pura usa IF97 (A2),
-        # cuya h sí depende de p; ahí basta el cierre de primera ley de arriba.
+    if component != "water" and ratio <= 5:
+        # Una sola etapa: sin interenfriado. Con varias etapas h depende de
+        # p (IF97 para el agua pura, A2; entalpía residual de PR para los
+        # demás gases, D1) y basta el cierre de primera ley de arriba.
         assert b._q_intercool_kW == pytest.approx((b._n_stages-1)*dh, rel=1e-8)
     else:
         assert b._q_intercool_kW >= 0
@@ -61,7 +61,7 @@ def test_expander_generated_power_and_heat_loss_conserve_energy():
     result = gas_machine_for_stream(feed, 1, efficiency=0.85)
     assert result is not None
     hin = stream_enthalpy_kW(feed)
-    feed.temperature = result["T_out_C"]
+    feed.temperature, feed.pressure_bar = result["T_out_C"], 1
     hout = stream_enthalpy_kW(feed)
     assert result["W_act_kW"] < 0
     assert result["Q_mechanical_loss_kW"] > 0

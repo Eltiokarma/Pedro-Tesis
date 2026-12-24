@@ -48,6 +48,18 @@ def test_isothermal_heat_counts_kirchhoff_correction_once():
                      298.15, 800.0)[0] / 1000
         for sp in rxn.stoich)
     expected = extent * (rxn.dh_rxn_298_kJ_mol + delta_cp_integral)
+    # D1: el gas lleva la entalpía residual de Peng-Robinson a 1 atm; el
+    # duty suma su diferencia entre producto y alimentación (H^R de PR
+    # evaluada aparte con eos, por kg de corriente; 1 kg/s en ambas).
+    import eos
+
+    def residual(stream):
+        moles = {n: w / td.get(n).mw for n, w in stream.composition.items() if w > 0}
+        total = sum(moles.values())
+        return eos.residual_enthalpy_J_mol(
+            list(moles), [m / total for m in moles.values()],
+            stream.temperature, stream.pressure_bar) * total
+    expected += residual(product) - residual(feed)
     assert block.duty == pytest.approx(expected, rel=2e-4)
     assert product.composition["benzene"] > 0
 
