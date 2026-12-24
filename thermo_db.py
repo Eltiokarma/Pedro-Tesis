@@ -66,6 +66,12 @@ class ComponentThermo:
     cp_gas_shomate: List[Tuple[float, ...]] = field(default_factory=list)
     cp_condensed_powers: List[Tuple[float, float]] = field(default_factory=list)
     cp_condensed_range_K: Tuple[float, float] = (0, 0)
+    # Calidad del Cp condensado (clave "data_quality" del JSON): "" si es
+    # un dato con fuente medida; "estimated" si sale de un método de
+    # estimación.  Un Cp estimado sigue usándose, pero el auditor avisa
+    # (property_model, warning) con el texto de "data_quality_warning".
+    cp_condensed_quality: str = ""
+    cp_condensed_quality_warning: str = ""
     cp_liq_coefs:   Optional[Tuple[float, float, float, float, float]] = None
     cp_liq_range_K: Tuple[float, float] = (0, 0)
     # ΔH_f° (kJ/mol)
@@ -548,6 +554,9 @@ def _ensure_loaded() -> Dict[str, ComponentThermo]:
                 if name in _DB:
                     _DB[name].cp_condensed_powers = [tuple(row) for row in record["powers"]]
                     _DB[name].cp_condensed_range_K = tuple(record["range_K"])
+                    _DB[name].cp_condensed_quality = record.get("data_quality", "")
+                    _DB[name].cp_condensed_quality_warning = record.get(
+                        "data_quality_warning", "")
         _apply_pseudo_provenance(_DB)
     return _DB
 

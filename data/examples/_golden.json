@@ -1132,7 +1132,7 @@
   "max_mass_imbalance": 0.0,
   "n_blocks": 5,
   "n_streams": 8,
-  "overall_status": "ok",
+  "overall_status": "warning",
   "sum_abs_mass_flow": 6356.0,
   "sum_abs_pressure_bar": 8.104,
   "sum_abs_temperature": 410.0,

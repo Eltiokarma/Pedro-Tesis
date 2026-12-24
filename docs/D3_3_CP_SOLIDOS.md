@@ -128,15 +128,46 @@ Antes, fuera del rango de un sólido de `caloric_condensed.json`,
 
 ### Qué pasa con los avisos
 
-- `quicklime` y `sodium_oleate` ya no reciben el aviso `property_model`,
-  porque ahora tienen fuente. Tampoco reciben un `info`: no se agregaron a
+- `quicklime` ya no recibe el aviso `property_model`, porque ahora tiene
+  un Cp medido con fuente (NIST). Tampoco recibe un `info`: no se agregó a
   `material_pseudo_allowed` (`data/pseudo_components.json`).
+- `sodium_oleate` **conserva** un aviso `property_model` de severidad
+  `warning`, por decisión de Karma (ver la sección siguiente): su Cp ya
+  tiene fuente, pero es una estimación y probablemente baja.
 - `limestone` (CaCO₃) y `soap` siguen exactamente como estaban: `info`
   por estar en `material_pseudo_allowed`. Su Cp no cambió (0,840 kJ/kg·K
   constante para la caliza, sin fuente). **Decidir si deben avisar igual
   que `quicklime` es de Karma** (tarea D3.5 y sección 8 del roadmap).
   No se tocó.
 - No cambió ningún umbral.
+
+### Cambio pedido por Karma (2026-12-24): el Cp estimado sigue avisando
+
+La primera versión de este PR dejaba `soap` en `ok`. Karma pidió que el
+ejemplo **conserve el aviso**, porque el Cp del oleato es estimado y
+probablemente bajo. Se implementó así:
+
+- La entrada de `sodium_oleate` en `data/caloric_condensed.json` lleva
+  una marca de calidad del dato, `"data_quality": "estimated"`, y el texto
+  del aviso en `"data_quality_warning"`. El CaO y el carbono no la llevan
+  (dato medido).
+- `thermo_db` carga la marca en `ComponentThermo.cp_condensed_quality` (y
+  el texto en `cp_condensed_quality_warning`).
+- El auditor (`_audit_condensed_cp_quality`, dentro del detector de
+  pseudocomponentes) emite `property_model` / `warning` en cada corriente
+  con un sólido cuyo Cp esté marcado como no medido. Es la misma
+  categoría y severidad que tenía el aviso de Cp sin fuente. El código no
+  nombra ningún componente: cualquier dato estimado que se agregue al
+  archivo con esa marca avisará igual.
+- El aviso, en `S-rxn` y en `S-soap`: «'sodium_oleate': Cp estimado, sin
+  dato medido: correlación de Laštovka et al. (2008), por contribución de
+  los átomos de la molécula (variable de similitud); el sodio está fuera
+  de su set de entrenamiento y el valor es probablemente bajo en
+  10–25 %.» El método reparte el Cp según los átomos (su variable de
+  similitud es átomos por gramo), no por grupos funcionales, y el aviso lo
+  dice así.
+- El Cp numérico no cambia: el solver sigue usando el estimado de
+  Laštovka.
 
 ## Goldens movidos
 
@@ -147,14 +178,18 @@ archivo difiere del anterior **solo** en las claves `cement` y `soap`:
 |---|---|---|---|---|
 | `cement` | `overall_status` | warning | **ok** | desaparecen los cuatro `property_model` de `quicklime`; era su única causa de `warning` |
 | | `sum_duty` | 69,194 kW | 69,206 kW | el Cp del CaO sube con T: R-101 pasa de 65,05 a 67,48 kW, E-101 de −9,51 a −11,73 kW y E-101T de −1,90 a −2,10 kW |
-| `soap` | `overall_status` | warning | **ok** | desaparecen los dos `property_model` de `sodium_oleate`, su única causa |
+| `soap` | `overall_status` | warning | warning | los dos `property_model` de `sodium_oleate` siguen, ahora con el texto del Cp estimado (cambio pedido por Karma) |
 | | `sum_duty` | 3,072 kW | 2,139 kW | el Cp estimado es ~21 % menor a 80 °C: R-101 pasa de −1,06 a −1,99 kW |
+
+Con el cambio pedido por Karma, el golden difiere de la primera versión
+del PR solo en `soap.overall_status` (ok → warning); `sum_duty` y el resto
+quedan igual.
 
 Masas, composiciones, temperaturas, presiones e ISBL de los dos ejemplos
 no cambian (los hashes del golden son los mismos). El barrido físico queda
-en 64/64 con **6** ejemplos en `warning` (antes 8): `ethanol` y
-`rxn_flash_col` (D3.1), `talara` y `glass` (honestos), `centrifuge` (D4) y
-`boiler_ft` (A2).
+en 64/64 con **7** ejemplos en `warning` (antes 8): `ethanol` y
+`rxn_flash_col` (D3.1), `talara`, `glass` y `soap` (honestos),
+`centrifuge` (D4) y `boiler_ft` (A2).
 
 ## Capturas
 
@@ -165,9 +200,12 @@ se usó `--raiz` sobre un checkout de `main`:
 - `docs/capturas/d3_3_cement_informe_{light,dark}_{antes,despues}.png`
 - `docs/capturas/d3_3_soap_informe_{light,dark}_{antes,despues}.png`
 
-«Convergió con advertencias» pasa a «Convergió». El contador de
-advertencias marca 0 en las dos versiones porque `_n_warn` no cuenta las
-`consistency_warnings` (es D3.4).
+En `cement`, «Convergió con advertencias» pasa a «Convergió». En `soap`
+el informe sigue diciendo «Convergió con advertencias» (el aviso del Cp
+estimado se conserva), así que el antes y el después se ven iguales. El
+contador de advertencias marca 0 en todas porque `_n_warn` no cuenta las
+`consistency_warnings`, y por eso el texto del aviso no aparece en el
+diálogo (es D3.4).
 
 Hallazgo colateral: en tema oscuro, el cuerpo del informe se ve gris
 claro, en el antes y en el después. El `QScrollArea` del cuerpo es
@@ -187,5 +225,8 @@ ya trabaja ese diálogo.
   `chemicals` si está instalada.
 - Fuera de rango: Cp del límite, entalpía continua, aviso
   `property_range` solo donde corresponde.
-- No queda `property_model` para CaO ni para el oleato, y `limestone` y
-  `soap` siguen en `info`.
+- No queda `property_model` para el CaO; el oleato conserva uno, de
+  severidad `warning`, con el texto del Cp estimado.
+- El aviso depende de la marca `data_quality` y no del nombre: sin la
+  marca el oleato no avisa, y con ella avisa cualquier sólido.
+- `limestone` y `soap` siguen en `info`.

@@ -594,6 +594,27 @@ def _audit_condensed_cp_range(s, c, findings):
               "range_K": [lo, hi]}))
 
 
+def _audit_condensed_cp_quality(s, c, findings):
+    """Avisa si el Cp de fuente de un sólido (data/caloric_condensed.json)
+    es una estimación y no un dato medido.
+
+    Depende de la marca "data_quality" de la entrada, no del nombre del
+    componente: cualquier Cp marcado como estimado produce el aviso."""
+    tc = _thermo(c)
+    if tc is None or not getattr(tc, "cp_condensed_powers", None):
+        return
+    quality = getattr(tc, "cp_condensed_quality", "") or ""
+    if quality in ("", "measured"):
+        return
+    note = (getattr(tc, "cp_condensed_quality_warning", "") or
+            f"Cp de calidad '{quality}', sin dato medido.")
+    findings.append(AuditFinding(
+        category="property_model", severity="warning",
+        target_kind="stream", target_name=s.name,
+        message=f"{s.name}: '{c}': {note}",
+        data={"component": c, "cp_quality": quality}))
+
+
 def _audit_pseudo(fs, findings):
     industrial, petroleum, food, material = _load_pseudo_sets()
     for s in fs.streams.values():
@@ -603,6 +624,7 @@ def _audit_pseudo(fs, findings):
                 continue
             seen.add(c)
             _audit_condensed_cp_range(s, c, findings)
+            _audit_condensed_cp_quality(s, c, findings)
             if c in industrial:
                 findings.append(AuditFinding(
                     category='pseudo', severity='warning',

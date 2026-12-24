@@ -10760,3 +10760,5 @@ method's training set; against CRC Handbook solid Cp of sodium acetate
 and C12-C18 fatty acids the method reads 7-24 % low. Upper limit kept
 below the first reported transition of anhydrous sodium oleate (~135 C).
 Outside the range the Cp is held at the limit and the audit warns.
+The entry is marked "data_quality": "estimated", so the consistency audit
+always warns (property_model) that this Cp is estimated, not measured.

@@ -39,9 +39,10 @@
   *Actualización 2026-12-15 (D3, PR #161): quedan 8 en `warning`;
   `feed_effluent` y `hen` se arreglaron. La causa de cada uno está en
   `docs/D3_EJEMPLOS_WARNING.md`.*
-  *Actualización 2026-12-24 (D3.3, PR #170): quedan 6 en `warning`;
-  `cement` y `soap` pasan a `ok` con Cp con fuente
-  (`docs/D3_3_CP_SOLIDOS.md`).*
+  *Actualización 2026-12-24 (D3.3, PR #170): quedan 7 en `warning`;
+  `cement` pasa a `ok` con Cp con fuente; `soap` sigue en `warning`
+  porque su Cp es estimado (decisión de Karma;
+  `docs/D3_3_CP_SOLIDOS.md`).*
 - No existía un roadmap ni un documento de visión. Lo más cercano es
   `docs/CONCEPTO_FICHA_SIMULABLE.md`, que se declara a sí mismo «concepto,
   no plan».
@@ -339,7 +340,9 @@ que los propios documentos dejaron escritos:
     (Shomate de NIST para CaO, 298 a 3200 K) y `sodium_oleate` (estimado
     por Laštovka y otros 2008, 0 a 100 °C, probablemente bajo en 10 a
     25 %). Fuera de rango: Cp del límite y aviso `property_range`.
-    `cement` y `soap` pasan a `ok`. Ver `docs/D3_3_CP_SOLIDOS.md`.
+    `cement` pasa a `ok`; `soap` sigue en `warning` con un aviso de Cp
+    estimado, que depende de la marca `data_quality` del dato (decisión
+    de Karma). Ver `docs/D3_3_CP_SOLIDOS.md`.
   - [ ] D3.4 (interfaz, Frente B) Informe del solver: `_n_warn` no cuenta
     `hx_warnings` ni `consistency_warnings`, así que muestra «Convergió con
     advertencias» con 0 advertencias. Listarlas, y que el aviso `model_scope`

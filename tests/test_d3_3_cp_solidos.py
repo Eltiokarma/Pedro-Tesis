@@ -161,11 +161,38 @@ def test_auditor_avisa_fuera_de_rango_y_no_dentro():
     assert "sin extrapolar" in rango[0].message
 
 
-def test_ya_no_hay_aviso_de_cp_sin_fuente_para_cao_ni_oleato():
+def test_cao_con_fuente_medida_no_avisa_property_model():
+    s = Stream(1, "S-1", 0, 1, mass_flow=10.0,
+               composition={"quicklime": 1.0}, temperature=60.0, phase="liquid")
+    assert [x for x in _audit([s]) if x.category == "property_model"] == []
+
+
+def test_oleato_estimado_conserva_el_aviso():
+    # Decisión de Karma (2026-12-24): el Cp del oleato es una estimación,
+    # probablemente baja, y el ejemplo debe seguir avisando.
+    assert CONDENSED["sodium_oleate"]["data_quality"] == "estimated"
+    s = Stream(1, "S-1", 0, 1, mass_flow=10.0,
+               composition={"sodium_oleate": 1.0}, temperature=60.0, phase="liquid")
+    pm = [x for x in _audit([s]) if x.category == "property_model"]
+    assert len(pm) == 1 and pm[0].severity == "warning"
+    for texto in ("estimado", "sin dato medido", "Laštovka", "10–25 %"):
+        assert texto in pm[0].message
+    assert pm[0].data == {"component": "sodium_oleate", "cp_quality": "estimated"}
+
+
+def test_aviso_de_cp_estimado_depende_de_la_marca_y_no_del_nombre(monkeypatch):
+    # La marca de calidad del dato decide el aviso: sin ella el oleato no
+    # avisa, y con ella avisa cualquier sólido (aquí el CaO).
+    ole, cao = td.get("sodium_oleate"), td.get("quicklime")
+    monkeypatch.setattr(ole, "cp_condensed_quality", "")
+    monkeypatch.setattr(cao, "cp_condensed_quality", "estimated")
+    monkeypatch.setattr(cao, "cp_condensed_quality_warning", "")
     streams = [Stream(i, f"S-{i}", 0, 1, mass_flow=10.0,
                       composition={c: 1.0}, temperature=60.0, phase="liquid")
                for i, c in enumerate(("quicklime", "sodium_oleate"), 1)]
-    assert [x for x in _audit(streams) if x.category == "property_model"] == []
+    pm = [x for x in _audit(streams) if x.category == "property_model"]
+    assert [x.data["component"] for x in pm] == ["quicklime"]
+    assert "sin dato medido" in pm[0].message
 
 
 def test_limestone_y_soap_siguen_como_estaban():
