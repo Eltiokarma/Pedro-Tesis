@@ -231,11 +231,22 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   *Requiere: A4, A3.5, A3.6.*
 - [ ] **A6 Seguridad del lazo** (los bloques PSV y mirilla ya existen
   desde A3.7 y A3.8; aquí se calcula y se vigila). *Requiere: A3.7, A4.*
-  - Dimensionamiento del área de la PSV para vapor según API 520 Parte I /
-    ASME (Napier), verificado con un ejemplo resuelto publicado.
-  - Advertencias del validador: PRV sin PSV aguas abajo, trampa ausente en
-    un punto bajo o al final de un cabezal (riesgo de golpe de ariete), flash
-    sin venteo, retorno contra contrapresión excesiva.
+  - [x] ✅ 2026-12-24 (PR #180) A6.1 Dimensionamiento del área de la PSV
+    para vapor según API 520 Parte I / ASME (Napier), verificado con un
+    ejemplo resuelto publicado.
+    *Hecho:* `safety_valve.psv_sizing` (ecuación de vapor SI con K_d, K_b,
+    K_c, K_N y K_SH de la tabla 10.ª ed.; sobrepresión declarada, 10 % por
+    defecto con mínimo de 3 psi; contrapresión) y orificio API 526 D…T en
+    el inspector, con avisos si excede el T o si la capacidad declarada no
+    cubre la carga. Ejemplo 4 de API 520-I 7.ª ed.: 1 099 frente a
+    1 103 mm², orificio K. El estándar no se leyó: ecuación, tabla y
+    ejemplo vienen de su transcripción en fluids 1.3.1. Ver
+    `docs/A6_PSV_AREA_API520.md`.
+  - [ ] A6.2 Advertencias del validador: PRV sin PSV aguas abajo, trampa
+    ausente en un punto bajo o al final de un cabezal (riesgo de golpe de
+    ariete), flash sin venteo, retorno contra contrapresión excesiva.
+    Espera al ejemplo del lazo: sin él no hay contra qué probarlas.
+    *Requiere: A4.*
 - [ ] **A7 Catálogo de máquinas actuales del mercado** (siguiendo la cultura
   de `data/equipos_comerciales.json` y `docs/BRIEF_CATALOGO_COMERCIAL.md`):
   trampas con monitoreo inalámbrico, bombas de condensado accionadas por
@@ -383,6 +394,14 @@ Siguen abiertas:
 - Lazo de vapor: ¿cuál fue la conversación donde se vio cómo tenían que
   entrar las mirillas al proceso? Pegarla aquí cuando se tenga (sirve para
   ubicarlas en A4).
+
+- PSV (A6.1): ¿se habilitan en la red de las sesiones los manuales de
+  fabricantes (emerson.com, spiraxsarco.com) o se consigue una copia de
+  API 520 Parte I? Hoy la ecuación, la tabla K_SH y el ejemplo verificado
+  vienen de la transcripción de la biblioteca fluids, sin página del
+  estándar. ¿Hace falta dimensionar también PSV de gas, líquido o dos
+  fases, o válvulas de fuelle balanceado (K_b del fabricante)? Hoy solo
+  vapor de agua con K_b = 1.
 
 ## 9. Ritual diario sugerido para el agente
 
