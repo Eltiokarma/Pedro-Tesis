@@ -77,3 +77,8 @@ resultado · qué quedó pendiente.
   13,345 % frente a 13,399 % de IF97 puro (7 bar g → atm); 17 tests; suite
   2250 passed, gates 64/64, 8 `warning` · pendiente: cotejar un ejemplo
   publicado de revaporizado (DOE o fabricante) con página.
+- 2026-12-24 · A3.5 · PR #182 (apilado sobre #177) · Recuperación de purga
+  componiendo caldera + tanque flash + placas; purga nueva en la caldera
+  (`boiler_blowdown.py`, fracción declarada o por TDS, saturada IF97);
+  15 tests; suite 2265 passed, gates 64/64, 64/64, 41/41 e IF97 en verde ·
+  pendiente: cotejar el ejemplo del DOE Tip Sheet #10 con página.
