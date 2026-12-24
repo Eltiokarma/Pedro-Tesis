@@ -59,3 +59,9 @@ resultado · qué quedó pendiente.
   capturas antes/después; el chip «auto» en oscuro pasa de 1,2:1 a 6,2:1;
   B5 sin cambio visual (0 píxeles) · pendiente: fila de totales del
   balance de átomos (~296 px contra 280), decisión de diseño.
+- 2026-12-17 · Prueba frágil del fixture de instrumentación (fuera del
+  roadmap) · rama `claude/zealous-johnson-qqt4r9-prueba-instrumentacion` ·
+  `test_instrumentation_example_regenerates_portable_fixture` compara ahora
+  los números del CSV con 1,5e-9 de tolerancia y el texto exacto; reproduce
+  el fallo del CI de #161 (…653 frente a …654) y deja de fallar ·
+  pendiente: nada.
