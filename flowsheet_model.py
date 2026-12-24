@@ -407,9 +407,16 @@ class Block:
     # ---- A3.6 ECONOMIZADOR (Heat exch. — economizer) ----
     # Modelo en economizer.py: con econ_gas_out_C > 0 (o la T de la salida
     # del gas fijada) el agua de salida sale del balance de entalpía.
-    # econ_acid_dew_C: límite de rocío ácido declarado [°C] para el aviso.
+    # econ_acid_dew_C: límite de rocío declarado [°C]; 0 = según el
+    # combustible (econ_fuel: "" no declarado → 120 °C supuesto,
+    # "gas_natural" → rocío del agua IF97, "fuel_oil"/"carbon" con
+    # econ_fuel_sulfur_pct [% masa S] → Verhoff-Banchero con la conversión
+    # SO₂→SO₃ econ_so3_conversion_pct, supuesto 2 %).  Ver economizer.py.
     econ_gas_out_C:  float = 0.0
-    econ_acid_dew_C: float = 120.0
+    econ_acid_dew_C: float = 0.0
+    econ_fuel:       str = ""
+    econ_fuel_sulfur_pct:    float = 0.0
+    econ_so3_conversion_pct: float = 2.0
 
     # ---- CICLÓN (Cyclone — gas/solid) ----
     # Si cyclone_active=True y eq_type es Cyclone — gas/solid, el solver
