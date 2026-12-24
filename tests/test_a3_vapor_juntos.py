@@ -66,3 +66,20 @@ def test_prv_trampa_y_flash_juntos_dan_lo_mismo_que_solos():
     assert vap.mass_flow == pytest.approx(vap_solo, rel=1e-9)
     assert vap_solo > 0
     assert not res.energy_balance_errors
+
+
+def test_purga_a3_5_junto_a_prv_trampa_y_flash():
+    """A3.5: la cadena caldera → flash → placas en el mismo flowsheet que
+    la PRV, la trampa y el tanque flash da los mismos números que sola."""
+    import test_a3_purga as P
+    sola = P._fs(f=0.05)
+    fsv.solve(sola)
+    fs = _juntos()
+    _sumar(fs, P._fs(f=0.05), 300)
+    res = fsv.solve(fs)
+    for sid in (311, 312, 313, 314, 317):
+        a, b = fs.streams[sid], sola.streams[sid - 300]
+        assert a.mass_flow == pytest.approx(b.mass_flow, rel=1e-9)
+        assert a.temperature == pytest.approx(b.temperature, abs=1e-6)
+    assert fs.streams[313].mass_flow > 0
+    assert not res.energy_balance_errors
