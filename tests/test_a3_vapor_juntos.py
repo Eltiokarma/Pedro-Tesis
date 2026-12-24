@@ -83,3 +83,21 @@ def test_purga_a3_5_junto_a_prv_trampa_y_flash():
         assert a.temperature == pytest.approx(b.temperature, abs=1e-6)
     assert fs.streams[313].mass_flow > 0
     assert not res.energy_balance_errors
+
+
+def test_economizador_a3_6_junto_a_los_demas():
+    """A3.6: el economizador en el mismo flowsheet que la PRV, la trampa,
+    el tanque flash y la purga da los mismos números que solo."""
+    import test_a3_economizador as E
+    import test_a3_purga as P
+    solo = E._fs()
+    fsv.solve(solo)
+    fs = _juntos()
+    _sumar(fs, P._fs(f=0.05), 300)
+    _sumar(fs, E._fs(), 400)
+    res = fsv.solve(fs)
+    for sid in (402, 404):
+        a, b = fs.streams[sid], solo.streams[sid - 400]
+        assert a.mass_flow == pytest.approx(b.mass_flow, rel=1e-9)
+        assert a.temperature == pytest.approx(b.temperature, abs=1e-6)
+    assert not res.energy_balance_errors
