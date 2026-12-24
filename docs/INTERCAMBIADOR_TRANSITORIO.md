@@ -129,6 +129,10 @@ un estado interno a medio paso como si fuera una muestra verificada.
 | `transport.json` | Sin intercambio, retardo de residencia | Límite analítico propio |
 | `msl_geometry_adaptation.json` | Geometría y pared basadas en MSL; entradas propias con parada/reinicio | Adaptación documentada |
 
+Los casos de verificación contra soluciones continuas viven aparte:
+`data/single_blow_examples/` ([soplo único](INTERCAMBIADOR_SOPLO_UNICO.md)) y
+`data/two_stream_examples/` ([dos corrientes](INTERCAMBIADOR_DOS_CORRIENTES.md)).
+
 ### Fuente de la adaptación
 
 [Modelica Standard Library v4.1.0, `HeatExchanger.mo`](https://github.com/modelica/ModelicaStandardLibrary/blob/v4.1.0/Modelica/Fluid/Examples/HeatExchanger.mo),
@@ -233,7 +237,12 @@ código: esta queda identificada por el commit y la ejecución de CI.
 
 [Soplo único de Anzelius–Schumann](INTERCAMBIADOR_SOPLO_UNICO.md) reproduce una
 solución publicada del límite un fluido + pared, con convergencia espacial y
-temporal. Es una reproducción parcial: el caso publicado de dos corrientes sigue
+temporal. Es una reproducción parcial. [Dos corrientes con pared
+dominante](INTERCAMBIADOR_DOS_CORRIENTES.md) verifica ambas corrientes y la pared
+contra la solución continua por Laplace (contracorriente y cocorriente, escalón
+en cualquiera de las entradas), con orden espacial ≈ 1 y Richardson ≤ 1,8·10⁻⁵;
+la formulación es la de Romie (1984), pero con parámetros propios
+(`analytical_limit`), así que el caso publicado completo de dos corrientes sigue
 pendiente. [`dynamic-network/v3`](REDES_MULTIFLUIDO.md) conecta el intercambiador
 con fluidos distintos en cada lado.
 
