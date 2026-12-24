@@ -979,6 +979,10 @@ EQ_TYPE_TO_SYMBOL: Dict[str, str] = {
     'Cyclone — gas/solid':             'cyclone',
     'Decanter — gravity':              'decanter',
     'Valve — control globe':           'valve-control-pneumatic',
+    # A3.4: reuso de SVGs existentes (regulador = globo sin actuador
+    # neumático; desobrecalentador = mezclador en línea).
+    'Valve — pressure reducing':       'valve-globe',
+    'Attemperator — spray':           'mixer-inline',
     'Valve — relief':                  'valve-relief',
     'Valve — 3-way':                   'valve-3way',
     'Sight glass — flow':              'sight-glass',      # ISO 10628

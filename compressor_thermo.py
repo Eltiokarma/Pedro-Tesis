@@ -32,6 +32,22 @@ def mixture_molecular_weight(composition):
     return total / moles if moles > 0 else None
 
 
+# Tipos de compresor sin enfriamiento entre secciones.  Un compresor axial
+# comprime en una sola carcasa adiabática: sus 5 a 20 escalonamientos de
+# álabes no llevan interenfriador (Saravanamuttoo, Rogers, Cohen y
+# Straznicky, *Gas Turbine Theory*, cap. 5: el ejemplo de diseño lleva el
+# aire de 288 a 452,5 K con relación 4,15 en siete escalonamientos, sin
+# enfriar).  Partirlo en «etapas» con interenfriado a T de succión, como a
+# un centrífugo o alternativo de varias etapas, bajaría la T de descarga e
+# inventaría un calor rechazado que la máquina no tiene.
+UNCOOLED_COMPRESSOR_TYPES = ("Compressor — axial",)
+
+
+def max_ratio_per_stage_for(eq_type, default=4.0):
+    """Relación máxima por sección enfriada según el tipo de equipo."""
+    return math.inf if eq_type in UNCOOLED_COMPRESSOR_TYPES else default
+
+
 def gas_machine_for_stream(feed, pressure_out_bar, efficiency=0.75,
                            mechanical_efficiency=0.95, max_ratio_per_stage=4.0):
     """Return thermal/electrical design without mutating the feed.
