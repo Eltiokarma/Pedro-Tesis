@@ -424,6 +424,31 @@ EXTRA_EQUIP_ICONS = {
         'a 1 1 0 0 1 -1 -1 V 4 a 1 1 0 0 1 1 -1 Z"/>'
     )),
 
+    # A3.4 — válvula reductora y desobrecalentador.
+    'eq-valve-reducing': ('Valve (pressure reducing)', 'equip', (
+        '<polygon points="4,11 12,14 4,17"/>\n'
+        '<polygon points="20,11 12,14 20,17"/>\n'
+        '<line x1="12" y1="14" x2="12" y2="8"/>\n'
+        '<path d="M 8 8 Q 12 4 16 8 Z"/>\n'
+        '<path d="M 16 6 H 22 V 14" stroke-dasharray="1.5 1"/>'
+    )),
+
+    'eq-desuperheater': ('Attemperator', 'equip', (
+        '<line x1="1" y1="14" x2="4" y2="14"/>\n'
+        '<rect x="4" y="10" width="16" height="8" rx="1"/>\n'
+        '<line x1="20" y1="14" x2="23" y2="14"/>\n'
+        '<line x1="12" y1="2" x2="12" y2="10"/>\n'
+        '<path d="M 12 11 L 9 17 M 12 11 V 17 M 12 11 L 15 17" '
+        'stroke-dasharray="1.5 1"/>'
+    )),
+
+    # A3.3 — desaireador.
+    'eq-deaerator': ('Deaerator', 'equip', (
+        '<rect x="7" y="2" width="6" height="12" rx="1"/>\n'
+        '<path d="M 7 6 H 12 M 8 9 H 13 M 7 12 H 12"/>\n'
+        '<rect x="2" y="13" width="20" height="8" rx="4"/>'
+    )),
+
     'eq-valve-relief': ('Valve (relief)', 'equip', (
         '<polygon points="9,17 9,9 14,13"/>\n'
         '<polygon points="14,5 14,13 19,9"/>\n'
@@ -533,6 +558,11 @@ EQ_TYPE_TO_ICON.update({
 
     # Valves
     "Valve — control globe":             "eq-valve-control",
+    # A3.4
+    "Valve — pressure reducing":         "eq-valve-reducing",
+    "Attemperator — spray":             "eq-desuperheater",
+    # A3.3
+    "Deaerator — tray":                  "eq-deaerator",
     "Valve — relief":                    "eq-valve-relief",
     "Valve — 3-way":                     "eq-valve-control",   # comparte cuerpo + actuador
     "Sight glass — flow":                "eq-sight-glass",

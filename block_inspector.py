@@ -146,6 +146,17 @@ def _is_mech_sep_any(eq_type: str) -> bool:
     return (_is_mech_separator(eq_type) or _is_cyclone(eq_type)
             or _is_decanter(eq_type))
 
+# A3.4 — estación reductora (steam_station.PRV_EQ_TYPE / DSH_EQ_TYPE).
+def _is_prv(eq_type: str) -> bool:
+    return (eq_type or "") == "Valve — pressure reducing"
+
+def _is_dsh(eq_type: str) -> bool:
+    return (eq_type or "") == "Attemperator — spray"
+
+# A3.3 — desaireador (deaerator.DA_EQ_TYPE).
+def _is_deaerator(eq_type: str) -> bool:
+    return (eq_type or "") == "Deaerator — tray"
+
 def _is_psv(eq_type: str) -> bool:
     """Válvula de seguridad (A3.7, safety_valve.PSV_EQ_TYPE)."""
     return (eq_type or "") == "Valve — relief"
@@ -166,6 +177,8 @@ def _has_special_mode(eq_type: str) -> bool:
     trampa de vapor)."""
     return (_is_mech_sep_any(eq_type) or _is_dryer(eq_type)
             or _is_crystallizer(eq_type) or _is_evaporator(eq_type)
+            or _is_prv(eq_type) or _is_dsh(eq_type)
+            or _is_deaerator(eq_type)
             or _is_psv(eq_type) or _is_steam_trap(eq_type)
             or _is_flash_tank(eq_type) or _is_boiler(eq_type))
 
@@ -2182,6 +2195,76 @@ class BlockInspectorPanel(QWidget):
             self._extras["volatile_component"] = vc
             l.addWidget(self._row("Volatile comp.", vc))
 
+        elif _is_prv(eq_type):
+            l.addLayout(self._section_header(
+                "Válvula reductora (PRV)",
+                help_text=(
+                    "Con presión de ajuste > 0 el solver fija la salida en "
+                    "esa presión y estrangula sin calor ni trabajo (h "
+                    "constante): el vapor sale sobrecalentado. Si la entrada "
+                    "llega bajo el ajuste, la válvula no regula. 0 = sin "
+                    "ajuste (paso directo). Presiones en bar absolutos: "
+                    "P placa [bar g] + 1,013. Fuente: h del vapor por "
+                    "IAPWS-IF97 (A2).")))
+            ps = float(getattr(b, "prv_set_pressure_bar", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "Presión de ajuste",
+                self._spec_field("prv_set_pressure_bar", value=f"{ps:g}",
+                                 unit="bar a", state="spec"),
+                info="Aguas abajo; 0 = sin ajuste"))
+
+        elif _is_dsh(eq_type):
+            l.addLayout(self._section_header(
+                "Desobrecalentador",
+                help_text=(
+                    "El solver calcula el agua de inyección para llevar el "
+                    "vapor a la T objetivo (o a T_sat + margen si la T "
+                    "objetivo es 0). Advierte si el objetivo cae bajo "
+                    "saturación o si el agua no alcanza. Agua máxima 0 = "
+                    "sin límite. Fuente: balance de entalpía de Spirax "
+                    "Sarco, The Steam and Condensate Loop, mód. 15.1.")))
+            tt = float(getattr(b, "dsh_target_T_C", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "T objetivo",
+                self._spec_field("dsh_target_T_C", value=f"{tt:g}",
+                                 unit="°C", state="spec"),
+                info="0 = usar el margen"))
+            mg = float(getattr(b, "dsh_sat_margin_K", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "Margen sobre T_sat",
+                self._spec_field("dsh_sat_margin_K", value=f"{mg:g}",
+                                 unit="K", state="spec"),
+                info="Solo si T objetivo = 0"))
+            wm = float(getattr(b, "dsh_water_max_kg_h", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "Agua máxima",
+                self._spec_field("dsh_water_max_kg_h", value=f"{wm:g}",
+                                 unit="kg/h", state="spec"),
+                info="0 = sin límite"))
+
+        elif _is_deaerator(eq_type):
+            l.addLayout(self._section_header(
+                "Desaireador",
+                help_text=(
+                    "Con presión > 0 el solver entrega BFW líquido saturado a "
+                    "esa presión y calcula el vapor de calentamiento por "
+                    "balance de entalpía; el venteo es la fracción declarada "
+                    "del vapor (supuesto). Advierte si falta o sobra vapor. "
+                    "Presión en bar absolutos (0,2 bar g = 1,213 bar a, "
+                    "diseño típico según Spirax Sarco). Vapor máximo 0 = sin "
+                    "límite. Fuente: DOE Steam Tip Sheet #18.")))
+            for key, label, unit, info in (
+                    ("da_pressure_bar", "Presión del tanque", "bar a",
+                     "0 = modelo inactivo"),
+                    ("da_vent_fraction", "Venteo / vapor", "—",
+                     "Fracción; supuesto"),
+                    ("da_steam_max_kg_h", "Vapor máximo", "kg/h",
+                     "0 = sin límite")):
+                v = float(getattr(b, key, 0.0) or 0.0)
+                l.addWidget(self._row(
+                    label, self._spec_field(key, value=f"{v:g}", unit=unit,
+                                            state="spec"), info=info))
+
         elif _is_psv(eq_type):
             l.addLayout(self._section_header(
                 "Válvula de seguridad (PSV)",
@@ -3080,6 +3163,12 @@ class BlockInspectorPanel(QWidget):
                                        lambda: _ev.evaporator_text(b, fs)),
             ("Caldera",                lambda: _ev.boiler_metrics(b, fs),
                                        lambda: _ev.boiler_text(b, fs)),
+            ("Válvula reductora (PRV)", lambda: _ev.prv_metrics(b, fs),
+                                       lambda: _ev.prv_text(b, fs)),
+            ("Desobrecalentador",      lambda: _ev.desuperheater_metrics(b, fs),
+                                       lambda: _ev.desuperheater_text(b, fs)),
+            ("Desaireador",            lambda: _ev.deaerator_metrics(b, fs),
+                                       lambda: _ev.deaerator_text(b, fs)),
             ("Válvula de seguridad (PSV)", lambda: _ev.psv_metrics(b, fs),
                                        lambda: _ev.psv_text(b, fs)),
             ("Mirilla / visor de flujo", lambda: _ev.sight_glass_metrics(b, fs),
@@ -3712,6 +3801,11 @@ class BlockInspectorPanel(QWidget):
         for key in ("solids_recovery", "cake_moisture", "final_moisture",
                     "crystal_yield", "concentration_factor",
                     "collection_efficiency", "mech_sep_efficiency",
+                    # A3.4
+                    "prv_set_pressure_bar", "dsh_target_T_C",
+                    "dsh_sat_margin_K", "dsh_water_max_kg_h",
+                    # A3.3
+                    "da_pressure_bar", "da_vent_fraction", "da_steam_max_kg_h",
                     "psv_set_pressure_bar", "psv_capacity_kg_h",
                     "psv_relief_load_kg_h",
                     # A3.1
