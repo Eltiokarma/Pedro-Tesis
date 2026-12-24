@@ -2196,10 +2196,10 @@ class BlockInspectorPanel(QWidget):
                 info="Escenario API 521; 0 = todo lo que entra"))
             op = float(getattr(b, "psv_overpressure_pct", 10.0) or 0.0)
             l.addWidget(self._row(
-                "Sobrepresión admisible",
+                "Sobrepresión",
                 self._spec_field("psv_overpressure_pct", value=f"{op:g}",
                                  unit="% ajuste", state="spec"),
-                info="API 520-I / ASME VIII: 10 % (mín. 3 psi)"))
+                info="Admisible; API 520-I / ASME VIII: 10 % (mín. 3 psi)"))
             bp = float(getattr(b, "psv_backpressure_bar", 0.0) or 0.0)
             l.addWidget(self._row(
                 "Contrapresión",

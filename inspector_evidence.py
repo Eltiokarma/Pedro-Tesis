@@ -1180,7 +1180,7 @@ def psv_metrics(block, fs) -> Optional[dict]:
         metrics.append(
             {"key": "src", "label": "Fuente",
              "value": "ASME / API", "state": "info", "span": 3,
-             "sub": (f"{_PSV_FUENTE} · área: {_PSV_AREA_FUENTE}"
+             "sub": (f"{_PSV_FUENTE} · K_SH: tabla 10.ª ed."
                      if dim is not None else _PSV_FUENTE)})
         return {"status": status, "metrics": metrics, "figure": None,
                 "warnings": list(st["avisos"])
