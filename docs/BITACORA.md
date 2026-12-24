@@ -65,3 +65,11 @@ resultado · qué quedó pendiente.
   los números del CSV con 1,5e-9 de tolerancia y el texto exacto; reproduce
   el fallo del CI de #161 (…653 frente a …654) y deja de fallar ·
   pendiente: nada.
+- 2026-12-24 · C2 (avance) · PR_C2 · intercambiador de dos corrientes con
+  pared dominante contra su solución continua por Laplace (Talbot/Euler):
+  3 casos (contracorriente equilibrado y desequilibrado con escalón frío,
+  cocorriente), orden L1 0,994–0,996 con N = 16–128, Richardson 64/128
+  ≤ 1,8e-5, BDF/Radau y expm ≤ 3e-6 K, energía 5e-15; gate 16/16, salida 0;
+  `dynamic_heat_exchanger.py` sin cambios · pendiente: es `analytical_limit`
+  (parámetros propios); para cerrar C2 hay que cotejar Romie 1984 u otra
+  fuente con la misma formulación y comparar con sus valores tabulados.
