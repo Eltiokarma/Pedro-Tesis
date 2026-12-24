@@ -640,6 +640,7 @@ def _solve_mass_iteration(fs):
     de solve(), si no los valores viejos persisten."""
     propagated = []
     import safety_valve as _sv
+    import steam_station as _ss
     # HX de 4 puertos (2-in/2-out, lados que NO se mezclan): la propagación de
     # masa debe ser PORT-AWARE (cada lado conserva su propia masa), si no, con
     # ambos lados vivos quedan 2 salidas desconocidas y la regla de bloque no
@@ -744,6 +745,15 @@ def _solve_mass_iteration(fs):
                     if val > 0:
                         s_out.mass_flow = val
                         propagated.append((s_out.name, val))
+
+        # ── Desobrecalentador activo (A3.4): el agua de inyección la fija
+        # el balance de entalpía hacia la T objetivo, no el balance de masa
+        # genérico (que la deduciría hacia atrás desde la salida).
+        if _ss.is_active_dsh(b):
+            st = _ss.dsh_state(b, fs)
+            if st is not None:
+                propagated.extend(_ss.apply_dsh(b, fs, st))
+            continue
 
         # ── PSV activa (A3.7): el reparto paso/venteo lo fija la presión
         # de ajuste y la capacidad, no el balance genérico (con 2 salidas
@@ -1437,7 +1447,7 @@ def _propagate_T_compressor_isentropic(b, fs, propagated=None, skipped=None,
     Duty is electrical work. Internal coolers and mechanical losses are
     explicit rejected heat, so W = delta H + Q_intercool + Q_mechanical.
     """
-    from compressor_thermo import gas_machine_for_stream
+    from compressor_thermo import gas_machine_for_stream, max_ratio_per_stage_for
     if propagated is None:
         propagated = []
     if skipped is None:
@@ -1459,7 +1469,9 @@ def _propagate_T_compressor_isentropic(b, fs, propagated=None, skipped=None,
         pout = out.pressure_bar
     if feed.pressure_bar <= 0 or pout <= 0 or abs(pout-feed.pressure_bar) < 1e-6:
         return False
-    res = gas_machine_for_stream(feed, pout, b.efficiency or 0.75)
+    res = gas_machine_for_stream(
+        feed, pout, b.efficiency or 0.75,
+        max_ratio_per_stage=max_ratio_per_stage_for(b.eq_type))
     if res is None:
         skipped.append(f"❌ {b.name}: no se resuelve el estado calorico del gas comprimido/expandido")
         return False
@@ -1581,6 +1593,13 @@ def _solve_energy_iteration(fs, tol_T=0.5, skipped=None):
         if _sv.is_active_psv(b):
             outs = [s for s in outs if s.mass_flow > 0]
             if not outs:
+                continue
+        # Desobrecalentador activo (A3.4): sin agua inyectada (el vapor ya
+        # está bajo el objetivo) la entrada de agua en 0 no lleva energía.
+        import steam_station as _ss
+        if _ss.is_active_dsh(b):
+            ins = [s for s in ins if s.mass_flow > 0]
+            if not ins:
                 continue
         # Que cada stream tenga Cp resoluble (manual, composition o
         # main_component) y mass_flow > 0.
@@ -3213,6 +3232,9 @@ def solve_pressure_hydraulic(fs, max_iter=8):
     # corrientes de proceso (el solver no la usaba) → la sección propaga
     # su presión real.  Crea locks ⇒ el solver opt-in se activa.
     _seed_reactor_pressures(fs)
+    # A3.4: la salida de cada PRV activa queda en su presión de ajuste.
+    import steam_station as _ss
+    _ss.seed_prv_pressures(fs)
     # Check si vale la pena: hay algún spec de presión que propagar.  Antes
     # sólo miraba streams con pressure_locked; pero un bloque con delta_p_bar
     # declarado TAMBIÉN es un spec (su salida debe ser entrada+ΔP), y sin él
@@ -5998,6 +6020,11 @@ def solve(fs, max_iter=MAX_ITER):
             # PSV (A3.7): sus mensajes se reportan una sola vez, tras el
             # solver hidráulico, cuando la P de entrada ya es la final.
             solve_safety_valves(fs)
+            # A3.4: fase de salida de las PRV y agua de los
+            # desobrecalentadores (mensajes tras el lazo térmico).
+            import steam_station as _ss
+            _ss.solve_prvs(fs)
+            _ss.solve_desuperheaters(fs)
             for _ in range(3):
                 if not _solve_mass_iteration(fs):
                     break
@@ -6143,6 +6170,15 @@ def solve(fs, max_iter=MAX_ITER):
             result.energy_balance_errors.append(m)
         elif m.startswith("⚠"):
             result.energy_warnings.append(m)
+    # A3.4: con la P final de la entrada, una PRV que no llega a su ajuste
+    # queda abierta del todo (salida = entrada); re-propagar si cambió.
+    import steam_station as _ss
+    if any(_ss.is_active_prv(b) for b in fs.blocks.values()):
+        _before = {s.id: s.pressure_bar for s in fs.streams.values()}
+        _ss.seed_prv_pressures(fs)
+        if any(abs(s.pressure_bar - _before[s.id]) > 1e-9
+               for s in fs.streams.values()):
+            solve_pressure_propagation(fs)
 
     # Couple thermal propagation and demand-driven utility mass. A steam
     # demand evaluated before the feed temperature settles is only a guess.
@@ -6155,6 +6191,9 @@ def solve(fs, max_iter=MAX_ITER):
     for it_e in range(max_iter):
         previous = _material_state(fs)
         final_demand_messages = size_declared_hx_utilities(fs)
+        # A3.4: el agua del desobrecalentador depende de la T del vapor que
+        # entra (p. ej. la de una PRV aguas arriba, que fija este lazo).
+        _ss.solve_desuperheaters(fs)
         for _ in range(max_iter):
             if not _solve_mass_iteration(fs):
                 break
@@ -6182,6 +6221,13 @@ def solve(fs, max_iter=MAX_ITER):
     skipped_temp = []
     _solve_energy_iteration(fs, tol_T=1e-5, skipped=skipped_temp)
     result.propagated_temp = total_propagated_temp
+    # A3.4: estado y avisos de la estación reductora, una sola vez, con
+    # presiones y temperaturas finales.
+    for m in _ss.solve_prvs(fs) + _ss.solve_desuperheaters(fs):
+        if m.startswith(("✗", "❌")):
+            result.energy_balance_errors.append(m)
+        elif m.startswith("⚠"):
+            result.energy_warnings.append(m)
     # auto-propagar composiciones para bloques no-reactivos
     auto_propagate_compositions(fs)
     # numerar streams topológicamente (para display en pills)
