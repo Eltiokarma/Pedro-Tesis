@@ -10726,3 +10726,39 @@ solid Cp (250-3000 K) is declared in data/caloric_condensed.json from
 Butland and Maddison (1973), compiled by NIST Chemistry WebBook SRD69.
 Source: https://webbook.nist.gov/cgi/cbook.cgi?ID=C7782425&Mask=2
 Coke is represented by graphite only as a declared caloric approximation.
+
+## Quicklime (CaO)
+
+### IDs
+- CAS: 1305-78-8
+- Formula: CaO
+- MW: 56.08 g/mol
+
+### Notas
+Solid lime only (no liquid/gas phase transition is modeled; CaO melts at
+3200 K). Variable solid Cp, 298-3200 K, is declared in
+data/caloric_condensed.json: the NIST Chemistry WebBook Shomate fit
+(Chase 1998, NIST-JANAF), rewritten exactly in powers of T.
+Source: https://webbook.nist.gov/cgi/cbook.cgi?ID=C1305788&Mask=2
+Outside 298-3200 K the Cp is held at the range limit and the consistency
+audit warns (property_range). Formation enthalpy is not declared here.
+
+## Sodium oleate (C18H33NaO2)
+
+### IDs
+- CAS: 143-19-1
+- Formula: C18H33NaO2
+- MW: 304.44 g/mol
+
+### Notas
+Anhydrous crystalline soap only; no vapor pressure or liquid model.
+No measured Cp was found: the solid Cp, 273.15-373.15 K, declared in
+data/caloric_condensed.json is ESTIMATED with the Lastovka-Fulem-
+Becerra-Shaw similarity-variable correlation (Fluid Phase Equilibria 268
+(2008) 134-141, doi:10.1016/j.fluid.2008.03.018). Sodium is outside the
+method's training set; against CRC Handbook solid Cp of sodium acetate
+and C12-C18 fatty acids the method reads 7-24 % low. Upper limit kept
+below the first reported transition of anhydrous sodium oleate (~135 C).
+Outside the range the Cp is held at the limit and the audit warns.
+The entry is marked "data_quality": "estimated", so the consistency audit
+always warns (property_model) that this Cp is estimated, not measured.

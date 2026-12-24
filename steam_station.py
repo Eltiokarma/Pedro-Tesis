@@ -120,6 +120,35 @@ def _is_liquid(s) -> bool:
     return (s.phase or "liquid").lower() == "liquid"
 
 
+def propagate_demand_upstream(fs, stream, value, max_steps=20) -> List[tuple]:
+    """Lleva aguas arriba un caudal fijado por demanda (agua del
+    desobrecalentador, vapor del desaireador) a través de bloques de paso
+    1-entrada/1-salida (válvulas, PRV, mirillas, bombas…).  Sin esto el
+    tramo aguas arriba conservaría el caudal de una pasada anterior: la
+    regla de masa del solver solo re-deriva salidas.  Se detiene en un
+    caudal fijado por el usuario o en un bloque con más corrientes.
+    Devuelve lo que cambió."""
+    from flowsheet_solver import _is_mass_locked
+    changed = []
+    cur = stream
+    for _ in range(max_steps):
+        src = fs.blocks.get(cur.src)
+        if src is None:
+            break
+        ins = _mass_streams(fs, src, outgoing=False)
+        outs = _mass_streams(fs, src, outgoing=True)
+        if len(ins) != 1 or len(outs) != 1:
+            break
+        up = ins[0]
+        if _is_mass_locked(up):
+            break
+        if abs(up.mass_flow - value) > 1e-9:
+            up.mass_flow = value
+            changed.append((up.name, value))
+        cur = up
+    return changed
+
+
 # ──────────────────────────────────────────────────────────────────────
 # Válvula reductora (PRV)
 # ──────────────────────────────────────────────────────────────────────
@@ -450,6 +479,7 @@ def apply_dsh(block, fs, st) -> List[tuple]:
         if abs(water.mass_flow - st["m_w"]) > 1e-9:
             water.mass_flow = max(0.0, st["m_w"])
             changed.append((water.name, water.mass_flow))
+        changed += propagate_demand_upstream(fs, water, water.mass_flow)
     if out is not None:
         if not _is_mass_locked(out):
             m_out = st["stream_vapor"].mass_flow + (

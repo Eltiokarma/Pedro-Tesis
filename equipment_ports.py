@@ -268,6 +268,18 @@ DESUPERHEATER_PORTS = {
     "salida":         ("right",  0.50),
 }
 
+# A3.3 — desaireador (modelo en deaerator.py): domo de bandejas sobre el
+# tanque de almacenamiento.  Los líquidos (retorno, makeup) entran por el
+# domo, el vapor de calentamiento por el tanque, el venteo sale por la
+# cima del domo y el BFW saturado por el fondo del tanque.
+DEAERATOR_PORTS = {
+    "retorno":             ("left",   0.22),
+    "makeup":              ("left",   0.40),
+    "vapor_calentamiento": ("right",  0.70),
+    "venteo":              ("top",    0.38),
+    "salida":              ("bottom", 0.70),
+}
+
 # Válvula de seguridad (PSV, A3.7 — modelo en safety_valve.py): la PSV
 # va en un ramal en T sobre la línea protegida.  entrada/salida son la
 # línea (abajo, como el glifo) y venteo es la descarga en ángulo (ISA 5.1
@@ -288,6 +300,40 @@ PSV_PORTS = {
 SIGHT_GLASS_PORTS = {
     "entrada":        ("left",   0.50),
     "salida":         ("right",  0.50),
+}
+
+# A3.1 — trampa de vapor (modelo en steam_trap.py): entra condensado (y
+# el vapor que llegue) por la izquierda, descarga al retorno por la
+# derecha y el vapor retenido sigue en el sistema de vapor por arriba
+# (opcional: trampa de pierna de drenaje de un cabezal).
+STEAM_TRAP_PORTS = {
+    "entrada":        ("left",   0.56),
+    "descarga":       ("right",  0.56),
+    "vapor":          ("top",    0.50),
+}
+
+# A3.2 — tanque flash de revaporizado (modelo en flash_tank.py): entra
+# condensado de alta presión por la izquierda (varias trampas pueden
+# llegar al mismo tanque), sale vapor flash por arriba y condensado por
+# abajo, ambos saturados a la presión del tanque.
+FLASH_TANK_PORTS = {
+    "entrada":        ("left",   0.40),
+    "entrada_2":      ("left",   0.65),
+    "vapor":          ("top",    0.50),
+    "liquido":        ("bottom", 0.50),
+}
+
+# A3.6 — economizador de gases de chimenea (modelo en economizer.py):
+# banco de tubos en el ducto; el gas sube por fuera (shell_in abajo →
+# shell_out arriba, a la chimenea) y el BFW va por los tubos en
+# contracorriente (tube_in arriba a la derecha → tube_out abajo a la
+# izquierda).  Nombres de HX para que el solver lo trate con sus dos
+# lados separados, como a los demás intercambiadores.
+ECONOMIZER_PORTS = {
+    "shell_in":       ("bottom", 0.50),
+    "shell_out":      ("top",    0.50),
+    "tube_in":        ("right",  0.30),
+    "tube_out":       ("left",   0.70),
 }
 
 # Boiler de vapor (caldera) — recibe agua + combustible, produce
@@ -373,6 +419,9 @@ PORT_KIND_BY_NAME = {
     "aire":            "process_in",      # cooling tower air supply
     "stripping_steam": "process_in",
     "makeup":          "process_in",
+    # A3.3 — desaireador
+    "retorno":             "process_in",
+    "vapor_calentamiento": "process_in",
     "in":              "process_in",
     # ── PROCESO OUT ────────────────────────────────────────
     "tube_out":        "process_out",
@@ -513,8 +562,16 @@ EQUIPMENT_PORTS = {
     # A3.4 — estación reductora
     "Valve — pressure reducing":     PRV_PORTS,
     "Attemperator — spray":         DESUPERHEATER_PORTS,
+    # A3.3 — desaireador
+    "Deaerator — tray":              DEAERATOR_PORTS,
     "Valve — relief":                PSV_PORTS,
     "Sight glass — flow":            SIGHT_GLASS_PORTS,
+    # A3.1 — trampa de vapor
+    "Steam trap":                    STEAM_TRAP_PORTS,
+    # A3.2 — tanque flash de revaporizado
+    "Flash tank — condensate":       FLASH_TANK_PORTS,
+    # A3.6 — economizador de gases de chimenea
+    "Heat exch. — economizer":       ECONOMIZER_PORTS,
     "Valve — 3-way":                 SPLITTER_PORTS,  # 1 in, 2 out
 
     # Utilities (planta de servicios)
@@ -606,9 +663,18 @@ ISA_PREFIX = {
     # desobrecalentador no tiene letra ISA: tag de equipo DSH.
     "Valve — pressure reducing":     "PCV",
     "Attemperator — spray":         "DSH",
+    # A3.3 — desaireador: tag de equipo DA (ISA 5.1 no lo cubre).
+    "Deaerator — tray":              "DA",
     "Valve — relief":                "PSV",
     # ISA 5.1, tabla 1: F (flujo) + G (vidrio, dispositivo de visión).
     "Sight glass — flow":            "FG",
+    # A3.1 — trampa de vapor: ST (steam trap), tag usual en P&ID de vapor
+    # (ISA 5.1 no le asigna letra propia; es un accesorio de línea).
+    "Steam trap":                    "ST",
+    # A3.2 — tanque flash: recipiente (V), como los demás recipientes.
+    "Flash tank — condensate":       "V",
+    # A3.6 — economizador: intercambiador (E), como los demás.
+    "Heat exch. — economizer":       "E",
     "Valve — 3-way":                 "FV",
 
     # Utilities — caldera B-101, torre CT-101
@@ -792,6 +858,8 @@ LABOR_CLASSIFICATION = {
     "Attemperator — spray":        "excluded",
     # Accesorio de línea, no equipo con operador (A3.8).
     "Sight glass — flow":           "excluded",
+    # A3.1 — accesorio de línea, no equipo con operador.
+    "Steam trap":                   "excluded",
 }
 
 # default para los que no estén en el dict arriba: non-particulate

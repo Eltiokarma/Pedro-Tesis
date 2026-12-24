@@ -12,6 +12,10 @@ Trazabilidad
 - Expresión del coeficiente de fugacidad: Smith, Van Ness & Abbott,
   "Introduction to Chemical Engineering Thermodynamics", 7ª ed., Cap. 14.
 
+- Entalpía y entropía residuales (tarea D1): Peng y Robinson (1976), ec. 13;
+  verificadas contra la identidad H^R = −R·T²·Σ y_i·(∂ln φ_i/∂T)_P,y y contra
+  el backend PR de CoolProp (docs/D1_ENTALPIA_RESIDUAL.md).
+
 Unidades internas (SI): T [K], P [Pa], V [m³/mol], R = 8.314 J/mol·K.
 Los wrappers que leen thermo_db convierten desde tc_c [°C] y pc_bar [bar].
 
@@ -334,6 +338,98 @@ def fugacity_coeff_mix(comps_props: Sequence[Tuple[float, float, float]],
 
 
 # ============================================================
+# Entalpía residual (tarea D1 del roadmap)
+# ============================================================
+
+def _pr_a_dadT(Tc_K: float, Pc_Pa: float, omega: float,
+               T_K: float) -> Tuple[float, float, float]:
+    """(a(T), da/dT, b) del componente puro en PR.
+
+    a = a_c·α, α = [1 + κ(1 − √Tr)]², dα/dT = −κ·√α / √(T·Tc).
+    """
+    a, b = pr_a_b(Tc_K, Pc_Pa, omega, T_K)
+    kappa = 0.37464 + 1.54226 * omega - 0.26992 * omega * omega
+    sqrt_alpha = 1.0 + kappa * (1.0 - math.sqrt(T_K / Tc_K))
+    a_c = a / (sqrt_alpha * sqrt_alpha)
+    dadT = -a_c * kappa * sqrt_alpha / math.sqrt(T_K * Tc_K)
+    return a, dadT, b
+
+
+def residual_state_mix(comps_props: Sequence[Tuple[float, float, float]],
+                       y: Sequence[float], T_K: float, P_Pa: float,
+                       phase: str = "vapor",
+                       kij: Optional[Sequence[Sequence[float]]] = None
+                       ) -> Optional[dict]:
+    """Propiedades residuales de PR de una mezcla a (T, P).
+
+    Reglas de van der Waals de un fluido (k_ij = 0 por defecto, como el
+    flash) y la raíz de la fase pedida (vapor = mayor Z):
+
+        H^R = R·T·(Z − 1) + (T·da_m/dT − a_m)/(2√2·b_m) · L
+        S^R = R·ln(Z − B) + (da_m/dT)/(2√2·b_m) · L
+        L   = ln[(Z + (1+√2)·B) / (Z + (1−√2)·B)]
+
+    (Peng y Robinson 1976, ec. 13 para H^R; S^R por la misma integral
+    de ∂P/∂T a V constante.) Devuelve {"H_R" [J/mol], "S_R" [J/mol·K],
+    "Z", "n_roots", "V_over_b"} o None si las entradas no son válidas o
+    no hay raíz física.
+    """
+    n = len(comps_props)
+    if (n < 1 or n != len(y) or phase not in ("liquid", "vapor")
+            or not math.isfinite(T_K) or T_K <= 0
+            or not math.isfinite(P_Pa) or P_Pa <= 0
+            or any(not math.isfinite(v) or v < 0 for v in y) or sum(y) <= 0
+            or any(not all(math.isfinite(c) for c in props)
+                   or props[0] <= 0 or props[1] <= 0 for props in comps_props)):
+        return None
+    total = sum(y)
+    x = [v / total for v in y]
+    terms = [_pr_a_dadT(Tc, Pc, w, T_K) for (Tc, Pc, w) in comps_props]
+    a_m = dadT_m = 0.0
+    for i in range(n):
+        ai, dai, _ = terms[i]
+        for j in range(n):
+            aj, daj, _ = terms[j]
+            k = 0.0 if kij is None else kij[i][j]
+            root = math.sqrt(ai * aj)
+            a_m += x[i] * x[j] * root * (1.0 - k)
+            dadT_m += x[i] * x[j] * (1.0 - k) * 0.5 * (dai * aj + ai * daj) / root
+    b_m = sum(x[i] * terms[i][2] for i in range(n))
+    A = a_m * P_Pa / (R * T_K) ** 2
+    B = b_m * P_Pa / (R * T_K)
+    roots = z_roots(A, B)
+    if not roots:
+        return None
+    Z = roots[0] if (phase == "liquid" and len(roots) > 1) else roots[-1]
+    term_log = math.log((Z + (1.0 + _SQRT2) * B) / (Z + (1.0 - _SQRT2) * B))
+    coef = 1.0 / (2.0 * _SQRT2 * b_m)
+    return {
+        "H_R": R * T_K * (Z - 1.0) + (T_K * dadT_m - a_m) * coef * term_log,
+        "S_R": R * math.log(Z - B) + dadT_m * coef * term_log,
+        "Z": Z, "n_roots": len(roots), "V_over_b": Z / B,
+    }
+
+
+def residual_enthalpy_mix(comps_props: Sequence[Tuple[float, float, float]],
+                          y: Sequence[float], T_K: float, P_Pa: float,
+                          phase: str = "vapor",
+                          kij: Optional[Sequence[Sequence[float]]] = None
+                          ) -> Optional[float]:
+    """Entalpía residual H^R = H(T,P) − H^gi(T,P) de una mezcla [J/mol].
+
+    Ver ``residual_state_mix``. None si no hay raíz física.
+    """
+    state = residual_state_mix(comps_props, y, T_K, P_Pa, phase, kij)
+    return None if state is None else state["H_R"]
+
+
+def residual_enthalpy_pure(T_K: float, P_Pa: float, Tc_K: float, Pc_Pa: float,
+                           omega: float, phase: str = "vapor") -> Optional[float]:
+    """H^R [J/mol] del componente puro (caso de un componente de la mezcla)."""
+    return residual_enthalpy_mix([(Tc_K, Pc_Pa, omega)], [1.0], T_K, P_Pa, phase)
+
+
+# ============================================================
 # Wrappers de conveniencia que leen thermo_db
 # ============================================================
 
@@ -367,6 +463,29 @@ def psat_bar(name: str, T_C: float) -> Optional[float]:
     if P is None:
         return None
     return P / 1e5  # Pa → bar
+
+
+def residual_enthalpy_J_mol(names: Sequence[str], y_mol: Sequence[float],
+                            T_C: float, P_bar: float,
+                            phase: str = "vapor") -> Optional[float]:
+    """H^R [J/mol] de una mezcla de thermo_db a (T_C [°C], P_bar [bar]).
+
+    None si algún componente con fracción positiva carece de
+    tc_c/pc_bar/omega: el que llama decide el aviso; aquí no se inventan
+    constantes.
+    """
+    props, fractions = [], []
+    for name, y in zip(names, y_mol):
+        if y <= 0:
+            continue
+        consts = _eos_consts(name)
+        if consts is None:
+            return None
+        props.append(consts)
+        fractions.append(y)
+    if not props:
+        return None
+    return residual_enthalpy_mix(props, fractions, T_C + 273.15, P_bar * 1e5, phase)
 
 
 # ============================================================
