@@ -65,6 +65,61 @@ resultado · qué quedó pendiente.
   los números del CSV con 1,5e-9 de tolerancia y el texto exacto; reproduce
   el fallo del CI de #161 (…653 frente a …654) y deja de fallar ·
   pendiente: nada.
+- 2026-12-24 · A3.1 · PR #169 · Trampa de vapor (`Steam trap`): descarga
+  revaporizada con la h del solver (Σṁh a 1e-12), vapor retenido y fallada
+  abierta con Napier (C = 0,60 del DOE, diámetro supuesto); título frente
+  a IF97 puro 0,068 % de h_fg; 20 tests; gates 64/64, 8 `warning` ·
+  pendiente: verificar la página del DOE contra el PDF, decidir si la fuga
+  tira vapor del cabezal (§8).
+- 2026-12-24 · A3.2 · PR #177 (apilado sobre #169) · Tanque flash de
+  revaporizado (`Flash tank — condensate`): fracción de flash por balance
+  de entalpía con la h del solver, vapor y condensado saturados IF97;
+  13,345 % frente a 13,399 % de IF97 puro (7 bar g → atm); 17 tests; suite
+  2250 passed, gates 64/64, 8 `warning` · pendiente: cotejar un ejemplo
+  publicado de revaporizado (DOE o fabricante) con página.
+- 2026-12-24 · A3.4 (estación reductora) · PR #168 · PRV («Valve — pressure
+  reducing», PCV) isoentálpica con IF97 (10 → 4 bar a: 160,874 °C, igual a
+  IF97) y aviso «PRV sin PSV aguas abajo»; desobrecalentador («Attemperator —
+  spray», DSH) por balance de entalpía, reproduce Spirax 15.1 (1 208,6 frente
+  a 1 208 kg/h); 20 tests nuevos; gates 64/64 con los mismos 8 `warning` ·
+  pendiente: página del ejemplo de Spirax sin verificar (red bloqueada),
+  costos supuestos, resto de A6.
+- 2026-12-24 · A3.3 (desaireador) · PR #175 (apilado sobre #168) ·
+  «Deaerator — tray» (DA): BFW saturado a la P del tanque, vapor por balance
+  de entalpía (límite IF97: 1 061,3 frente a 1 062,0 kg/h), venteo como
+  fracción declarada; avisa sobra y falta de vapor; el vapor calculado sube
+  por la PRV que lo alimenta; 10 tests nuevos; gates 64/64 con los mismos 8
+  `warning` · pendiente: ejemplo publicado con página (DOE #18 o Spirax,
+  red bloqueada), valor de venteo con fuente, costo supuesto.
+- 2026-12-24 · A3.5 · PR #182 (apilado sobre #177) · Recuperación de purga
+  componiendo caldera + tanque flash + placas; purga nueva en la caldera
+  (`boiler_blowdown.py`, fracción declarada o por TDS, saturada IF97);
+  15 tests; suite 2265 passed, gates 64/64, 64/64, 41/41 e IF97 en verde ·
+  pendiente: cotejar el ejemplo del DOE Tip Sheet #10 con página.
+- 2026-12-24 · A3.6 · PR #184 (apilado sobre #182) · Economizador
+  («Heat exch. — economizer», E): agua por (h, P) con la h del solver,
+  avisos de rocío ácido declarado, extremo frío y ebullición; 14 tests;
+  suite 2311 passed, gates 64/64, 64/64, 41/41 e IF97 en verde ·
+  pendiente: ejemplo del DOE Tip Sheet #3 con página, costo supuesto.
+- 2026-12-24 · D4 Centrífuga · PR #167 · `centrifuge` usa `limestone` en vez de `'calcium carbonate'` (único nombre sin resolver de los 64 ejemplos) y pasa a `ok`; golden movido solo en `centrifuge` (status, hash de composición, canario de energía); barrido 64/64 con 7 `warning`; suite 2216 passed, 3 skipped, salida 0 · pendiente: D4.1 humedad de torta con fuente, D4.2 rótulo de fase de la torta, D4.3 inspector de corrientes.
+- 2026-12-24 · D2 Compresor axial · PR #179 · ejemplo nuevo `axial_compressor` (Saravanamuttoo et al., cap. 5: 20 kg/s, r = 4,15, η∞ = 0,90) que sale `ok` con T de salida 450,5 K contra 452,5 K; el axial ya no se parte en etapas interenfriadas (antes inventaba 1,5 MW de interenfriado); ningún golden existente se movió; barrido 65/65 con 7 `warning`; suite 2220 passed, 3 skipped, salida 0 · pendiente: D2.1 Cp de gas del argón, D2.2 costo fuera del rango de Turton.
+- 2026-12-24 · A6.1 Área de orificio de la PSV (API 520-I, vapor) · PR #180 ·
+  `safety_valve.psv_sizing` + orificio API 526 en el inspector; Ejemplo 4
+  de API 520-I 7.ª ed. reproducido (1 099 frente a 1 103 mm², orificio K) e
+  igual a fluids 1.3.1 en la tabla K_SH 10.ª ed.; ningún golden cambia ·
+  pendiente: A6.2 (validador del lazo) espera a A4; leer API 520-I o un
+  manual de fabricante con página (§8).
+- 2026-12-24 · A2.5 · PR #171 · el inspector muestra ρ y Cp por IF97 y μ por
+  IAPWS R12-08 (Tabla 4: 11/11; iapws ≤ 1e-9) para agua pura de una fase,
+  cada fila con su fuente; mezclas sin cambio, ningún golden movido ·
+  pendiente: conductividad R15-11, A2.3 y decidir si la hidráulica usa IF97
+  (sección 8).
+- 2026-12-24 · D3.4 · PR #166 · rama `claude/zealous-johnson-qqt4r9-d3-4-informe` · el informe del solver cuenta y lista `consistency_warnings` y `hx_warnings` (contador = avisos listados; `glass` 0→2, `talara` 0→2) y `model_scope` dice «cracking» solo en FCC/coquizador; goldens sin cambio, suite 2219 passed, gates 64/64 con 8 warning · pendiente: fondo claro del cuerpo del diálogo en oscuro (Frente B).
+- 2026-12-24 · Decisiones de Karma (0.3 y A3.8) · PR #176 · 0.3 queda aplazada
+  por Karma (rama por defecto sin cambiar, «hay que dejarlo») y ya no figura
+  como pendiente suya. «Ojos de seguridad» = mirillas, confirmado («creo que
+  sí se refiere a las mirillas»): el inspector de la mirilla deja de mostrar
+  la advertencia de suposición (capturas `a3_8_confirmada_{antes,despues}_*`).
 - 2026-12-24 · C2 (avance) · PR #174 · intercambiador de dos corrientes con
   pared dominante contra su solución continua por Laplace (Talbot/Euler):
   3 casos (contracorriente equilibrado y desequilibrado con escalón frío,

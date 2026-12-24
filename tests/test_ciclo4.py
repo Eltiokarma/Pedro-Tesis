@@ -284,11 +284,23 @@ def test_cobertura_catalogo_con_excepciones_explicitas():
                 usados.add(b["eq_type"])
     sin_uso = set(ec.EQUIPMENT_DATA) - usados
     # The former axial-compressor coverage was actually two steam turbines.
-    # Keep the remaining coverage gap explicit instead of mislabelling them.
+    # D2: el compresor axial ya tiene ejemplo propio (axial_compressor).
     # A3.8: la mirilla nace sin ejemplo a propósito; entra en el ejemplo
     # del lazo de vapor (A4), no se agrega a ejemplos existentes.
-    sin_ejemplo_declarados = _INTERNOS_COLUMNA | {"Compressor — axial",
+    sin_ejemplo_declarados = _INTERNOS_COLUMNA | {
+                                                  # A3.4 (estación reductora):
+                                                  # entran en A4
+                                                  "Valve — pressure reducing",
+                                                  "Attemperator — spray",
+                                                  # A3.3 (desaireador): A4
+                                                  "Deaerator — tray",
                                                   "Sight glass — flow"}
+    # A3.1: la trampa de vapor también entra recién en el ejemplo A4.
+    sin_ejemplo_declarados |= {"Steam trap"}
+    # A3.2: el tanque flash, igual.
+    sin_ejemplo_declarados |= {"Flash tank — condensate"}
+    # A3.6: el economizador, igual.
+    sin_ejemplo_declarados |= {"Heat exch. — economizer"}
     assert sin_uso == sin_ejemplo_declarados, (
         f"eq_types sin ejemplo fuera de la excepción: "
         f"{sorted(sin_uso - sin_ejemplo_declarados)}; "
