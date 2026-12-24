@@ -31,3 +31,9 @@ resultado · qué quedó pendiente.
   `expm` de dos circuitos 4,5e-6 K, ε–NTU con Cr = 0,754 de orden 0,996,
   cotejo con el intercambiador aislado 1,2e-5 K; v1/v2 y gates dependientes
   idénticos · pendiente: adaptador del lienzo, Cp(T), editor Qt v3.
+- 2026-12-17 · Prueba frágil del fixture de instrumentación (fuera del
+  roadmap) · rama `claude/zealous-johnson-qqt4r9-prueba-instrumentacion` ·
+  `test_instrumentation_example_regenerates_portable_fixture` compara ahora
+  los números del CSV con 1,5e-9 de tolerancia y el texto exacto; reproduce
+  el fallo del CI de #161 (…653 frente a …654) y deja de fallar ·
+  pendiente: nada.

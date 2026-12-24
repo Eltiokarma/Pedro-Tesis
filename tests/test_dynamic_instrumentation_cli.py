@@ -1,7 +1,9 @@
 """Public v2 fixture/CLI workflow, reference domain and input preservation."""
 import json
+import math
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -12,15 +14,44 @@ from dynamic_study import load_study
 from instrumentation_example import reference_indicated_temperatures, write_instrumentation_examples
 
 
+# Número decimal (con exponente opcional) dentro del texto de un CSV o JSON.
+_NUMBER = re.compile(r"-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?")
+# Los CSV llevan 9 decimales (instrumentation_example.py:134). La trayectoria
+# sale de scipy.linalg.expm, cuyo resultado en el último bit depende del
+# núcleo BLAS que elige la CPU del runner: con las mismas versiones de numpy
+# y scipy, un valor que cae en el borde del redondeo se escribe …653 en una
+# máquina y …654 en otra. Se admite una unidad y media en la 9.ª cifra.
+_ABS_TOL = 1.5e-9
+
+
+def _assert_same_up_to_last_digit(got: str, expected: str, name: str):
+    """Texto idéntico salvo los números, que pueden diferir en la última cifra."""
+    assert _NUMBER.split(got) == _NUMBER.split(expected), name
+    for a, b in zip(_NUMBER.findall(got), _NUMBER.findall(expected)):
+        assert math.isclose(float(a), float(b), rel_tol=0.0, abs_tol=_ABS_TOL), (name, a, b)
+
+
+def test_fixture_comparison_tolerates_only_the_last_digit():
+    _assert_same_up_to_last_digit("t,325.915958653\n", "t,325.915958654\n", "csv")
+    with pytest.raises(AssertionError):
+        _assert_same_up_to_last_digit("t,325.915958663\n", "t,325.915958654\n", "csv")
+    with pytest.raises(AssertionError):
+        _assert_same_up_to_last_digit("u,325.915958654\n", "t,325.915958654\n", "csv")
+    with pytest.raises(AssertionError):
+        _assert_same_up_to_last_digit("t,1,2\n", "t,1\n", "csv")
+
+
 def test_instrumentation_example_regenerates_portable_fixture(tmp_path):
     path = write_instrumentation_examples(tmp_path)
     study = load_study(path)
     assert all("_indicated_temperature_K" in name for name in study["observables"])
     assert all(exp["case"]["schema_version"] == "dynamic-tank/v2" for exp in study["experiments"])
     fixture = Path(__file__).resolve().parents[1] / "data/instrumentation_examples"
-    for file in tmp_path.rglob("*"):
-        if file.is_file():
-            assert file.read_bytes() == (fixture / file.relative_to(tmp_path)).read_bytes()
+    generated = sorted(f.relative_to(tmp_path) for f in tmp_path.rglob("*") if f.is_file())
+    assert generated, "no se generó ningún archivo"
+    for name in generated:
+        _assert_same_up_to_last_digit((tmp_path / name).read_text(encoding="utf-8"),
+                                      (fixture / name).read_text(encoding="utf-8"), str(name))
     with pytest.raises(FileExistsError):
         write_instrumentation_examples(tmp_path)
 
