@@ -65,7 +65,7 @@ resultado · qué quedó pendiente.
   los números del CSV con 1,5e-9 de tolerancia y el texto exacto; reproduce
   el fallo del CI de #161 (…653 frente a …654) y deja de fallar ·
   pendiente: nada.
-- 2026-12-24 · A6.1 Área de orificio de la PSV (API 520-I, vapor) · PR #999 ·
+- 2026-12-24 · A6.1 Área de orificio de la PSV (API 520-I, vapor) · PR #180 ·
   `safety_valve.psv_sizing` + orificio API 526 en el inspector; Ejemplo 4
   de API 520-I 7.ª ed. reproducido (1 099 frente a 1 103 mm², orificio K) e
   igual a fluids 1.3.1 en la tabla K_SH 10.ª ed.; ningún golden cambia ·

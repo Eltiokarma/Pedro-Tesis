@@ -225,7 +225,7 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   *Requiere: A4, A3.5, A3.6.*
 - [ ] **A6 Seguridad del lazo** (los bloques PSV y mirilla ya existen
   desde A3.7 y A3.8; aquí se calcula y se vigila). *Requiere: A3.7, A4.*
-  - [x] ✅ 2026-12-24 (PR #999) A6.1 Dimensionamiento del área de la PSV
+  - [x] ✅ 2026-12-24 (PR #180) A6.1 Dimensionamiento del área de la PSV
     para vapor según API 520 Parte I / ASME (Napier), verificado con un
     ejemplo resuelto publicado.
     *Hecho:* `safety_valve.psv_sizing` (ecuación de vapor SI con K_d, K_b,
