@@ -88,5 +88,73 @@ class TestBuildReport(unittest.TestCase):
         self.assertEqual(rep["sections"], [])
 
 
+def _warn_rows(rep):
+    """Avisos listados en el informe: filas de las tarjetas de advertencia
+    (en reciclos, solo los que no convergieron)."""
+    n = 0
+    for sec in rep["sections"]:
+        if sec["kind"] != "warn":
+            continue
+        if sec.get("is_recycle"):
+            n += sum(1 for d in sec["rows"] if not d["converged"])
+        else:
+            n += len(sec["rows"])
+    return n
+
+
+class TestContadorD34(unittest.TestCase):
+    """D3.4: el contador de advertencias cuenta todas las fuentes que ponen
+    el estado en «warning» y coincide con los avisos listados."""
+
+    def test_hx_y_consistencia_se_cuentan_y_se_listan(self):
+        r = SolverResult()
+        r.overall_status = "warning"
+        r.hx_warnings = ["E-1: cruce de temperaturas"]
+        r.consistency_warnings = ["[model_scope] R-1: rendimientos"]
+        rep = sr.build_report(r, [])
+        mt = {label: val for label, val, _ in rep["metrics"]}
+        self.assertEqual(mt["Advertencias"], "2")
+        titles = [s["title"] for s in rep["sections"]]
+        self.assertIn("Advertencias de consistencia", titles)
+        self.assertIn("Advertencias de intercambiadores", titles)
+        self.assertEqual(_warn_rows(rep), 2)
+
+    def test_balance_por_componente_no_se_duplica(self):
+        # el auditor vuelca component_balance en ambas listas
+        r = SolverResult()
+        r.overall_status = "warning"
+        r.component_warnings = ["M-1: el agua no cierra"]
+        r.consistency_warnings = ["[component_balance] M-1: el agua no cierra",
+                                  "[thermo_missing] S-1: sin entalpia"]
+        rep = sr.build_report(r, [])
+        mt = {label: val for label, val, _ in rep["metrics"]}
+        self.assertEqual(mt["Advertencias"], "2")
+        cons = [s for s in rep["sections"]
+                if s["title"] == "Advertencias de consistencia"][0]
+        self.assertEqual(cons["rows"], ["[thermo_missing] S-1: sin entalpia"])
+
+    def _ejemplo(self, clave):
+        import examples_registry
+        import flowsheet_solver
+        import flowsheet_validation
+        fs = examples_registry.load_example(clave)
+        result = flowsheet_solver.solve(fs)
+        return result, flowsheet_validation.validate_all_streams(fs)
+
+    def test_ejemplos_warning_contador_igual_a_lista(self):
+        for clave in ("glass", "talara"):
+            with self.subTest(clave=clave):
+                result, sem = self._ejemplo(clave)
+                self.assertEqual(result.overall_status, "warning")
+                rep = sr.build_report(result, sem)
+                n = int({k: v for k, v, _ in rep["metrics"]}["Advertencias"])
+                self.assertGreater(n, 0)
+                self.assertEqual(n, _warn_rows(rep))
+                listados = [r for s in rep["sections"] if s["kind"] == "warn"
+                            for r in s["rows"]]
+                for w in result.consistency_warnings:
+                    self.assertIn(w, listados)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
