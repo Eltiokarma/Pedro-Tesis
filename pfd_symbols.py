@@ -983,6 +983,8 @@ EQ_TYPE_TO_SYMBOL: Dict[str, str] = {
     # neumático; desobrecalentador = mezclador en línea).
     'Valve — pressure reducing':       'valve-globe',
     'Attemperator — spray':           'mixer-inline',
+    # A3.3: reuso del recipiente horizontal (tanque del desaireador).
+    'Deaerator — tray':                'vessel-horizontal',
     'Valve — relief':                  'valve-relief',
     'Valve — 3-way':                   'valve-3way',
     'Sight glass — flow':              'sight-glass',      # ISO 10628

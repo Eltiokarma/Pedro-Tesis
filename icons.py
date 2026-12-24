@@ -442,6 +442,13 @@ EXTRA_EQUIP_ICONS = {
         'stroke-dasharray="1.5 1"/>'
     )),
 
+    # A3.3 — desaireador.
+    'eq-deaerator': ('Deaerator', 'equip', (
+        '<rect x="7" y="2" width="6" height="12" rx="1"/>\n'
+        '<path d="M 7 6 H 12 M 8 9 H 13 M 7 12 H 12"/>\n'
+        '<rect x="2" y="13" width="20" height="8" rx="4"/>'
+    )),
+
     'eq-valve-relief': ('Valve (relief)', 'equip', (
         '<polygon points="9,17 9,9 14,13"/>\n'
         '<polygon points="14,5 14,13 19,9"/>\n'
@@ -535,6 +542,8 @@ EQ_TYPE_TO_ICON.update({
     # A3.4
     "Valve — pressure reducing":         "eq-valve-reducing",
     "Attemperator — spray":             "eq-desuperheater",
+    # A3.3
+    "Deaerator — tray":                  "eq-deaerator",
     "Valve — relief":                    "eq-valve-relief",
     "Valve — 3-way":                     "eq-valve-control",   # comparte cuerpo + actuador
     "Sight glass — flow":                "eq-sight-glass",

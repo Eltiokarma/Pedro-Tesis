@@ -1183,6 +1183,100 @@ def desuperheater_metrics(block, fs) -> Optional[dict]:
         return None
 
 
+# ── A3.3 Desaireador ─────────────────────────────────────────────────
+# Misma fuente que el solver (deaerator.deaerator_state).
+_DA_FUENTE = ("balance de entalpía · DOE Steam Tip Sheet #18 · saturación "
+              "IAPWS-IF97")
+_DA_VENTEO_SUPUESTO = ("venteo = fracción declarada del vapor (supuesto: el "
+                       "DOE no da un valor; depende del tipo, tamaño y makeup)")
+
+
+def deaerator_text(block, fs) -> Optional[str]:
+    """Desaireador (A3.3): BFW saturado a la P del tanque, vapor de
+    calentamiento por balance, venteo como fracción declarada."""
+    try:
+        import deaerator as _da
+        if not _da.is_deaerator(block):
+            return None
+        if not _da.is_active_deaerator(block):
+            return ("Presión del tanque no declarada: el solver no aplica el "
+                    "modelo del desaireador.\nDeclararla en «Modo especial».")
+        st = _da.deaerator_state(block, fs)
+        if st is None:
+            return None
+        T_bfw = st["T_bfw"]
+        lines = [
+            f"Tanque:       {st['P']:.3f} bar a "
+            f"({st['P'] - _da.P_ATM_BAR:.2f} bar g), T_sat = {st['Tsat']:.1f} °C",
+            f"Líquidos:     {st['L_kgh']:,.0f} kg/h (retorno + makeup)",
+            f"Vapor:        {st['S_kgh']:,.0f} kg/h"
+            + (f"  (requerido {st['S_req_kgh']:,.0f})"
+               if st["S_req_kgh"] is not None
+               and abs(st["S_req_kgh"] - st["S_kgh"]) > 0.5 else ""),
+            f"Venteo:       {st['V_kgh']:,.1f} kg/h "
+            f"(fracción {st['f_venteo']:.3f} del vapor)",
+            f"BFW:          {st['B_kgh']:,.0f} kg/h a "
+            + (f"{T_bfw:.1f} °C" if T_bfw is not None else "—")
+            + (" (saturado)" if st["caso"] != "falta" else " (subenfriado)"),
+            "Balance:      Σ L·h + S·h_s = B·h_f(P) + V·h_g(P)",
+            f"Fuente: {_DA_FUENTE}",
+            f"Supuesto: {_DA_VENTEO_SUPUESTO}",
+        ]
+        lines += [f"⚠ {a}" for a in st["avisos"]]
+        return "\n".join(lines)
+    except Exception:
+        return None
+
+
+def deaerator_metrics(block, fs) -> Optional[dict]:
+    """Estructurado de deaerator_text(). Misma fuente."""
+    try:
+        import deaerator as _da
+        if not _da.is_deaerator(block):
+            return None
+        if not _da.is_active_deaerator(block):
+            return {"status": [{"text": "Sin presión", "kind": "warn"}],
+                    "metrics": [], "figure": None,
+                    "warnings": ["Presión del tanque no declarada: "
+                                 "declararla en «Modo especial»."]}
+        st = _da.deaerator_state(block, fs)
+        if st is None:
+            return None
+        ok = st["caso"] == "cierra"
+        T_bfw = st["T_bfw"]
+        metrics = [
+            {"key": "P", "label": "P tanque",
+             "value": f"{st['P']:.3f}", "unit": "bar a", "state": "spec",
+             "sub": f"T_sat {st['Tsat']:.1f} °C"},
+            {"key": "L", "label": "Líquidos",
+             "value": f"{st['L_kgh']:,.0f}", "unit": "kg/h",
+             "state": "auto", "sub": "retorno + makeup"},
+            {"key": "S", "label": "Vapor",
+             "value": f"{st['S_kgh']:,.0f}", "unit": "kg/h",
+             "state": "danger" if st["caso"] == "falta" else "auto",
+             "sub": "por balance" if ok else (
+                 "falta" if st["caso"] == "falta" else "sobra")},
+            {"key": "V", "label": "Venteo",
+             "value": f"{st['V_kgh']:,.1f}", "unit": "kg/h",
+             "state": "orange" if st["caso"] == "sobra" else "spec",
+             "sub": f"f = {st['f_venteo']:.3f} (supuesto)"},
+            {"key": "B", "label": "BFW",
+             "value": f"{st['B_kgh']:,.0f}", "unit": "kg/h",
+             "state": "auto",
+             "sub": (f"{T_bfw:.1f} °C" if T_bfw is not None else "—")
+             + (" saturado" if st["caso"] != "falta" else " subenfriado")},
+            {"key": "src", "label": "Fuente", "value": "DOE #18",
+             "state": "info", "span": 3, "sub": _DA_FUENTE},
+        ]
+        status = [{"text": "Cierra" if ok else (
+            "Falta vapor" if st["caso"] == "falta" else "Sobra vapor"),
+            "kind": "accent" if ok else "warn"}]
+        return {"status": status, "metrics": metrics, "figure": None,
+                "warnings": list(st["avisos"])}
+    except Exception:
+        return None
+
+
 _PSV_FUENTE = ("ASME BPVC I PG-67/VIII UG-125 · API 520-I / 526 / 521")
 
 

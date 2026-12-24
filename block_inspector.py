@@ -146,6 +146,10 @@ def _is_prv(eq_type: str) -> bool:
 def _is_dsh(eq_type: str) -> bool:
     return (eq_type or "") == "Attemperator — spray"
 
+# A3.3 — desaireador (deaerator.DA_EQ_TYPE).
+def _is_deaerator(eq_type: str) -> bool:
+    return (eq_type or "") == "Deaerator — tray"
+
 def _is_psv(eq_type: str) -> bool:
     """Válvula de seguridad (A3.7, safety_valve.PSV_EQ_TYPE)."""
     return (eq_type or "") == "Valve — relief"
@@ -156,6 +160,7 @@ def _has_special_mode(eq_type: str) -> bool:
     return (_is_mech_sep_any(eq_type) or _is_dryer(eq_type)
             or _is_crystallizer(eq_type) or _is_evaporator(eq_type)
             or _is_prv(eq_type) or _is_dsh(eq_type)
+            or _is_deaerator(eq_type)
             or _is_psv(eq_type))
 
 def _type_short(eq_type: str) -> str:
@@ -2218,6 +2223,29 @@ class BlockInspectorPanel(QWidget):
                                  unit="kg/h", state="spec"),
                 info="0 = sin límite"))
 
+        elif _is_deaerator(eq_type):
+            l.addLayout(self._section_header(
+                "Desaireador",
+                help_text=(
+                    "Con presión > 0 el solver entrega BFW líquido saturado a "
+                    "esa presión y calcula el vapor de calentamiento por "
+                    "balance de entalpía; el venteo es la fracción declarada "
+                    "del vapor (supuesto). Advierte si falta o sobra vapor. "
+                    "Presión en bar absolutos (0,2 bar g = 1,213 bar a, "
+                    "diseño típico según Spirax Sarco). Vapor máximo 0 = sin "
+                    "límite. Fuente: DOE Steam Tip Sheet #18.")))
+            for key, label, unit, info in (
+                    ("da_pressure_bar", "Presión del tanque", "bar a",
+                     "0 = modelo inactivo"),
+                    ("da_vent_fraction", "Venteo / vapor", "—",
+                     "Fracción; supuesto"),
+                    ("da_steam_max_kg_h", "Vapor máximo", "kg/h",
+                     "0 = sin límite")):
+                v = float(getattr(b, key, 0.0) or 0.0)
+                l.addWidget(self._row(
+                    label, self._spec_field(key, value=f"{v:g}", unit=unit,
+                                            state="spec"), info=info))
+
         elif _is_psv(eq_type):
             l.addLayout(self._section_header(
                 "Válvula de seguridad (PSV)",
@@ -3024,6 +3052,8 @@ class BlockInspectorPanel(QWidget):
                                        lambda: _ev.prv_text(b, fs)),
             ("Desobrecalentador",      lambda: _ev.desuperheater_metrics(b, fs),
                                        lambda: _ev.desuperheater_text(b, fs)),
+            ("Desaireador",            lambda: _ev.deaerator_metrics(b, fs),
+                                       lambda: _ev.deaerator_text(b, fs)),
             ("Válvula de seguridad (PSV)", lambda: _ev.psv_metrics(b, fs),
                                        lambda: _ev.psv_text(b, fs)),
             ("Mirilla / visor de flujo", lambda: _ev.sight_glass_metrics(b, fs),
@@ -3645,6 +3675,8 @@ class BlockInspectorPanel(QWidget):
                     # A3.4
                     "prv_set_pressure_bar", "dsh_target_T_C",
                     "dsh_sat_margin_K", "dsh_water_max_kg_h",
+                    # A3.3
+                    "da_pressure_bar", "da_vent_fraction", "da_steam_max_kg_h",
                     "psv_set_pressure_bar", "psv_capacity_kg_h",
                     "psv_relief_load_kg_h"):
             if key in f:

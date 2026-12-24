@@ -105,6 +105,8 @@ BLOCK_DIMS: Dict[str, Tuple[int, int]] = {
     # desobrecalentador (tramo de cañería con boquilla de agua).
     "prv":               (56, 50),
     "desobrecalentador": (64, 44),
+    # A3.3 — desaireador (domo de bandejas sobre tanque horizontal).
+    "desaireador":       (68, 64),
     # A3.7 — válvula de seguridad (ángulo + resorte sobre ramal en T).
     "psv":             (56, 56),
     # A3.8 — mirilla / visor de flujo en línea.
@@ -143,7 +145,8 @@ PALETTE_GROUPS: Dict[str, Tuple[str, ...]] = {
                   "prv", "desobrecalentador",           # A3.4
                   "psv", "mirilla"),
     "separador": ("separador", "tambor", "ciclon", "centrifuga",
-                  "filtro", "secador", "cristalizador"),
+                  "filtro", "secador", "cristalizador",
+                  "desaireador"),                         # A3.3
     "columna":   ("columna", "platos", "platos_valve", "empaque",
                   "torre_enf", "torre_nat"),
     "hx":        ("hx", "hx_kettle", "hx_whb", "hx_aircooler",
@@ -1846,6 +1849,8 @@ EQ_TYPE_TO_ISA: Dict[str, str] = {
     # A3.4
     "Valve — pressure reducing": "prv",
     "Attemperator — spray": "desobrecalentador",
+    # A3.3
+    "Deaerator — tray": "desaireador",
     "Valve — relief": "psv",
     "Sight glass — flow": "mirilla",
     "Vessel — horizontal": "tambor",
