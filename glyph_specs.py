@@ -187,6 +187,33 @@ SPECS: Dict[str, List[tuple]] = {
         ("path", "body_o", "M37 32 A13 13 0 0 1 63 32 Z"),
         ("line", "d", 37, 32, 63, 32),
     ],
+    # A3.4 — válvula reductora (PRV).  ISA 5.1: regulador autoactuado =
+    # cuerpo de globo + actuador de diafragma (cúpula achatada, sin
+    # posicionador) y su línea de impulso (trazo de detalle) que toma la
+    # presión AGUAS ABAJO.  Puertos entrada/salida a 0.58 (PRV_PORTS).
+    "prv": [
+        ("line", "o", 4, 58, 18, 58),
+        ("path", "body_o", "M18 46 L18 70 L50 58 Z"),
+        ("path", "body_o", "M82 46 L82 70 L50 58 Z"),
+        ("line", "o", 82, 58, 96, 58),
+        ("line", "d", 50, 58, 50, 34),
+        ("path", "body_o", "M34 34 Q50 18 66 34 Z"),
+        ("path", "d", "M66 28 L90 28 L90 58"),
+    ],
+    # A3.4 — desobrecalentador por inyección.  Tramo de cañería (cuerpo)
+    # con la boquilla de agua entrando desde arriba y el abanico de
+    # pulverizado; puertos entrada/salida a 0.50 y agua_in arriba al centro
+    # (DESUPERHEATER_PORTS).
+    "desobrecalentador": [
+        ("line", "o", 4, 50, 14, 50),
+        ("rect", "body_o", 14, 38, 72, 24, 4),
+        ("line", "o", 86, 50, 96, 50),
+        ("line", "o", 50, 4, 50, 34),
+        ("path", "body_o", "M44 34 L56 34 L50 42 Z"),
+        ("line", "d", 50, 42, 38, 58, (2, 2)),
+        ("line", "d", 50, 42, 50, 58, (2, 2)),
+        ("line", "d", 50, 42, 62, 58, (2, 2)),
+    ],
     # A3.7 — válvula de seguridad (PSV).  ISA 5.1: válvula de ÁNGULO con
     # resorte (entra por abajo, descarga de costado) sobre un ramal en T
     # de la línea protegida (la línea es el trazo inferior: puertos
