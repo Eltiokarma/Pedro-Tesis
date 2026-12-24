@@ -339,8 +339,9 @@ que los propios documentos dejaron escritos:
   2026-12-24); el compresor de gas real usa S^R y H^R por etapa. Sin
   Tc/Pc/ω o sin raíz de vapor: aviso `[W-EOS-RESIDUAL]` y gas ideal.
   Verificado contra la identidad con ln φ y el backend PR de CoolProp
-  (≤ 1,4e-4). 32 goldens movidos (18 sobre 5 bar y 14 a 1–5 bar, estos
-  ≤ 0,9 % del duty de cada bloque); `haber_rec` pasa a `warning`
+  (≤ 1,4e-4). 33 goldens movidos (18 sobre 5 bar y 15 a 1–5 bar, estos
+  ≤ 0,9 % del duty de cada bloque); la torre de enfriamiento incluye la
+  residual del aire en su balance; `haber_rec` pasa a `warning`
   (Joule-Thomson de la purga). Detalle en `docs/D1_ENTALPIA_RESIDUAL.md`.
   Barrido 65/65 con 8 `warning`.
   - [ ] D1.1 Inspector: densidad y caudal volumétrico con el Z de PR (hoy

@@ -4,7 +4,8 @@
 `claude/zealous-johnson-qqt4r9-d2-axial` (PR #179, apilado sobre #167).
 Código en `eos.py` (sección «Entalpía residual»), `stream_enthalpy.py`
 (sección «Entalpía residual de Peng-Robinson para el vapor»),
-`compressor_thermo.py` (`_real_gas_machine`) y el aviso
+`compressor_thermo.py` (`_real_gas_machine`), `cooling_tower.py`
+(residual del aire húmedo en el balance de la torre) y el aviso
 `[W-EOS-RESIDUAL]` de `flowsheet_solver._compute_awareness_warnings`.
 Pruebas en `tests/test_eos_residual.py` y `tests/test_d1_residual_enthalpy.py`;
 medición reproducible con `python tools/d1_impacto_residual.py`.
@@ -265,12 +266,12 @@ Abbott ni de Poling, Prausnitz y O'Connell para reproducir un ejemplo
 resuelto con su página. No se cita ninguno. La reproducción de un ejemplo
 publicado queda pendiente (D1.3).
 
-## 5. Goldens movidos (32 de 65)
+## 5. Goldens movidos (33 de 65)
 
 Se regeneró `data/examples/_golden.json` con `python export_examples.py`
 y se compararon todas las claves con el golden de la rama base (#179):
-cambian **32 ejemplos**; los otros 33 quedan byte-idénticos. Son los 18
-que ya se movían con la rampa (vapor de una mezcla sobre 5 bar) y 14
+cambian **33 ejemplos**; los otros 32 quedan byte-idénticos. Son los 18
+que ya se movían con la rampa (vapor de una mezcla sobre 5 bar) y 15
 nuevos, que solo tienen vapor a 1–5 bar. Ningún ejemplo cambia de estado
 salvo `haber_rec` (`ok` → `warning`, ya con la rampa; §5.4). No se tocó
 ningún umbral ni se silenció ningún aviso. `sum_duty` es una suma con
@@ -384,7 +385,7 @@ paréntesis el valor con rampa.
 | quimpac | K-301, E-302, E-301, V-201 | 1,655; −5,830; −0,769; 7,795 | 1,598; −5,720; −0,780; 7,765 | Cl₂ a 7 bar: con rampa llevaba el 40 % de H^R; ahora entera. Centésimas de kW. |
 | air_sep | E-101, E-102 | −3,366; −13,463 | −3,392; −13,414 | Aire a 6 bar: con rampa el 20 % de H^R; ahora entera. Centésimas de kW. |
 
-### 5.2 Los 14 nuevos: vapor solo a 1–5 bar
+### 5.2 Los 15 nuevos: vapor solo a 1–5 bar
 
 H^R a baja presión es pequeña porque es casi lineal en p (segundo coef.
 virial: H^R ≈ (B − T·dB/dT)·p). Los gases permanentes a 1 atm tienen
@@ -406,10 +407,15 @@ del condensador E-102 de `solvent_rec`).
 | bread | sum_duty | 25,509846 | 25,498068 | −0,05 % |
 | cement | sum_duty | 69,193593 | 69,19361 | +0,00 % |
 | chloralkali_hcl | sum_duty | −65,032972 | −65,053326 | −0,03 % |
-| cw_loop | hash_mass_flow | `87c33d9c2d34252d` | `24e41d8699ed72f3` | — |
+| cw_loop | hash_composition | `863844dbe0216de7` | `505f3e0edc3a1b08` | — |
+| cw_loop | hash_mass_flow | `87c33d9c2d34252d` | `0691725ee2f7fe41` | — |
 | cw_loop | hash_temperature | `db08ee3fdffc3474` | `218166bf80caa33e` | — |
 | cw_loop | sum_abs_temperature | 569,378698 | 569,378703 | +0,00 % |
 | cw_loop | sum_duty | 3,681521 | 3,680505 | −0,03 % |
+| cw_natural | ISBL | 5 553 210,33 | 5 553 210,2 | −0,00 % |
+| cw_natural | hash_composition | `5f5663db23aa6af7` | `56792aa78dc81c2b` | — |
+| cw_natural | hash_mass_flow | `12d53dffcfc4d0ce` | `8ae514f8cf46fb76` | — |
+| cw_natural | sum_abs_mass_flow | 40 258 090,970603 | 40 257 977,764171 | −0,00 % |
 | ethane_pfr | hash_temperature | `28bea7e4ddf59963` | `7454133f8d9214ef` | — |
 | ethane_pfr | sum_abs_temperature | 2 159,700261 | 2 159,931857 | +0,01 % |
 | ethane_pfr | sum_duty | 74,172232 | 74,155134 | −0,02 % |
@@ -444,16 +450,27 @@ Duties de bloque que cambiaron (kW, |Δ| ≥ 0,01 kW):
 | bread | H-101 | 25,45 | 25,44 | Vapor del horneado (aire, CO₂, etanol y agua a 1 atm). |
 | ethanol | V-101 | 1,82 | 1,81 | CO₂ de fermentación a 1 atm. |
 | beer | V-101 | 0,500 | 0,498 | CO₂ de fermentación a 1 atm. |
-| cw_loop | FN-101 (ventilador de la torre) | 1,518 | 1,517 | Aire húmedo a 1 atm (−0,34 kJ/kg): la evaporación cambia en 4e-4 t/a, por eso se mueve `hash_mass_flow`. |
+| cw_loop | CT-101 (torre de enfriamiento), FN-101 | 0; 1,518 | 0; 1,517 | El aire húmedo a 1 atm lleva H^R = −0,31 kJ/kg a la entrada y −0,34 a la salida (más húmeda). La torre calcula la evaporación con su balance de energía, que ahora incluye esa residual (ver abajo): el aire sale con un poco menos de entalpía y se evaporan 3,3 t/a más (+0,09 %), que salen de la purga. |
+| cw_natural | CT-301 (torre de tiro natural) | 0 | 0 | Igual que `cw_loop`: H^R del aire −0,31 → −0,34 kJ/kg; se evaporan 99,3 t/a más (8,1 Mt/a de aire × 0,035 kJ/kg / ≈ 2 420 kJ/kg de latente ≈ 117 t/a, mismo orden) y el agua fría y sus repartos bajan lo mismo; el ISBL cambia en el 8.º dígito. |
 | cement, glass | V-101; F-GLASS | −7,7494; 124,9400 | −7,7494; 124,9402 | CO₂ de calcinación y de fusión a 1 atm: < 0,001 kW. |
 
-**De la lista de §3 a 1–5 bar no se mueven** `cdu`, `distillation`,
-`dist_eth_az` y `cw_natural`. En las tres columnas el condensador y la
-columna cambian en cantidades opuestas (`cdu`: T-101 −3,29 kW, E-102
-+1,68, E-103 +1,61; `distillation`: T-101 −0,46, E-102 +0,46;
-`dist_eth_az`: T-101 −0,17, E-102 +0,17), así que `sum_duty` no cambia a
-1e-6 y las temperaturas están fijadas. En `cw_natural` no cambia ningún
-duty ni corriente (comprobado bloque por bloque).
+**De la lista de §3 a 1–5 bar no se mueven** `cdu`, `distillation`
+y `dist_eth_az`. En las tres columnas el condensador y la columna cambian
+en cantidades opuestas (`cdu`: T-101 −3,29 kW, E-102 +1,68, E-103 +1,61;
+`distillation`: T-101 −0,46, E-102 +0,46; `dist_eth_az`: T-101 −0,17,
+E-102 +0,17), así que `sum_duty` no cambia a 1e-6 y las temperaturas
+están fijadas.
+
+**Torre de enfriamiento (`cooling_tower.py`).** El modelo de la torre
+calculaba la evaporación sumando entalpías de gas ideal por especie, sin
+presión. Con la residual a 1 atm eso dejó de coincidir con
+`block_delta_h_kW` de las corrientes (la suite lo detectó: la torre de
+`cw_natural` dejaba 7,7 kW sin cerrar, y `cw_loop` 0,26). Ahora la
+entrada de aire suma su H^R y la del aire de salida, que depende de la
+humedad y por lo tanto de la evaporación, se resuelve por punto fijo
+(converge en pocas iteraciones: la residual es de décimas de kJ/kg frente
+a ≈ 2 400 kJ/kg de latente). El cierre vuelve a 1e-9 kW
+(`tests/test_cooling_tower_physics.py`, sin cambios en la prueba).
 
 ### 5.3 Avisos nuevos (sin cambio de estado)
 
@@ -498,7 +515,11 @@ ahora exactamente esos dos avisos.
 
 ### 5.5 Barrido físico
 
-BARRIDO_PLACEHOLDER
+`python gate_physical_examples.py`: 65/65, con 8 ejemplos en `warning`
+(los 7 de la base más `haber_rec`), igual que con la rampa. `gate_examples.py`
+(y `--registry`) 65/65; `gate_component_balance.py` 41/41;
+`gate_steam_tables.py`, `gate_eos.py` y `gate_eos_flash.py` en verde; todos
+con salida 0.
 
 ## 6. Limitaciones
 
@@ -546,7 +567,7 @@ idénticas píxel a píxel: S-3 está a 80 bar (peso 1 también con la rampa) y
 ## 8. Preguntas abiertas (para el roadmap)
 
 1. ~~¿Activar H^R a cualquier presión?~~ Resuelta por Karma
-   (2026-12-24): sí, sin rampa; se movieron 14 goldens más (§5.2).
+   (2026-12-24): sí, sin rampa; se movieron 15 goldens más (§5.2).
 2. ¿Extender la residual al líquido (y a la entalpía de mezcla)?
 3. ¿Incorporar k_ij de PR con fuente (p. ej. tablas de Knapp et al. o de
    la DECHEMA) para los pares de los lazos de H₂, CO₂ y NH₃?
