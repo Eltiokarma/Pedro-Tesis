@@ -201,7 +201,7 @@ def test_evidencia_texto_y_metricas():
     b = fs.blocks[1]
     txt = ie.psv_text(b, fs)
     assert "ABIERTA" in txt and "300 kg/h" in txt and "API 520" in txt
-    assert "A6" in txt
+    assert "Área requerida: no calculada" in txt   # líquido: A6.1 no aplica
     m = ie.psv_metrics(b, fs)
     keys = {x["key"] for x in m["metrics"]}
     assert {"P", "dem", "cap", "desc", "paso", "src"} <= keys
