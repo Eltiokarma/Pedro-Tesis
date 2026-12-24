@@ -472,6 +472,24 @@ Siguen abiertas:
   120 °C: ρ 896 frente a 946 kg/m³, −5,3 %; vapor a 60 bar y 450 °C: ρ de
   gas ideal −6,2 %, μ −32 %). ¿Se pasa la hidráulica a IF97 para agua
   pura? Movería los ΔP de los ejemplos con agua o vapor.
+- Propiedades incompletas en el solver (visto en D4.3, 2026-12-24; no se
+  cambió): las conversiones masa↔mol del solver (`_mass_to_mol`,
+  `_mol_to_mass`, `_infer_phase_from_TP`, `_column_feed_q` y los `_mw` de
+  flash y columnas en `flowsheet_solver.py`) leen M solo de `thermo_db` y
+  usan **M = 1 g/mol** para lo que solo está en `components.py` (16
+  ejemplos tienen especies así: caliza, sólidos de leche, almidón, NaCl…).
+  La hidráulica (`pressure_drop._density_kg_m3`, ΔP de tuberías) omite en
+  ρ líquida lo que no está en `thermo_db` y supone 800 kg/m³ para lo que
+  está sin densidad (crudo, glucosa, sacarosa, gases disueltos; 14
+  ejemplos), y `equipment_sizing._mw_avg_kg_per_mol` también omite. ¿Se
+  completan con `components.py` y se buscan densidades con fuente para los
+  sólidos? Movería goldens y ΔP.
+  *Propuesta en PR #195 (2026-12-24, sin mergear; Karma aprobó
+  corregirlo): una sola cadena de M, thermo_db → components.py → aviso
+  [W-PROP], y la ρ de los sólidos desde `data/condensed_density.json` con
+  fuente, o con aviso si no hay dato. `leche_gloria` pasa de ok a warning
+  y se mueven goldens de 10 ejemplos; detalle en
+  `docs/MASA_MOLAR_SOLIDOS.md`.*
 - Lazo de vapor: ¿cuál fue la conversación donde se vio cómo tenían que
   entrar las mirillas al proceso? Pegarla aquí cuando se tenga (sirve para
   ubicarlas en A4).

@@ -126,3 +126,4 @@ resultado · qué quedó pendiente.
   fallado. La suite pasó de 2135 pruebas (15-12) a ~2370 y el CI de #184 ya
   rozaba el límite (~14,7 min el job). Plazo de la suite 15 → 25 min y del job
   25 → 40 min; el plazo externo se conserva para atrapar cuelgues de Qt.
+- 2026-12-24 · Masa molar y densidad de sólidos (§8, propuesta) · PR #195 · rama `claude/zealous-johnson-qqt4r9-masa-molar` · M por una sola cadena (thermo_db → components.py → aviso [W-PROP], nunca M = 1) y ρ de sólidos desde `data/condensed_density.json` con fuente, o con aviso si no hay dato; `leche_gloria` pasa de ok a warning (S-mid a +0,10 K de la saturación), cyclone ISBL −0,011 %, sum_duty de 8 ejemplos; sin dato de ρ queda el supuesto 800 kg/m³, ahora con aviso (crudo de talara) · pendiente para Karma: ρ del crudo de talara, eximición de saturación (másica) frente a inferencia (molar), M media aritmética con fracciones másicas, verificar las páginas de las fuentes (`docs/MASA_MOLAR_SOLIDOS.md`).
