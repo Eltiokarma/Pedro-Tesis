@@ -120,6 +120,12 @@ resultado · qué quedó pendiente.
   como pendiente suya. «Ojos de seguridad» = mirillas, confirmado («creo que
   sí se refiere a las mirillas»): el inspector de la mirilla deja de mostrar
   la advertencia de suposición (capturas `a3_8_confirmada_{antes,despues}_*`).
+- 2026-12-24 · CI: plazo de la suite completa · PR #190 · el push a `main` de
+  3ce6e0d (merge de #184) falló con exit 124: el `timeout 15m` externo cortó
+  la suite al 94 % (`test_t30_passthrough_composition`), sin ningún test
+  fallado. La suite pasó de 2135 pruebas (15-12) a ~2370 y el CI de #184 ya
+  rozaba el límite (~14,7 min el job). Plazo de la suite 15 → 25 min y del job
+  25 → 40 min; el plazo externo se conserva para atrapar cuelgues de Qt.
 - 2026-12-24 · C3 (C3b adaptador del lienzo + C3c editor v3) · PR #173 · rama
   `claude/zen-pasteur-83xy9y-c3` · `dynamic_pfd_network.py` traduce el lienzo
   resuelto a `dynamic-network/v3` con procedencia por valor; `hydraulic`,

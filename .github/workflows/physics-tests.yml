@@ -21,7 +21,7 @@ jobs:
   physics-tests:
     name: Python 3.11 / Ubuntu / Qt offscreen
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     defaults:
       run:
         shell: bash
@@ -99,7 +99,7 @@ jobs:
         run: |
           # Serial execution preserves the GUI tests' shared application state.
           # An external deadline also catches native Qt calls holding the GIL.
-          timeout --signal=TERM --kill-after=15s 15m python -m pytest tests -vv --capture=tee-sys -o faulthandler_timeout=90 --timeout=180 --timeout-method=thread --durations=15 --junitxml=ci-artifacts/pytest.xml 2>&1 | tee ci-artifacts/pytest.log
+          timeout --signal=TERM --kill-after=15s 25m python -m pytest tests -vv --capture=tee-sys -o faulthandler_timeout=90 --timeout=180 --timeout-method=thread --durations=15 --junitxml=ci-artifacts/pytest.xml 2>&1 | tee ci-artifacts/pytest.log
 
       - name: Save numerical test evidence
         if: ${{ !cancelled() }}
