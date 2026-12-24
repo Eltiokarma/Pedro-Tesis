@@ -72,6 +72,26 @@
             "toluene",
             "water"
           ]
+        },
+        {
+          "case": "synthetic_two_fluid/solved",
+          "sha256": "f5b3236371f8e3e608333a39d58e7cb4c14061fa148287e5921bf5cd146170a7",
+          "steady_state_t0": {
+            "max_abs_dT_dt_K_s": 1.3293881921211498e-16,
+            "max_abs_dM_dt_kg_s": 0.0,
+            "max_relative_energy_rate": 2.6805781895643587e-17
+          },
+          "drift_over_run": {
+            "temperature_K": 0.0,
+            "relative_mass": 0.0
+          },
+          "duration_s": 464.0,
+          "status": "ok",
+          "max_relative_residual": 1.3395834541937385e-17,
+          "fluids": [
+            "toluene",
+            "water"
+          ]
         }
       ]
     },
@@ -251,7 +271,7 @@
             "assumed_default",
             "from_pfd"
           ],
-          "assumptions": 15,
+          "assumptions": 18,
           "all_declared": true
         },
         {
@@ -260,7 +280,7 @@
             "assumed_default",
             "from_pfd"
           ],
-          "assumptions": 17,
+          "assumptions": 21,
           "all_declared": true
         },
         {
@@ -269,7 +289,16 @@
             "assumed_default",
             "from_pfd"
           ],
-          "assumptions": 20,
+          "assumptions": 24,
+          "all_declared": true
+        },
+        {
+          "case": "synthetic_two_fluid/solved",
+          "provenances": [
+            "assumed_default",
+            "from_pfd"
+          ],
+          "assumptions": 24,
           "all_declared": true
         },
         {
@@ -298,6 +327,12 @@
         {
           "case": "synthetic_two_fluid",
           "sha256": "1462e12695d4da199a0948d7d613e4eb4946b923202bc2ea33f11a1a74568af0",
+          "stable": true,
+          "validate_network_idempotent": true
+        },
+        {
+          "case": "synthetic_two_fluid/solved",
+          "sha256": "f5b3236371f8e3e608333a39d58e7cb4c14061fa148287e5921bf5cd146170a7",
           "stable": true,
           "validate_network_idempotent": true
         }

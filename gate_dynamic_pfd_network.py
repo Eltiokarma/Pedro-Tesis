@@ -41,7 +41,16 @@ def _cases():
     for key in EXAMPLE_KEYS:
         cases["examples/" + key] = compile_solved_copy(_example(key))
     cases["synthetic_two_fluid"] = compile_flowsheet_to_network(synthetic_two_fluid_flowsheet())
+    cases["synthetic_two_fluid/solved"] = compile_solved_copy(synthetic_two_fluid_flowsheet())
     return cases
+
+
+def _recompile(name):
+    if name == "synthetic_two_fluid":
+        return compile_flowsheet_to_network(synthetic_two_fluid_flowsheet())
+    if name == "synthetic_two_fluid/solved":
+        return compile_solved_copy(synthetic_two_fluid_flowsheet())
+    return compile_solved_copy(_example(name.split("/", 1)[1]))
 
 
 def _drift(result):
@@ -167,8 +176,7 @@ def round_trip_check(cases):
     runs = []
     for name, compiled in cases.items():
         network = compiled["network"]
-        again = (compile_flowsheet_to_network(synthetic_two_fluid_flowsheet())["network"] if name == "synthetic_two_fluid"
-                 else compile_solved_copy(_example(name.split("/", 1)[1]))["network"])
+        again = _recompile(name)["network"]
         reloaded = json.loads(json.dumps(network, ensure_ascii=False, allow_nan=False))
         runs.append({"case": name, "sha256": _sha(network), "stable": _sha(again) == _sha(network),
                      "validate_network_idempotent": validate_network(reloaded) == network})

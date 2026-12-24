@@ -400,24 +400,32 @@ def compile_flowsheet_to_network(fs, *, options=None, case_id="pfd-network", tit
             else:
                 raise PFDTranslationError([f"{block.name}: recipiente sin volumen (S = 0); indíquelo en "
                                            "options['volume_m3']."])
-            fill = _option(options, "vessel_fill_fraction", assumptions, f"nodes.{uid}.initial_mass_kg", "-",
+            fill = _option(options, "vessel_fill_fraction", assumptions, f"nodes.{uid}.fill_fraction", "-",
                            "Fracción de llenado inicial: el PFD no tiene nivel.")
-            lo_f = _option(options, "vessel_min_fraction", assumptions, f"nodes.{uid}.min_mass_kg", "-",
+            lo_f = _option(options, "vessel_min_fraction", assumptions, f"nodes.{uid}.min_fill_fraction", "-",
                            "Nivel mínimo de parada.")
-            hi_f = _option(options, "vessel_max_fraction", assumptions, f"nodes.{uid}.max_mass_kg", "-",
+            hi_f = _option(options, "vessel_max_fraction", assumptions, f"nodes.{uid}.max_fill_fraction", "-",
                            "Nivel máximo de parada.")
             capacity = rho * volume
             mass, low, high, mode = fill * capacity, lo_f * capacity, hi_f * capacity, "variable"
+            origin = "user" if "vessel_fill_fraction" in options else "assumed_default"
+            _record(assumptions, f"nodes.{uid}.initial_mass_kg", mass, "kg", origin,
+                    f"Densidad · volumen · llenado = {rho:.6g} · {volume:.6g} · {fill:g}; inventario variable "
+                    f"entre {low:.6g} y {high:.6g} kg.")
         else:
             key = "exchanger_residence_s" if unit["kind"] in ("exchanger", "exchanger_side") else "pass_through_residence_s"
             if block.name in holdups:
                 mass = float(holdups[block.name]) / (2 if unit["kind"] == "exchanger_side" else 1)
                 _record(assumptions, f"nodes.{uid}.initial_mass_kg", mass, "kg", "user", "Masa retenida.")
             else:
-                tau = _option(options, key, assumptions, f"nodes.{uid}.initial_mass_kg", "s",
+                tau = _option(options, key, assumptions, f"nodes.{uid}.residence_s", "s",
                               "Tiempo de residencia supuesto: el PFD no da volumen retenido para este equipo.")
                 minimum = float(options.get("minimum_holdup_kg", DEFAULTS["minimum_holdup_kg"]))
                 mass = max(throughput * tau, minimum)
+                _record(assumptions, f"nodes.{uid}.initial_mass_kg", mass, "kg",
+                        "user" if key in options else "assumed_default",
+                        f"Caudal · residencia = {throughput:.6g} kg/s · {tau:g} s (mínimo {minimum:g} kg); "
+                        "inventario fijo.")
             low, high = FIXED_MASS_BAND[0] * mass, FIXED_MASS_BAND[1] * mass
         node = {"id": uid, "fluid": fid, "initial_mass_kg": mass, "min_mass_kg": low, "max_mass_kg": high,
                 "initial_temperature_K": T_K, "initial_tracer_mass_fraction": 0.0, "inventory_mode": mode,
@@ -527,7 +535,12 @@ def compile_solved_copy(fs, **kwargs):
     clone = Flowsheet.from_dict(copy.deepcopy(fs.to_dict()))
     status = getattr(flowsheet_solver.solve(clone), "overall_status", "unknown")
     if status == "error":
-        raise PFDTranslationError(["El solver estacionario terminó con error; corrija el lienzo antes de traducirlo."])
+        solver_reason = "El solver estacionario terminó con error; corrija el lienzo antes de traducirlo."
+        try:
+            compile_flowsheet_to_network(clone, **kwargs)
+        except PFDTranslationError as exc:      # causas estructurales: más útiles que el error del solver
+            raise PFDTranslationError(exc.reasons + [solver_reason]) from None
+        raise PFDTranslationError([solver_reason])
     result = compile_flowsheet_to_network(clone, **kwargs)
     result["solver_status"] = status
     if status != "ok":

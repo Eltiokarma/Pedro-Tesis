@@ -59,6 +59,12 @@ def synthetic_two_fluid_flowsheet():
         fs.streams[sid] = Stream(id=sid, name=name, src=src, dst=dst, src_port=sp, dst_port=dp,
                                  mass_flow=_tm_y(m), temperature=T, composition=dict(comp),
                                  main_component=next(iter(comp)), role=role, phase="liquid")
+    # Especificaciones del PFD: alimentaciones y salida de tolueno fijas; el
+    # solver estacionario deduce el resto y reproduce estos valores.
+    for sid in (10, 14):
+        s = fs.streams[sid]
+        s.mass_flow_locked = s.temperature_locked = s.composition_locked = s.phase_locked = True
+    fs.streams[13].temperature_locked = True
     fs._next_id = 16
     return fs
 
