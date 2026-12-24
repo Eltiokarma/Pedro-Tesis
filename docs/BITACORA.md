@@ -70,3 +70,9 @@ resultado · qué quedó pendiente.
   cada fila con su fuente; mezclas sin cambio, ningún golden movido ·
   pendiente: conductividad R15-11, A2.3 y decidir si la hidráulica usa IF97
   (sección 8).
+- 2026-12-24 · D3.4 · PR #166 · rama `claude/zealous-johnson-qqt4r9-d3-4-informe` · el informe del solver cuenta y lista `consistency_warnings` y `hx_warnings` (contador = avisos listados; `glass` 0→2, `talara` 0→2) y `model_scope` dice «cracking» solo en FCC/coquizador; goldens sin cambio, suite 2219 passed, gates 64/64 con 8 warning · pendiente: fondo claro del cuerpo del diálogo en oscuro (Frente B).
+- 2026-12-24 · Decisiones de Karma (0.3 y A3.8) · PR #176 · 0.3 queda aplazada
+  por Karma (rama por defecto sin cambiar, «hay que dejarlo») y ya no figura
+  como pendiente suya. «Ojos de seguridad» = mirillas, confirmado («creo que
+  sí se refiere a las mirillas»): el inspector de la mirilla deja de mostrar
+  la advertencia de suposición (capturas `a3_8_confirmada_{antes,despues}_*`).
