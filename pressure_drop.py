@@ -266,10 +266,10 @@ def _density_kg_m3(composition: dict, T_K: float,
         mw_avg = 0.0
         total_w = 0.0
         for c, w in composition.items():
-            co = _td.get(c)
-            if co is None or co.mw <= 0:
+            mw = _td.mw_g_mol(c, "ΔP de tubería (ρ de gas)")
+            if mw is None:
                 continue
-            mw_avg += w * co.mw
+            mw_avg += w * mw
             total_w += w
         if total_w <= 0:
             return None
@@ -386,10 +386,10 @@ def stream_pressure_drop(stream, pipe_length_m: float = None,
             import thermo_db as _td
             mw_avg = 0.0; total_w = 0.0
             for c, w in comp.items():
-                co = _td.get(c)
-                if co is None or co.mw <= 0:
+                mw = _td.mw_g_mol(c, "ΔP compresible de tubería")
+                if mw is None:
                     continue
-                mw_avg += w * co.mw; total_w += w
+                mw_avg += w * mw; total_w += w
             mw_avg = (mw_avg / total_w) * 1e-3 if total_w > 0 else 0.029
         except ImportError:
             mw_avg = 0.029       # fallback aire (kg/mol)

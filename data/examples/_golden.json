@@ -360,7 +360,7 @@
   "sum_duty": -2076.883081
  },
  "cyclone": {
-  "ISBL": 830692.0,
+  "ISBL": 830598.01,
   "energy_errors": 0,
   "hash_composition": "c6ca074e8ecf0764",
   "hash_mass_flow": "0e20ae52f6da785a",
@@ -792,7 +792,7 @@
   "max_mass_imbalance": 0.0,
   "n_blocks": 19,
   "n_streams": 27,
-  "overall_status": "ok",
+  "overall_status": "warning",
   "sum_abs_mass_flow": 89437.989738,
   "sum_abs_pressure_bar": 215.781,
   "sum_abs_temperature": 1221.0,
