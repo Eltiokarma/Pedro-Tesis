@@ -6805,6 +6805,28 @@ def _compute_awareness_warnings(fs):
                 f"manual conservado. Si hay transformación química, declarar "
                 f"una reacción; si no, considerar dejar que el motor propague.")
 
+    # ── 1.4 [W-EOS-RESIDUAL] (D1) vapor sobre 5 bar sin entalpía residual
+    #    de Peng-Robinson: falta tc_c/pc_bar/omega de alguna especie, o la
+    #    EOS solo ve un líquido comprimido en una corriente rotulada vapor.
+    #    Esa corriente sigue con h de gas ideal.  Advisory.
+    from stream_enthalpy import vapor_residual
+    for s in sorted(fs.streams.values(), key=lambda x: x.name):
+        r = vapor_residual(s)
+        if r is None or r["status"] == "aplicado":
+            continue
+        if r["status"] == "sin_constantes":
+            why = ("faltan Tc, Pc u ω de " + ", ".join(r["faltan"])
+                   + " en thermo_db")
+        elif r["status"] == "fase_liquida":
+            why = (f"Peng-Robinson solo da una raíz de líquido (Z = "
+                   f"{r['Z']:.3f}): a {s.temperature:.0f} °C y "
+                   f"{s.pressure_bar:.0f} bar la corriente no es vapor")
+        else:
+            why = "la cúbica de Peng-Robinson no tiene raíz física"
+        warns.append(
+            f"[W-EOS-RESIDUAL] {s.name}: vapor a {s.pressure_bar:.1f} bar sin "
+            f"entalpía residual ({why}); se usa h de gas ideal.")
+
     return warns
 
 
