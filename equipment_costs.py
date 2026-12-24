@@ -773,15 +773,62 @@ def bare_module_factor(eq_nombre, P_op_bar=1.0, material="CS",
     return fbm, fbm_cs_atm, fp, fm
 
 
+SIX_TENTHS_EXP = 0.6   # regla de los seis décimos (exponente genérico)
+
+
+def parallel_units(eq_nombre, S):
+    """N = ⌈S/S_max⌉: unidades en paralelo que dejarían cada una dentro
+    del rango de la correlación.  Solo se SUGIERE en el aviso D2.2 (la
+    alternativa (b) del doc); el costeo usa ``scale_above_max``.
+    Devuelve 1 si S está en rango o el equipo no tiene correlación."""
+    spec = EQUIPMENT_DATA.get(eq_nombre)
+    if not spec or S is None or S <= 0:
+        return 1
+    s_max = float(spec.get("S_max", 0) or 0)
+    if s_max <= 0 or S <= s_max * (1 + 1e-9):
+        return 1
+    return int(math.ceil(S / s_max - 1e-9))
+
+
 def bare_module_cost(eq_nombre, S, P_op_bar=1.0, year_target=None,
-                       material="CS"):
+                       material="CS", scale_above_max=False):
     """Costo del módulo desnudo (CBM) Turton = Cp · FBM.
 
+    scale_above_max (propuesta D2.2, pendiente de Karma): si es True y S
+    supera el máximo de la correlación, Cp NO se extrapola con la
+    regresión log-cuadrática (fuera de rango «no es válida», ver
+    purchased_cost) sino con la regla de los seis décimos desde el
+    máximo:  Cp(S) = Cp(S_max)·(S/S_max)^0,6  (Turton, cap. 7, relación
+    costo-capacidad; exponente genérico 0,6, página no verificada).  El
+    FBM es el mismo.  Los callers lo activan para los equipos con S
+    calculado por el sizer (no fijado por el usuario); un S fijado se
+    sigue extrapolando como antes.
+
     Returns:
-        dict con Cp_target, FBM, FP, FM, FBM_CS_atm, CBM, ...
+        dict con Cp_target, FBM, FP, FM, FBM_CS_atm, CBM, ... y, con el
+        escalado, seis_decimos=True, S (el pedido), S_ref = S_max y
+        n_parallel_sugerido.
 
     Si el equipo no está en EQUIPMENT_DATA → devuelve ceros con
     flag 'unknown'=True para no romper costing global."""
+    if scale_above_max and eq_nombre in EQUIPMENT_DATA:
+        s_max = float(EQUIPMENT_DATA[eq_nombre].get("S_max", 0) or 0)
+        if s_max > 0 and S > s_max * (1 + 1e-9):
+            pc = bare_module_cost(eq_nombre, s_max, P_op_bar=P_op_bar,
+                                  year_target=year_target,
+                                  material=material)
+            f = (S / s_max) ** SIX_TENTHS_EXP
+            for k in ("Cp_base", "Cp_target", "CBM"):
+                pc[k] = pc[k] * f
+            pc.update(S=S, S_ref=s_max, seis_decimos=True,
+                      factor_seis_decimos=f, fuera_rango=True,
+                      n_parallel_sugerido=parallel_units(eq_nombre, S),
+                      warning_msg=(
+                          f"{eq_nombre}: S={S:g} {pc.get('S_unit', '')} "
+                          f"sobre el máximo de la correlación ({s_max:g}); "
+                          f"Cp escalado con la regla de los seis décimos "
+                          f"desde el máximo"))
+            return pc
     if eq_nombre not in EQUIPMENT_DATA:
         return {
             "Cp_base": 0.0, "Cp_target": 0.0,

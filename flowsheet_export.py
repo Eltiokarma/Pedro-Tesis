@@ -149,7 +149,9 @@ def collect_equipment_rows(fs, year_target=2024):
             p_op = _eff_p(fs, b)
             res = eq.bare_module_cost(b.eq_type, b.S, P_op_bar=p_op,
                                        year_target=year_target,
-                                       material=material)
+                                       material=material,
+                                       scale_above_max=not getattr(
+                                           b, "S_locked", False))
             cp_usd      = res["Cp_target"] * b.n
             cbm         = res["CBM"] * b.n
             fbm         = res["FBM"]
@@ -267,7 +269,9 @@ def compute_turton_costing(fs, df_variable, df_fixed, fci_musd,
         try:
             res = eq.bare_module_cost(b.eq_type, b.S, P_op_bar=p_op,
                                        year_target=year_target,
-                                       material=mat)
+                                       material=mat,
+                                       scale_above_max=not getattr(
+                                           b, "S_locked", False))
             cp  = res["Cp_target"] * b.n
             cbm = res["CBM"]      * b.n
             by_cat.setdefault(cat, [0.0, 0, set()])

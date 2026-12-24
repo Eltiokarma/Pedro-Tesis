@@ -992,11 +992,16 @@ def auto_size_blocks(fs, only_if_unset=False) -> List[Tuple[str, float, float, s
         S_min = spec.get("S_min", 0)
         S_max = spec.get("S_max", float("inf"))
         if S_new < S_min:
-            reason = f"computed {S_new:.2f}, clamped al S_min"
+            reason = (f"computed {S_new:.2f}, bajo el mínimo de la "
+                      f"correlación: se costea S_min (sobrestima)")
             S_new = S_min
         elif S_new > S_max:
-            reason = f"computed {S_new:.2f}, clamped al S_max"
-            S_new = S_max
+            # D2.2 (propuesta): sin recorte; el costeo escala desde el
+            # máximo con la regla de los seis décimos.
+            n_par = ec.parallel_units(b.eq_type, S_new)
+            reason = (f"computed {S_new:.2f}, sobre el máximo "
+                      f"{S_max:g}: costo por seis décimos (alternativa: "
+                      f"{n_par} unidades en paralelo)")
         else:
             reason = "in range"
         if diag is not None and (diag.get("U_used") or diag.get("warnings")):

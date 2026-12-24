@@ -1394,6 +1394,8 @@ def _size_heat_exchangers(fs, result):
         spec = _ec.EQUIPMENT_DATA.get(b.eq_type, {})
         if spec.get("categoria") != "Heat exchangers":
             continue
+        if b.eq_type not in _es.SIZER_BY_EQTYPE:
+            b._size_range = None          # D2.2: se recalcula abajo
         try:
             out = _es.size_heat_exchanger(b, fs)
         except Exception:
@@ -1407,9 +1409,7 @@ def _size_heat_exchangers(fs, result):
             continue
         if getattr(b, "S_locked", False):
             continue                      # área fijada por el user: no tocar
-        S_min = spec.get("S_min", 0)
-        S_max = spec.get("S_max", float("inf"))
-        b.S = max(S_min, min(A, S_max))
+        b.S = _size_in_range(b, spec, A)
 
 
 def _size_process_equipment(fs):
@@ -1439,6 +1439,9 @@ def _size_process_equipment(fs):
             continue                          # S fijado por el user: no tocar
         spec = _ec.EQUIPMENT_DATA.get(b.eq_type, {})
         cat = spec.get("categoria", "")
+        if not (cat == "Heat exchangers"
+                and b.eq_type not in _es.SIZER_BY_EQTYPE):
+            b._size_range = None              # D2.2: se recalcula abajo
         # Los HX de área los maneja _size_heat_exchangers; pero los WHB
         # (categoría HX con S = kg/h de vapor) tienen sizer dedicado en
         # SIZER_BY_EQTYPE (size_whb) que size_heat_exchanger rehúsa —
@@ -1458,9 +1461,57 @@ def _size_process_equipment(fs):
             S_new = S_new[0]
         if S_new is None or S_new <= 0:
             continue
-        S_min = spec.get("S_min", 0)
-        S_max = spec.get("S_max", float("inf"))
-        b.S = max(S_min, min(float(S_new), S_max))
+        b.S = _size_in_range(b, spec, float(S_new))
+
+
+def _size_in_range(b, spec, S_calc):
+    """S del sizer frente al rango de la correlación de costo (D2.2,
+    propuesta pendiente de Karma).
+
+    · Bajo S_min: se costea la unidad más chica de la correlación (S_min,
+      conservador) — igual que antes, pero ahora queda anotado.
+    · Sobre S_max: ya NO se recorta.  S queda en el tamaño calculado y el
+      costeo lo escala desde S_max con la regla de los seis décimos
+      (equipment_costs.bare_module_cost(scale_above_max=True)).
+    Anota b._size_range = (S_calc, S_min, S_max, S_unit) para el aviso
+    [W-SIZE-RANGE]; None si está en rango."""
+    S_min = spec.get("S_min", 0)
+    S_max = spec.get("S_max", float("inf"))
+    b._size_range = None
+    if S_calc < S_min * (1 - 1e-9) or S_calc > S_max * (1 + 1e-9):
+        b._size_range = (S_calc, S_min, S_max, spec.get("S_unit", ""))
+    return max(S_min, S_calc)
+
+
+def _sizing_range_warnings(fs):
+    """[W-SIZE-RANGE] por cada equipo dimensionado por el solver cuyo
+    tamaño cae fuera del rango de la correlación de costo.  Advisory (canal
+    awareness): no altera overall_status."""
+    import equipment_costs as _ec
+    out = []
+    for b in fs.blocks.values():
+        info = getattr(b, "_size_range", None)
+        if not info or getattr(b, "S_locked", False):
+            continue
+        S_calc, S_min, S_max, unit = info
+        corr = ("Sinnott" if _ec.EQUIPMENT_DATA.get(b.eq_type, {}).get(
+            "correlation") == "sinnott" else "Turton")
+        if S_calc > S_max:
+            n = _ec.parallel_units(b.eq_type, S_calc)
+            out.append(
+                f"[W-SIZE-RANGE] {b.name}: el sizer pide S = {S_calc:,.4g} "
+                f"{unit}, sobre el máximo de la correlación {corr} "
+                f"({S_max:,.4g} {unit}); el costo se escala desde el máximo "
+                f"con la regla de los seis décimos (extrapolación, no "
+                f"confiable); alternativa: {n} unidades en paralelo de "
+                f"{S_calc / n:,.4g} {unit}")
+        else:
+            out.append(
+                f"[W-SIZE-RANGE] {b.name}: el sizer pide S = {S_calc:,.4g} "
+                f"{unit}, bajo el mínimo de la correlación {corr} "
+                f"({S_min:,.4g} {unit}); se costea la unidad mínima "
+                f"(S_min): el costo queda sobrestimado")
+    return out
 
 
 # ======================================================
@@ -6674,6 +6725,8 @@ def _compute_awareness_warnings(fs):
       [W-DUTY-S]       |duty| > S (costeo subestimado)
       [W-SIGN]         signo de duty inconsistente con el tipo de equipo
       [W-PURGE-ABS]    purga absoluta lockeada dentro de un loop de reciclo
+      [W-SIZE-RANGE]   S del sizer fuera del rango de la correlación de
+                       costo (D2.2, propuesta)
     """
     from flowsheet_model import T_REF_C
     try:
@@ -7010,6 +7063,11 @@ def _compute_awareness_warnings(fs):
                 f"manual conservado. Si hay transformación química, declarar "
                 f"una reacción; si no, considerar dejar que el motor propague.")
 
+    # D2.2 (propuesta): tamaños del sizer fuera del rango de la correlación
+    try:
+        warns.extend(_sizing_range_warnings(fs))
+    except Exception:
+        pass
     return warns
 
 

@@ -1462,6 +1462,25 @@ class BlockInspectorPanel(QWidget):
             hint.setFont(qfont(FONT_HINT))
             hint.setStyleSheet(f"color:{TOK['ink_soft']}; padding-left:152px;")
             l.addWidget(hint)
+            # D2.2 (propuesta): S del sizer fuera del rango de la correlación
+            S_b = float(b.S or 0.0)
+            if not getattr(b, "S_locked", False) and S_b > s_max * (1 + 1e-9):
+                n_par = eq.parallel_units(eq_type, S_b)
+                fuera = QLabel(
+                    f"Sobre el máximo: costo escalado por seis décimos "
+                    f"(alternativa: {n_par} unidades en paralelo)")
+            elif not getattr(b, "S_locked", False) and \
+                    getattr(b, "_size_range", None):
+                fuera = QLabel("Bajo el mínimo: se costea S mínimo "
+                               "(sobrestima)")
+            else:
+                fuera = None
+            if fuera is not None:
+                fuera.setFont(qfont(FONT_HINT))
+                fuera.setWordWrap(True)
+                fuera.setStyleSheet(
+                    f"color:{TOK['amber']}; padding-left:152px;")
+                l.addWidget(fuera)
 
         # n
         sf_n = self._spec_field("n", value=str(int(b.n)), unit="·", state="spec")
@@ -3657,7 +3676,8 @@ class BlockInspectorPanel(QWidget):
     def _compute_cbm(b) -> float:
         try:
             d = eq.bare_module_cost(b.eq_type, float(b.S),
-                                    P_op_bar=float(getattr(b, "P_op_bar", 1.0) or 1.0))
+                                    P_op_bar=float(getattr(b, "P_op_bar", 1.0) or 1.0),
+                                    scale_above_max=not getattr(b, "S_locked", False))
             return float(d.get("CBM", 0.0) or 0.0)
         except Exception:
             return 0.0
