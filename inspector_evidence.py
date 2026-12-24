@@ -2468,6 +2468,19 @@ def energy_balance_text(block, fs) -> Optional[str]:
 #  HX — UTILITY AUX: flujo, ΔT, W_pump de circulación
 # ─────────────────────────────────────────────────────────────────────
 
+def _steam_utility_dh(util):
+    """(Δh [kJ/kg], p [bar a]) de un servicio de vapor por IF97 (A2.6),
+    el mismo que usa utility_consumption; None si no es de vapor."""
+    try:
+        import steam_utilities as _su
+        p = _su.utility_pressure_bar_a(util)
+        if p is None:
+            return None
+        return _su.steam_utility_delta_h(util), p
+    except Exception:
+        return None
+
+
 def utility_aux_text(block, fs) -> Optional[str]:
     """Para HX: identifica la utility, su flujo (kg/h), ΔT supply-return y
     estima la potencia de la bomba/ventilador de circulación.
@@ -2517,6 +2530,11 @@ def utility_aux_text(block, fs) -> Optional[str]:
             f"Servicio    {util_name}",
             f"ṁ aux       {m_kg_h:,.0f} kg/h    ({m_tm:,.1f} tm/año)",
         ]
+        dh_line = _steam_utility_dh(util)
+        if dh_line is not None:
+            dh, p = dh_line
+            lines.append(f"Δh vapor    {dh:,.1f} kJ/kg = h_g − h_f a "
+                         f"{p:.2f} bar a (IF97, h del solver)")
         if Tin is not None and Tout is not None:
             lines.append(f"T sup/ret   {Tin:.1f} → {Tout:.1f} °C "
                          f"(ΔT={Tout - Tin:+.1f} °C)")
@@ -4681,6 +4699,13 @@ def utility_aux_metrics(block, fs) -> Optional[dict]:
             metrics.append({"key": "dT", "label": "T sup/ret",
                             "value": f"{Tin:.1f} → {Tout:.1f}", "unit": "°C",
                             "state": "alert"})
+        dh_line = _steam_utility_dh(util)
+        if dh_line is not None:
+            dh, p = dh_line
+            metrics.append({"key": "dh", "label": "Δh vapor",
+                            "value": f"{dh:,.0f}", "unit": "kJ/kg",
+                            "state": "info",
+                            "sub": f"h_g − h_f a {p:.2f} bar a · IF97"})
         return {"status": [{"text": util_name, "kind": "accent"}],
                 "metrics": metrics, "figure": None, "warnings": []}
     except Exception:

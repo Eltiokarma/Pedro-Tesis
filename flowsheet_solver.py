@@ -1289,9 +1289,27 @@ def size_utility_streams(fs):
         util = ep.UTILITIES.get(util_key, {})
         t_lo, t_hi = util.get("T_range", (None, None))
         utype = util.get("type", "")
+        # Vapor de calefacción (A2.6): entra vapor saturado y sale
+        # condensado saturado a la presión declarada del servicio, el mismo
+        # estado con que utility_consumption calcula ṁ = Q/(η·Δh_IF97).
+        p_steam = T_steam = None
+        if utype == "heating":
+            import steam_utilities as su
+            p_steam = su.utility_pressure_bar_a(util)
+            if p_steam is not None:
+                T_steam = su.saturation_temperature_C(p_steam)
         for s in aux:
             if not getattr(s, "mass_flow_locked", False):
                 s.mass_flow = float(cons)
+            if T_steam is not None:
+                if not getattr(s, "temperature_locked", False):
+                    s.temperature = float(T_steam)
+                # presión solo en los tramos que tocan el HX: la bomba de
+                # condensado del lazo fija la de su descarga.
+                if (s.src == b.id or s.dst == b.id) \
+                        and not _is_pressure_locked(s):
+                    s.pressure_bar = float(p_steam)
+                continue
             if t_lo is not None and not getattr(s, "temperature_locked", False):
                 # supply = sale del header / entra al HX; return = sale del HX
                 # / entra al header.  Para tramos intermedios (HDR→pump) usar
