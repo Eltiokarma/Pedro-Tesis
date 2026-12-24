@@ -37,3 +37,9 @@ resultado · qué quedó pendiente.
   defecto en GitHub sigue siendo la antigua; rescatados y corregidos cuatro
   docs de #158; suite 2142 passed, 3 skipped, salida 0 · pendiente: Karma
   cambia la rama por defecto y decide si cierra #158; Pages sin publicar.
+- 2026-12-17 · Prueba frágil del fixture de instrumentación (fuera del
+  roadmap) · rama `claude/zealous-johnson-qqt4r9-prueba-instrumentacion` ·
+  `test_instrumentation_example_regenerates_portable_fixture` compara ahora
+  los números del CSV con 1,5e-9 de tolerancia y el texto exacto; reproduce
+  el fallo del CI de #161 (…653 frente a …654) y deja de fallar ·
+  pendiente: nada.
