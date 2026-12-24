@@ -65,3 +65,8 @@ resultado · qué quedó pendiente.
   los números del CSV con 1,5e-9 de tolerancia y el texto exacto; reproduce
   el fallo del CI de #161 (…653 frente a …654) y deja de fallar ·
   pendiente: nada.
+- 2026-12-24 · A2.5 · PR #171 · el inspector muestra ρ y Cp por IF97 y μ por
+  IAPWS R12-08 (Tabla 4: 11/11; iapws ≤ 1e-9) para agua pura de una fase,
+  cada fila con su fuente; mezclas sin cambio, ningún golden movido ·
+  pendiente: conductividad R15-11, A2.3 y decidir si la hidráulica usa IF97
+  (sección 8).

@@ -169,7 +169,11 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
     goldens de todos los ejemplos con agua de enfriamiento.
   - [ ] A2.4 Desviación de gas real del agua en mezclas con vapor
     (smr_eq M-101, talara R-SMR).
-  - [ ] A2.5 ρ, Cp y μ del vapor de agua pura por IF97 en el inspector.
+  - [x] ✅ 2026-12-24 **A2.5 ρ, Cp y μ del vapor de agua pura por IF97 en el
+    inspector** (PR #171): ρ y Cp por IF97 (vapor y líquido de agua pura),
+    μ por IAPWS R12-08 (Tabla 4: 11/11); cada fila dice su fuente; solo
+    visualización, ningún golden movido. Conductividad (R15-11) anotada,
+    sin implementar. Ver `docs/A2_IF97_SOLVER.md`.
   - [ ] A2.6 Dimensionamiento de calderas y servicios con IF97
     (`DH_STEAM_KJ_KG = 2100`, 2200 kJ/kg en `flowsheet_export`).
   - [ ] Karma: revisar ejemplos con vapor bajo su saturación (smr_eq,
@@ -369,6 +373,12 @@ Siguen abiertas:
   aquí cuando se tenga. *(2026-12-15: la mirilla ya existe como bloque
   —A3.8— bajo la suposición de que son mirillas/visores; falta que Karma
   lo confirme.)*
+- Hidráulica con agua pura (A2.5, 2026-12-24): el inspector ya muestra ρ
+  y μ de IF97 / IAPWS 2008, pero `pressure_drop` (ΔP de tuberías) sigue
+  con el modelo, que para agua pura se desvía bastante (BFW a 60 bar y
+  120 °C: ρ 896 frente a 946 kg/m³, −5,3 %; vapor a 60 bar y 450 °C: ρ de
+  gas ideal −6,2 %, μ −32 %). ¿Se pasa la hidráulica a IF97 para agua
+  pura? Movería los ΔP de los ejemplos con agua o vapor.
 
 ## 9. Ritual diario sugerido para el agente
 
