@@ -288,6 +288,12 @@ def test_cobertura_catalogo_con_excepciones_explicitas():
     # A3.8: la mirilla nace sin ejemplo a propósito; entra en el ejemplo
     # del lazo de vapor (A4), no se agrega a ejemplos existentes.
     sin_ejemplo_declarados = _INTERNOS_COLUMNA | {"Compressor — axial",
+                                                  # A3.4 (estación reductora):
+                                                  # entran en A4
+                                                  "Valve — pressure reducing",
+                                                  "Attemperator — spray",
+                                                  # A3.3 (desaireador): A4
+                                                  "Deaerator — tray",
                                                   "Sight glass — flow"}
     # A3.1: la trampa de vapor también entra recién en el ejemplo A4.
     sin_ejemplo_declarados |= {"Steam trap"}

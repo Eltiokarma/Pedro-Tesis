@@ -77,6 +77,20 @@ resultado · qué quedó pendiente.
   13,345 % frente a 13,399 % de IF97 puro (7 bar g → atm); 17 tests; suite
   2250 passed, gates 64/64, 8 `warning` · pendiente: cotejar un ejemplo
   publicado de revaporizado (DOE o fabricante) con página.
+- 2026-12-24 · A3.4 (estación reductora) · PR #168 · PRV («Valve — pressure
+  reducing», PCV) isoentálpica con IF97 (10 → 4 bar a: 160,874 °C, igual a
+  IF97) y aviso «PRV sin PSV aguas abajo»; desobrecalentador («Attemperator —
+  spray», DSH) por balance de entalpía, reproduce Spirax 15.1 (1 208,6 frente
+  a 1 208 kg/h); 20 tests nuevos; gates 64/64 con los mismos 8 `warning` ·
+  pendiente: página del ejemplo de Spirax sin verificar (red bloqueada),
+  costos supuestos, resto de A6.
+- 2026-12-24 · A3.3 (desaireador) · PR #175 (apilado sobre #168) ·
+  «Deaerator — tray» (DA): BFW saturado a la P del tanque, vapor por balance
+  de entalpía (límite IF97: 1 061,3 frente a 1 062,0 kg/h), venteo como
+  fracción declarada; avisa sobra y falta de vapor; el vapor calculado sube
+  por la PRV que lo alimenta; 10 tests nuevos; gates 64/64 con los mismos 8
+  `warning` · pendiente: ejemplo publicado con página (DOE #18 o Spirax,
+  red bloqueada), valor de venteo con fuente, costo supuesto.
 - 2026-12-24 · A3.5 · PR #182 (apilado sobre #177) · Recuperación de purga
   componiendo caldera + tanque flash + placas; purga nueva en la caldera
   (`boiler_blowdown.py`, fracción declarada o por TDS, saturada IF97);
