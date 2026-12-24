@@ -57,6 +57,9 @@ U_TYPICAL = {
     # catálogo solo expone "Evaporator — vertical"; si se agregan otros
     # tipos (forced circ., falling film) declarar acá su U propio.
     "Evaporator — vertical":              1500,
+    # A3.6 — economizador gas–agua: lo limita el coeficiente del gas;
+    # orden de magnitud supuesto (no es dato de un fabricante).
+    "Heat exch. — economizer":            50,
 }
 U_DEFAULT = 400
 
@@ -78,6 +81,8 @@ DTLM_TYPICAL = {
     # Evaporador: ΔT moderado entre vapor de calefacción y el líquido
     # en ebullición (Turton §11, típico 20 K).
     "Evaporator — vertical":              20.0,
+    # A3.6 — economizador: supuesto (gas 200 → 150 °C contra BFW ~105 °C).
+    "Heat exch. — economizer":            70.0,
 }
 DTLM_DEFAULT = 40.0
 

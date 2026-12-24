@@ -13,7 +13,7 @@
 > «Default branch» de GitHub **sigue** en
 > `claude/understand-document-improve-g8xoM` (verificado con
 > `gh api repos/Eltiokarma/Pedro-Tesis --jq .default_branch`); cambiarlo es
-> la tarea 0.3, pendiente de Karma. Lo de abajo describe el estado del
+> la tarea 0.3, aplazada por Karma el 2026-12-24. Lo de abajo describe el estado del
 > 2026-11-30.
 
 - **La rama por defecto del repo es `claude/understand-document-improve-g8xoM`,
@@ -38,7 +38,10 @@
   feed_effluent, hen), casi todas por pseudocomponentes o fase declarada.
   *Actualización 2026-12-15 (D3, PR #161): quedan 8 en `warning`;
   `feed_effluent` y `hen` se arreglaron. La causa de cada uno está en
-  `docs/D3_EJEMPLOS_WARNING.md`.*
+  `docs/D3_EJEMPLOS_WARNING.md`. Actualización 2026-12-24 (D4, PR #167): quedan 7;
+  `centrifuge` pasó a `ok` (`docs/D4_CENTRIFUGA.md`). Actualización
+  2026-12-24 (D2, PR #179): 65/65, con el nuevo `axial_compressor` en `ok`
+  y los mismos 7 `warning`.*
 - No existía un roadmap ni un documento de visión. Lo más cercano es
   `docs/CONCEPTO_FICHA_SIMULABLE.md`, que se declara a sí mismo «concepto,
   no plan».
@@ -94,7 +97,7 @@
   disparaba solo en PR hacia tres ramas `codex/*` ya mergeadas y hacia la
   antigua rama por defecto. Ahora corre en PR hacia `main` y en cada push a
   `main`.
-- [ ] **0.3 Rama por defecto en GitHub (pendiente de Karma).** El
+- [ ] **0.3 Rama por defecto en GitHub (aplazada por Karma).** El
   2026-12-11 `main` se adelantó por fast-forward a la antigua rama por
   defecto más este roadmap, y se marcó esta tarea como hecha. No lo estaba:
   el 2026-12-15 `gh api repos/Eltiokarma/Pedro-Tesis --jq .default_branch`
@@ -102,7 +105,9 @@
   Karma elija `main` en Settings → General → Default branch (los agentes no
   tienen ese permiso). Después se puede borrar la antigua rama, la última
   de `ramas_a_borrar.txt`. Corregido el 2026-12-15 en el PR #160.
-  *Requiere: Karma.*
+  *Aplazada 2026-12-24:* Karma decidió dejarla como está por ahora («hay
+  que dejarlo»). No se lista más como pendiente suya; los PR siguen
+  apuntando a `main` a mano.
 - [x] ✅ 2026-12-15 **0.4 Limpieza (inventario):** `docs/RAMAS_REMOTAS_2026-12.md`
   (95 ramas: 49 fusionadas, 34 integradas vía PR, 12 con trabajo no
   integrado). **Borrado pendiente de aprobación de Karma**; cuatro ramas de
@@ -169,7 +174,11 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
     goldens de todos los ejemplos con agua de enfriamiento.
   - [ ] A2.4 Desviación de gas real del agua en mezclas con vapor
     (smr_eq M-101, talara R-SMR).
-  - [ ] A2.5 ρ, Cp y μ del vapor de agua pura por IF97 en el inspector.
+  - [x] ✅ 2026-12-24 **A2.5 ρ, Cp y μ del vapor de agua pura por IF97 en el
+    inspector** (PR #171): ρ y Cp por IF97 (vapor y líquido de agua pura),
+    μ por IAPWS R12-08 (Tabla 4: 11/11); cada fila dice su fuente; solo
+    visualización, ningún golden movido. Conductividad (R15-11) anotada,
+    sin implementar. Ver `docs/A2_IF97_SOLVER.md`.
   - [ ] A2.6 Dimensionamiento de calderas y servicios con IF97
     (`DH_STEAM_KJ_KG = 2100`, 2200 kJ/kg en `flowsheet_export`).
   - [ ] Karma: revisar ejemplos con vapor bajo su saturación (smr_eq,
@@ -177,17 +186,65 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
 - [ ] **A3 Bloques nuevos**, uno por PR, cada uno con glifo ISA (lo exige
   `tests/test_glyph_coverage.py`), puertos, balance de masa y energía,
   evidencia en el inspector y fuente:
-  - A3.1 Trampa de vapor (termodinámica, flotador, termostática): descarga
+  - [x] ✅ 2026-12-24 (PR #169)
+    A3.1 Trampa de vapor (termodinámica, flotador, termostática): descarga
     condensado; modo «trampa fallada abierta» con pérdida de vapor por
     orificio (ecuación de Napier).
-  - A3.2 Tanque flash de revaporizado: condensado a alta P → vapor flash a
+    *Hecho:* `"Steam trap"` (tag ST) con puertos entrada/descarga/vapor y
+    modelo en `steam_trap.py`: descarga a la contrapresión con revaporizado
+    por la h del solver (Σṁh cierra a 1e-12), vapor retenido por «vapor»;
+    fallada abierta pierde W = 51,45·C·A·P₁ con diámetro y C supuestos
+    (C = 0,60, implícito en el DOE Steam Tip Sheet #1). Título frente a
+    IF97 puro: 0,068 % de h_fg. Ver `docs/A3_TRAMPA_FLASH.md`.
+  - [x] ✅ 2026-12-24 (PR #177)
+    A3.2 Tanque flash de revaporizado: condensado a alta P → vapor flash a
     baja P + condensado (fracción de flash por balance de entalpía con IF97).
-  - A3.3 Desaireador: mezcla retorno + makeup + vapor de calentamiento,
-    venteo; BFW saturado a la presión del desaireador.
-  - A3.4 Estación reductora (PRV) y desobrecalentador (inyección de agua).
-  - A3.5 Recuperación de calor de purga de caldera (flash + intercambiador
+    *Hecho:* `"Flash tank — condensate"` (tag V) en `flash_tank.py`: vapor
+    y condensado saturados a la P del tanque, x por la h del solver
+    (Σṁh a 1e-12) y T_sat IF97; avisa si no hay flash. Frente a IF97 puro
+    (límite analítico): 13,345 % frente a 13,399 % de 7 bar g a la
+    atmósfera. Falta cotejar un ejemplo resuelto publicado. Ver
+    `docs/A3_TRAMPA_FLASH.md`.
+  - [x] ✅ 2026-12-24 (PR #175) A3.3 Desaireador: mezcla retorno + makeup +
+    vapor de calentamiento, venteo; BFW saturado a la presión del
+    desaireador.
+    *Hecho:* `"Deaerator — tray"` (tag DA): BFW líquido saturado a la P del
+    tanque (IF97), vapor por balance de entalpía, venteo como fracción
+    declarada del vapor (supuesto: el DOE #18 no da un valor), avisos de
+    sobra y falta de vapor. Límite analítico IF97: −0,07 % en el vapor.
+    Costo supuesto. Ver `docs/A3_3_DESAIREADOR.md`.
+  - [x] ✅ 2026-12-24 (PR #168) A3.4 Estación reductora (PRV) y
+    desobrecalentador (inyección de agua).
+    *Hecho:* `"Valve — pressure reducing"` (tag PCV): salida en la presión
+    de ajuste, estrangulamiento isoentálpico con IF97, aviso «PRV sin PSV
+    aguas abajo» (único gancho de A6). `"Attemperator — spray"` (tag DSH):
+    agua de inyección por balance de entalpía hacia T objetivo o T_sat +
+    margen, con avisos de saturación y de agua que no alcanza. Verificado
+    contra IF97 (límite analítico) y el ejemplo de Spirax Sarco mód. 15.1
+    (1 208 kg/h; el simulador da 1 208,6). Costo supuesto. Ver
+    `docs/A3_4_ESTACION_REDUCTORA.md`.
+  - [x] ✅ 2026-12-24 (PR #182)
+    A3.5 Recuperación de calor de purga de caldera (flash + intercambiador
     al makeup).
-  - A3.6 Economizador de gases de chimenea (precalienta BFW).
+    *Hecho:* se compone con bloques existentes (caldera → `Flash tank —
+    condensate` → `Heat exch. — flat plate`); lo nuevo es la purga de la
+    caldera en `boiler_blowdown.py`: fracción declarada o f = TDS_F/TDS_B
+    (balance de sólidos), purga saturada a la P del domo (IF97) y
+    recuperación flash + placas + drenaje con la h del solver (cierre
+    2e-16). Flash de 10 a 0,2 bar g frente a IF97 puro (límite
+    analítico): 15,122 % frente a 15,195 %. Falta cotejar el ejemplo del
+    DOE (Tip Sheet #10) con página. Ver `docs/A3_PURGA_ECONOMIZADOR.md`.
+  - [x] ✅ 2026-12-24 (PR #184)
+    A3.6 Economizador de gases de chimenea (precalienta BFW).
+    *Hecho:* `"Heat exch. — economizer"` (tag E, puertos de intercambiador:
+    agua por tubos, gas por fuera) en `economizer.py`: con la T de salida
+    del gas como dato, el agua sale por (h, P) con la h del solver
+    (líquido o mezcla saturada IF97). Avisa del rocío ácido declarado
+    (default 120 °C, supuesto), del extremo frío bajo ese límite y del
+    agua que hierve. Frente a IF97 región 1 (comparación ejecutada):
+    134,71 frente a 134,68 °C. Falta cotejar el ejemplo del DOE (Tip
+    Sheet #3) con página; costo supuesto. Ver
+    `docs/A3_PURGA_ECONOMIZADOR.md`.
   - [x] ✅ 2026-12-15 (PR #163)
     A3.7 Válvula de seguridad (PSV) como equipo de proceso: puerto de
     entrada, descarga a venteo, presión de ajuste y capacidad declarada.
@@ -203,8 +260,8 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
     las trampas.
     *Hecho:* `"Sight glass — flow"` (tag FG), paso directo con ΔP 0 como
     supuesto, glifo ISO 10628 y evidencia de lo que se vería en la ventana;
-    costo supuesto. **Depende de que Karma confirme que «ojos de
-    seguridad» = mirilla** (§8).
+    costo supuesto. Karma confirmó el 2026-12-24 que «ojos de seguridad»
+    son las mirillas («creo que sí se refiere a las mirillas», §8).
 - [ ] **A4 Ejemplo del lazo en la planta láctea piloto** (Karma eligió la
   industria láctea como piloto el 2026-12-11; base: `leche_gloria`, que ya
   tiene pasteurización, evaporadores EV-101/102 y esterilización UHT E-107,
@@ -225,11 +282,22 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   *Requiere: A4, A3.5, A3.6.*
 - [ ] **A6 Seguridad del lazo** (los bloques PSV y mirilla ya existen
   desde A3.7 y A3.8; aquí se calcula y se vigila). *Requiere: A3.7, A4.*
-  - Dimensionamiento del área de la PSV para vapor según API 520 Parte I /
-    ASME (Napier), verificado con un ejemplo resuelto publicado.
-  - Advertencias del validador: PRV sin PSV aguas abajo, trampa ausente en
-    un punto bajo o al final de un cabezal (riesgo de golpe de ariete), flash
-    sin venteo, retorno contra contrapresión excesiva.
+  - [x] ✅ 2026-12-24 (PR #180) A6.1 Dimensionamiento del área de la PSV
+    para vapor según API 520 Parte I / ASME (Napier), verificado con un
+    ejemplo resuelto publicado.
+    *Hecho:* `safety_valve.psv_sizing` (ecuación de vapor SI con K_d, K_b,
+    K_c, K_N y K_SH de la tabla 10.ª ed.; sobrepresión declarada, 10 % por
+    defecto con mínimo de 3 psi; contrapresión) y orificio API 526 D…T en
+    el inspector, con avisos si excede el T o si la capacidad declarada no
+    cubre la carga. Ejemplo 4 de API 520-I 7.ª ed.: 1 099 frente a
+    1 103 mm², orificio K. El estándar no se leyó: ecuación, tabla y
+    ejemplo vienen de su transcripción en fluids 1.3.1. Ver
+    `docs/A6_PSV_AREA_API520.md`.
+  - [ ] A6.2 Advertencias del validador: PRV sin PSV aguas abajo, trampa
+    ausente en un punto bajo o al final de un cabezal (riesgo de golpe de
+    ariete), flash sin venteo, retorno contra contrapresión excesiva.
+    Espera al ejemplo del lazo: sin él no hay contra qué probarlas.
+    *Requiere: A4.*
 - [ ] **A7 Catálogo de máquinas actuales del mercado** (siguiendo la cultura
   de `data/equipos_comerciales.json` y `docs/BRIEF_CATALOGO_COMERCIAL.md`):
   trampas con monitoreo inalámbrico, bombas de condensado accionadas por
@@ -321,8 +389,18 @@ que los propios documentos dejaron escritos:
 - [ ] D1 Entalpía residual a alta presión: existe `eos.py` (Peng-Robinson)
   pero `stream_enthalpy.py` declara que no representa desviaciones de
   presión. Conectarlo donde importa (metanol integrado a 80 bar, HDA).
-- [ ] D2 Falta un ejemplo dedicado al compresor axial (lo dice
-  `AUDITORIA_MOTOR_2026-11.md`).
+- [x] ✅ 2026-12-24 (PR #179) **D2** Falta un ejemplo dedicado al compresor
+  axial (lo dice `AUDITORIA_MOTOR_2026-11.md`). Nuevo `axial_compressor`:
+  compresor de turbina de gas, adaptación documentada del ejemplo de diseño
+  de Saravanamuttoo et al., *Gas Turbine Theory*, cap. 5 (20 kg/s, r = 4,15,
+  η∞ = 0,90). Sale `ok`; T de salida 450,5 K contra 452,5 K. El solver ya
+  no parte al axial en etapas interenfriadas. Detalle en
+  `docs/D2_COMPRESOR_AXIAL.md`. Barrido 65/65 con 7 `warning`.
+  - [ ] D2.1 Cp de gas del argón en `thermo_db` (5/2·R, Shomate de NIST con
+    A = 20,786 y el resto en 0), para que el aire del ejemplo lleve Ar.
+  - [ ] D2.2 El axial pide 3489 kW y la correlación de Turton vale hasta
+    3000 kW: el sizer recorta S sin avisar y el ISBL queda subestimado.
+    Avisar el recorte (o usar una correlación que cubra el rango).
 - [x] ✅ 2026-12-15 (PR #161) **D3** Revisar los 10 ejemplos en `warning` y
   decidir, uno por uno, si la advertencia es honesta (se queda) o arreglable
   (se arregla). Resultado en `docs/D3_EJEMPLOS_WARNING.md`: 2 arreglados
@@ -342,11 +420,27 @@ que los propios documentos dejaron escritos:
   - [ ] D3.3 Cp con fuente para `quicklime` (Shomate de NIST para CaO) y
     `sodium_oleate`. Decidir si `limestone` y `soap` (hoy `info`) deben
     avisar igual que `quicklime`.
-  - [ ] D3.4 (interfaz, Frente B) Informe del solver: `_n_warn` no cuenta
+  - [x] ✅ 2026-12-24 (PR #166) D3.4 (interfaz, Frente B) Informe del solver: `_n_warn` no cuenta
     `hx_warnings` ni `consistency_warnings`, así que muestra «Convergió con
     advertencias» con 0 advertencias. Listarlas, y que el aviso `model_scope`
     no diga «cracking» en hornos que no lo son.
-- [ ] D4 Centrífuga: `S-slurry` sin entalpía resoluble.
+- [x] ✅ 2026-12-24 (PR #167) **D4** Centrífuga: `S-slurry` sin entalpía
+  resoluble. El ejemplo escribía el CaCO₃ como `'calcium carbonate'`, que no
+  resuelve; ahora usa `limestone`, su nombre canónico, y sale `ok`. Una
+  prueba recorre los 64 ejemplos para que ningún nombre quede sin resolver.
+  Detalle en `docs/D4_CENTRIFUGA.md`. Barrido 64/64 con 7 `warning`.
+  - [ ] D4.1 Humedad de la torta: el `cake_moisture = 0.3` del ejemplo es
+    el valor por omisión e inactivo (`mech_sep_cake_moisture` = 0, torta
+    seca). Elegir el equipo (¿decantador centrífugo en vez de discos para
+    un lodo al 15 %?) y su humedad con fuente. Mueve el golden de
+    `centrifuge`.
+  - [ ] D4.2 `_sep_by_phase` rotula `liquid` la salida sólida cuando el
+    portador es líquido, también una torta seca. Cambiarlo mueve otros
+    ejemplos de filtros y centrífugas.
+  - [ ] D4.3 (interfaz, Frente B) El inspector de corrientes calcula M, ρ
+    y Cp solo con `thermo_db` y salta sin avisar los componentes que solo
+    están en `components.py` (en `centrifuge`: M = 18,02 en vez de 20,54
+    g/mol).
 
 ## 7. Visión (no es plan todavía)
 
@@ -362,20 +456,40 @@ capacidad publicadas. **No empezar sin decisión de Karma.**
 Respondidas el 2026-12-11:
 
 - `main` se adelantó y es la base de trabajo (tarea 0.3; el ajuste de
-  rama por defecto en GitHub sigue pendiente, ver 0.3).
+  rama por defecto en GitHub lo aplazó Karma el 2026-12-24, ver 0.3).
 - **No es una tesis.** El repo se llama `Pedro-Tesis` por historia, pero el
   proyecto es un simulador industrial. No hay alcance ni fecha de tesis que
   cuidar; el criterio es el producto.
 - La industria piloto del lazo de vapor es la **láctea** (A4).
 
+Respondida el 2026-12-24:
+
+- «Ojos de seguridad» son las mirillas/visores (A3.8). Palabras de Karma:
+  «creo que sí se refiere a las mirillas».
+
 Siguen abiertas:
 
-- Lazo de vapor: ¿qué significa exactamente «ojos de seguridad»
-  (¿mirillas/visores, válvulas de seguridad u otra cosa?) y cuál fue la
-  conversación donde se vio «cómo tenían que entrar al proceso»? Pegarla
-  aquí cuando se tenga. *(2026-12-15: la mirilla ya existe como bloque
-  —A3.8— bajo la suposición de que son mirillas/visores; falta que Karma
-  lo confirme.)*
+- Trampa fallada abierta (A3.1): la pérdida de Napier solo entra al
+  balance si el flowsheet le manda ese vapor a la trampa (hoy se declara
+  aguas arriba). ¿En A4/A5 la fuga debe tirar vapor vivo del cabezal
+  automáticamente, como una demanda? *(2026-12-24, PR #169.)*
+- Hidráulica con agua pura (A2.5, 2026-12-24): el inspector ya muestra ρ
+  y μ de IF97 / IAPWS 2008, pero `pressure_drop` (ΔP de tuberías) sigue
+  con el modelo, que para agua pura se desvía bastante (BFW a 60 bar y
+  120 °C: ρ 896 frente a 946 kg/m³, −5,3 %; vapor a 60 bar y 450 °C: ρ de
+  gas ideal −6,2 %, μ −32 %). ¿Se pasa la hidráulica a IF97 para agua
+  pura? Movería los ΔP de los ejemplos con agua o vapor.
+- Lazo de vapor: ¿cuál fue la conversación donde se vio cómo tenían que
+  entrar las mirillas al proceso? Pegarla aquí cuando se tenga (sirve para
+  ubicarlas en A4).
+
+- PSV (A6.1): ¿se habilitan en la red de las sesiones los manuales de
+  fabricantes (emerson.com, spiraxsarco.com) o se consigue una copia de
+  API 520 Parte I? Hoy la ecuación, la tabla K_SH y el ejemplo verificado
+  vienen de la transcripción de la biblioteca fluids, sin página del
+  estándar. ¿Hace falta dimensionar también PSV de gas, líquido o dos
+  fases, o válvulas de fuelle balanceado (K_b del fabricante)? Hoy solo
+  vapor de agua con K_b = 1.
 
 ## 9. Ritual diario sugerido para el agente
 

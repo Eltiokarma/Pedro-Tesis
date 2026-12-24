@@ -63,10 +63,29 @@ def test_roundtrip_ejemplo_real_solo_agrega_claves_nuevas():
                  "cooling_tower_active", "cooling_tower_blowdown_fraction",
                  "crystallizer_solubility_kg_per_kg_solvent", "crystallizer_solvent_component",
                  "mech_sep_cake_moisture",
+                 # A3.4: estación reductora (default 0 = no declarado →
+                 # comportamiento previo)
+                 "prv_set_pressure_bar", "dsh_target_T_C",
+                 "dsh_sat_margin_K", "dsh_water_max_kg_h",
+                 # A3.3: desaireador (default 0 = inactivo)
+                 "da_pressure_bar", "da_vent_fraction", "da_steam_max_kg_h",
                  # A3.7: datos de la válvula de seguridad (default 0 = sin
                  # ajuste → comportamiento previo)
                  "psv_set_pressure_bar", "psv_capacity_kg_h",
-                 "psv_relief_load_kg_h"}
+                 "psv_relief_load_kg_h",
+                 # A6.1: sobrepresión y contrapresión para el área API 520
+                 # (solo evidencia; el solver no las usa)
+                 "psv_overpressure_pct", "psv_backpressure_bar",
+                 # A3.1: datos de la trampa de vapor
+                 "trap_type", "trap_failed_open", "trap_orifice_mm",
+                 "trap_discharge_coef", "trap_back_pressure_bar",
+                 # A3.2: presión del tanque flash
+                 "flash_tank_pressure_bar",
+                 # A3.5: purga de caldera
+                 "boiler_blowdown_fraction", "boiler_tds_feed_ppm",
+                 "boiler_tds_max_ppm",
+                 # A3.6: economizador
+                 "econ_gas_out_C", "econ_acid_dew_C"}
     STREAM_NEW = {"pressure_lock_origin", "split_fraction", "component_vapor_fractions"}
     path = os.path.join(aec.DATA_DIR, "gas_sweet.json")
     with open(path, encoding="utf-8") as f:
