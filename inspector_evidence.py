@@ -1009,6 +1009,63 @@ def boiler_text(block, fs) -> Optional[str]:
 _PSV_FUENTE = ("ASME BPVC I PG-67/VIII UG-125 · API 520-I / 526 / 521")
 
 
+_PSV_AREA_FUENTE = ("API 520-I ec. de vapor (Napier) · K_SH tabla 10.ª ed. "
+                    "· orificios API 526")
+
+
+def _psv_sizing_lines(dim) -> list:
+    """Líneas de texto del dimensionamiento API 520-I (A6.1)."""
+    if dim is None:
+        return []
+    lines = [
+        "— Dimensionamiento (API 520-I, vapor) —",
+        f"Carga W:      {dim['W_kgh']:,.0f} kg/h"
+        + ("  (declarada)" if dim["carga_declarada"]
+           else "  (todo lo que entra)"),
+        f"P1 alivio:    {dim['P1_bar']:.2f} bar a = ajuste + "
+        f"{dim['sobrepresion_bar']:.2f} bar "
+        + ("(mínimo 3 psi)" if dim["minimo_3psi"]
+           else f"({dim['sobrepresion_pct']:g} % sobrepresión)"),
+    ]
+    if dim["area_mm2"] is None:
+        return lines + ["Área requerida: no calculada (ver aviso)"]
+    lines += [
+        f"Factores:     K_d {dim['K_d']:.3f} · K_b {dim['K_b']:.2f} · "
+        f"K_c {dim['K_c']:.2f} · K_N {dim['K_N']:.4f} · "
+        f"K_SH {dim['K_SH']:.3f}"
+        + (f"  (T {dim['T_in_C']:.1f} °C, sobrecalentado)"
+           if dim["sobrecalentado"] else "  (saturado)"),
+        f"Área requerida: {dim['area_mm2']:,.0f} mm²  "
+        f"({dim['area_mm2'] / _IN2_MM2:.3f} in²)",
+    ]
+    if dim["orificio"]:
+        lines.append(
+            f"Orificio API 526: {dim['orificio']}  "
+            f"({dim['area_orificio_mm2']:,.0f} mm², alivia "
+            f"{dim['capacidad_orificio_kgh']:,.0f} kg/h a P1)")
+    else:
+        lines.append("Orificio API 526: ninguno (excede el T)")
+    lines.append(f"Fuente: {_PSV_AREA_FUENTE}")
+    return lines
+
+
+_IN2_MM2 = 645.16
+
+
+def _psv_sizing_warnings(st, dim) -> list:
+    """Avisos del dimensionamiento sin repetir el «EXCEDE la capacidad»
+    que psv_state ya da cuando la válvula está abierta."""
+    if dim is None:
+        return []
+    out = []
+    for a in dim["avisos"]:
+        if (st is not None and st.get("excede_capacidad")
+                and a.startswith("capacidad declarada")):
+            continue
+        out.append(a)
+    return out
+
+
 def psv_text(block, fs) -> Optional[str]:
     """Válvula de seguridad (A3.7): apertura frente a la presión de
     ajuste, descarga hasta la capacidad declarada.  Misma fuente que el
@@ -1042,9 +1099,11 @@ def psv_text(block, fs) -> Optional[str]:
             f"Paso:         {st['paso_kgh']:,.0f} kg/h → salida",
             "Balance: masa Σin = Σout; isoentálpica, sin calor ni trabajo",
             f"Fuente: {_PSV_FUENTE}",
-            "Área del orificio (API 520, Napier): pendiente, tarea A6",
         ]
+        dim = _sv.psv_sizing(block, fs)
+        lines += _psv_sizing_lines(dim)
         lines += [f"⚠ {a}" for a in st["avisos"]]
+        lines += [f"⚠ {a}" for a in _psv_sizing_warnings(st, dim)]
         return "\n".join(lines)
     except Exception:
         return None
@@ -1092,12 +1151,40 @@ def psv_metrics(block, fs) -> Optional[dict]:
             {"key": "paso", "label": "Paso",
              "value": f"{st['paso_kgh']:,.0f}", "unit": "kg/h",
              "state": "auto", "sub": "→ salida"},
+        ]
+        dim = _sv.psv_sizing(block, fs)
+        if dim is not None:
+            calc = dim["area_mm2"] is not None
+            metrics += [
+                {"key": "areq", "label": "Área requerida",
+                 "value": f"{dim['area_mm2']:,.0f}" if calc else "—",
+                 "unit": "mm²", "state": "info" if calc else "alert",
+                 "sub": (f"K_N {dim['K_N']:.3f} · K_SH {dim['K_SH']:.3f} · "
+                         f"P1 {dim['P1_bar']:.2f} bar a" if calc
+                         else "no calculada (ver aviso)")},
+                {"key": "orif", "label": "Orificio API 526",
+                 "value": (dim["orificio"] or ("> T" if dim["excede_T"]
+                                               else "—")),
+                 "state": ("danger" if dim["excede_T"]
+                           else "info" if dim["orificio"] else "alert"),
+                 "sub": (f"{dim['area_orificio_mm2']:,.0f} mm² · alivia "
+                         f"{dim['capacidad_orificio_kgh']:,.0f} kg/h"
+                         if dim["orificio"] else
+                         "carga sobre el orificio más grande"
+                         if dim["excede_T"] else "sin área")},
+            ]
+            if dim["capacidad_insuficiente"]:
+                for m in metrics:
+                    if m["key"] == "cap":
+                        m["state"] = "danger"
+        metrics.append(
             {"key": "src", "label": "Fuente",
              "value": "ASME / API", "state": "info", "span": 3,
-             "sub": (f"{_PSV_FUENTE} · área del orificio: tarea A6")},
-        ]
+             "sub": (f"{_PSV_FUENTE} · K_SH: tabla 10.ª ed."
+                     if dim is not None else _PSV_FUENTE)})
         return {"status": status, "metrics": metrics, "figure": None,
-                "warnings": list(st["avisos"])}
+                "warnings": list(st["avisos"])
+                + _psv_sizing_warnings(st, dim)}
     except Exception:
         return None
 

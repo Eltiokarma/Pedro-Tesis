@@ -38,7 +38,8 @@
   feed_effluent, hen), casi todas por pseudocomponentes o fase declarada.
   *Actualización 2026-12-15 (D3, PR #161): quedan 8 en `warning`;
   `feed_effluent` y `hen` se arreglaron. La causa de cada uno está en
-  `docs/D3_EJEMPLOS_WARNING.md`.*
+  `docs/D3_EJEMPLOS_WARNING.md`. Actualización 2026-12-24 (D4, PR #167): quedan 7;
+  `centrifuge` pasó a `ok` (`docs/D4_CENTRIFUGA.md`).*
 - No existía un roadmap ni un documento de visión. Lo más cercano es
   `docs/CONCEPTO_FICHA_SIMULABLE.md`, que se declara a sí mismo «concepto,
   no plan».
@@ -231,11 +232,22 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   *Requiere: A4, A3.5, A3.6.*
 - [ ] **A6 Seguridad del lazo** (los bloques PSV y mirilla ya existen
   desde A3.7 y A3.8; aquí se calcula y se vigila). *Requiere: A3.7, A4.*
-  - Dimensionamiento del área de la PSV para vapor según API 520 Parte I /
-    ASME (Napier), verificado con un ejemplo resuelto publicado.
-  - Advertencias del validador: PRV sin PSV aguas abajo, trampa ausente en
-    un punto bajo o al final de un cabezal (riesgo de golpe de ariete), flash
-    sin venteo, retorno contra contrapresión excesiva.
+  - [x] ✅ 2026-12-24 (PR #180) A6.1 Dimensionamiento del área de la PSV
+    para vapor según API 520 Parte I / ASME (Napier), verificado con un
+    ejemplo resuelto publicado.
+    *Hecho:* `safety_valve.psv_sizing` (ecuación de vapor SI con K_d, K_b,
+    K_c, K_N y K_SH de la tabla 10.ª ed.; sobrepresión declarada, 10 % por
+    defecto con mínimo de 3 psi; contrapresión) y orificio API 526 D…T en
+    el inspector, con avisos si excede el T o si la capacidad declarada no
+    cubre la carga. Ejemplo 4 de API 520-I 7.ª ed.: 1 099 frente a
+    1 103 mm², orificio K. El estándar no se leyó: ecuación, tabla y
+    ejemplo vienen de su transcripción en fluids 1.3.1. Ver
+    `docs/A6_PSV_AREA_API520.md`.
+  - [ ] A6.2 Advertencias del validador: PRV sin PSV aguas abajo, trampa
+    ausente en un punto bajo o al final de un cabezal (riesgo de golpe de
+    ariete), flash sin venteo, retorno contra contrapresión excesiva.
+    Espera al ejemplo del lazo: sin él no hay contra qué probarlas.
+    *Requiere: A4.*
 - [ ] **A7 Catálogo de máquinas actuales del mercado** (siguiendo la cultura
   de `data/equipos_comerciales.json` y `docs/BRIEF_CATALOGO_COMERCIAL.md`):
   trampas con monitoreo inalámbrico, bombas de condensado accionadas por
@@ -351,7 +363,23 @@ que los propios documentos dejaron escritos:
     `hx_warnings` ni `consistency_warnings`, así que muestra «Convergió con
     advertencias» con 0 advertencias. Listarlas, y que el aviso `model_scope`
     no diga «cracking» en hornos que no lo son.
-- [ ] D4 Centrífuga: `S-slurry` sin entalpía resoluble.
+- [x] ✅ 2026-12-24 (PR #167) **D4** Centrífuga: `S-slurry` sin entalpía
+  resoluble. El ejemplo escribía el CaCO₃ como `'calcium carbonate'`, que no
+  resuelve; ahora usa `limestone`, su nombre canónico, y sale `ok`. Una
+  prueba recorre los 64 ejemplos para que ningún nombre quede sin resolver.
+  Detalle en `docs/D4_CENTRIFUGA.md`. Barrido 64/64 con 7 `warning`.
+  - [ ] D4.1 Humedad de la torta: el `cake_moisture = 0.3` del ejemplo es
+    el valor por omisión e inactivo (`mech_sep_cake_moisture` = 0, torta
+    seca). Elegir el equipo (¿decantador centrífugo en vez de discos para
+    un lodo al 15 %?) y su humedad con fuente. Mueve el golden de
+    `centrifuge`.
+  - [ ] D4.2 `_sep_by_phase` rotula `liquid` la salida sólida cuando el
+    portador es líquido, también una torta seca. Cambiarlo mueve otros
+    ejemplos de filtros y centrífugas.
+  - [ ] D4.3 (interfaz, Frente B) El inspector de corrientes calcula M, ρ
+    y Cp solo con `thermo_db` y salta sin avisar los componentes que solo
+    están en `components.py` (en `centrifuge`: M = 18,02 en vez de 20,54
+    g/mol).
 
 ## 7. Visión (no es plan todavía)
 
@@ -396,6 +424,14 @@ Siguen abiertas:
 - Lazo de vapor: ¿cuál fue la conversación donde se vio cómo tenían que
   entrar las mirillas al proceso? Pegarla aquí cuando se tenga (sirve para
   ubicarlas en A4).
+
+- PSV (A6.1): ¿se habilitan en la red de las sesiones los manuales de
+  fabricantes (emerson.com, spiraxsarco.com) o se consigue una copia de
+  API 520 Parte I? Hoy la ecuación, la tabla K_SH y el ejemplo verificado
+  vienen de la transcripción de la biblioteca fluids, sin página del
+  estándar. ¿Hace falta dimensionar también PSV de gas, líquido o dos
+  fases, o válvulas de fuelle balanceado (K_b del fabricante)? Hoy solo
+  vapor de agua con K_b = 1.
 
 ## 9. Ritual diario sugerido para el agente
 

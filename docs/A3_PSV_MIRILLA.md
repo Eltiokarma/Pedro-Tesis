@@ -108,6 +108,10 @@ P_placa [bar g] + 1,013`. El inspector muestra las dos.
 
 ### Lo que queda para A6
 
+> 2026-12-24: los dos primeros puntos están hechos en A6.1 (área API 520-I
+> y orificio API 526, con sobrepresión y contrapresión): ver
+> `docs/A6_PSV_AREA_API520.md`. El validador espera a A4.
+
 - Dimensionar el área del orificio para vapor por API 520 Parte I
   (ecuación de Napier, con sus factores de corrección) y elegir la letra
   de API 526; verificarlo con un ejemplo resuelto publicado.

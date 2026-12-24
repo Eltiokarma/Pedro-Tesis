@@ -2173,7 +2173,9 @@ class BlockInspectorPanel(QWidget):
                     "0 = sin ajuste (paso directo, como antes de A3.7). "
                     "Presiones en bar absolutos: P placa [bar g] + 1,013. "
                     "Fuente: ASME BPVC I / VIII, API 520 / 526 / 521. "
-                    "El área del orificio (API 520, Napier) es la tarea A6.")))
+                    "Con la sobrepresión y la contrapresión el diagnóstico "
+                    "calcula el área de orificio (API 520-I, vapor) y el "
+                    "orificio API 526.")))
             ps = float(getattr(b, "psv_set_pressure_bar", 0.0) or 0.0)
             l.addWidget(self._row(
                 "Presión de ajuste",
@@ -2192,6 +2194,18 @@ class BlockInspectorPanel(QWidget):
                 self._spec_field("psv_relief_load_kg_h", value=f"{load:g}",
                                  unit="kg/h", state="spec"),
                 info="Escenario API 521; 0 = todo lo que entra"))
+            op = float(getattr(b, "psv_overpressure_pct", 10.0) or 0.0)
+            l.addWidget(self._row(
+                "Sobrepresión",
+                self._spec_field("psv_overpressure_pct", value=f"{op:g}",
+                                 unit="% ajuste", state="spec"),
+                info="Admisible; API 520-I / ASME VIII: 10 % (mín. 3 psi)"))
+            bp = float(getattr(b, "psv_backpressure_bar", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "Contrapresión",
+                self._spec_field("psv_backpressure_bar", value=f"{bp:g}",
+                                 unit="bar a", state="spec"),
+                info="0 = descarga a la atmósfera"))
 
         else:
             empty = QLabel("(No hay modos especiales para este tipo de bloque)")
@@ -3584,7 +3598,8 @@ class BlockInspectorPanel(QWidget):
                     "crystal_yield", "concentration_factor",
                     "collection_efficiency", "mech_sep_efficiency",
                     "psv_set_pressure_bar", "psv_capacity_kg_h",
-                    "psv_relief_load_kg_h"):
+                    "psv_relief_load_kg_h", "psv_overpressure_pct",
+                    "psv_backpressure_bar"):
             if key in f:
                 v = self._parse_num(f[key].value())
                 try:
