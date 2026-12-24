@@ -72,3 +72,8 @@ resultado · qué quedó pendiente.
   Karma, con un aviso de Cp estimado que sale de la marca `data_quality`
   del dato (quedan 7 `warning`), golden solo de esas dos claves ·
   pendiente: Karma decide si `limestone` y `soap` avisan (D3.5).
+- 2026-12-24 · Decisiones de Karma (0.3 y A3.8) · PR #176 · 0.3 queda aplazada
+  por Karma (rama por defecto sin cambiar, «hay que dejarlo») y ya no figura
+  como pendiente suya. «Ojos de seguridad» = mirillas, confirmado («creo que
+  sí se refiere a las mirillas»): el inspector de la mirilla deja de mostrar
+  la advertencia de suposición (capturas `a3_8_confirmada_{antes,despues}_*`).

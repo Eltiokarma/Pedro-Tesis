@@ -1103,8 +1103,6 @@ def psv_metrics(block, fs) -> Optional[dict]:
 
 
 SIGHT_GLASS_EQ_TYPE = "Sight glass — flow"
-_MIRILLA_SUPUESTO = ("«Ojos de seguridad» = mirilla es una suposición: "
-                     "pendiente de confirmar por Karma (ROADMAP §8)")
 _MIRILLA_FUENTE = "símbolo ISO 10628-2 · tag ISA 5.1 (F + G = visor)"
 
 
@@ -1135,8 +1133,8 @@ def sight_glass_text(block, fs) -> Optional[str]:
     una mirilla en línea es del diámetro de la cañería).  Va aguas abajo de
     las trampas para ver si descargan condensado o dejan pasar vapor.
 
-    PENDIENTE DE CONFIRMAR POR KARMA: que los «ojos de seguridad» del
-    pedido sean mirillas/visores es una suposición (ROADMAP §8)."""
+    Los «ojos de seguridad» del pedido son estas mirillas (confirmado por
+    Karma el 2026-12-24, ROADMAP §8)."""
     try:
         case = _sight_glass_case(block, fs)
         if case is None:
@@ -1151,7 +1149,6 @@ def sight_glass_text(block, fs) -> Optional[str]:
             f"bar  (ΔP despreciable: supuesto)",
             f"En la ventana: {visto}",
             f"Fuente: {_MIRILLA_FUENTE}",
-            f"⚠ {_MIRILLA_SUPUESTO}",
         ]
         return "\n".join(lines)
     except Exception:
@@ -1182,7 +1179,7 @@ def sight_glass_metrics(block, fs) -> Optional[dict]:
         ]
         return {"status": [{"text": "Paso directo", "kind": "accent"}],
                 "metrics": metrics, "figure": None,
-                "warnings": [_MIRILLA_SUPUESTO]}
+                "warnings": []}
     except Exception:
         return None
 
