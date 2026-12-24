@@ -8,8 +8,13 @@
 
 ## 0. Estado al 2026-11-30 (verificado)
 
-> Actualización 2026-12-11: `main` ya es la rama por defecto (tarea 0.3).
-> Lo de abajo describe el estado del 2026-11-30.
+> Actualización 2026-12-11: `main` se adelantó a la antigua rama por
+> defecto y es la base de trabajo. Corrección 2026-12-15: el ajuste
+> «Default branch» de GitHub **sigue** en
+> `claude/understand-document-improve-g8xoM` (verificado con
+> `gh api repos/Eltiokarma/Pedro-Tesis --jq .default_branch`); cambiarlo es
+> la tarea 0.3, pendiente de Karma. Lo de abajo describe el estado del
+> 2026-11-30.
 
 - **La rama por defecto del repo es `claude/understand-document-improve-g8xoM`,
   no `main`.** Ahí se mergearon los PR #149 a #157. `main` quedó congelado en
@@ -40,10 +45,12 @@
 
 ## 1. Reglas de trabajo para el agente diario
 
-1. **Base:** parte siempre de la rama por defecto del repo, que desde el
-   2026-12-11 es `main` (antes fue `claude/understand-document-improve-g8xoM`,
-   que queda congelada como historial). Nunca hagas push directo a la rama
-   por defecto: siempre rama propia + PR.
+1. **Base:** parte siempre de `main`, que está al día desde el 2026-12-11.
+   Ojo: en GitHub la rama por defecto todavía es
+   `claude/understand-document-improve-g8xoM` (congelada como historial)
+   hasta que Karma la cambie (tarea 0.3), así que un clon nuevo o un PR
+   abierto desde la web apuntan ahí: elige `main` a mano. Nunca hagas push
+   directo a `main`: siempre rama propia + PR.
 2. **Una tarea del roadmap = un PR chico.** Si una tarea no cabe en un día,
    pártela aquí mismo en subtareas antes de empezar.
 3. **Pruebas en verde antes de pedir merge:** la suite con
@@ -61,6 +68,16 @@
 6. Si algo requiere una decisión de Karma (alcance, negocio, gasto), no la
    tomes tú: déjala en la sección 8 como pregunta abierta y sigue con otra
    tarea.
+7. **Formato de tareas (lo lee `docs/tablero.html`; no se edita a mano).**
+   Cada tarea es una viñeta que empieza con su código (`0.3`, `A1`, `A3.7`,
+   `C3a`): `- [ ]` pendiente, `- [~]` en curso, `- [x] ✅ fecha` hecha, con
+   «PR #N» cuando se conozca. Las subtareas van con sangría, con casilla o
+   en viñeta simple (`- A3.1 …`; sin casilla, el ✅ la da por hecha). Una
+   pendiente con una nota `*Avance fecha:*` cuenta como en curso. Las
+   dependencias van en el texto de la tarea, antes de sus subtareas, como
+   `*Requiere: A4, C5.*`; `*Requiere: Karma.*` marca lo que espera una
+   decisión o un ajuste suyo. Poner dependencias solo donde el orden no es
+   obvio. `tests/test_tablero.py` corre el parser sobre este archivo.
 
 ## 2. Fase 0 — Higiene de ramas (primero, 1–2 días)
 
@@ -77,9 +94,15 @@
   disparaba solo en PR hacia tres ramas `codex/*` ya mergeadas y hacia la
   antigua rama por defecto. Ahora corre en PR hacia `main` y en cada push a
   `main`.
-- [x] ✅ 2026-12-11 **0.3 (decisión de Karma)** `main` se adelantó por
-  fast-forward a la antigua rama por defecto más este roadmap y quedó como
-  rama por defecto del repo.
+- [ ] **0.3 Rama por defecto en GitHub (pendiente de Karma).** El
+  2026-12-11 `main` se adelantó por fast-forward a la antigua rama por
+  defecto más este roadmap, y se marcó esta tarea como hecha. No lo estaba:
+  el 2026-12-15 `gh api repos/Eltiokarma/Pedro-Tesis --jq .default_branch`
+  devuelve todavía `claude/understand-document-improve-g8xoM`. Falta que
+  Karma elija `main` en Settings → General → Default branch (los agentes no
+  tienen ese permiso). Después se puede borrar la antigua rama, la última
+  de `ramas_a_borrar.txt`. Corregido el 2026-12-15 en el PR #160.
+  *Requiere: Karma.*
 - [x] ✅ 2026-12-15 **0.4 Limpieza (inventario):** `docs/RAMAS_REMOTAS_2026-12.md`
   (95 ramas: 49 fusionadas, 34 integradas vía PR, 12 con trabajo no
   integrado). **Borrado pendiente de aprobación de Karma**; cuatro ramas de
@@ -162,7 +185,7 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   purga, venteos y pérdidas. Incluye desde el inicio las PSV (caldera,
   aguas abajo de cada PRV, tanques flash) y las mirillas aguas abajo de las
   trampas. Clasificarlo como «adaptación documentada» con la fuente de cada
-  parámetro.
+  parámetro. *Requiere: A2, A3.1, A3.2, A3.3, A3.4, A3.7, A3.8.*
 - [ ] **A5 Indicadores y escenarios de ahorro:** eficiencia de caldera,
   % de retorno de condensado, vapor flash recuperado, costo del vapor ($/t)
   con `econ_defaults.py`, y un comparador «caso base vs. medida» para cada
@@ -170,8 +193,9 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   recuperar purga, aislar líneas). Fuentes sugeridas: hojas técnicas de
   vapor del U.S. DOE (Steam Tip Sheets, Steam System Assessment Tool),
   manuales técnicos de fabricantes de equipos de vapor. Citar página.
+  *Requiere: A4, A3.5, A3.6.*
 - [ ] **A6 Seguridad del lazo** (los bloques PSV y mirilla ya existen
-  desde A3.7 y A3.8; aquí se calcula y se vigila):
+  desde A3.7 y A3.8; aquí se calcula y se vigila). *Requiere: A3.7, A4.*
   - Dimensionamiento del área de la PSV para vapor según API 520 Parte I /
     ASME (Napier), verificado con un ejemplo resuelto publicado.
   - Advertencias del validador: PRV sin PSV aguas abajo, trampa ausente en
@@ -186,11 +210,12 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   verificado no entra.
 - [ ] **A8 Aplicar a las demás plantas** (la láctea ya va en A4): dar su
   lazo de vapor real y un reporte de ahorro a `sugar` (el doc de auditoría
-  dice que hoy no integra el vapor entre efectos), `beer` y `double_effect`. Un ejemplo por PR.
+  dice que hoy no integra el vapor entre efectos), `beer` y `double_effect`.
+  Un ejemplo por PR. *Requiere: A4.*
 - [ ] **A9 (después) Transitorio del lazo:** arranque en frío (carga de
   condensado al calentar líneas), apoyado en la línea transitoria de Codex
   (Frente C). Requiere cambio de fase dinámico: no empezar antes de C5
-  (C4 es el reactor y no aporta cambio de fase).
+  (C4 es el reactor y no aporta cambio de fase). *Requiere: A4, C5.*
 
 ## 4. Frente B — Cierre de la Auditoría UI 3 §4.3 (tareas de un día)
 
@@ -292,7 +317,8 @@ capacidad publicadas. **No empezar sin decisión de Karma.**
 
 Respondidas el 2026-12-11:
 
-- `main` se adelantó y es la rama por defecto (tarea 0.3).
+- `main` se adelantó y es la base de trabajo (tarea 0.3; el ajuste de
+  rama por defecto en GitHub sigue pendiente, ver 0.3).
 - **No es una tesis.** El repo se llama `Pedro-Tesis` por historia, pero el
   proyecto es un simulador industrial. No hay alcance ni fecha de tesis que
   cuidar; el criterio es el producto.
@@ -310,5 +336,5 @@ Siguen abiertas:
 1. Leer este archivo y la última entrada de `docs/BITACORA.md`.
 2. Tomar la primera tarea sin marcar en este orden: Fase 0 (0.1 y 0.2),
    luego Frente A, y después B, C y D, salvo que Karma indique otra.
-3. Rama nueva desde la rama por defecto, cambio chico, pruebas, PR.
+3. Rama nueva desde `main`, cambio chico, pruebas, PR hacia `main`.
 4. Actualizar este roadmap y la bitácora en el mismo PR.

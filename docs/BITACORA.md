@@ -36,3 +36,15 @@ resultado · qué quedó pendiente.
   4 honestos, 2 a D3.1 (bug de Underwood que también mueve `ethylene_crk`),
   `centrifuge` a D4 y `boiler_ft` a A2; barrido 64/64 con 8 `warning` ·
   pendiente: D3.1 a D3.4.
+- 2026-12-15 · Tablero + corrección de 0.3 · PR #160 · `docs/tablero.html`
+  rescatado de #158 y su parser adaptado al roadmap y la bitácora de `main`
+  (regla 7 nueva; dependencias en A4–A9); 0.3 desmarcada: la rama por
+  defecto en GitHub sigue siendo la antigua; rescatados y corregidos cuatro
+  docs de #158; suite 2142 passed, 3 skipped, salida 0 · pendiente: Karma
+  cambia la rama por defecto y decide si cierra #158; Pages sin publicar.
+- 2026-12-17 · Prueba frágil del fixture de instrumentación (fuera del
+  roadmap) · rama `claude/zealous-johnson-qqt4r9-prueba-instrumentacion` ·
+  `test_instrumentation_example_regenerates_portable_fixture` compara ahora
+  los números del CSV con 1,5e-9 de tolerancia y el texto exacto; reproduce
+  el fallo del CI de #161 (…653 frente a …654) y deja de fallar ·
+  pendiente: nada.
