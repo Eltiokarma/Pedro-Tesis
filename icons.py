@@ -464,6 +464,16 @@ EXTRA_EQUIP_ICONS = {
         '<line x1="19" y1="12" x2="23" y2="12"/>'
     )),
 
+    # A3.1 — trampa de vapor (círculo con T)
+    'eq-steam-trap': ('Steam trap', 'equip', (
+        '<line x1="1" y1="13" x2="6" y2="13"/>\n'
+        '<circle cx="12" cy="13" r="6"/>\n'
+        '<line x1="9" y1="11" x2="15" y2="11"/>\n'
+        '<line x1="12" y1="11" x2="12" y2="16"/>\n'
+        '<line x1="12" y1="7" x2="12" y2="2"/>\n'
+        '<line x1="18" y1="13" x2="23" y2="13"/>'
+    )),
+
     # ── UTILITIES ──────────────────────────────────────────────────
     'eq-boiler': ('Boiler', 'equip', (
         '<rect x="3" y="6" width="18" height="12" rx="3"/>\n'
@@ -547,6 +557,8 @@ EQ_TYPE_TO_ICON.update({
     "Valve — relief":                    "eq-valve-relief",
     "Valve — 3-way":                     "eq-valve-control",   # comparte cuerpo + actuador
     "Sight glass — flow":                "eq-sight-glass",
+    # A3.1
+    "Steam trap":                        "eq-steam-trap",
 
     # Utilities
     "Boiler — fire tube":                "eq-boiler",

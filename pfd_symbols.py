@@ -988,6 +988,8 @@ EQ_TYPE_TO_SYMBOL: Dict[str, str] = {
     'Valve — relief':                  'valve-relief',
     'Valve — 3-way':                   'valve-3way',
     'Sight glass — flow':              'sight-glass',      # ISO 10628
+    # A3.1
+    'Steam trap':                      'steam-trap',       # ISO 10628
 
     # Utilities: reusamos símbolos existentes para no inventar SVGs
     'Boiler — fire tube':              'fired-heater',

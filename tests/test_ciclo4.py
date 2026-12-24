@@ -295,6 +295,8 @@ def test_cobertura_catalogo_con_excepciones_explicitas():
                                                   # A3.3 (desaireador): A4
                                                   "Deaerator — tray",
                                                   "Sight glass — flow"}
+    # A3.1: la trampa de vapor también entra recién en el ejemplo A4.
+    sin_ejemplo_declarados |= {"Steam trap"}
     assert sin_uso == sin_ejemplo_declarados, (
         f"eq_types sin ejemplo fuera de la excepción: "
         f"{sorted(sin_uso - sin_ejemplo_declarados)}; "

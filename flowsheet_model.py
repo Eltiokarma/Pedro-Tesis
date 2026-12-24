@@ -371,6 +371,23 @@ class Block:
     psv_overpressure_pct: float = 10.0
     psv_backpressure_bar: float = 0.0
 
+    # ---- TRAMPA DE VAPOR (Steam trap, A3.1) ----
+    # Modelo en steam_trap.py.  Descarga el condensado que le llega a la
+    # contrapresión trap_back_pressure_bar y retiene el vapor (sale por el
+    # puerto «vapor» si está conectado).  Fallada abierta: pierde además
+    # vapor vivo por el orificio según Napier.
+    #   trap_type:              "termodinamica" | "flotador" | "termostatica"
+    #   trap_failed_open:       modo «trampa fallada abierta»
+    #   trap_orifice_mm:        diámetro del orificio [mm] (supuesto del user)
+    #   trap_discharge_coef:    coeficiente C de Napier (supuesto; 0,60 es el
+    #                           implícito en la fórmula del DOE Tip Sheet #1)
+    #   trap_back_pressure_bar: contrapresión de descarga [bar ABSOLUTOS]
+    trap_type:              str   = "termodinamica"
+    trap_failed_open:       bool  = False
+    trap_orifice_mm:        float = 0.0
+    trap_discharge_coef:    float = 0.60
+    trap_back_pressure_bar: float = 1.013
+
     # ---- CICLÓN (Cyclone — gas/solid) ----
     # Si cyclone_active=True y eq_type es Cyclone — gas/solid, el solver
     # separa sólidos del gas portador según collection_efficiency.

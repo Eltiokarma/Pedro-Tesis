@@ -1542,6 +1542,105 @@ def sight_glass_metrics(block, fs) -> Optional[dict]:
         return None
 
 
+# ── A3.1 trampa de vapor ─────────────────────────────────────────────
+def _trap_state(block, fs):
+    import steam_trap as _trap
+    if not _trap.is_trap(block):
+        return None, None
+    return _trap, _trap.trap_state(block, fs)
+
+
+def _trap_fase(d):
+    if d is None:
+        return "—"
+    if d["phase"] == "two_phase":
+        return f"mezcla, VF = {d['beta']:.3f}"
+    return "líquido" if d["phase"] == "liquid" else "vapor"
+
+
+def steam_trap_text(block, fs) -> Optional[str]:
+    """Trampa de vapor (A3.1): condensado a la contrapresión, vapor
+    retenido y, fallada abierta, pérdida de Napier.  Misma fuente que el
+    solver (steam_trap.trap_state)."""
+    try:
+        _trap, st = _trap_state(block, fs)
+        if st is None:
+            return None
+        tipo = _trap.TRAP_TYPES.get(st["trap_type"], st["trap_type"])
+        lines = [f"Tipo:         {tipo}",
+                 f"Estado:       "
+                 f"{'FALLADA ABIERTA' if st['fallada'] else 'operación normal'}"]
+        if st["modelo"]:
+            d = st["desc"]
+            lines += [
+                f"P entrada:    {st['P_in']:.2f} bar a  (T_sat "
+                f"{st['T_sat_in']:.1f} °C, IF97)",
+                f"Entra:        {st['m_in_kgh']:,.0f} kg/h  (vapor "
+                f"{st['m_vap_in_kgh']:,.1f} kg/h)",
+                f"Descarga:     {st['m_desc_kgh']:,.0f} kg/h a "
+                f"{st['P_back']:.2f} bar a, {d['T']:.1f} °C, {_trap_fase(d)}"
+                if d is not None else "Descarga:     0 kg/h",
+                f"Vapor retenido: {st['retenido_kgh']:,.1f} kg/h → «vapor»",
+                f"Vapor perdido:  {st['perdida_kgh']:,.1f} kg/h → descarga",
+            ]
+            if st["fallada"]:
+                lines.append(
+                    f"Napier:       W = 51,45·C·A·P₁ = {st['napier_kgh']:,.1f} "
+                    f"kg/h  (d = {st['d_mm']:g} mm, C = {st['coef']:g}: "
+                    f"supuestos)")
+            lines.append("Balance: masa Σin = Σout; Σ(ṁ·h) conservada "
+                         "(isoentálpica, misma h del solver)")
+        lines.append(f"Fuente: {_trap._FUENTE}")
+        lines += [f"⚠ {a}" for a in st["avisos"]]
+        return "\n".join(lines)
+    except Exception:
+        return None
+
+
+def steam_trap_metrics(block, fs) -> Optional[dict]:
+    """Estructurado de steam_trap_text(). Misma fuente."""
+    try:
+        _trap, st = _trap_state(block, fs)
+        if st is None:
+            return None
+        status = [{"text": "Fallada abierta" if st["fallada"]
+                   else "Operación normal",
+                   "kind": "danger" if st["fallada"] else "accent"}]
+        if not st["modelo"]:
+            return {"status": status, "metrics": [], "figure": None,
+                    "warnings": list(st["avisos"])}
+        d = st["desc"]
+        metrics = [
+            {"key": "P", "label": "P₁ → P₂",
+             "value": f"{st['P_in']:.2f} → {st['P_back']:.2f}",
+             "unit": "bar a", "state": "info",
+             "sub": f"T_sat₁ {st['T_sat_in']:.1f} °C (IF97)"},
+            {"key": "desc", "label": "Descarga",
+             "value": f"{st['m_desc_kgh']:,.0f}", "unit": "kg/h",
+             "state": "auto", "sub": _trap_fase(d)},
+            {"key": "ret", "label": "Vapor retenido",
+             "value": f"{st['retenido_kgh']:,.1f}", "unit": "kg/h",
+             "state": "auto", "sub": "→ «vapor»"},
+            {"key": "loss", "label": "Vapor perdido",
+             "value": f"{st['perdida_kgh']:,.1f}", "unit": "kg/h",
+             "state": "danger" if st["perdida_kgh"] > 0 else "auto",
+             "sub": "en el balance"},
+            {"key": "napier", "label": "Napier",
+             "value": (f"{st['napier_kgh']:,.1f}" if st["fallada"]
+                       and st["napier_kgh"] > 0 else "—"),
+             "unit": "kg/h", "state": "spec" if st["fallada"] else "auto",
+             "sub": (f"d {st['d_mm']:g} mm · C {st['coef']:g} (supuestos)"
+                     if st["fallada"] else "solo fallada abierta")},
+            {"key": "src", "label": "Fuente",
+             "value": "Napier / DOE", "state": "info", "span": 3,
+             "sub": _trap._FUENTE},
+        ]
+        return {"status": status, "metrics": metrics, "figure": None,
+                "warnings": list(st["avisos"])}
+    except Exception:
+        return None
+
+
 def valve_text(block, fs) -> Optional[str]:
     """Válvula: letdown isoentálpico P_in → P_out; alerta si flashea."""
     try:

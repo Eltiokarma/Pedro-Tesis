@@ -438,6 +438,16 @@ EQUIPMENT_DATA = {
              S_param="Flow", S_unit="m³/h",
              S_min=0.5, S_max=100, categoria="Valves",
              source="supuesto_A3.8_curva_valvula_alivio"),
+    # A3.1 — trampa de vapor.  SUPUESTO DE COSTO: no hay correlación
+    # publicada de trampas en Turton App A ni en Sinnott Tabla 6.6; se
+    # reusa la curva de «Valve — relief» (cuerpo simple sin actuador),
+    # igual que la mirilla.  No es un dato publicado: reemplazar por una
+    # cotización o una entrada del catálogo comercial (A7).
+    "Steam trap":
+        dict(K1=2.5670, K2=0.4500, K3=0.0,
+             S_param="Flow", S_unit="m³/h",
+             S_min=0.5, S_max=100, categoria="Valves",
+             source="supuesto_A3.1_curva_valvula_alivio"),
 
     # -------- UTILITIES (planta de servicios auxiliares) --------
     # Caldera de vapor — equipo industrial que produce steam para el

@@ -186,9 +186,16 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
 - [ ] **A3 Bloques nuevos**, uno por PR, cada uno con glifo ISA (lo exige
   `tests/test_glyph_coverage.py`), puertos, balance de masa y energía,
   evidencia en el inspector y fuente:
-  - A3.1 Trampa de vapor (termodinámica, flotador, termostática): descarga
+  - [x] ✅ 2026-12-24 (PR #169)
+    A3.1 Trampa de vapor (termodinámica, flotador, termostática): descarga
     condensado; modo «trampa fallada abierta» con pérdida de vapor por
     orificio (ecuación de Napier).
+    *Hecho:* `"Steam trap"` (tag ST) con puertos entrada/descarga/vapor y
+    modelo en `steam_trap.py`: descarga a la contrapresión con revaporizado
+    por la h del solver (Σṁh cierra a 1e-12), vapor retenido por «vapor»;
+    fallada abierta pierde W = 51,45·C·A·P₁ con diámetro y C supuestos
+    (C = 0,60, implícito en el DOE Steam Tip Sheet #1). Título frente a
+    IF97 puro: 0,068 % de h_fg. Ver `docs/A3_TRAMPA_FLASH.md`.
   - A3.2 Tanque flash de revaporizado: condensado a alta P → vapor flash a
     baja P + condensado (fracción de flash por balance de entalpía con IF97).
   - [x] ✅ 2026-12-24 (PR #175) A3.3 Desaireador: mezcla retorno + makeup +
@@ -429,6 +436,10 @@ Respondida el 2026-12-24:
 
 Siguen abiertas:
 
+- Trampa fallada abierta (A3.1): la pérdida de Napier solo entra al
+  balance si el flowsheet le manda ese vapor a la trampa (hoy se declara
+  aguas arriba). ¿En A4/A5 la fuga debe tirar vapor vivo del cabezal
+  automáticamente, como una demanda? *(2026-12-24, PR #169.)*
 - Hidráulica con agua pura (A2.5, 2026-12-24): el inspector ya muestra ρ
   y μ de IF97 / IAPWS 2008, pero `pressure_drop` (ΔP de tuberías) sigue
   con el modelo, que para agua pura se desvía bastante (BFW a 60 bar y
