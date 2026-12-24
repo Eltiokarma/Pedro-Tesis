@@ -67,3 +67,20 @@ resultado · qué quedó pendiente.
   pendiente: nada.
 - 2026-12-24 · D4 Centrífuga · PR #167 · `centrifuge` usa `limestone` en vez de `'calcium carbonate'` (único nombre sin resolver de los 64 ejemplos) y pasa a `ok`; golden movido solo en `centrifuge` (status, hash de composición, canario de energía); barrido 64/64 con 7 `warning`; suite 2216 passed, 3 skipped, salida 0 · pendiente: D4.1 humedad de torta con fuente, D4.2 rótulo de fase de la torta, D4.3 inspector de corrientes.
 - 2026-12-24 · D2 Compresor axial · PR #179 · ejemplo nuevo `axial_compressor` (Saravanamuttoo et al., cap. 5: 20 kg/s, r = 4,15, η∞ = 0,90) que sale `ok` con T de salida 450,5 K contra 452,5 K; el axial ya no se parte en etapas interenfriadas (antes inventaba 1,5 MW de interenfriado); ningún golden existente se movió; barrido 65/65 con 7 `warning`; suite 2220 passed, 3 skipped, salida 0 · pendiente: D2.1 Cp de gas del argón, D2.2 costo fuera del rango de Turton.
+- 2026-12-24 · A6.1 Área de orificio de la PSV (API 520-I, vapor) · PR #180 ·
+  `safety_valve.psv_sizing` + orificio API 526 en el inspector; Ejemplo 4
+  de API 520-I 7.ª ed. reproducido (1 099 frente a 1 103 mm², orificio K) e
+  igual a fluids 1.3.1 en la tabla K_SH 10.ª ed.; ningún golden cambia ·
+  pendiente: A6.2 (validador del lazo) espera a A4; leer API 520-I o un
+  manual de fabricante con página (§8).
+- 2026-12-24 · A2.5 · PR #171 · el inspector muestra ρ y Cp por IF97 y μ por
+  IAPWS R12-08 (Tabla 4: 11/11; iapws ≤ 1e-9) para agua pura de una fase,
+  cada fila con su fuente; mezclas sin cambio, ningún golden movido ·
+  pendiente: conductividad R15-11, A2.3 y decidir si la hidráulica usa IF97
+  (sección 8).
+- 2026-12-24 · D3.4 · PR #166 · rama `claude/zealous-johnson-qqt4r9-d3-4-informe` · el informe del solver cuenta y lista `consistency_warnings` y `hx_warnings` (contador = avisos listados; `glass` 0→2, `talara` 0→2) y `model_scope` dice «cracking» solo en FCC/coquizador; goldens sin cambio, suite 2219 passed, gates 64/64 con 8 warning · pendiente: fondo claro del cuerpo del diálogo en oscuro (Frente B).
+- 2026-12-24 · Decisiones de Karma (0.3 y A3.8) · PR #176 · 0.3 queda aplazada
+  por Karma (rama por defecto sin cambiar, «hay que dejarlo») y ya no figura
+  como pendiente suya. «Ojos de seguridad» = mirillas, confirmado («creo que
+  sí se refiere a las mirillas»): el inspector de la mirilla deja de mostrar
+  la advertencia de suposición (capturas `a3_8_confirmada_{antes,despues}_*`).
