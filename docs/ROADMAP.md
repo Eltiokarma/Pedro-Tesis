@@ -223,8 +223,17 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
     contra IF97 (límite analítico) y el ejemplo de Spirax Sarco mód. 15.1
     (1 208 kg/h; el simulador da 1 208,6). Costo supuesto. Ver
     `docs/A3_4_ESTACION_REDUCTORA.md`.
-  - A3.5 Recuperación de calor de purga de caldera (flash + intercambiador
+  - [x] ✅ 2026-12-24 (PR #182)
+    A3.5 Recuperación de calor de purga de caldera (flash + intercambiador
     al makeup).
+    *Hecho:* se compone con bloques existentes (caldera → `Flash tank —
+    condensate` → `Heat exch. — flat plate`); lo nuevo es la purga de la
+    caldera en `boiler_blowdown.py`: fracción declarada o f = TDS_F/TDS_B
+    (balance de sólidos), purga saturada a la P del domo (IF97) y
+    recuperación flash + placas + drenaje con la h del solver (cierre
+    2e-16). Flash de 10 a 0,2 bar g frente a IF97 puro (límite
+    analítico): 15,122 % frente a 15,195 %. Falta cotejar el ejemplo del
+    DOE (Tip Sheet #10) con página. Ver `docs/A3_PURGA_ECONOMIZADOR.md`.
   - A3.6 Economizador de gases de chimenea (precalienta BFW).
   - [x] ✅ 2026-12-15 (PR #163)
     A3.7 Válvula de seguridad (PSV) como equipo de proceso: puerto de

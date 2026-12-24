@@ -91,6 +91,11 @@ resultado · qué quedó pendiente.
   por la PRV que lo alimenta; 10 tests nuevos; gates 64/64 con los mismos 8
   `warning` · pendiente: ejemplo publicado con página (DOE #18 o Spirax,
   red bloqueada), valor de venteo con fuente, costo supuesto.
+- 2026-12-24 · A3.5 · PR #182 (apilado sobre #177) · Recuperación de purga
+  componiendo caldera + tanque flash + placas; purga nueva en la caldera
+  (`boiler_blowdown.py`, fracción declarada o por TDS, saturada IF97);
+  15 tests; suite 2265 passed, gates 64/64, 64/64, 41/41 e IF97 en verde ·
+  pendiente: cotejar el ejemplo del DOE Tip Sheet #10 con página.
 - 2026-12-24 · D4 Centrífuga · PR #167 · `centrifuge` usa `limestone` en vez de `'calcium carbonate'` (único nombre sin resolver de los 64 ejemplos) y pasa a `ok`; golden movido solo en `centrifuge` (status, hash de composición, canario de energía); barrido 64/64 con 7 `warning`; suite 2216 passed, 3 skipped, salida 0 · pendiente: D4.1 humedad de torta con fuente, D4.2 rótulo de fase de la torta, D4.3 inspector de corrientes.
 - 2026-12-24 · D2 Compresor axial · PR #179 · ejemplo nuevo `axial_compressor` (Saravanamuttoo et al., cap. 5: 20 kg/s, r = 4,15, η∞ = 0,90) que sale `ok` con T de salida 450,5 K contra 452,5 K; el axial ya no se parte en etapas interenfriadas (antes inventaba 1,5 MW de interenfriado); ningún golden existente se movió; barrido 65/65 con 7 `warning`; suite 2220 passed, 3 skipped, salida 0 · pendiente: D2.1 Cp de gas del argón, D2.2 costo fuera del rango de Turton.
 - 2026-12-24 · A6.1 Área de orificio de la PSV (API 520-I, vapor) · PR #180 ·

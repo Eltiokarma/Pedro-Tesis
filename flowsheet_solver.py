@@ -621,6 +621,10 @@ def _has_material_producer(fs, stream):
     import flash_tank as _ft    # A3.2: el tanque flash también
     if source is not None and _ft.is_flash_tank(source):
         return True
+    import boiler_blowdown as _bd  # A3.5: la purga de la caldera
+    if source is not None and _bd.is_active(source, fs) \
+            and stream.src_port == _bd.PUERTO_PURGA:
+        return True
     return bool(source and (getattr(source, "reactions", None) or getattr(source, "custom_reactions", None) or any(
         getattr(source, flag, False) for flag in
         ("cooling_tower_active", "lumped_yield_active", "component_recovery_active", "flash_active", "column_active",
@@ -650,6 +654,7 @@ def _solve_mass_iteration(fs):
     import deaerator as _da
     import steam_trap as _trap  # A3.1
     import flash_tank as _ft    # A3.2
+    import boiler_blowdown as _bd  # A3.5
     # HX de 4 puertos (2-in/2-out, lados que NO se mezclan): la propagación de
     # masa debe ser PORT-AWARE (cada lado conserva su propia masa), si no, con
     # ambos lados vivos quedan 2 salidas desconocidas y la regla de bloque no
@@ -801,6 +806,13 @@ def _solve_mass_iteration(fs):
             if _ft.apply_flash_tank(b, fs):
                 propagated.extend((s.name, s.mass_flow) for s in outs)
             continue
+        # ── A3.5 purga de caldera: el reparto vapor/purga lo fija la
+        # fracción de purga (boiler_blowdown).  Después sigue la regla
+        # genérica: con vapor y purga escritos no le queda incógnita del
+        # lado del agua; si el vapor está fijado y la alimentación no, la
+        # deduce ella (Σin = Σout).
+        if _bd.is_active(b, fs) and _bd.apply_blowdown(b, fs):
+            propagated.extend((s.name, s.mass_flow) for s in outs)
 
         # S2-B (refinado §3): un tear activo NO puede deducirse en su bloque
         # DESTINO (unknown_ins del mixer) — esa es la "deducción circular"
@@ -1634,6 +1646,13 @@ def _solve_energy_iteration(fs, tol_T=0.5, skipped=None):
                     (s.name, s.temperature) for s in fs.streams.values()
                     if s.src == b.id)
             continue
+        # A3.5: la purga de la caldera sale saturada a la P del domo; el
+        # duty de la caldera lo infiere después el balance de siempre.
+        import boiler_blowdown as _bd
+        if _bd.is_active(b, fs) and _bd.apply_blowdown(b, fs):
+            propagated.extend(
+                (s.name, s.temperature) for s in fs.streams.values()
+                if s.src == b.id and s.src_port == _bd.PUERTO_PURGA)
 
         ins  = [s for s in fs.streams.values() if s.dst == b.id and getattr(s, "stream_kind", "mass") == "mass"
                 and not getattr(s, "auto_aux", False)]
@@ -2030,6 +2049,13 @@ def auto_set_duties_from_thermo(fs, only_zero=False, respect_locks=True):
         reactive = bool(getattr(b, "reactions", None) or getattr(b, "custom_reactions", None))
         isothermal_reactive = reactive and bool(b.T_op_K and b.T_op_K >= 100)
         state_specified = isothermal_reactive or (bool(outs) and all(_is_temp_locked(s) for s in outs))
+        # A3.5: la purga de caldera la fija su modelo (saturada a la P del
+        # domo), cuenta como estado especificado igual que una T fijada.
+        import boiler_blowdown as _bd
+        if not state_specified and outs and _bd.is_active(b, fs):
+            state_specified = all(_is_temp_locked(s)
+                                  or s.src_port == _bd.PUERTO_PURGA
+                                  for s in outs)
         if only_zero and not (state_specified or getattr(b, "flash_active", False)):
             continue
         # Skipear reactores: su duty ya lo seteó solve_equilibrium_reactors
@@ -6099,6 +6125,9 @@ def solve(fs, max_iter=MAX_ITER):
             # A3.2 tanques flash (mensajes tras el lazo térmico).
             import flash_tank as _ft
             _ft.solve_flash_tanks(fs)
+            # A3.5 purga de caldera (P del domo final).
+            import boiler_blowdown as _bd
+            _bd.solve_boiler_blowdowns(fs)
             for _ in range(3):
                 if not _solve_mass_iteration(fs):
                     break
@@ -6260,6 +6289,9 @@ def solve(fs, max_iter=MAX_ITER):
     # A3.2: el tanque flash, igual.
     import flash_tank as _ft
     _ft.solve_flash_tanks(fs)
+    # A3.5: la purga de caldera, igual.
+    import boiler_blowdown as _bd
+    _bd.solve_boiler_blowdowns(fs)
 
     # Couple thermal propagation and demand-driven utility mass. A steam
     # demand evaluated before the feed temperature settles is only a guess.
@@ -6311,7 +6343,9 @@ def solve(fs, max_iter=MAX_ITER):
     import deaerator as _da
     for m in (_ss.solve_prvs(fs) + _ss.solve_desuperheaters(fs)
               + _da.solve_deaerators(fs) + _trap.solve_steam_traps(fs)
-              + _ft.solve_flash_tanks(fs)):
+              + _ft.solve_flash_tanks(fs)
+              # A3.5: purga de caldera
+              + _bd.solve_boiler_blowdowns(fs)):
         if m.startswith(("✗", "❌")):
             result.energy_balance_errors.append(m)
         elif m.startswith("⚠"):

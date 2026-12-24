@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-tools/capturas_a3_vapor.py — capturas offscreen de A3.1 (trampa de vapor)
-y A3.2 (tanque flash de revaporizado).
+tools/capturas_a3_vapor.py — capturas offscreen de A3.1 (trampa de vapor),
+A3.2 (tanque flash de revaporizado) y A3.5 (purga de caldera con
+recuperación: caldera → tanque flash → intercambiador de placas).
 
 Mismo método que tools/capturas_a3.py (A3.7/A3.8): Qt offscreen
 (QT_QPA_PLATFORM=offscreen, widget.grab()) del lienzo, el menú de
@@ -15,8 +16,9 @@ para «antes», CAPTURAS_CODIGO=<worktree de la base>):
     QT_QPA_PLATFORM=offscreen python tools/capturas_a3_vapor.py trampa antes claro
     QT_QPA_PLATFORM=offscreen python tools/capturas_a3_vapor.py trampa despues oscuro
 
-Salida: docs/capturas/a3_1_* (trampa) o a3_2_* (flash):
+Salida: docs/capturas/a3_1_* (trampa), a3_2_* (flash) o a3_5_* (purga):
 {lienzo,paleta,glifos,inspector,inspector_especial}_<etapa>_<tema>.png
+(A3.5 no agrega eq_type ni glifo: solo lienzo e inspector de la caldera).
 """
 import os
 import sys
@@ -33,8 +35,59 @@ if _ROOT not in sys.path:
 OUT_DEFAULT = os.path.join(_AQUI, "docs", "capturas")
 TRAMPA = "Steam trap"
 FLASH = "Flash tank — condensate"
-GRUPO = {"trampa": "mezclador", "flash": "separador"}
-PREFIJO = {"trampa": "a3_1", "flash": "a3_2"}
+GRUPO = {"trampa": "mezclador", "flash": "separador", "purga": None}
+PREFIJO = {"trampa": "a3_1", "flash": "a3_2", "purga": "a3_5"}
+CALDERA = "Boiler — fire tube"
+
+
+def _flowsheet_purga():
+    """A3.5 (números elegidos, no de un caso publicado): caldera B-101 a
+    10 bar g con 10 t/h de alimentación y purga por TDS (250/3500 ppm) →
+    V-201 tanque flash a 0,2 bar g (vapor flash al desaireador) → E-201
+    placas que precalienta 2 t/h de reposición de 15 °C; drenaje a 25 °C.
+    En la base (sin A3.5) los datos de purga no existen y la caldera no
+    reparte el agua."""
+    import steam_trap as tr
+    from flowsheet_model import Block, Flowsheet, Stream
+    kgh = 8760.0 / 1000.0
+    kw = dict(composition={"water": 1.0}, main_component="water")
+    fs = Flowsheet()
+    b1 = Block(id=1, name="B-101", eq_type=CALDERA, S=1.0, x=0, y=200)
+    b1.boiler_tds_feed_ppm, b1.boiler_tds_max_ppm = 250.0, 3500.0
+    b2 = Block(id=2, name="V-201", eq_type=FLASH, S=1.0, x=200, y=280)
+    b2.flash_tank_pressure_bar = 1.213
+    b3 = Block(id=3, name="E-201", eq_type="Heat exch. — flat plate",
+               S=1.0, x=380, y=360)
+    fs.blocks = {1: b1, 2: b2, 3: b3}
+    fijo = dict(mass_flow_locked=True, temperature_locked=True,
+                pressure_locked=True, phase="liquid", phase_locked=True,
+                composition_locked=True)
+    fs.streams = {
+        10: Stream(id=10, name="S-BFW", src=0, dst=1, dst_port="agua_in",
+                   mass_flow=10000 * kgh, temperature=105.0,
+                   pressure_bar=11.013, **fijo, **kw),
+        11: Stream(id=11, name="S-vapor", src=1, dst=0,
+                   src_port="vapor_out",
+                   temperature=tr.saturation_T_C(11.013),
+                   temperature_locked=True, phase="vapor",
+                   phase_locked=True, **kw),
+        12: Stream(id=12, name="S-purga", src=1, dst=2,
+                   src_port="blowdown", dst_port="entrada", **kw),
+        13: Stream(id=13, name="S-flash", src=2, dst=0, src_port="vapor",
+                   **kw),
+        14: Stream(id=14, name="S-cond", src=2, dst=3, src_port="liquido",
+                   dst_port="tube_in", **kw),
+        15: Stream(id=15, name="S-drenaje", src=3, dst=0,
+                   src_port="tube_out", temperature=25.0,
+                   temperature_locked=True, **kw),
+        16: Stream(id=16, name="S-reposicion", src=0, dst=3,
+                   dst_port="shell_in", mass_flow=2000 * kgh,
+                   temperature=15.0, pressure_bar=3.0, **fijo, **kw),
+        17: Stream(id=17, name="S-repos-cal", src=3, dst=0,
+                   src_port="shell_out", **kw),
+    }
+    fs._next_id = 20
+    return fs
 
 
 def _flowsheet(bloque):
@@ -45,6 +98,8 @@ def _flowsheet(bloque):
     retenido de vuelta al sistema.
     flash: ST-101 → V-102 tanque flash a 3 bar a → vapor flash y
     condensado."""
+    if bloque == "purga":
+        return _flowsheet_purga()
     import equipment_costs as ec
     from flowsheet_model import Block, Flowsheet, Stream
     hay = {TRAMPA: TRAMPA in ec.EQUIPMENT_DATA,
@@ -115,7 +170,7 @@ def main(bloque, etapa, tema, out=OUT_DEFAULT):
     os.makedirs(out, exist_ok=True)
     pre = PREFIJO[bloque]
     sufijo = f"{etapa}_{tema}"
-    eq_obj = TRAMPA if bloque == "trampa" else FLASH
+    eq_obj = {"trampa": TRAMPA, "flash": FLASH, "purga": CALDERA}[bloque]
     existe = eq_obj in ec.EQUIPMENT_DATA
 
     win = FlowsheetMainWindow()
@@ -133,6 +188,10 @@ def main(bloque, etapa, tema, out=OUT_DEFAULT):
 
     pal = win._palette_widget
     grupo = GRUPO[bloque]
+    if grupo is None:          # A3.5: sin eq_type ni glifo nuevos
+        _inspector(app, win, bloque, pre, sufijo, out, existe)
+        win.close()
+        return
     menu = QMenu()
     pal._style_menu(menu)
     for et in pal._eq_types_for_palette(grupo):
@@ -169,22 +228,28 @@ def main(bloque, etapa, tema, out=OUT_DEFAULT):
     p.end()
     img.save(os.path.join(out, f"{pre}_glifos_{sufijo}.png"))
 
-    if existe:
-        from block_inspector import BlockInspectorPanel
-        bid = 2 if bloque == "trampa" else 3
-        panel = BlockInspectorPanel()
-        panel.load_block(win.fs.blocks[bid], win.fs, lambda: None)
-        panel.resize(560, 900)
-        panel.show()
-        panel._switch_section("diagnostico")
-        app.processEvents(); app.processEvents()
-        panel.grab().save(os.path.join(out, f"{pre}_inspector_{sufijo}.png"))
-        panel._switch_section("especial")
-        app.processEvents(); app.processEvents()
-        panel.grab().save(os.path.join(
-            out, f"{pre}_inspector_especial_{sufijo}.png"))
-        panel.close()
+    _inspector(app, win, bloque, pre, sufijo, out, existe)
     win.close()
+
+
+def _inspector(app, win, bloque, pre, sufijo, out, existe):
+    if not existe:
+        return
+    from block_inspector import BlockInspectorPanel
+    bid = {"trampa": 2, "flash": 3, "purga": 1}[bloque]
+    panel = BlockInspectorPanel()
+    panel.load_block(win.fs.blocks[bid], win.fs, lambda: None)
+    # A3.5: la caldera tiene dos tarjetas (caldera y purga)
+    panel.resize(560, 1300 if bloque == "purga" else 900)
+    panel.show()
+    panel._switch_section("diagnostico")
+    app.processEvents(); app.processEvents()
+    panel.grab().save(os.path.join(out, f"{pre}_inspector_{sufijo}.png"))
+    panel._switch_section("especial")
+    app.processEvents(); app.processEvents()
+    panel.grab().save(os.path.join(
+        out, f"{pre}_inspector_especial_{sufijo}.png"))
+    panel.close()
 
 
 if __name__ == "__main__":

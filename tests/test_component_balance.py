@@ -80,7 +80,10 @@ def test_roundtrip_ejemplo_real_solo_agrega_claves_nuevas():
                  "trap_type", "trap_failed_open", "trap_orifice_mm",
                  "trap_discharge_coef", "trap_back_pressure_bar",
                  # A3.2: presión del tanque flash
-                 "flash_tank_pressure_bar"}
+                 "flash_tank_pressure_bar",
+                 # A3.5: purga de caldera
+                 "boiler_blowdown_fraction", "boiler_tds_feed_ppm",
+                 "boiler_tds_max_ppm"}
     STREAM_NEW = {"pressure_lock_origin", "split_fraction", "component_vapor_fractions"}
     path = os.path.join(aec.DATA_DIR, "gas_sweet.json")
     with open(path, encoding="utf-8") as f:

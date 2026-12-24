@@ -395,6 +395,15 @@ class Block:
     # venteado a la atmósfera.
     flash_tank_pressure_bar: float = 1.013
 
+    # ---- A3.5 PURGA DE CALDERA (Boiler — fire/water tube) ----
+    # Modelo en boiler_blowdown.py: con una corriente en el puerto
+    # «blowdown», reparte el agua de alimentación entre vapor y purga
+    # saturada a la P del domo.  Fracción declarada (de la alimentación,
+    # 0 = sin purga) o, si están los dos TDS [ppm], f = TDS_feed/TDS_max.
+    boiler_blowdown_fraction: float = 0.0
+    boiler_tds_feed_ppm:      float = 0.0
+    boiler_tds_max_ppm:       float = 0.0
+
     # ---- CICLÓN (Cyclone — gas/solid) ----
     # Si cyclone_active=True y eq_type es Cyclone — gas/solid, el solver
     # separa sólidos del gas portador según collection_efficiency.
