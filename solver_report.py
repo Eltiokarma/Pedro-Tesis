@@ -66,6 +66,14 @@ _EXPLAIN = {
                  "(cierre de energía, T de descarga, duty espurio, reactor "
                  "estructural, etc.). Son advertencias de diseño: no frenan el "
                  "cálculo ni cambian el estado, pero conviene revisarlas.",
+    "consistency":"Avisos de la auditoría de consistencia (la categoría va "
+                 "entre corchetes): límites del modelo, propiedades "
+                 "aproximadas o entalpías no disponibles. El balance cierra, "
+                 "pero el resultado depende de esos supuestos.",
+    "hx":        "Intercambiadores con cruce de temperaturas, approach menor "
+                 "al mínimo o factor F bajo, o intercambios cruzados que no "
+                 "cierran energía. Revisá las temperaturas o la "
+                 "configuración del equipo.",
     "semantic":  "Conexiones que parecen inconsistentes (puerto o rol). No "
                  "frenan el cálculo, pero conviene revisarlas.",
     "mass_prop": "Flujos que el solver dedujo del balance (no estaban fijos).",
@@ -73,9 +81,76 @@ _EXPLAIN = {
 }
 
 
+def _consistency_rows(result):
+    """`consistency_warnings` sin los que ya lista la tarjeta de balance por
+    componente (el auditor vuelca sus hallazgos `component_balance` en las
+    dos listas; aquí se muestran una sola vez)."""
+    ya = set(result.component_warnings)
+    rows = []
+    for line in getattr(result, "consistency_warnings", None) or []:
+        msg = line.split("] ", 1)[1] if line.startswith("[") and "] " in line \
+            else line
+        if msg in ya or line in ya or line in rows:
+            continue
+        rows.append(line)
+    return rows
+
+
+def _warn_sections(result, sem_issues):
+    """Tarjetas de advertencia, en el orden en que se muestran.  Incluye
+    todas las fuentes que ponen `overall_status` en «warning»
+    (`flowsheet_solver.solve`: energy, consistency y hx warnings) más las
+    que ya listaba el informe (componente, conciencia física, conexiones)."""
+    secs = []
+    if result.energy_warnings:
+        secs.append({"kind": "warn", "title": "Advertencias de energía",
+                     "explain": _EXPLAIN["energy_warn"],
+                     "rows": list(result.energy_warnings),
+                     "collapsible": False})
+
+    if result.component_warnings:
+        secs.append({"kind": "warn",
+                     "title": "Advertencias de balance por componente",
+                     "explain": _EXPLAIN["component"],
+                     "rows": list(result.component_warnings),
+                     "collapsible": False})
+
+    consistency = _consistency_rows(result)
+    if consistency:
+        secs.append({"kind": "warn",
+                     "title": "Advertencias de consistencia",
+                     "explain": _EXPLAIN["consistency"],
+                     "rows": consistency, "collapsible": False})
+
+    if getattr(result, "hx_warnings", None):
+        secs.append({"kind": "warn",
+                     "title": "Advertencias de intercambiadores",
+                     "explain": _EXPLAIN["hx"],
+                     "rows": list(result.hx_warnings),
+                     "collapsible": False})
+
+    if getattr(result, "awareness_warnings", None):
+        secs.append({"kind": "warn",
+                     "title": "Conciencia física del solver",
+                     "explain": _EXPLAIN["awareness"],
+                     "rows": list(result.awareness_warnings),
+                     "collapsible": True})
+
+    sem_warn = [f"{name}: {msg.split(chr(10))[0] if msg else ''}"
+                for name, sev, msg in sem_issues if sev == "warn"]
+    if sem_warn:
+        secs.append({"kind": "warn",
+                     "title": "Conexiones a revisar",
+                     "explain": _EXPLAIN["semantic"], "rows": sem_warn,
+                     "collapsible": False})
+    return secs
+
+
 def _n_warn(result, sem_issues):
-    return (len(result.energy_warnings) + len(result.component_warnings)
-            + sum(1 for _, sev, _ in sem_issues if sev == "warn")
+    """Número de advertencias = filas de las tarjetas de advertencia más los
+    reciclos que no convergieron: el contador y la lista no pueden
+    divergir."""
+    return (sum(len(s["rows"]) for s in _warn_sections(result, sem_issues))
             + sum(1 for rs in result.recycle_solutions if not rs.converged))
 
 
@@ -150,33 +225,7 @@ def build_report(result, sem_issues=None):
                          "explain": _EXPLAIN["semantic"], "rows": sem_err,
                          "collapsible": False})
 
-    if result.energy_warnings:
-        sections.append({"kind": "warn", "title": "Advertencias de energía",
-                         "explain": _EXPLAIN["energy_warn"],
-                         "rows": list(result.energy_warnings),
-                         "collapsible": False})
-
-    if result.component_warnings:
-        sections.append({"kind": "warn",
-                         "title": "Advertencias de balance por componente",
-                         "explain": _EXPLAIN["component"],
-                         "rows": list(result.component_warnings),
-                         "collapsible": False})
-
-    if getattr(result, "awareness_warnings", None):
-        sections.append({"kind": "warn",
-                         "title": "Conciencia física del solver",
-                         "explain": _EXPLAIN["awareness"],
-                         "rows": list(result.awareness_warnings),
-                         "collapsible": True})
-
-    sem_warn = [f"{name}: {msg.split(chr(10))[0] if msg else ''}"
-                for name, sev, msg in sem_issues if sev == "warn"]
-    if sem_warn:
-        sections.append({"kind": "warn",
-                         "title": "Conexiones a revisar",
-                         "explain": _EXPLAIN["semantic"], "rows": sem_warn,
-                         "collapsible": False})
+    sections.extend(_warn_sections(result, sem_issues))
 
     if result.propagated_mass:
         rows = [f"{name}  →  {val:.4g} tm/año"
