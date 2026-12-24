@@ -54,3 +54,8 @@ resultado · qué quedó pendiente.
   `Sight glass — flow` de paso directo; glifos, inspector, 21 tests nuevos;
   gates 64/64, mismos 10 `warning` · pendiente: área API 520 (A6), confirmar
   «ojos de seguridad» = mirilla con Karma, costo de la mirilla es supuesto.
+- 2026-12-15 · B1–B8 (Auditoría UI 3 §4.3) · PR #164 · Ocho arreglos, un
+  commit cada uno, con test en `tests/test_auditoria_ui3_menores.py` y
+  capturas antes/después; el chip «auto» en oscuro pasa de 1,2:1 a 6,2:1;
+  B5 sin cambio visual (0 píxeles) · pendiente: fila de totales del
+  balance de átomos (~296 px contra 280), decisión de diseño.

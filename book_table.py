@@ -50,7 +50,7 @@ from PySide6.QtCore import Qt, QRectF, QRect, QSize, QPoint
 from PySide6.QtGui import QColor, QFont, QBrush, QPainter, QPen, QFontMetrics
 from PySide6.QtWidgets import (
     QWidget, QFrame, QLabel, QVBoxLayout, QHBoxLayout, QGridLayout,
-    QLayout, QSizePolicy, QScrollArea,
+    QLayout, QSizePolicy, QScrollArea, QBoxLayout,
 )
 import html as _html
 import re as _re
@@ -602,8 +602,14 @@ class AtomBalanceCard(QFrame):
     # grid del bundle: 1.05 · .8 · .8 · .62 · 40px
     _STRETCH = (105, 80, 80, 62)
 
+    # Bajo este ancho las cajas IN/OUT de procedencia se apilan: lado a
+    # lado piden 300-337 px y la tarjeta del Diagnóstico recibe 280 con el
+    # inspector a su ancho por defecto (auditoría UI 3 §4.3, B1).
+    _APILAR_BAJO_PX = 360
+
     def __init__(self, spec: dict, parent=None):
         super().__init__(parent)
+        self._prov_lays = []
         self.setObjectName("atomBalance")
         self.setStyleSheet(
             f"#atomBalance {{ background:{_tok('bg_elev')}; "
@@ -624,6 +630,9 @@ class AtomBalanceCard(QFrame):
 
         for el in spec.get("elements") or []:
             lay.addWidget(self._element_block(el))
+        # Nace apilada (no pide más ancho que el de la tarjeta); se pone
+        # lado a lado en cuanto un resize le da espacio.
+        self._sync_apilado(0)
 
         note = spec.get("note")
         if note:
@@ -741,8 +750,13 @@ class AtomBalanceCard(QFrame):
         nm.setStyleSheet(f"color:{_tok('ink')}; border:0;")
         name_col.addWidget(nm)
         aw = QLabel(f"A = {el.get('A', '')}")
-        f_a = qfont(FONT_LABEL)
-        aw.setFont(QFont("IBM Plex Mono", int(FONT_LABEL[1])))
+        # Mono del token de valores, al tamaño del de labels y peso
+        # regular: lo mismo que pintaba el QFont literal, pero resuelto
+        # por qfont (fallback de pfd_fonts si Plex no está embebido).
+        f_a = qfont(FONT_VALUE)
+        f_a.setPointSizeF(float(int(FONT_LABEL[1])))
+        f_a.setWeight(QFont.Normal)
+        aw.setFont(f_a)
         aw.setStyleSheet(f"color:{_tok('ink_soft')}; border:0;")
         name_col.addWidget(aw)
         cell0.addLayout(name_col)
@@ -786,8 +800,21 @@ class AtomBalanceCard(QFrame):
                                     el.get("in_mols") or []), 1)
         pg.addWidget(self._prov_box("OUT · va a", "orange",
                                     el.get("out_mols") or []), 1)
+        self._prov_lays.append(pg)
         v.addWidget(prov)
         return wrap
+
+    def _sync_apilado(self, ancho: int):
+        """IN/OUT lado a lado si hay ancho; una sobre otra si no."""
+        d = (QBoxLayout.TopToBottom if ancho < self._APILAR_BAJO_PX
+             else QBoxLayout.LeftToRight)
+        for pg in self._prov_lays:
+            if pg.direction() != d:
+                pg.setDirection(d)
+
+    def resizeEvent(self, ev):
+        self._sync_apilado(ev.size().width())
+        super().resizeEvent(ev)
 
     def _prov_box(self, title: str, title_tok: str, mols) -> QFrame:
         box = QFrame()
@@ -814,7 +841,7 @@ class AtomBalanceCard(QFrame):
     def _mol_chip(self, m: dict) -> QLabel:
         chip = QLabel()
         chip.setTextFormat(Qt.RichText)
-        mono = "'IBM Plex Mono',monospace"
+        mono = f"'{qfont(FONT_VALUE).family()}',monospace"
         chip.setText(
             f'<span style="font-family:{mono}; font-size:{FONT_VALUE[1]}pt; '
             f'font-weight:600; color:{_tok("ink")};">{m.get("f", "")}</span>'

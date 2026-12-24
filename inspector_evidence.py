@@ -565,8 +565,9 @@ def wh_stage_book_spec(block, fs) -> Optional[dict]:
             "rows": rows,
             "chips": [],
             "provenance": None,
-            "note": ("Tabla ↔ figura comparten el perfil tray-by-tray "
-                     "(misma fuente de datos: _wh_result)."),
+            "note": ("Tabla ↔ figura comparten el perfil etapa por "
+                     "etapa: es el mismo resultado de Wang-Henke y "
+                     "alternar no recalcula nada."),
             "warn": None,
             "source": "Seader/Henley §10 (Wang-Henke MESH) · "
                       "perfil tray-by-tray",
