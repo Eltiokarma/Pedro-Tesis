@@ -213,6 +213,18 @@ SPECS: Dict[str, List[tuple]] = {
         ("line", "d", 26, 32, 74, 68),
         ("line", "d", 26, 68, 74, 32),
     ],
+    # A3.1 — trampa de vapor.  Símbolo usual de P&ID (ISO 10628-2
+    # 'steam-trap' de pfd_symbols): círculo con una «T» sobre la línea;
+    # puertos entrada/descarga a 0.56 y vapor retenido arriba
+    # (equipment_ports.STEAM_TRAP_PORTS).
+    "trampa": [
+        ("line", "o", 8, 56, 32, 56),
+        ("line", "o", 68, 56, 92, 56),
+        ("line", "d", 50, 38, 50, 12),
+        ("circle", "body_o", 50, 56, 18),
+        ("line", "o", 41, 48, 59, 48),
+        ("line", "o", 50, 48, 50, 66),
+    ],
     "tambor": [
         ("rect", "body_o", 12, 38, 76, 24, 12),
         ("line", "d", 20, 52, 80, 52, (3, 2)),
