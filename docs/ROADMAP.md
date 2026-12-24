@@ -323,7 +323,7 @@ que los propios documentos dejaron escritos:
     desaparición y aparición de vapor, condensación); gate 9/9 con formas
     cerradas, venteo integrado en T, ecuaciones (V_w, p) de Åström y Bell
     (adaptación documentada; transcrito, cotejo pendiente) y BDF/Radau
-    (PR PR_C5B). Sin «swell», región 3 ni acople a la red de presiones.
+    (PR #181). Sin «swell», región 3 ni acople a la red de presiones.
 - [ ] C6 Comparación **ejecutada** contra otro simulador (OpenModelica o
   DWSIM instalados), no solo leer su código.
 

@@ -28,7 +28,7 @@ validación experimental.
 | 11 | [Soplo único de Anzelius–Schumann](INTERCAMBIADOR_SOPLO_UNICO.md) (C2, avance) | #159 | `dynamic_heat_exchanger_single_blow.py` (sobre `dynamic_heat_exchanger.py` sin cambios) | `gate_dynamic_heat_exchanger_single_blow.py` | `test_dynamic_heat_exchanger_single_blow*.py` |
 | 12 | [Redes con varios fluidos](REDES_MULTIFLUIDO.md) (C3a) | #159 | `dynamic_network.py` (`dynamic-network/v3`), `dynamic_network_multifluid_examples.py` | `gate_dynamic_network_multifluid.py` | `test_dynamic_network_multifluid*.py` |
 | 13 | [Redes con presiones nodales](REDES_CON_PRESION.md) (C5a) | #178 | `dynamic_pressure_network.py`, `dynamic_pressure_network_examples.py`, `dynamic_pressure_network_cli.py` | `gate_dynamic_pressure_network.py` | `test_dynamic_pressure_network*.py` |
-| 14 | [Recipiente con cambio de fase](CAMBIO_DE_FASE.md) (C5b) | PR_C5B | `dynamic_phase_vessel.py`, `dynamic_phase_vessel_examples.py`, `dynamic_phase_vessel_cli.py` | `gate_dynamic_phase_vessel.py` | `test_dynamic_phase_vessel*.py` |
+| 14 | [Recipiente con cambio de fase](CAMBIO_DE_FASE.md) (C5b) | #181 | `dynamic_phase_vessel.py`, `dynamic_phase_vessel_examples.py`, `dynamic_phase_vessel_cli.py` | `gate_dynamic_phase_vessel.py` | `test_dynamic_phase_vessel*.py` |
 
 La auditoría física industrial (#151) corrigió balances del motor
 **estacionario**; no es parte del transitorio, pero es la base de la que este

@@ -74,7 +74,7 @@ resultado · qué quedó pendiente.
   jacobiana por diferencias con arranque en caliente rompía la conservación
   (1,4 % con BDF rtol 1e-6), corregido con memoria por nivel · pendiente:
   cambio de fase (C5b), red mallada publicada, inercia del fluido.
-- 2026-12-24 · C5b (cambio de fase) · PR PR_C5B · `dynamic-phase-vessel/v1`:
+- 2026-12-24 · C5b (cambio de fase) · PR #181 · `dynamic-phase-vessel/v1`:
   recipiente rígido de agua en equilibrio líquido-vapor con IF97, estados
   (M, U), eventos de fase explícitos (secado, desaparición/aparición de vapor,
   condensación); gate 9/9 (tiempos de frontera cerrados 9e-16, venteo
