@@ -1678,6 +1678,22 @@ def _solve_energy_iteration(fs, tol_T=0.5, skipped=None):
                         (s.name, s.temperature) for s in fs.streams.values()
                         if s.src == b.id)
                 continue
+        # A4: la mirilla (A3.8) es un paso directo con ΔP despreciable: la
+        # salida es el mismo estado que la entrada (T, fase y título).  Sin
+        # esto la descarga bifásica de una trampa se invertía como líquido
+        # y la mirilla mostraba agua a 184 °C y 2 bar.
+        if (b.eq_type or "") == "Sight glass — flow":
+            _io = _passthrough_io(b, fs)
+            if _io is not None and _io[0].mass_flow > 0:
+                _sin, _sout = _io
+                if (not _is_temp_locked(_sout)
+                        and abs(_sout.temperature - _sin.temperature) > 1e-9):
+                    _sout.temperature = _sin.temperature
+                    propagated.append((_sout.name, _sin.temperature))
+                if not getattr(_sout, "phase_locked", False):
+                    _sout.phase = _sin.phase
+                    _sout.vapor_fraction = _sin.vapor_fraction
+            continue
 
         ins  = [s for s in fs.streams.values() if s.dst == b.id and getattr(s, "stream_kind", "mass") == "mass"
                 and not getattr(s, "auto_aux", False)]
@@ -3912,6 +3928,24 @@ def effective_split_fractions(fs, block):
     return [(s, f / total) for s, f in pairs]
 
 
+def _resplit_unbalanced_active_splitters(fs, tol_rel=MASS_TOL_REL):
+    """A4: vuelve a correr solve_splitters solo si algún splitter activo
+    quedó con Σsal ≠ Σent por encima de la tolerancia de masa."""
+    for b in fs.blocks.values():
+        if not getattr(b, "splitter_active", False):
+            continue
+        ins = [s for s in fs.streams.values() if s.dst == b.id
+               and getattr(s, "stream_kind", "mass") == "mass"]
+        outs = [s for s in fs.streams.values() if s.src == b.id
+                and getattr(s, "stream_kind", "mass") == "mass"]
+        m_in = sum(s.mass_flow for s in ins)
+        m_out = sum(s.mass_flow for s in outs)
+        if m_in > 0 and abs(m_in - m_out) / max(m_in, m_out) >= tol_rel:
+            solve_splitters(fs)
+            return True
+    return False
+
+
 def solve_splitters(fs):
     """Para cada bloque con splitter_active=True, distribuye el feed
     según splitter_fractions y propaga composición idéntica a todos
@@ -5055,6 +5089,33 @@ def _is_pure_service_scc(scc_block_ids, fs):
                                  for s in streams)
 
 
+def _is_steam_demand_scc(scc_block_ids, fs):
+    """A4: True si el SCC es un lazo de vapor y condensado cerrado por un
+    desaireador activo: agua pura en todas sus corrientes internas.
+
+    Su caudal no sale de un tear: lo fijan la demanda de vapor de los
+    usuarios (por entalpía, ``size_declared_hx_utilities``), el balance del
+    desaireador y el agua del desobrecalentador, que el solver resuelve
+    DESPUÉS del tearing.  Con Wegstein corriendo antes, el semilla colapsa a
+    0 o converge a caudales que la propagación posterior ya no corrige
+    (solo llena ceros).  Por eso se exime, como los lazos puros de servicio.
+    Criterio estrecho: ningún ejemplo sin desaireador cambia."""
+    import deaerator as _da
+    ids = set(scc_block_ids)
+    if not any(_da.is_active_deaerator(fs.blocks[bid]) for bid in ids
+               if bid in fs.blocks):
+        return False
+    streams = _streams_in_scc(scc_block_ids, fs)
+    if not streams:
+        return False
+    for st in streams:
+        comp = st.composition or ({st.main_component: 1.0}
+                                  if st.main_component else {})
+        if comp and set(k for k, v in comp.items() if v > 1e-6) - {"water"}:
+            return False
+    return True
+
+
 def _streams_in_scc(scc_block_ids, fs):
     """Streams cuyos src y dst están ambos en el SCC."""
     bids = set(scc_block_ids)
@@ -6030,6 +6091,7 @@ def solve(fs, max_iter=MAX_ITER):
     sccs = _strongly_connected_components(recycle_fs)
     recycle_sccs = [scc for scc in sccs if _is_recycle_scc(scc, recycle_fs)]
     service_loop_sccs = []
+    steam_loop_sccs = []     # A4: lazos de vapor y condensado por demanda
     if recycle_fs is not fs:
         for scc in _strongly_connected_components(fs):
             if not _is_recycle_scc(scc, fs):
@@ -6063,6 +6125,9 @@ def solve(fs, max_iter=MAX_ITER):
             continue  # ya está resuelto por closure
         if _is_pure_service_scc(scc, fs):
             service_loop_sccs.append(scc)
+            continue
+        if _is_steam_demand_scc(scc, recycle_fs):
+            steam_loop_sccs.append(scc)
             continue
         rs = _solve_recycle_multitear(recycle_fs, scc)
         result.recycle_solutions.append(rs)
@@ -6347,6 +6412,13 @@ def solve(fs, max_iter=MAX_ITER):
         # A3.3: el vapor del desaireador depende de las T de los retornos.
         import deaerator as _da
         _da.solve_deaerators(fs)
+        # A4: un splitter activo cuya entrada cambió dentro de este lazo
+        # (p. ej. el retorno de condensado, que depende del revaporizado de
+        # los tanques flash) re-reparte con la entrada actual: la iteración
+        # de masa solo llena salidas en cero y lo dejaba desbalanceado.
+        # Solo si el desbalance ya sería un error (≥ MASS_TOL_REL): los
+        # residuos sub-tolerancia de un reciclo convergido no se tocan.
+        _resplit_unbalanced_active_splitters(fs)
         for _ in range(max_iter):
             if not _solve_mass_iteration(fs):
                 break
@@ -6463,6 +6535,15 @@ def solve(fs, max_iter=MAX_ITER):
                 f"circulación fija analítica, {m_txt}")
         except Exception:
             pass
+
+    # A4: lazos de vapor y condensado exentos de Wegstein (paso 3).  Si al
+    # final quedara una corriente sin resolver o un bloque sin cerrar, lo
+    # reportan los chequeos de siempre (unresolved / balance de masa).
+    for scc in steam_loop_sccs:
+        names = [fs.blocks[bid].name for bid in scc]
+        result.service_loops.append(
+            f"ℹ Lazo de vapor y condensado ({' → '.join(names)}): caudal "
+            f"fijado por la demanda de vapor y el desaireador, sin tearing")
 
     # Lado-aire de los air-coolers (role='ambient'): dimensionar desde el
     # duty.  size_utility_streams sólo cubre role='utility', así que el aire
