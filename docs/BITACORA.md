@@ -65,3 +65,9 @@ resultado · qué quedó pendiente.
   los números del CSV con 1,5e-9 de tolerancia y el texto exacto; reproduce
   el fallo del CI de #161 (…653 frente a …654) y deja de fallar ·
   pendiente: nada.
+- 2026-12-24 · D3.3 Cp con fuente para `quicklime` y `sodium_oleate` · PR #170 ·
+  CaO con el Shomate de NIST (298 a 3200 K), oleato estimado por Laštovka y
+  otros (2008) con incertidumbre declarada; fuera de rango, Cp del límite y
+  aviso; `cement` y `soap` pasan a `ok` (quedan 6 `warning`), golden solo
+  de esas dos claves · pendiente: Karma decide si `limestone` y `soap`
+  avisan (D3.5).

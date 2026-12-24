@@ -39,6 +39,9 @@
   *Actualización 2026-12-15 (D3, PR #161): quedan 8 en `warning`;
   `feed_effluent` y `hen` se arreglaron. La causa de cada uno está en
   `docs/D3_EJEMPLOS_WARNING.md`.*
+  *Actualización 2026-12-24 (D3.3, PR #170): quedan 6 en `warning`;
+  `cement` y `soap` pasan a `ok` con Cp con fuente
+  (`docs/D3_3_CP_SOLIDOS.md`).*
 - No existía un roadmap ni un documento de visión. Lo más cercano es
   `docs/CONCEPTO_FICHA_SIMULABLE.md`, que se declara a sí mismo «concepto,
   no plan».
@@ -332,13 +335,20 @@ que los propios documentos dejaron escritos:
   - [ ] D3.2 `feed_effluent` y `hen`: el efluente se declara líquido por
     encima de su presión de vapor (tolueno a 250 °C: 16,4 bar contra 5 bar).
     Corregir la presión o la fase, y agregar un detector de fase imposible.
-  - [ ] D3.3 Cp con fuente para `quicklime` (Shomate de NIST para CaO) y
-    `sodium_oleate`. Decidir si `limestone` y `soap` (hoy `info`) deben
-    avisar igual que `quicklime`.
+  - [x] ✅ 2026-12-24 (PR #170) D3.3 Cp con fuente para `quicklime`
+    (Shomate de NIST para CaO, 298 a 3200 K) y `sodium_oleate` (estimado
+    por Laštovka y otros 2008, 0 a 100 °C, probablemente bajo en 10 a
+    25 %). Fuera de rango: Cp del límite y aviso `property_range`.
+    `cement` y `soap` pasan a `ok`. Ver `docs/D3_3_CP_SOLIDOS.md`.
   - [ ] D3.4 (interfaz, Frente B) Informe del solver: `_n_warn` no cuenta
     `hx_warnings` ni `consistency_warnings`, así que muestra «Convergió con
     advertencias» con 0 advertencias. Listarlas, y que el aviso `model_scope`
-    no diga «cracking» en hornos que no lo son.
+    no diga «cracking» en hornos que no lo son. De paso: en tema oscuro el
+    cuerpo del informe se ve gris claro (scroll transparente sin paleta
+    global; capturas `d3_3_*_informe_dark_*`).
+  - [ ] D3.5 Decidir si `limestone` y `soap` (hoy `info`) deben avisar
+    igual que lo hacía `quicklime` (pregunta en la sección 8).
+    *Requiere: Karma.*
 - [ ] D4 Centrífuga: `S-slurry` sin entalpía resoluble.
 
 ## 7. Visión (no es plan todavía)
@@ -369,6 +379,10 @@ Siguen abiertas:
   aquí cuando se tenga. *(2026-12-15: la mirilla ya existe como bloque
   —A3.8— bajo la suposición de que son mirillas/visores; falta que Karma
   lo confirme.)*
+- D3.5: `limestone` (CaCO₃, Cp 0,840 kJ/kg·K constante y sin fuente) y
+  `soap` están en `material_pseudo_allowed` y solo dan `info`. ¿Deben
+  avisar (`warning`) como lo hacía `quicklime` antes de tener fuente, o
+  basta el `info`? D3.3 no lo cambió (`docs/D3_3_CP_SOLIDOS.md`).
 
 ## 9. Ritual diario sugerido para el agente
 
