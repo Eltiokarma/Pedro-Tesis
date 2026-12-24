@@ -65,7 +65,7 @@ resultado · qué quedó pendiente.
   los números del CSV con 1,5e-9 de tolerancia y el texto exacto; reproduce
   el fallo del CI de #161 (…653 frente a …654) y deja de fallar ·
   pendiente: nada.
-- 2026-12-24 · Decisiones de Karma (0.3 y A3.8) · PR #N · 0.3 queda aplazada
+- 2026-12-24 · Decisiones de Karma (0.3 y A3.8) · PR #176 · 0.3 queda aplazada
   por Karma (rama por defecto sin cambiar, «hay que dejarlo») y ya no figura
   como pendiente suya. «Ojos de seguridad» = mirillas, confirmado («creo que
   sí se refiere a las mirillas»): el inspector de la mirilla deja de mostrar
