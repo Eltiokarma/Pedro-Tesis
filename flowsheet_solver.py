@@ -801,6 +801,10 @@ def _solve_mass_iteration(fs):
         # estado de la descarga los fija steam_trap (misma regla que
         # solve_steam_traps), no el balance genérico.
         if _trap.is_trap(b):
+            # Propuesta (pendiente de Karma): fallada abierta con entrada
+            # de vapor libre → la fuga de Napier es una demanda que se
+            # lleva aguas arriba, hasta el cabezal (como el desaireador).
+            propagated.extend(_trap.apply_leak_demand(b, fs))
             if _trap.apply_trap(b, fs):
                 propagated.extend((s.name, s.mass_flow) for s in outs)
             continue

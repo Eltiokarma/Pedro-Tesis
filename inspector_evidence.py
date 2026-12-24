@@ -1592,6 +1592,9 @@ def steam_trap_text(block, fs) -> Optional[str]:
                     f"Napier:       W = 51,45·C·A·P₁ = {st['napier_kgh']:,.1f} "
                     f"kg/h  (d = {st['d_mm']:g} mm, C = {st['coef']:g}: "
                     f"supuestos)")
+            if st.get("demanda"):
+                lines.append("Demanda:      la fuga se toma del cabezal "
+                             "aguas arriba (entrada = W)")
             lines.append("Balance: masa Σin = Σout; Σ(ṁ·h) conservada "
                          "(isoentálpica, misma h del solver)")
         lines.append(f"Fuente: {_trap._FUENTE}")
@@ -1628,7 +1631,8 @@ def steam_trap_metrics(block, fs) -> Optional[dict]:
             {"key": "loss", "label": "Vapor perdido",
              "value": f"{st['perdida_kgh']:,.1f}", "unit": "kg/h",
              "state": "danger" if st["perdida_kgh"] > 0 else "auto",
-             "sub": "en el balance"},
+             "sub": ("tomado del cabezal" if st.get("demanda")
+                     else "en el balance")},
             {"key": "napier", "label": "Napier",
              "value": (f"{st['napier_kgh']:,.1f}" if st["fallada"]
                        and st["napier_kgh"] > 0 else "—"),
