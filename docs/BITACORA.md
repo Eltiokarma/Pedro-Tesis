@@ -31,6 +31,11 @@ resultado · qué quedó pendiente.
   `expm` de dos circuitos 4,5e-6 K, ε–NTU con Cr = 0,754 de orden 0,996,
   cotejo con el intercambiador aislado 1,2e-5 K; v1/v2 y gates dependientes
   idénticos · pendiente: adaptador del lienzo, Cp(T), editor Qt v3.
+- 2026-12-15 · B1–B8 (Auditoría UI 3 §4.3) · PR #164 · Ocho arreglos, un
+  commit cada uno, con test en `tests/test_auditoria_ui3_menores.py` y
+  capturas antes/después; el chip «auto» en oscuro pasa de 1,2:1 a 6,2:1;
+  B5 sin cambio visual (0 píxeles) · pendiente: fila de totales del
+  balance de átomos (~296 px contra 280), decisión de diseño.
 - 2026-12-15 · A3.7 + A3.8 · #163 · rama `claude/zealous-johnson-qqt4r9-a3-psv-mirilla` ·
   PSV (`Valve — relief`) como equipo de proceso: abre a P ≥ ajuste, alivia
   hasta la capacidad declarada y advierte si no alcanza; mirilla

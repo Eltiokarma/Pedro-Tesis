@@ -345,26 +345,31 @@ welcome (§3.1) nacía sin padre y PySide lo destruía dos veces. Arreglado
 y con test de regresión en subproceso. Lección: correr la suite mirando
 el código de salida, no solo el resumen.
 
-### 4.3 Menores
+### 4.3 Menores — CERRADO (2026-12-15, Frente B del roadmap, PR #164)
 
-- **MEDIA** — `AtomBalanceCard._element_block` (`book_table.py`): las
+Un commit por ítem; tests en `tests/test_auditoria_ui3_menores.py`;
+capturas antes/después en `docs/capturas/B1…B8_*.png`
+(`tools/capturas_frente_b.py`).  Lo que quedó abierto se dice en cada ítem.
+
+- **CERRADO (B1)** · **MEDIA** — `AtomBalanceCard._element_block` (`book_table.py`): las
   cajas IN/OUT lado a lado piden 300-337 px contra 280; con la grilla de
   métricas (~304 px) el Diagnóstico aún scrollea de costado. *Fix:* apilar
-  bajo ~360 px.
-- **BAJA** — La nota de Wang-Henke muestra el nombre interno `_wh_result`
+  bajo ~360 px.  *Hecho:* se apilan bajo 360 px.  Sigue la fila de
+  totales (~296 px, grilla del bundle): anotado en el roadmap.
+- **CERRADO (B2)** · **BAJA** — La nota de Wang-Henke muestra el nombre interno `_wh_result`
   (`inspector_evidence.py`).
-- **BAJA** — `hx_inspector`: el badge dice «Sinnott 2024» y la tarjeta WHB
+- **CERRADO (B3)** · **BAJA** — `hx_inspector`: el badge dice «Sinnott 2024» y la tarjeta WHB
   «Sinnott '19»; el rango WHB «20 000 – 800 000» no tiene unidad; el vapor
   exportado usa 8000 h/año y el sistema de unidades 8760 h.
-- **BAJA** — El header colapsable de `RigorousBlock` no es alcanzable por
+- **CERRADO (B4)** · **BAJA** — El header colapsable de `RigorousBlock` no es alcanzable por
   teclado ni tiene tooltip.
-- **BAJA** — Las fichas de moléculas IN/OUT de `book_table.py` hardcodean
+- **CERRADO (B5)** · **BAJA** — Las fichas de moléculas IN/OUT de `book_table.py` hardcodean
   «IBM Plex Mono» en vez de pasar por los tokens de fuente.
-- **BAJA (dark)** — El chip «auto» de los campos del inspector es gris
+- **CERRADO (B6)** · **BAJA (dark)** — El chip «auto» de los campos del inspector es gris
   sobre gris.
-- **BAJA** — El badge de tipo de TB-101 (turbina de vapor) dice «PUMP»
+- **CERRADO (B7)** · **BAJA** — El badge de tipo de TB-101 (turbina de vapor) dice «PUMP»
   en el header del inspector.
-- **BAJA** — Las entradas del combo comercial no se agrupan por marca.
+- **CERRADO (B8)** · **BAJA** — Las entradas del combo comercial no se agrupan por marca.
 
 ---
 

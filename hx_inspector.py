@@ -53,6 +53,14 @@ def _classify_warning(text: str, F: Optional[float]) -> Optional[dict]:
     return {"kind": "approach_low", "desc": text}     # genérico (warn)
 
 
+# Edición de cada correlación de costo, como la cita `equipment_costs`
+# (cabecera «FUENTES BIBLIOGRÁFICAS MIXTAS» y el `source` de cada equipo:
+# «Turton_2018_AppA», «Sinnott_2019_Table_6.6»).  El badge de Economía y
+# la tarjeta WHB leen el año de acá para no contradecirse (auditoría UI 3
+# §4.3, B3: el badge decía «Sinnott 2024» y la tarjeta «Sinnott '19»).
+EDICION_CORRELACION = {"turton": "2018", "sinnott": "2019"}
+
+
 def _whb_range(eq_type: str):
     """Rango RECOMENDADO de operación Sinnott Table 6.6 (no el ceiling
     de extrapolación del catálogo): packaged 5–50 t/h, field 20–800 t/h."""
@@ -130,7 +138,13 @@ def build_hx_viewmodel(block, fs) -> Optional[dict]:
             mism = bool(wd.get("scale_mismatch", False))
             variant = ("Field erected" if "field" in block.eq_type.lower()
                        else "Packaged")
-            steam_t_yr = steam * 8000.0 / 1000.0   # 8000 h/yr operación
+            # Mismas horas de operación que el sistema de unidades
+            # (flowsheet_units.HOURS_PER_YEAR = 8760, servicio continuo):
+            # antes 8000 fijas, y este «tm/año» no cuadraba con los tm/año
+            # del resto de la app.  Solo se muestra: ningún cálculo
+            # económico lo consume (revenue_usd_y es None).
+            import flowsheet_units as funits
+            steam_t_yr = steam * funits.HOURS_PER_YEAR / 1000.0
             vm["whb"] = {
                 "steam_kg_per_h": steam, "range_min": rmin, "range_max": rmax,
                 "variant": variant, "scale_mismatch": mism, "fuera_rango": fuera,
@@ -605,6 +619,11 @@ class WHBSubcomponent(QFrame):
             # porque la fila ya va justa en el ancho por defecto del dock.
             l.setStyleSheet(f"color:{TOK['ink_mute']};"); l.setFixedWidth(104)
             l.setWordWrap(True)
+            # Ancho fijo ⇒ el alto que pide el texto envuelto se conoce:
+            # se exige, porque la fila horizontal no propaga el
+            # heightForWidth y un rótulo de tres líneas («Rango Field
+            # erected (kg/h)») quedaba cortado en alto.
+            l.setMinimumHeight(l.heightForWidth(104))
             r.addWidget(l)
             v = QLabel(value); v.setFont(qfont(FONT_VALUE))
             v.setStyleSheet(f"color:{TOK['ink']};")
@@ -614,10 +633,15 @@ class WHBSubcomponent(QFrame):
             return r
         lay.addLayout(row("Tasa de vapor", f"{_grp(whb['steam_kg_per_h'])} kg/h",
                           HXSourceRibbon("computed_from_streams")))
-        src = QLabel("Sinnott '19"); src.setFont(qfont(FONT_HINT))
+        src = QLabel(f"Sinnott {EDICION_CORRELACION['sinnott']}")
+        src.setFont(qfont(FONT_HINT))
         src.setStyleSheet(f"color:{TOK['sinnott_ink']};")
-        lay.addLayout(row(f"Rango {whb['variant']}",
-                          f"{_grp(whb['range_min'])} – {_grp(whb['range_max'])}", src))
+        # La unidad va en el rótulo (que envuelve), no en el valor: al
+        # lado de «Sinnott 2019» el valor con «kg/h» ensanchaba la
+        # tarjeta ~30 px.  Es la unidad de S en la Tabla 6.6 (S_unit).
+        lay.addLayout(row(f"Rango {whb['variant']} (kg\u2060/\u2060h)",
+                          f"{_grp(whb['range_min'])} – {_grp(whb['range_max'])}",
+                          src))
         if whb.get("steam_exported_t_y") is not None:
             lay.addLayout(row("Vapor exportado",
                               f"{_grp(whb['steam_exported_t_y'])} tm/año", None))
@@ -711,7 +735,7 @@ def make_correlation_badges(block, on_open) -> Optional[QWidget]:
                                  P_op_bar=float(getattr(block, "P_op_bar", 1.0) or 1.0))
     except Exception:
         return None
-    year = "2024"
+    year = EDICION_CORRELACION.get(corr, "")
     is_sinnott = corr == "sinnott"
     method = "hand" if is_sinnott else "fbm"
     factor = float(pc.get("FBM", 3.5) or 3.5)
@@ -726,6 +750,33 @@ def make_correlation_badges(block, on_open) -> Optional[QWidget]:
 # ════════════════════════════════════════════════════════════════════
 #  RigorousBlock (disclosure colapsable)
 # ════════════════════════════════════════════════════════════════════
+class _HeaderPlegable(QFrame):
+    """Header de un bloque plegable alcanzable por teclado: toma foco con
+    Tab, se activa con clic, Enter o Espacio, y muestra el foco con el
+    mismo estilo que los campos del inspector (fondo bg_mute + borde
+    accent de 1 px, como el tag editable del header)."""
+    activado = Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("rigHd")
+        self.setFocusPolicy(Qt.StrongFocus)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setStyleSheet(
+            f"#rigHd {{ border:1px solid transparent; border-radius:8px; }} "
+            f"#rigHd:focus {{ background:{TOK['bg_mute']}; "
+            f"border:1px solid {TOK['accent']}; }}")
+
+    def mousePressEvent(self, e):
+        self.activado.emit()
+
+    def keyPressEvent(self, e):
+        if e.key() in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
+            self.activado.emit()
+            return
+        super().keyPressEvent(e)
+
+
 class RigorousBlock(QFrame):
     def __init__(self, vm: dict, default_open=False, parent=None):
         super().__init__(parent)
@@ -735,8 +786,10 @@ class RigorousBlock(QFrame):
             f"border-radius:9px; }}" + _QSS_LABELS_TRANSPARENTES)
         root = QVBoxLayout(self); root.setContentsMargins(0, 0, 0, 0); root.setSpacing(0)
 
-        self._hd = QFrame(); self._hd.setCursor(Qt.PointingHandCursor)
-        hl = QHBoxLayout(self._hd); hl.setContentsMargins(12, 10, 12, 10); hl.setSpacing(8)
+        self._hd = _HeaderPlegable()
+        # 11/9 + el borde de 1 px del header (transparente sin foco) =
+        # los 12/10 de antes: el contenido no se corre.
+        hl = QHBoxLayout(self._hd); hl.setContentsMargins(11, 9, 11, 9); hl.setSpacing(8)
         self._tri = hi.GlyphLabel("tri-right", 10, TOK["ink_soft"], 0)
         hl.addWidget(self._tri)
         tl = QLabel("Diseño riguroso"); tl.setFont(qfont(FONT_LABEL))
@@ -745,7 +798,7 @@ class RigorousBlock(QFrame):
         sub = QLabel("servicio · pasos · U"); sub.setFont(qfont(FONT_VALUE))
         sub.setStyleSheet(f"color:{TOK['ink_soft']};")
         hl.addWidget(sub); hl.addStretch(1)
-        self._hd.mousePressEvent = lambda e: self._toggle()
+        self._hd.activado.connect(self._toggle)
         root.addWidget(self._hd)
 
         self._body = QFrame()
@@ -792,3 +845,7 @@ class RigorousBlock(QFrame):
     def _sync_tri(self):
         self._tri.set_glyph("tri-down" if self._open else "tri-right",
                             TOK["accent"] if self._open else TOK["ink_soft"])
+        self._hd.setToolTip(
+            ("Ocultar" if self._open else "Mostrar")
+            + " el diseño riguroso: servicio, pasos y U (clic, Enter o "
+              "Espacio)")

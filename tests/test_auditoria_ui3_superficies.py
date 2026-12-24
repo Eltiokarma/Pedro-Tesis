@@ -168,7 +168,7 @@ def test_whb_rotulos_no_se_truncan(app):
     w.show()
     app.processEvents()
     rotulos = [l for l in w.findChildren(QLabel)
-               if l.text() in ("Tasa de vapor", "Rango Field erected",
+               if l.text() in ("Tasa de vapor", "Rango Field erected (kg\u2060/\u2060h)",
                                "Vapor exportado")]
     assert len(rotulos) == 3
     for l in rotulos:

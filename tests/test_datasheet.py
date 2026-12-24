@@ -346,7 +346,10 @@ class TestDialogoEquipoComercialQt(unittest.TestCase):
         p = self._panel_ficha(b)
         cb = p._extras.get("equipo_comercial")
         self.assertIsNotNone(cb, "tipo con catálogo debe mostrar el selector")
-        self.assertEqual(cb.count(), 15)  # placeholder+14
+        # placeholder + 14 modelos + un rótulo por marca (no elegible)
+        modelos = [i for i in range(1, cb.count())
+                   if cb.model().item(i).isEnabled()]
+        self.assertEqual(len(modelos), 14)
         idx = cb.findData("Atlas Copco|GA 90")
         self.assertGreater(idx, 0)
         cb.blockSignals(True); cb.setCurrentIndex(idx); cb.blockSignals(False)
