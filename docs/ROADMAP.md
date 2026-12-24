@@ -466,6 +466,13 @@ Siguen abiertas:
   balance si el flowsheet le manda ese vapor a la trampa (hoy se declara
   aguas arriba). ¿En A4/A5 la fuga debe tirar vapor vivo del cabezal
   automáticamente, como una demanda? *(2026-12-24, PR #169.)*
+- Rocío del economizador (A3.6, 2026-12-24): con el límite fijo de 120 °C
+  el aviso del extremo frío salta siempre con BFW del desaireador
+  (~105 °C), también con gas natural. ¿El límite sale del combustible
+  declarado (gas natural: rocío del agua IF97, ~58 °C; fuel oil o carbón
+  con azufre: Verhoff-Banchero, sin página verificada; sin declarar:
+  120 °C con aviso de supuesto)? *Propuesta en PR #188, pendiente de
+  Karma.*
 - Hidráulica con agua pura (A2.5, 2026-12-24): el inspector ya muestra ρ
   y μ de IF97 / IAPWS 2008, pero `pressure_drop` (ΔP de tuberías) sigue
   con el modelo, que para agua pura se desvía bastante (BFW a 60 bar y

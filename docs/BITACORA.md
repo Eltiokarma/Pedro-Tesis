@@ -120,3 +120,4 @@ resultado · qué quedó pendiente.
   como pendiente suya. «Ojos de seguridad» = mirillas, confirmado («creo que
   sí se refiere a las mirillas»): el inspector de la mirilla deja de mostrar
   la advertencia de suposición (capturas `a3_8_confirmada_{antes,despues}_*`).
+- 2026-12-24 · Propuesta rocío del economizador (A3.6, §8) · PR #188 · rama `claude/zealous-johnson-qqt4r9-econ-rocio` · el límite del extremo frío sale del combustible declarado (gas natural: rocío del agua IF97, 57,7 °C en el gas tipo; fuel oil/carbón con S: Verhoff-Banchero, 144–155 °C, sin página verificada; sin declarar: 120 °C con aviso de supuesto); ningún ejemplo usa economizador, goldens sin cambio; suite 2382 passed, 3 skipped, salida 0; gates 65/65 · pendiente: decisión de Karma y verificar Verhoff-Banchero con página.
