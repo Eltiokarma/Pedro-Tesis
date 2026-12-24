@@ -419,6 +419,15 @@ EQUIPMENT_DATA = {
              S_param="Flow", S_unit="m³/h",
              S_min=0.5, S_max=100, categoria="Valves",
              source="supuesto_A3.4_curva_valvula_alivio"),
+    # A3.3 — desaireador de bandejas.  SUPUESTO DE COSTO: Turton App. A no
+    # trae desaireadores; se reusa la curva de «Vessel — horizontal» (el
+    # tanque de almacenamiento domina el costo; el domo de bandejas no se
+    # cuenta).  S = volumen del tanque.  No es un dato publicado.
+    "Deaerator — tray":
+        dict(K1=3.5565, K2=0.3776, K3=0.0905,
+             S_param="Volume", S_unit="m³",
+             S_min=0.1, S_max=628, categoria="Vessels",
+             source="supuesto_A3.3_curva_recipiente_horizontal"),
     # Mirilla / visor de flujo en línea (A3.8).  SUPUESTO DE COSTO: no hay
     # correlación publicada de mirillas en Turton App A ni en Sinnott
     # Tabla 6.6; se reusa la curva de «Valve — relief» (cuerpo simple, sin
@@ -429,6 +438,32 @@ EQUIPMENT_DATA = {
              S_param="Flow", S_unit="m³/h",
              S_min=0.5, S_max=100, categoria="Valves",
              source="supuesto_A3.8_curva_valvula_alivio"),
+    # A3.1 — trampa de vapor.  SUPUESTO DE COSTO: no hay correlación
+    # publicada de trampas en Turton App A ni en Sinnott Tabla 6.6; se
+    # reusa la curva de «Valve — relief» (cuerpo simple sin actuador),
+    # igual que la mirilla.  No es un dato publicado: reemplazar por una
+    # cotización o una entrada del catálogo comercial (A7).
+    "Steam trap":
+        dict(K1=2.5670, K2=0.4500, K3=0.0,
+             S_param="Flow", S_unit="m³/h",
+             S_min=0.5, S_max=100, categoria="Valves",
+             source="supuesto_A3.1_curva_valvula_alivio"),
+    # A3.2 — tanque flash de revaporizado: es un recipiente vertical a
+    # presión; se usa la curva de «Vessel — vertical» (Turton App. A),
+    # misma correlación por volumen.
+    "Flash tank — condensate":
+        dict(K1=3.4974, K2=0.4485, K3=0.1074,
+             S_param="Volume", S_unit="m³",
+             S_min=0.3, S_max=520,  categoria="Vessels",
+             source="turton_vessel_vertical_A3.2"),
+    # A3.6 — economizador de gases de chimenea: Turton App. A no lo trae;
+    # se usa la curva del enfriador por aire (banco de tubos aleteados
+    # con gas por fuera), misma correlación por área.  Supuesto de costo.
+    "Heat exch. — economizer":
+        dict(K1=4.0336, K2=0.2341, K3=0.0497,
+             S_param="Heat transfer area", S_unit="m²",
+             S_min=10,  S_max=10000, categoria="Heat exchangers",
+             source="supuesto_A3.6_curva_air_cooler"),
 
     # -------- UTILITIES (planta de servicios auxiliares) --------
     # Caldera de vapor — equipo industrial que produce steam para el

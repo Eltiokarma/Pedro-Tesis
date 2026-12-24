@@ -105,10 +105,18 @@ BLOCK_DIMS: Dict[str, Tuple[int, int]] = {
     # desobrecalentador (tramo de cañería con boquilla de agua).
     "prv":               (56, 50),
     "desobrecalentador": (64, 44),
+    # A3.3 — desaireador (domo de bandejas sobre tanque horizontal).
+    "desaireador":       (68, 64),
     # A3.7 — válvula de seguridad (ángulo + resorte sobre ramal en T).
     "psv":             (56, 56),
     # A3.8 — mirilla / visor de flujo en línea.
     "mirilla":         (56, 36),
+    # A3.1 — trampa de vapor (círculo con T sobre la línea).
+    "trampa":          (52, 48),
+    # A3.2 — tanque flash de revaporizado (recipiente vertical).
+    "tanque_flash":    (56, 70),
+    # A3.6 — economizador (ducto vertical con serpentín).
+    "economizador":    (56, 70),
 }
 
 # Mapeo del tipo del mockup → eq_type canónico del catálogo
@@ -141,13 +149,19 @@ PALETTE_GROUPS: Dict[str, Tuple[str, ...]] = {
     "reactor":   ("reactor", "reactor_pfr", "reactor_jacket"),
     "mezclador": ("mezclador", "splitter", "valvula",
                   "prv", "desobrecalentador",           # A3.4
-                  "psv", "mirilla"),
+                  "psv", "mirilla",
+                  "trampa"),                            # A3.1
     "separador": ("separador", "tambor", "ciclon", "centrifuga",
-                  "filtro", "secador", "cristalizador"),
+                  "filtro", "secador", "cristalizador",
+                  "desaireador",                          # A3.3
+                  # A3.2
+                  "tanque_flash"),
     "columna":   ("columna", "platos", "platos_valve", "empaque",
                   "torre_enf", "torre_nat"),
     "hx":        ("hx", "hx_kettle", "hx_whb", "hx_aircooler",
-                  "hx_placa", "horno", "caldera", "caldera_water"),
+                  "hx_placa", "horno", "caldera", "caldera_water",
+                  # A3.6
+                  "economizador"),
     "bomba":     ("bomba", "compresor", "compresor_recip", "ventilador"),
     "tanque":    ("tanque", "ambient"),
 }
@@ -1846,8 +1860,16 @@ EQ_TYPE_TO_ISA: Dict[str, str] = {
     # A3.4
     "Valve — pressure reducing": "prv",
     "Attemperator — spray": "desobrecalentador",
+    # A3.3
+    "Deaerator — tray": "desaireador",
     "Valve — relief": "psv",
     "Sight glass — flow": "mirilla",
+    # A3.1
+    "Steam trap": "trampa",
+    # A3.2
+    "Flash tank — condensate": "tanque_flash",
+    # A3.6
+    "Heat exch. — economizer": "economizador",
     "Vessel — horizontal": "tambor",
     "Vessel — vertical": "separador",
 }
