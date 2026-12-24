@@ -982,7 +982,11 @@ def boiler_text(block, fs) -> Optional[str]:
             return None
         ins, outs = _io_streams(block, fs)
         feed = next((s for s in ins if s.mass_flow > 0), None)
-        steam = next((s for s in outs if s.mass_flow > 0), None)
+        # A3.5: con purga, el vapor es el del puerto «vapor_out»
+        steam = next((s for s in outs if s.mass_flow > 0
+                      and (s.src_port or "") == "vapor_out"), None) \
+            or next((s for s in outs if s.mass_flow > 0
+                     and (s.src_port or "") != "blowdown"), None)
         if feed is None or steam is None:
             return None
         duty = float(getattr(block, "duty", 0.0) or 0.0)
@@ -1006,7 +1010,335 @@ def boiler_text(block, fs) -> Optional[str]:
         return None
 
 
+# ── A3.4 Estación reductora: PRV y desobrecalentador ────────────────
+# Misma fuente que el solver (steam_station.prv_state / dsh_state).
+_PRV_FUENTE = ("estrangulamiento isoentálpico · h por IAPWS-IF97 (vapor) · "
+               "tag ISA 5.1 PCV")
+_DSH_FUENTE = ("balance de entalpía (Spirax Sarco, The Steam and Condensate "
+               "Loop, mód. 15.1) · h del solver: vapor IF97, agua Cp")
+
+
+def prv_text(block, fs) -> Optional[str]:
+    """Válvula reductora (A3.4): presión de ajuste aguas abajo,
+    estrangulamiento isoentálpico y sobrecalentamiento a la salida."""
+    try:
+        import steam_station as _ss
+        if not _ss.is_prv(block):
+            return None
+        if not _ss.is_active_prv(block):
+            return ("Presión de ajuste no declarada: el solver trata la "
+                    "válvula como paso directo.\nDeclarar la presión de "
+                    "ajuste aguas abajo en «Modo especial».")
+        st = _ss.prv_state(block, fs)
+        if st is None:
+            return None
+        lines = [
+            f"Estado:       {'regula' if st['regula'] else 'abierta del todo (no regula)'}",
+            f"P:            {st['P_in']:.2f} → {st['P_out']:.2f} bar a  "
+            f"(ajuste {st['P_set']:.2f} bar a = "
+            f"{st['P_set'] - _ss.P_ATM_BAR:.2f} bar g)",
+            f"T:            {st['T_in']:.1f} → {st['T_out']:.1f} °C",
+        ]
+        if st["h_in"] is not None:
+            lines.append(f"h:            {st['h_in']:.1f} kJ/kg = constante "
+                         f"(isoentálpica)")
+        if st["sobrecalentamiento_out"] is not None:
+            lines.append(f"Salida:       {st['sobrecalentamiento_out']:+.1f} K "
+                         f"sobre T_sat = {st['Tsat_out']:.1f} °C "
+                         f"(vapor sobrecalentado)")
+        lines.append(f"Caudal:       {st['m_kgh']:,.0f} kg/h")
+        lines.append("PSV aguas abajo: " + (st["psv_aguas_abajo"] or "ninguna"))
+        lines.append(f"Fuente: {_PRV_FUENTE}")
+        lines += [f"⚠ {a}" for a in st["avisos"]]
+        return "\n".join(lines)
+    except Exception:
+        return None
+
+
+def prv_metrics(block, fs) -> Optional[dict]:
+    """Estructurado de prv_text(). Misma fuente."""
+    try:
+        import steam_station as _ss
+        if not _ss.is_prv(block):
+            return None
+        if not _ss.is_active_prv(block):
+            return {"status": [{"text": "Sin presión de ajuste",
+                                "kind": "warn"}],
+                    "metrics": [], "figure": None,
+                    "warnings": ["Presión de ajuste no declarada: se trata "
+                                 "como válvula de paso. Declararla en "
+                                 "«Modo especial»."]}
+        st = _ss.prv_state(block, fs)
+        if st is None:
+            return None
+        sh = st["sobrecalentamiento_out"]
+        metrics = [
+            {"key": "P", "label": "P",
+             "value": f"{st['P_in']:.2f} → {st['P_out']:.2f}",
+             "unit": "bar a", "state": "auto",
+             "sub": f"ajuste {st['P_set']:.2f} bar a"},
+            {"key": "T", "label": "T",
+             "value": f"{st['T_in']:.1f} → {st['T_out']:.1f}",
+             "unit": "°C", "state": "auto", "sub": "isoentálpica"},
+            {"key": "sh", "label": "Sobrecal.",
+             "value": f"{sh:+.1f}" if sh is not None else "—", "unit": "K",
+             "state": "info",
+             "sub": (f"T_sat {st['Tsat_out']:.1f} °C"
+                     if st["Tsat_out"] is not None else "")},
+            {"key": "h", "label": "h",
+             "value": f"{st['h_in']:.1f}" if st["h_in"] is not None else "—",
+             "unit": "kJ/kg", "state": "info",
+             "sub": "se conserva (cero: líq. 25 °C)"},
+            {"key": "m", "label": "Caudal",
+             "value": f"{st['m_kgh']:,.0f}", "unit": "kg/h",
+             "state": "auto", "sub": "entra = sale"},
+            {"key": "psv", "label": "PSV",
+             "value": st["psv_aguas_abajo"] or "ninguna",
+             "state": "auto" if st["psv_aguas_abajo"] else "danger",
+             "sub": "aguas abajo (A6)"},
+            {"key": "src", "label": "Fuente", "value": "IF97",
+             "state": "info", "span": 3, "sub": _PRV_FUENTE},
+        ]
+        status = [{"text": "Regula" if st["regula"] else "No regula",
+                   "kind": "accent" if st["regula"] else "warn"}]
+        return {"status": status, "metrics": metrics, "figure": None,
+                "warnings": list(st["avisos"])}
+    except Exception:
+        return None
+
+
+def desuperheater_text(block, fs) -> Optional[str]:
+    """Desobrecalentador (A3.4): agua de inyección por balance de
+    entalpía hacia la T objetivo."""
+    try:
+        import steam_station as _ss
+        if not _ss.is_dsh(block):
+            return None
+        if not _ss.is_active_dsh(block):
+            return ("Sin T objetivo ni margen sobre saturación: el solver "
+                    "no calcula el agua de inyección.\nDeclararlos en "
+                    "«Modo especial».")
+        st = _ss.dsh_state(block, fs)
+        if st is None or st["T_obj"] is None:
+            return None
+        lines = [
+            f"Objetivo:     {st['T_obj']:.1f} °C ({st['origen_obj']}) a "
+            f"{st['P_out']:.2f} bar a; T_sat = {st['Tsat']:.1f} °C",
+            f"Vapor:        {st['m_s_kgh']:,.0f} kg/h a {st['T_in']:.1f} °C",
+            f"Agua:         {st['m_w_kgh']:,.0f} kg/h"
+            + (f"  (requerida {st['m_req_kgh']:,.0f})"
+               if abs(st['m_w_kgh'] - st['m_req_kgh']) > 0.5 else ""),
+            f"Salida:       {st['m_out_kgh']:,.0f} kg/h",
+        ]
+        if st["calculable"]:
+            lines.append(
+                f"Balance:      m_agua = m_vap·(h_vap − h_obj)/(h_obj − h_agua)"
+                f" = ({st['h_s']:.1f} − {st['h_obj']:.1f})/"
+                f"({st['h_obj']:.1f} − {st['h_w']:.1f})·m_vap")
+        lines.append(f"Fuente: {_DSH_FUENTE}")
+        lines += [f"⚠ {a}" for a in st["avisos"]]
+        return "\n".join(lines)
+    except Exception:
+        return None
+
+
+def desuperheater_metrics(block, fs) -> Optional[dict]:
+    """Estructurado de desuperheater_text(). Misma fuente."""
+    try:
+        import steam_station as _ss
+        if not _ss.is_dsh(block):
+            return None
+        if not _ss.is_active_dsh(block):
+            return {"status": [{"text": "Sin objetivo", "kind": "warn"}],
+                    "metrics": [], "figure": None,
+                    "warnings": ["Sin T objetivo ni margen sobre saturación: "
+                                 "declararlos en «Modo especial»."]}
+        st = _ss.dsh_state(block, fs)
+        if st is None or st["T_obj"] is None:
+            return None
+        problema = st["no_alcanza"] or st["sobra"] or st["bajo_saturacion"]
+        metrics = [
+            {"key": "Tobj", "label": "T obj.",
+             "value": f"{st['T_obj']:.1f}", "unit": "°C", "state": "spec",
+             "sub": st["origen_obj"]},
+            {"key": "Tsat", "label": "T sat",
+             "value": f"{st['Tsat']:.1f}", "unit": "°C", "state": "info",
+             "sub": f"{st['P_out']:.2f} bar a"},
+            {"key": "Tin", "label": "T vapor",
+             "value": f"{st['T_in']:.1f}", "unit": "°C", "state": "auto",
+             "sub": f"{st['m_s_kgh']:,.0f} kg/h"},
+            {"key": "agua", "label": "Agua",
+             "value": f"{st['m_w_kgh']:,.0f}", "unit": "kg/h",
+             "state": "danger" if st["no_alcanza"] else "auto",
+             "sub": (f"requerida {st['m_req_kgh']:,.0f}"
+                     if st["no_alcanza"] or st["sobra"]
+                     else "por balance")},
+            {"key": "out", "label": "Salida",
+             "value": f"{st['m_out_kgh']:,.0f}", "unit": "kg/h",
+             "state": "auto", "sub": "vapor + agua"},
+            {"key": "src", "label": "Fuente", "value": "Spirax 15.1",
+             "state": "info", "span": 3, "sub": _DSH_FUENTE},
+        ]
+        status = [{"text": "Revisar" if problema else "Desobrecalienta",
+                   "kind": "warn" if problema else "accent"}]
+        return {"status": status, "metrics": metrics, "figure": None,
+                "warnings": list(st["avisos"])}
+    except Exception:
+        return None
+
+
+# ── A3.3 Desaireador ─────────────────────────────────────────────────
+# Misma fuente que el solver (deaerator.deaerator_state).
+_DA_FUENTE = ("balance de entalpía · DOE Steam Tip Sheet #18 · saturación "
+              "IAPWS-IF97")
+_DA_VENTEO_SUPUESTO = ("venteo = fracción declarada del vapor (supuesto: el "
+                       "DOE no da un valor; depende del tipo, tamaño y makeup)")
+
+
+def deaerator_text(block, fs) -> Optional[str]:
+    """Desaireador (A3.3): BFW saturado a la P del tanque, vapor de
+    calentamiento por balance, venteo como fracción declarada."""
+    try:
+        import deaerator as _da
+        if not _da.is_deaerator(block):
+            return None
+        if not _da.is_active_deaerator(block):
+            return ("Presión del tanque no declarada: el solver no aplica el "
+                    "modelo del desaireador.\nDeclararla en «Modo especial».")
+        st = _da.deaerator_state(block, fs)
+        if st is None:
+            return None
+        T_bfw = st["T_bfw"]
+        lines = [
+            f"Tanque:       {st['P']:.3f} bar a "
+            f"({st['P'] - _da.P_ATM_BAR:.2f} bar g), T_sat = {st['Tsat']:.1f} °C",
+            f"Líquidos:     {st['L_kgh']:,.0f} kg/h (retorno + makeup)",
+            f"Vapor:        {st['S_kgh']:,.0f} kg/h"
+            + (f"  (requerido {st['S_req_kgh']:,.0f})"
+               if st["S_req_kgh"] is not None
+               and abs(st["S_req_kgh"] - st["S_kgh"]) > 0.5 else ""),
+            f"Venteo:       {st['V_kgh']:,.1f} kg/h "
+            f"(fracción {st['f_venteo']:.3f} del vapor)",
+            f"BFW:          {st['B_kgh']:,.0f} kg/h a "
+            + (f"{T_bfw:.1f} °C" if T_bfw is not None else "—")
+            + (" (saturado)" if st["caso"] != "falta" else " (subenfriado)"),
+            "Balance:      Σ L·h + S·h_s = B·h_f(P) + V·h_g(P)",
+            f"Fuente: {_DA_FUENTE}",
+            f"Supuesto: {_DA_VENTEO_SUPUESTO}",
+        ]
+        lines += [f"⚠ {a}" for a in st["avisos"]]
+        return "\n".join(lines)
+    except Exception:
+        return None
+
+
+def deaerator_metrics(block, fs) -> Optional[dict]:
+    """Estructurado de deaerator_text(). Misma fuente."""
+    try:
+        import deaerator as _da
+        if not _da.is_deaerator(block):
+            return None
+        if not _da.is_active_deaerator(block):
+            return {"status": [{"text": "Sin presión", "kind": "warn"}],
+                    "metrics": [], "figure": None,
+                    "warnings": ["Presión del tanque no declarada: "
+                                 "declararla en «Modo especial»."]}
+        st = _da.deaerator_state(block, fs)
+        if st is None:
+            return None
+        ok = st["caso"] == "cierra"
+        T_bfw = st["T_bfw"]
+        metrics = [
+            {"key": "P", "label": "P tanque",
+             "value": f"{st['P']:.3f}", "unit": "bar a", "state": "spec",
+             "sub": f"T_sat {st['Tsat']:.1f} °C"},
+            {"key": "L", "label": "Líquidos",
+             "value": f"{st['L_kgh']:,.0f}", "unit": "kg/h",
+             "state": "auto", "sub": "retorno + makeup"},
+            {"key": "S", "label": "Vapor",
+             "value": f"{st['S_kgh']:,.0f}", "unit": "kg/h",
+             "state": "danger" if st["caso"] == "falta" else "auto",
+             "sub": "por balance" if ok else (
+                 "falta" if st["caso"] == "falta" else "sobra")},
+            {"key": "V", "label": "Venteo",
+             "value": f"{st['V_kgh']:,.1f}", "unit": "kg/h",
+             "state": "orange" if st["caso"] == "sobra" else "spec",
+             "sub": f"f = {st['f_venteo']:.3f} (supuesto)"},
+            {"key": "B", "label": "BFW",
+             "value": f"{st['B_kgh']:,.0f}", "unit": "kg/h",
+             "state": "auto",
+             "sub": (f"{T_bfw:.1f} °C" if T_bfw is not None else "—")
+             + (" saturado" if st["caso"] != "falta" else " subenfriado")},
+            {"key": "src", "label": "Fuente", "value": "DOE #18",
+             "state": "info", "span": 3, "sub": _DA_FUENTE},
+        ]
+        status = [{"text": "Cierra" if ok else (
+            "Falta vapor" if st["caso"] == "falta" else "Sobra vapor"),
+            "kind": "accent" if ok else "warn"}]
+        return {"status": status, "metrics": metrics, "figure": None,
+                "warnings": list(st["avisos"])}
+    except Exception:
+        return None
+
+
 _PSV_FUENTE = ("ASME BPVC I PG-67/VIII UG-125 · API 520-I / 526 / 521")
+
+
+_PSV_AREA_FUENTE = ("API 520-I ec. de vapor (Napier) · K_SH tabla 10.ª ed. "
+                    "· orificios API 526")
+
+
+def _psv_sizing_lines(dim) -> list:
+    """Líneas de texto del dimensionamiento API 520-I (A6.1)."""
+    if dim is None:
+        return []
+    lines = [
+        "— Dimensionamiento (API 520-I, vapor) —",
+        f"Carga W:      {dim['W_kgh']:,.0f} kg/h"
+        + ("  (declarada)" if dim["carga_declarada"]
+           else "  (todo lo que entra)"),
+        f"P1 alivio:    {dim['P1_bar']:.2f} bar a = ajuste + "
+        f"{dim['sobrepresion_bar']:.2f} bar "
+        + ("(mínimo 3 psi)" if dim["minimo_3psi"]
+           else f"({dim['sobrepresion_pct']:g} % sobrepresión)"),
+    ]
+    if dim["area_mm2"] is None:
+        return lines + ["Área requerida: no calculada (ver aviso)"]
+    lines += [
+        f"Factores:     K_d {dim['K_d']:.3f} · K_b {dim['K_b']:.2f} · "
+        f"K_c {dim['K_c']:.2f} · K_N {dim['K_N']:.4f} · "
+        f"K_SH {dim['K_SH']:.3f}"
+        + (f"  (T {dim['T_in_C']:.1f} °C, sobrecalentado)"
+           if dim["sobrecalentado"] else "  (saturado)"),
+        f"Área requerida: {dim['area_mm2']:,.0f} mm²  "
+        f"({dim['area_mm2'] / _IN2_MM2:.3f} in²)",
+    ]
+    if dim["orificio"]:
+        lines.append(
+            f"Orificio API 526: {dim['orificio']}  "
+            f"({dim['area_orificio_mm2']:,.0f} mm², alivia "
+            f"{dim['capacidad_orificio_kgh']:,.0f} kg/h a P1)")
+    else:
+        lines.append("Orificio API 526: ninguno (excede el T)")
+    lines.append(f"Fuente: {_PSV_AREA_FUENTE}")
+    return lines
+
+
+_IN2_MM2 = 645.16
+
+
+def _psv_sizing_warnings(st, dim) -> list:
+    """Avisos del dimensionamiento sin repetir el «EXCEDE la capacidad»
+    que psv_state ya da cuando la válvula está abierta."""
+    if dim is None:
+        return []
+    out = []
+    for a in dim["avisos"]:
+        if (st is not None and st.get("excede_capacidad")
+                and a.startswith("capacidad declarada")):
+            continue
+        out.append(a)
+    return out
 
 
 def psv_text(block, fs) -> Optional[str]:
@@ -1042,9 +1374,11 @@ def psv_text(block, fs) -> Optional[str]:
             f"Paso:         {st['paso_kgh']:,.0f} kg/h → salida",
             "Balance: masa Σin = Σout; isoentálpica, sin calor ni trabajo",
             f"Fuente: {_PSV_FUENTE}",
-            "Área del orificio (API 520, Napier): pendiente, tarea A6",
         ]
+        dim = _sv.psv_sizing(block, fs)
+        lines += _psv_sizing_lines(dim)
         lines += [f"⚠ {a}" for a in st["avisos"]]
+        lines += [f"⚠ {a}" for a in _psv_sizing_warnings(st, dim)]
         return "\n".join(lines)
     except Exception:
         return None
@@ -1092,12 +1426,40 @@ def psv_metrics(block, fs) -> Optional[dict]:
             {"key": "paso", "label": "Paso",
              "value": f"{st['paso_kgh']:,.0f}", "unit": "kg/h",
              "state": "auto", "sub": "→ salida"},
+        ]
+        dim = _sv.psv_sizing(block, fs)
+        if dim is not None:
+            calc = dim["area_mm2"] is not None
+            metrics += [
+                {"key": "areq", "label": "Área requerida",
+                 "value": f"{dim['area_mm2']:,.0f}" if calc else "—",
+                 "unit": "mm²", "state": "info" if calc else "alert",
+                 "sub": (f"K_N {dim['K_N']:.3f} · K_SH {dim['K_SH']:.3f} · "
+                         f"P1 {dim['P1_bar']:.2f} bar a" if calc
+                         else "no calculada (ver aviso)")},
+                {"key": "orif", "label": "Orificio API 526",
+                 "value": (dim["orificio"] or ("> T" if dim["excede_T"]
+                                               else "—")),
+                 "state": ("danger" if dim["excede_T"]
+                           else "info" if dim["orificio"] else "alert"),
+                 "sub": (f"{dim['area_orificio_mm2']:,.0f} mm² · alivia "
+                         f"{dim['capacidad_orificio_kgh']:,.0f} kg/h"
+                         if dim["orificio"] else
+                         "carga sobre el orificio más grande"
+                         if dim["excede_T"] else "sin área")},
+            ]
+            if dim["capacidad_insuficiente"]:
+                for m in metrics:
+                    if m["key"] == "cap":
+                        m["state"] = "danger"
+        metrics.append(
             {"key": "src", "label": "Fuente",
              "value": "ASME / API", "state": "info", "span": 3,
-             "sub": (f"{_PSV_FUENTE} · área del orificio: tarea A6")},
-        ]
+             "sub": (f"{_PSV_FUENTE} · K_SH: tabla 10.ª ed."
+                     if dim is not None else _PSV_FUENTE)})
         return {"status": status, "metrics": metrics, "figure": None,
-                "warnings": list(st["avisos"])}
+                "warnings": list(st["avisos"])
+                + _psv_sizing_warnings(st, dim)}
     except Exception:
         return None
 
@@ -1184,6 +1546,392 @@ def sight_glass_metrics(block, fs) -> Optional[dict]:
         return None
 
 
+# ── A3.1 trampa de vapor ─────────────────────────────────────────────
+def _trap_state(block, fs):
+    import steam_trap as _trap
+    if not _trap.is_trap(block):
+        return None, None
+    return _trap, _trap.trap_state(block, fs)
+
+
+def _trap_fase(d):
+    if d is None:
+        return "—"
+    if d["phase"] == "two_phase":
+        return f"mezcla, VF = {d['beta']:.3f}"
+    return "líquido" if d["phase"] == "liquid" else "vapor"
+
+
+def steam_trap_text(block, fs) -> Optional[str]:
+    """Trampa de vapor (A3.1): condensado a la contrapresión, vapor
+    retenido y, fallada abierta, pérdida de Napier.  Misma fuente que el
+    solver (steam_trap.trap_state)."""
+    try:
+        _trap, st = _trap_state(block, fs)
+        if st is None:
+            return None
+        tipo = _trap.TRAP_TYPES.get(st["trap_type"], st["trap_type"])
+        lines = [f"Tipo:         {tipo}",
+                 f"Estado:       "
+                 f"{'FALLADA ABIERTA' if st['fallada'] else 'operación normal'}"]
+        if st["modelo"]:
+            d = st["desc"]
+            lines += [
+                f"P entrada:    {st['P_in']:.2f} bar a  (T_sat "
+                f"{st['T_sat_in']:.1f} °C, IF97)",
+                f"Entra:        {st['m_in_kgh']:,.0f} kg/h  (vapor "
+                f"{st['m_vap_in_kgh']:,.1f} kg/h)",
+                f"Descarga:     {st['m_desc_kgh']:,.0f} kg/h a "
+                f"{st['P_back']:.2f} bar a, {d['T']:.1f} °C, {_trap_fase(d)}"
+                if d is not None else "Descarga:     0 kg/h",
+                f"Vapor retenido: {st['retenido_kgh']:,.1f} kg/h → «vapor»",
+                f"Vapor perdido:  {st['perdida_kgh']:,.1f} kg/h → descarga",
+            ]
+            if st["fallada"]:
+                lines.append(
+                    f"Napier:       W = 51,45·C·A·P₁ = {st['napier_kgh']:,.1f} "
+                    f"kg/h  (d = {st['d_mm']:g} mm, C = {st['coef']:g}: "
+                    f"supuestos)")
+            lines.append("Balance: masa Σin = Σout; Σ(ṁ·h) conservada "
+                         "(isoentálpica, misma h del solver)")
+        lines.append(f"Fuente: {_trap._FUENTE}")
+        lines += [f"⚠ {a}" for a in st["avisos"]]
+        return "\n".join(lines)
+    except Exception:
+        return None
+
+
+def steam_trap_metrics(block, fs) -> Optional[dict]:
+    """Estructurado de steam_trap_text(). Misma fuente."""
+    try:
+        _trap, st = _trap_state(block, fs)
+        if st is None:
+            return None
+        status = [{"text": "Fallada abierta" if st["fallada"]
+                   else "Operación normal",
+                   "kind": "danger" if st["fallada"] else "accent"}]
+        if not st["modelo"]:
+            return {"status": status, "metrics": [], "figure": None,
+                    "warnings": list(st["avisos"])}
+        d = st["desc"]
+        metrics = [
+            {"key": "P", "label": "P₁ → P₂",
+             "value": f"{st['P_in']:.2f} → {st['P_back']:.2f}",
+             "unit": "bar a", "state": "info",
+             "sub": f"T_sat₁ {st['T_sat_in']:.1f} °C (IF97)"},
+            {"key": "desc", "label": "Descarga",
+             "value": f"{st['m_desc_kgh']:,.0f}", "unit": "kg/h",
+             "state": "auto", "sub": _trap_fase(d)},
+            {"key": "ret", "label": "Vapor retenido",
+             "value": f"{st['retenido_kgh']:,.1f}", "unit": "kg/h",
+             "state": "auto", "sub": "→ «vapor»"},
+            {"key": "loss", "label": "Vapor perdido",
+             "value": f"{st['perdida_kgh']:,.1f}", "unit": "kg/h",
+             "state": "danger" if st["perdida_kgh"] > 0 else "auto",
+             "sub": "en el balance"},
+            {"key": "napier", "label": "Napier",
+             "value": (f"{st['napier_kgh']:,.1f}" if st["fallada"]
+                       and st["napier_kgh"] > 0 else "—"),
+             "unit": "kg/h", "state": "spec" if st["fallada"] else "auto",
+             "sub": (f"d {st['d_mm']:g} mm · C {st['coef']:g} (supuestos)"
+                     if st["fallada"] else "solo fallada abierta")},
+            {"key": "src", "label": "Fuente",
+             "value": "Napier / DOE", "state": "info", "span": 3,
+             "sub": _trap._FUENTE},
+        ]
+        return {"status": status, "metrics": metrics, "figure": None,
+                "warnings": list(st["avisos"])}
+    except Exception:
+        return None
+
+
+# ── A3.2 tanque flash de revaporizado ────────────────────────────────
+def _flash_tank_state(block, fs):
+    import flash_tank as _ft
+    if not _ft.is_flash_tank(block):
+        return None, None
+    return _ft, _ft.flash_state(block, fs)
+
+
+def flash_tank_text(block, fs) -> Optional[str]:
+    """Tanque flash (A3.2): vapor flash y condensado saturados a la P del
+    tanque, fracción por balance de entalpía.  Misma fuente que el solver
+    (flash_tank.flash_state)."""
+    try:
+        _ft, st = _flash_tank_state(block, fs)
+        if st is None:
+            return None
+        lines = [f"P tanque:     {st['P_t']:.2f} bar a",
+                 f"Entra:        {st['m_in_kgh']:,.0f} kg/h"]
+        if st["modelo"]:
+            lines += [
+                f"T_sat:        {st['T_sat']:.1f} °C (IF97)",
+                f"h entrada:    {st['h_m']:.1f} kJ/kg  (h_l {st['h_l']:.1f}, "
+                f"h_g {st['h_g']:.1f})",
+                f"Fracción de flash: x = (h − h_l)/(h_g − h_l) = "
+                f"{st['x']:.4f}",
+                f"Vapor flash:  {st['m_vapor_kgh']:,.0f} kg/h → «vapor»",
+                f"Condensado:   {st['m_liquido_kgh']:,.0f} kg/h → «liquido»",
+            ]
+            if st["x_if97"] is not None:
+                lines.append(
+                    f"IF97 puro:    x = {st['x_if97']:.4f}  (Δ "
+                    f"{(st['x'] - st['x_if97']) * 100:+.3f} puntos; líquido "
+                    f"del solver por Cp, A2.3)")
+            lines.append("Balance: masa Σin = Σout; Σ(ṁ·h) conservada "
+                         "(adiabático, misma h del solver)")
+        lines.append(f"Fuente: {_ft._FUENTE}")
+        lines += [f"⚠ {a}" for a in st["avisos"]]
+        return "\n".join(lines)
+    except Exception:
+        return None
+
+
+def flash_tank_metrics(block, fs) -> Optional[dict]:
+    """Estructurado de flash_tank_text(). Misma fuente."""
+    try:
+        _ft, st = _flash_tank_state(block, fs)
+        if st is None:
+            return None
+        if not st["modelo"]:
+            return {"status": [{"text": "Sin modelo", "kind": "warn"}],
+                    "metrics": [], "figure": None,
+                    "warnings": list(st["avisos"])}
+        hay = st["phase"] == "two_phase"
+        status = [{"text": "Revaporiza" if hay else "Sin flash",
+                   "kind": "accent" if hay else "warn"}]
+        metrics = [
+            {"key": "P", "label": "P tanque",
+             "value": f"{st['P_t']:.2f}", "unit": "bar a", "state": "spec",
+             "sub": f"T_sat {st['T_sat']:.1f} °C (IF97)"},
+            {"key": "x", "label": "Fracción flash",
+             "value": f"{st['x'] * 100:.2f}", "unit": "%", "state": "auto",
+             "sub": "balance de entalpía"},
+            {"key": "if97", "label": "IF97 puro",
+             "value": (f"{st['x_if97'] * 100:.2f}"
+                       if st["x_if97"] is not None else "—"),
+             "unit": "%", "state": "info",
+             "sub": "(h₁ − h_f)/h_fg de tablas"},
+            {"key": "vap", "label": "Vapor flash",
+             "value": f"{st['m_vapor_kgh']:,.0f}", "unit": "kg/h",
+             "state": "auto", "sub": "→ «vapor»"},
+            {"key": "liq", "label": "Condensado",
+             "value": f"{st['m_liquido_kgh']:,.0f}", "unit": "kg/h",
+             "state": "auto", "sub": "→ «liquido»"},
+            {"key": "src", "label": "Fuente",
+             "value": "Balance + IF97", "state": "info", "span": 3,
+             "sub": _ft._FUENTE},
+        ]
+        return {"status": status, "metrics": metrics, "figure": None,
+                "warnings": list(st["avisos"])}
+    except Exception:
+        return None
+
+
+# ── A3.5 purga de caldera y su recuperación ─────────────────────────
+def _boiler_blowdown_state(block, fs):
+    import boiler_blowdown as _bd
+    if not _bd.is_boiler(block):
+        return None, None, None
+    st = _bd.blowdown_state(block, fs)
+    rc = _bd.recovery_chain(block, fs, st) if st is not None else None
+    return _bd, st, rc
+
+
+def boiler_blowdown_text(block, fs) -> Optional[str]:
+    """Purga de caldera (A3.5): reparto vapor/purga por la fracción
+    declarada o por TDS, y lo que recuperan el flash y el intercambiador
+    aguas abajo.  Misma fuente que el solver (boiler_blowdown)."""
+    try:
+        _bd, st, rc = _boiler_blowdown_state(block, fs)
+        if st is None:
+            return None
+        lines = []
+        if st["f"] is not None:
+            if st["origen"] == "tds":
+                lines.append(
+                    f"Fracción:     f = TDS_F/TDS_B = {st['tds_feed']:g}/"
+                    f"{st['tds_max']:g} = {st['f'] * 100:.2f} % de la "
+                    f"alimentación")
+            else:
+                lines.append(f"Fracción:     {st['f'] * 100:.2f} % de la "
+                             f"alimentación (declarada)")
+        if st["modelo"]:
+            lines += [
+                f"Alimentación: {st['m_F_kgh']:,.0f} kg/h",
+                f"Vapor:        {st['m_vapor_kgh']:,.0f} kg/h",
+                f"Purga:        {st['m_purga_kgh']:,.0f} kg/h saturada a "
+                f"{st['P_domo']:.2f} bar a, {st['T_sat']:.1f} °C (IF97)",
+                f"h purga:      {st['h_purga']:.1f} kJ/kg sobre 25 °C"
+                + (f"  (IF97 puro {st['h_purga_if97']:.1f})"
+                   if st["h_purga_if97"] is not None else ""),
+            ]
+            if st["origen"] == "tds" and st["m_vapor"] > 0:
+                F, B = st["tds_feed"], st["tds_max"]
+                lines.append(f"Spirax:       ṁ_purga = F·ṁ_vapor/(B − F) = "
+                             f"{F * st['m_vapor_kgh'] / (B - F):,.0f} kg/h")
+        if rc is not None:
+            lines.append(f"Recuperación (sobre {rc['T_ref']:.1f} °C, agua "
+                         f"de reposición):")
+            lines.append(f"  Energía de la purga  {rc['E_purga']:,.1f} kW")
+            for p in rc["pasos"]:
+                if p["tipo"] == "flash":
+                    lines.append(f"  Vapor flash {p['bloque']}  "
+                                 f"{p['kW']:,.1f} kW ({p['m_kgh']:,.0f} kg/h "
+                                 f"→ {p['stream']})")
+                else:
+                    lines.append(f"  Intercambiador {p['bloque']}  "
+                                 f"{p['kW']:,.1f} kW → {p['stream']}")
+            lines.append(f"  Drenaje              {rc['E_drenaje']:,.1f} kW")
+            lines.append(f"  Recuperado           {rc['recuperado'] * 100:.1f} %"
+                         f"  (cierre {rc['cierre']:.1e})")
+        lines.append(f"Fuente: {_bd._FUENTE}")
+        lines += [f"⚠ {a}" for a in st["avisos"]
+                  + (rc["avisos"] if rc is not None else [])]
+        return "\n".join(lines)
+    except Exception:
+        return None
+
+
+def boiler_blowdown_metrics(block, fs) -> Optional[dict]:
+    """Estructurado de boiler_blowdown_text(). Misma fuente."""
+    try:
+        _bd, st, rc = _boiler_blowdown_state(block, fs)
+        if st is None:
+            return None
+        if not st["modelo"]:
+            return {"status": [{"text": "Sin modelo", "kind": "warn"}],
+                    "metrics": [], "figure": None,
+                    "warnings": list(st["avisos"])}
+        origen = ("TDS F/B" if st["origen"] == "tds" else "declarada")
+        status = [{"text": "Recupera" if rc is not None else "Purga al "
+                   "drenaje", "kind": "accent" if rc is not None
+                   else "warn"}]
+        metrics = [
+            {"key": "f", "label": "Fracción purga",
+             "value": f"{st['f'] * 100:.2f}", "unit": "%", "state": "spec",
+             "sub": f"de la alimentación · {origen}"},
+            {"key": "bd", "label": "Purga",
+             "value": f"{st['m_purga_kgh']:,.0f}", "unit": "kg/h",
+             "state": "auto",
+             "sub": f"saturada {st['T_sat']:.1f} °C a {st['P_domo']:.2f} "
+                    f"bar a"},
+            {"key": "vap", "label": "Vapor",
+             "value": f"{st['m_vapor_kgh']:,.0f}", "unit": "kg/h",
+             "state": "auto", "sub": "→ «vapor_out»"},
+        ]
+        if rc is not None:
+            metrics += [
+                {"key": "E", "label": "Energía purga",
+                 "value": f"{rc['E_purga']:,.1f}", "unit": "kW",
+                 "state": "info", "sub": f"sobre {rc['T_ref']:.1f} °C"},
+                {"key": "fl", "label": "Vapor flash",
+                 "value": f"{rc['E_flash']:,.1f}", "unit": "kW",
+                 "state": "auto", "sub": "al desaireador"},
+                {"key": "hx", "label": "Intercambiador",
+                 "value": f"{rc['Q_hx']:,.1f}", "unit": "kW",
+                 "state": "auto", "sub": "al agua de reposición"},
+                {"key": "rec", "label": "Recuperado",
+                 "value": f"{rc['recuperado'] * 100:.1f}", "unit": "%",
+                 "state": "ok",
+                 "sub": f"drenaje {rc['E_drenaje']:,.1f} kW"},
+            ]
+        metrics.append({"key": "src", "label": "Fuente",
+                        "value": "Balance + IF97", "state": "info",
+                        "span": 3, "sub": _bd._FUENTE})
+        return {"status": status, "metrics": metrics, "figure": None,
+                "warnings": list(st["avisos"])
+                + (list(rc["avisos"]) if rc is not None else [])}
+    except Exception:
+        return None
+
+
+# ── A3.6 economizador de gases de chimenea ──────────────────────────
+def _economizer_state(block, fs):
+    import economizer as _eco
+    if not _eco.is_economizer(block):
+        return None, None
+    return _eco, _eco.econ_state(block, fs)
+
+
+def economizer_text(block, fs) -> Optional[str]:
+    """Economizador (A3.6): gas → agua de alimentación, avisos de rocío
+    ácido y de ebullición.  Misma fuente que el solver (economizer)."""
+    try:
+        _eco, st = _economizer_state(block, fs)
+        if st is None:
+            return None
+        lines = []
+        if "Q_kW" in st:
+            origen = {"declarada": "dato del bloque",
+                      "corriente": "T fijada en la corriente"}.get(
+                          st["spec"], "resuelta por el intercambiador")
+            fase = (f"mezcla, título {st['beta_agua']:.3f}"
+                    if st["fase_agua"] == "two_phase" else st["fase_agua"])
+            lines += [
+                f"Gas:          {st['T_gas_in']:.1f} → {st['T_gas_out']:.1f} °C "
+                f"({origen}), {st['m_gas_kgh']:,.0f} kg/h",
+                f"Agua:         {st['T_agua_in']:.1f} → {st['T_agua_out']:.1f} °C "
+                f"({fase}), {st['m_agua_kgh']:,.0f} kg/h a "
+                f"{st['P_agua']:.2f} bar a",
+                f"Calor:        Q = H_gas,in − H_gas,out = {st['Q_kW']:,.1f} kW",
+                f"h agua:       {st['h_agua_in']:.1f} → {st['h_agua_out']:.1f} "
+                f"kJ/kg  (h_l a T_sat {st['T_sat']:.1f} °C: {st['h_l']:.1f})",
+                f"Aproximación: T_sat − T_agua,out = {st['approach']:.1f} K",
+                f"Rocío ácido:  límite declarado {st['dew']:.0f} °C",
+                "Balance: Σ(ṁ·h) conservada (sin pérdidas, misma h del "
+                "solver)",
+            ]
+        lines.append(f"Fuente: {_eco._FUENTE}")
+        lines += [f"⚠ {a}" for a in st["avisos"]]
+        return "\n".join(lines)
+    except Exception:
+        return None
+
+
+def economizer_metrics(block, fs) -> Optional[dict]:
+    """Estructurado de economizer_text(). Misma fuente."""
+    try:
+        _eco, st = _economizer_state(block, fs)
+        if st is None:
+            return None
+        if "Q_kW" not in st:
+            return {"status": [{"text": "Sin modelo", "kind": "warn"}],
+                    "metrics": [], "figure": None,
+                    "warnings": list(st["avisos"])}
+        hierve = st["fase_agua"] != "liquid"
+        acido = st["T_gas_out"] < st["dew"]
+        status = [{"text": "Vaporizante" if hierve else "Sin ebullición",
+                   "kind": "warn" if hierve else "accent"}]
+        if acido:
+            status.append({"text": "Bajo rocío ácido", "kind": "warn"})
+        metrics = [
+            {"key": "Q", "label": "Calor recuperado",
+             "value": f"{st['Q_kW']:,.1f}", "unit": "kW", "state": "auto",
+             "sub": "H_gas,in − H_gas,out"},
+            {"key": "gas", "label": "Gas",
+             "value": f"{st['T_gas_in']:.0f} → {st['T_gas_out']:.0f}",
+             "unit": "°C", "state": "alert" if acido else "spec",
+             "sub": f"rocío ácido {st['dew']:.0f} °C (límite)"},
+            {"key": "agua", "label": "Agua",
+             "value": f"{st['T_agua_in']:.0f} → {st['T_agua_out']:.1f}",
+             "unit": "°C", "state": "alert" if hierve else "auto",
+             "sub": (f"título {st['beta_agua']:.3f}" if hierve
+                     else f"a {st['P_agua']:.2f} bar a")},
+            {"key": "app", "label": "Aproximación",
+             "value": f"{st['approach']:.1f}", "unit": "K",
+             "state": "alert" if hierve else "info",
+             "sub": f"a T_sat {st['T_sat']:.1f} °C (IF97)"},
+            {"key": "src", "label": "Fuente",
+             "value": "Balance + IF97", "state": "info", "span": 3,
+             "sub": _eco._FUENTE},
+        ]
+        return {"status": status, "metrics": metrics, "figure": None,
+                "warnings": list(st["avisos"])}
+    except Exception:
+        return None
+
+
 def valve_text(block, fs) -> Optional[str]:
     """Válvula: letdown isoentálpico P_in → P_out; alerta si flashea."""
     try:
@@ -1193,6 +1941,9 @@ def valve_text(block, fs) -> Optional[str]:
         import safety_valve as _sv
         if _sv.is_active_psv(block):
             return None          # la PSV activa tiene su propia evidencia
+        import steam_station as _ss
+        if _ss.is_active_prv(block):
+            return None          # la PRV activa tiene su propia evidencia (A3.4)
         ins, outs = _io_streams(block, fs)
         feed = next((s for s in ins if s.mass_flow > 0), None)
         out = next((s for s in outs if s.mass_flow > 0), None)
@@ -2996,7 +3747,11 @@ def boiler_metrics(block, fs) -> Optional[dict]:
             return None
         ins, outs = _io_streams(block, fs)
         feed = next((s for s in ins if s.mass_flow > 0), None)
-        steam = next((s for s in outs if s.mass_flow > 0), None)
+        # A3.5: con purga, el vapor es el del puerto «vapor_out»
+        steam = next((s for s in outs if s.mass_flow > 0
+                      and (s.src_port or "") == "vapor_out"), None) \
+            or next((s for s in outs if s.mass_flow > 0
+                     and (s.src_port or "") != "blowdown"), None)
         if feed is None or steam is None:
             return None
         duty = float(getattr(block, "duty", 0.0) or 0.0)
@@ -3035,6 +3790,9 @@ def valve_metrics(block, fs) -> Optional[dict]:
         import safety_valve as _sv
         if _sv.is_active_psv(block):
             return None          # la PSV activa tiene su propia evidencia
+        import steam_station as _ss
+        if _ss.is_active_prv(block):
+            return None          # la PRV activa tiene su propia evidencia (A3.4)
         ins, outs = _io_streams(block, fs)
         feed = next((s for s in ins if s.mass_flow > 0), None)
         out = next((s for s in outs if s.mass_flow > 0), None)

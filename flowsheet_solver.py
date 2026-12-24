@@ -615,6 +615,21 @@ _ACTIVE_SCC_BLOCK_IDS: set = set()
 def _has_material_producer(fs, stream):
     """A unit-operation result cannot be redefined by downstream closure."""
     source = fs.blocks.get(stream.src)
+    import steam_trap as _trap  # A3.1: la trampa fija sus salidas
+    if source is not None and _trap.is_trap(source):
+        return True
+    import flash_tank as _ft    # A3.2: el tanque flash también
+    if source is not None and _ft.is_flash_tank(source):
+        return True
+    import boiler_blowdown as _bd  # A3.5: la purga de la caldera
+    if source is not None and _bd.is_active(source, fs) \
+            and stream.src_port == _bd.PUERTO_PURGA:
+        return True
+    import economizer as _eco      # A3.6: el economizador con su dato
+    if source is not None and _eco.is_economizer(source):
+        st = _eco.econ_state(source, fs)
+        if st is not None and st["modelo"]:
+            return True
     return bool(source and (getattr(source, "reactions", None) or getattr(source, "custom_reactions", None) or any(
         getattr(source, flag, False) for flag in
         ("cooling_tower_active", "lumped_yield_active", "component_recovery_active", "flash_active", "column_active",
@@ -640,6 +655,11 @@ def _solve_mass_iteration(fs):
     de solve(), si no los valores viejos persisten."""
     propagated = []
     import safety_valve as _sv
+    import steam_station as _ss
+    import deaerator as _da
+    import steam_trap as _trap  # A3.1
+    import flash_tank as _ft    # A3.2
+    import boiler_blowdown as _bd  # A3.5
     # HX de 4 puertos (2-in/2-out, lados que NO se mezclan): la propagación de
     # masa debe ser PORT-AWARE (cada lado conserva su propia masa), si no, con
     # ambos lados vivos quedan 2 salidas desconocidas y la regla de bloque no
@@ -745,6 +765,23 @@ def _solve_mass_iteration(fs):
                         s_out.mass_flow = val
                         propagated.append((s_out.name, val))
 
+        # ── Desaireador activo (A3.3): vapor de calentamiento, BFW y
+        # venteo los fija su balance de entalpía (deaerator.py).
+        if _da.is_active_deaerator(b):
+            st = _da.deaerator_state(b, fs)
+            if st is not None:
+                propagated.extend(_da.apply_deaerator(b, fs, st))
+            continue
+
+        # ── Desobrecalentador activo (A3.4): el agua de inyección la fija
+        # el balance de entalpía hacia la T objetivo, no el balance de masa
+        # genérico (que la deduciría hacia atrás desde la salida).
+        if _ss.is_active_dsh(b):
+            st = _ss.dsh_state(b, fs)
+            if st is not None:
+                propagated.extend(_ss.apply_dsh(b, fs, st))
+            continue
+
         # ── PSV activa (A3.7): el reparto paso/venteo lo fija la presión
         # de ajuste y la capacidad, no el balance genérico (con 2 salidas
         # desconocidas no dispararía).  Misma regla que solve_safety_valves.
@@ -759,6 +796,38 @@ def _solve_mass_iteration(fs):
                         s_out.mass_flow = max(0.0, val)
                         propagated.append((s_out.name, s_out.mass_flow))
             continue
+
+        # ── A3.1 trampa de vapor: el reparto descarga/vapor retenido y el
+        # estado de la descarga los fija steam_trap (misma regla que
+        # solve_steam_traps), no el balance genérico.
+        if _trap.is_trap(b):
+            if _trap.apply_trap(b, fs):
+                propagated.extend((s.name, s.mass_flow) for s in outs)
+            continue
+        # ── A3.2 tanque flash: el reparto vapor/condensado sale del
+        # balance de entalpía (flash_tank, misma regla que
+        # solve_flash_tanks).
+        if _ft.is_flash_tank(b):
+            if _ft.apply_flash_tank(b, fs):
+                propagated.extend((s.name, s.mass_flow) for s in outs)
+            continue
+        # ── A3.5 purga de caldera: el reparto vapor/purga lo fija la
+        # fracción de purga (boiler_blowdown).  Después sigue la regla
+        # genérica: con vapor y purga escritos no le queda incógnita del
+        # lado del agua; si el vapor está fijado y la alimentación no, la
+        # deduce ella (Σin = Σout).
+        if _bd.is_active(b, fs) and _bd.apply_blowdown(b, fs):
+            propagated.extend((s.name, s.mass_flow) for s in outs)
+        # ── A3.6 economizador: con la T del gas como dato fija sus dos
+        # salidas (economizer, misma regla que solve_economizers); sin
+        # dato sigue como cualquier intercambiador de 4 puertos.
+        import economizer as _eco
+        if _eco.is_economizer(b):
+            _st_eco = _eco.econ_state(b, fs)
+            if _st_eco is not None and _st_eco["modelo"]:
+                if _eco.apply_economizer(b, fs, _st_eco):
+                    propagated.extend((s.name, s.mass_flow) for s in outs)
+                continue
 
         # S2-B (refinado §3): un tear activo NO puede deducirse en su bloque
         # DESTINO (unknown_ins del mixer) — esa es la "deducción circular"
@@ -1437,7 +1506,7 @@ def _propagate_T_compressor_isentropic(b, fs, propagated=None, skipped=None,
     Duty is electrical work. Internal coolers and mechanical losses are
     explicit rejected heat, so W = delta H + Q_intercool + Q_mechanical.
     """
-    from compressor_thermo import gas_machine_for_stream
+    from compressor_thermo import gas_machine_for_stream, max_ratio_per_stage_for
     if propagated is None:
         propagated = []
     if skipped is None:
@@ -1459,7 +1528,9 @@ def _propagate_T_compressor_isentropic(b, fs, propagated=None, skipped=None,
         pout = out.pressure_bar
     if feed.pressure_bar <= 0 or pout <= 0 or abs(pout-feed.pressure_bar) < 1e-6:
         return False
-    res = gas_machine_for_stream(feed, pout, b.efficiency or 0.75)
+    res = gas_machine_for_stream(
+        feed, pout, b.efficiency or 0.75,
+        max_ratio_per_stage=max_ratio_per_stage_for(b.eq_type))
     if res is None:
         skipped.append(f"❌ {b.name}: no se resuelve el estado calorico del gas comprimido/expandido")
         return False
@@ -1567,6 +1638,46 @@ def _solve_energy_iteration(fs, tol_T=0.5, skipped=None):
     for b in fs.blocks.values():
         if getattr(b, "cooling_tower_active", False):
             continue  # Moist-air/evaporation energy balance owns these outlets.
+        # A3.3: el desaireador activo fija las T de sus salidas (BFW
+        # saturado, venteo) con su propio balance de entalpía.
+        import deaerator as _da
+        if _da.is_active_deaerator(b):
+            continue
+        # A3.1: la trampa fija T, fase y título de sus salidas con la misma
+        # función de entalpía (steam_trap.apply_trap); re-evaluarla aquí
+        # sigue los cambios de T de su entrada dentro del lazo térmico.
+        import steam_trap as _trap
+        if _trap.is_trap(b):
+            if _trap.apply_trap(b, fs):
+                propagated.extend(
+                    (s.name, s.temperature) for s in fs.streams.values()
+                    if s.src == b.id)
+            continue
+        # A3.2: el tanque flash, igual (flash_tank.apply_flash_tank).
+        import flash_tank as _ft
+        if _ft.is_flash_tank(b):
+            if _ft.apply_flash_tank(b, fs):
+                propagated.extend(
+                    (s.name, s.temperature) for s in fs.streams.values()
+                    if s.src == b.id)
+            continue
+        # A3.5: la purga de la caldera sale saturada a la P del domo; el
+        # duty de la caldera lo infiere después el balance de siempre.
+        import boiler_blowdown as _bd
+        if _bd.is_active(b, fs) and _bd.apply_blowdown(b, fs):
+            propagated.extend(
+                (s.name, s.temperature) for s in fs.streams.values()
+                if s.src == b.id and s.src_port == _bd.PUERTO_PURGA)
+        # A3.6: el economizador con la T del gas como dato, igual.
+        import economizer as _eco
+        if _eco.is_economizer(b):
+            _st_eco = _eco.econ_state(b, fs)
+            if _st_eco is not None and _st_eco["modelo"]:
+                if _eco.apply_economizer(b, fs, _st_eco):
+                    propagated.extend(
+                        (s.name, s.temperature) for s in fs.streams.values()
+                        if s.src == b.id)
+                continue
 
         ins  = [s for s in fs.streams.values() if s.dst == b.id and getattr(s, "stream_kind", "mass") == "mass"
                 and not getattr(s, "auto_aux", False)]
@@ -1581,6 +1692,13 @@ def _solve_energy_iteration(fs, tol_T=0.5, skipped=None):
         if _sv.is_active_psv(b):
             outs = [s for s in outs if s.mass_flow > 0]
             if not outs:
+                continue
+        # Desobrecalentador activo (A3.4): sin agua inyectada (el vapor ya
+        # está bajo el objetivo) la entrada de agua en 0 no lleva energía.
+        import steam_station as _ss
+        if _ss.is_active_dsh(b):
+            ins = [s for s in ins if s.mass_flow > 0]
+            if not ins:
                 continue
         # Que cada stream tenga Cp resoluble (manual, composition o
         # main_component) y mass_flow > 0.
@@ -1956,6 +2074,13 @@ def auto_set_duties_from_thermo(fs, only_zero=False, respect_locks=True):
         reactive = bool(getattr(b, "reactions", None) or getattr(b, "custom_reactions", None))
         isothermal_reactive = reactive and bool(b.T_op_K and b.T_op_K >= 100)
         state_specified = isothermal_reactive or (bool(outs) and all(_is_temp_locked(s) for s in outs))
+        # A3.5: la purga de caldera la fija su modelo (saturada a la P del
+        # domo), cuenta como estado especificado igual que una T fijada.
+        import boiler_blowdown as _bd
+        if not state_specified and outs and _bd.is_active(b, fs):
+            state_specified = all(_is_temp_locked(s)
+                                  or s.src_port == _bd.PUERTO_PURGA
+                                  for s in outs)
         if only_zero and not (state_specified or getattr(b, "flash_active", False)):
             continue
         # Skipear reactores: su duty ya lo seteó solve_equilibrium_reactors
@@ -3213,6 +3338,9 @@ def solve_pressure_hydraulic(fs, max_iter=8):
     # corrientes de proceso (el solver no la usaba) → la sección propaga
     # su presión real.  Crea locks ⇒ el solver opt-in se activa.
     _seed_reactor_pressures(fs)
+    # A3.4: la salida de cada PRV activa queda en su presión de ajuste.
+    import steam_station as _ss
+    _ss.seed_prv_pressures(fs)
     # Check si vale la pena: hay algún spec de presión que propagar.  Antes
     # sólo miraba streams con pressure_locked; pero un bloque con delta_p_bar
     # declarado TAMBIÉN es un spec (su salida debe ser entrada+ΔP), y sin él
@@ -3574,6 +3702,21 @@ def solve_pressure_propagation(fs):
             ins_with_p = [s for s in ins if s.pressure_bar > 0]
             if len(ins_with_p) != len(ins):
                 continue
+            # A3.1: la P de las salidas de una trampa la fija su modelo
+            # (contrapresión declarada; vapor retenido a la P de entrada).
+            import steam_trap as _trap
+            if _trap.is_trap(b):
+                continue
+            # A3.2: la del tanque flash, su presión de operación.
+            import flash_tank as _ft
+            if _ft.is_flash_tank(b):
+                continue
+            # A3.6: el economizador con dato fija las P de sus salidas.
+            import economizer as _eco
+            if _eco.is_economizer(b):
+                _st_eco = _eco.econ_state(b, fs)
+                if _st_eco is not None and _st_eco["modelo"]:
+                    continue
             # ΔP del bloque
             dp_block = getattr(b, "delta_p_bar", 0.0)
             # Es bomba/compresor con η declarada y dp positivo? Sí → setear duty
@@ -5998,6 +6141,27 @@ def solve(fs, max_iter=MAX_ITER):
             # PSV (A3.7): sus mensajes se reportan una sola vez, tras el
             # solver hidráulico, cuando la P de entrada ya es la final.
             solve_safety_valves(fs)
+            # A3.4: fase de salida de las PRV y agua de los
+            # desobrecalentadores (mensajes tras el lazo térmico).
+            import steam_station as _ss
+            _ss.solve_prvs(fs)
+            _ss.solve_desuperheaters(fs)
+            # A3.3: desaireador (mensajes tras el lazo térmico).
+            import deaerator as _da
+            _da.solve_deaerators(fs)
+            # A3.1 trampas de vapor: mensajes una sola vez, tras el
+            # solver hidráulico (la descarga depende de P de entrada).
+            import steam_trap as _trap
+            _trap.solve_steam_traps(fs)
+            # A3.2 tanques flash (mensajes tras el lazo térmico).
+            import flash_tank as _ft
+            _ft.solve_flash_tanks(fs)
+            # A3.5 purga de caldera (P del domo final).
+            import boiler_blowdown as _bd
+            _bd.solve_boiler_blowdowns(fs)
+            # A3.6 economizadores.
+            import economizer as _eco
+            _eco.solve_economizers(fs)
             for _ in range(3):
                 if not _solve_mass_iteration(fs):
                     break
@@ -6143,6 +6307,28 @@ def solve(fs, max_iter=MAX_ITER):
             result.energy_balance_errors.append(m)
         elif m.startswith("⚠"):
             result.energy_warnings.append(m)
+    # A3.4: con la P final de la entrada, una PRV que no llega a su ajuste
+    # queda abierta del todo (salida = entrada); re-propagar si cambió.
+    import steam_station as _ss
+    if any(_ss.is_active_prv(b) for b in fs.blocks.values()):
+        _before = {s.id: s.pressure_bar for s in fs.streams.values()}
+        _ss.seed_prv_pressures(fs)
+        if any(abs(s.pressure_bar - _before[s.id]) > 1e-9
+               for s in fs.streams.values()):
+            solve_pressure_propagation(fs)
+    # A3.1: la trampa depende de la P de su entrada (igual que la PSV).
+    # Sus mensajes se reportan tras el lazo térmico (T de entrada final).
+    import steam_trap as _trap
+    _trap.solve_steam_traps(fs)
+    # A3.2: el tanque flash, igual.
+    import flash_tank as _ft
+    _ft.solve_flash_tanks(fs)
+    # A3.5: la purga de caldera, igual.
+    import boiler_blowdown as _bd
+    _bd.solve_boiler_blowdowns(fs)
+    # A3.6: el economizador, igual.
+    import economizer as _eco
+    _eco.solve_economizers(fs)
 
     # Couple thermal propagation and demand-driven utility mass. A steam
     # demand evaluated before the feed temperature settles is only a guess.
@@ -6155,6 +6341,12 @@ def solve(fs, max_iter=MAX_ITER):
     for it_e in range(max_iter):
         previous = _material_state(fs)
         final_demand_messages = size_declared_hx_utilities(fs)
+        # A3.4: el agua del desobrecalentador depende de la T del vapor que
+        # entra (p. ej. la de una PRV aguas arriba, que fija este lazo).
+        _ss.solve_desuperheaters(fs)
+        # A3.3: el vapor del desaireador depende de las T de los retornos.
+        import deaerator as _da
+        _da.solve_deaerators(fs)
         for _ in range(max_iter):
             if not _solve_mass_iteration(fs):
                 break
@@ -6182,6 +6374,21 @@ def solve(fs, max_iter=MAX_ITER):
     skipped_temp = []
     _solve_energy_iteration(fs, tol_T=1e-5, skipped=skipped_temp)
     result.propagated_temp = total_propagated_temp
+    # A3.4 / A3.3 / A3.1 / A3.2: estado y avisos de la estación reductora,
+    # el desaireador, las trampas y los tanques flash, una sola vez, con
+    # presiones y temperaturas finales.
+    import deaerator as _da
+    for m in (_ss.solve_prvs(fs) + _ss.solve_desuperheaters(fs)
+              + _da.solve_deaerators(fs) + _trap.solve_steam_traps(fs)
+              + _ft.solve_flash_tanks(fs)
+              # A3.5: purga de caldera
+              + _bd.solve_boiler_blowdowns(fs)
+              # A3.6: economizadores
+              + _eco.solve_economizers(fs)):
+        if m.startswith(("✗", "❌")):
+            result.energy_balance_errors.append(m)
+        elif m.startswith("⚠"):
+            result.energy_warnings.append(m)
     # auto-propagar composiciones para bloques no-reactivos
     auto_propagate_compositions(fs)
     # numerar streams topológicamente (para display en pills)

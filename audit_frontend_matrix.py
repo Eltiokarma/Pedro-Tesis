@@ -53,8 +53,19 @@ SPECIFIC_EVIDENCE = [
     ("evaporator_text",   lambda ie, b, fs: ie.evaporator_text(b, fs)),
     ("boiler_text",       lambda ie, b, fs: ie.boiler_text(b, fs)),
     ("valve_text",        lambda ie, b, fs: ie.valve_text(b, fs)),
+    ("prv_text",          lambda ie, b, fs: ie.prv_text(b, fs)),
+    ("desuperheater_text", lambda ie, b, fs: ie.desuperheater_text(b, fs)),
+    ("deaerator_text",    lambda ie, b, fs: ie.deaerator_text(b, fs)),
     ("psv_text",          lambda ie, b, fs: ie.psv_text(b, fs)),
     ("sight_glass_text",  lambda ie, b, fs: ie.sight_glass_text(b, fs)),
+    # A3.1
+    ("steam_trap_text",   lambda ie, b, fs: ie.steam_trap_text(b, fs)),
+    # A3.2
+    ("flash_tank_text",   lambda ie, b, fs: ie.flash_tank_text(b, fs)),
+    # A3.5
+    ("boiler_blowdown_text", lambda ie, b, fs: ie.boiler_blowdown_text(b, fs)),
+    # A3.6
+    ("economizer_text",   lambda ie, b, fs: ie.economizer_text(b, fs)),
     ("mixer_text",        lambda ie, b, fs: ie.mixer_text(b, fs)),
     ("component_recovery_text", lambda ie, b, fs: ie.component_recovery_text(b, fs)),
     ("cooling_tower_text", lambda ie, b, fs: ie.cooling_tower_text(b, fs)),

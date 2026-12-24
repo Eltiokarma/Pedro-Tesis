@@ -853,6 +853,24 @@ def _audit_thermal_availability(fs, findings):
                 data={"streams": affected}))
 
 
+_CRACKING_WORDS = ("fcc", "fck", "crack", "craqueo", "coqu", "coker",
+                   "visbreak", "viscorreduc")
+_FUSION_WORDS = ("fusion", "fusión", "vidrio", "glass", "melt")
+
+
+def _lumped_yield_heat(block) -> str:
+    """Fenómeno cuyo calor no predicen los rendimientos especificados, fiel
+    al tipo de bloque: «cracking» solo en FCC/coquizadores; en hornos de
+    fusión, el de fusión y descomposición; si no, un texto neutro."""
+    text = " ".join(str(getattr(block, attr, "") or "") for attr in
+                    ("name", "eq_type", "lumped_yield_basis")).lower()
+    if any(word in text for word in _CRACKING_WORDS):
+        return "calor de cracking"
+    if any(word in text for word in _FUSION_WORDS):
+        return "calor de fusion y descomposicion"
+    return "calor de reaccion"
+
+
 def audit_flowsheet(fs) -> AuditReport:
     """Pasada única que detecta los 4 tipos de inconsistencia."""
     findings: List[AuditFinding] = []
@@ -868,7 +886,7 @@ def audit_flowsheet(fs) -> AuditReport:
             findings.append(AuditFinding(
                 category="model_scope", severity="warning", target_kind="block",
                 target_name=block.name,
-                message=f"{block.name}: rendimientos masicos especificados; no predicen cinetica, equilibrio ni calor de cracking.",
+                message=f"{block.name}: rendimientos masicos especificados; no predicen cinetica, equilibrio ni {_lumped_yield_heat(block)}.",
                 data={"basis": getattr(block, "lumped_yield_basis", "")}))
     report = AuditReport(findings=findings)
     report.n_errors = sum(1 for f in findings if f.severity == 'error')
