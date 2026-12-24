@@ -238,6 +238,22 @@ SPECS: Dict[str, List[tuple]] = {
         ("line", "o", 50, 10, 50, 2),
         ("line", "o", 50, 90, 50, 98),
     ],
+    # A3.6 — economizador de gases de chimenea: tramo de ducto vertical
+    # (gas de abajo hacia arriba, flecha) con el serpentín de tubos del
+    # BFW cruzándolo; entrada de agua arriba a la derecha y salida abajo
+    # a la izquierda (contracorriente, equipment_ports.ECONOMIZER_PORTS).
+    "economizador": [
+        ("rect", "body_o", 28, 10, 44, 80, 2),
+        ("line", "o", 50, 90, 50, 98),
+        ("line", "o", 50, 10, 50, 2),
+        ("path", "d", "M72 30 H36 Q32 30 32 34 Q32 38 36 38 H64 "
+                      "Q68 38 68 42 Q68 46 64 46 H36 Q32 46 32 50 "
+                      "Q32 54 36 54 H64 Q68 54 68 58 Q68 62 64 62 H36 "
+                      "Q32 62 32 66 Q32 70 36 70 H28"),
+        ("line", "o", 72, 30, 92, 30),
+        ("line", "o", 8, 70, 28, 70),
+        ("path", "d", "M46 84 L50 78 L54 84"),
+    ],
     "tambor": [
         ("rect", "body_o", 12, 38, 76, 24, 12),
         ("line", "d", 20, 52, 80, 52, (3, 2)),

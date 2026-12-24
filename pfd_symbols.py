@@ -986,6 +986,8 @@ EQ_TYPE_TO_SYMBOL: Dict[str, str] = {
     'Steam trap':                      'steam-trap',       # ISO 10628
     # A3.2: recipiente separador vapor-líquido vertical
     'Flash tank — condensate':         'flash-vertical',
+    # A3.6: banco de tubos con gas por fuera (como el enfriador por aire)
+    'Heat exch. — economizer':         'hx-air-cooled',
 
     # Utilities: reusamos símbolos existentes para no inventar SVGs
     'Boiler — fire tube':              'fired-heater',

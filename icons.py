@@ -458,6 +458,14 @@ EXTRA_EQUIP_ICONS = {
         '<line x1="12" y1="21" x2="12" y2="24"/>'
     )),
 
+    # A3.6 — economizador de gases de chimenea
+    'eq-economizer': ('Economizer', 'equip', (
+        '<rect x="7" y="2" width="10" height="20" rx="1"/>\n'
+        '<path d="M19 7 H9 V11 H15 V15 H9 V19 H5"/>\n'
+        '<line x1="12" y1="22" x2="12" y2="24"/>\n'
+        '<line x1="12" y1="2" x2="12" y2="0"/>'
+    )),
+
     # ── UTILITIES ──────────────────────────────────────────────────
     'eq-boiler': ('Boiler', 'equip', (
         '<rect x="3" y="6" width="18" height="12" rx="3"/>\n'
@@ -540,6 +548,8 @@ EQ_TYPE_TO_ICON.update({
     "Steam trap":                        "eq-steam-trap",
     # A3.2
     "Flash tank — condensate":           "eq-flash-tank",
+    # A3.6
+    "Heat exch. — economizer":           "eq-economizer",
 
     # Utilities
     "Boiler — fire tube":                "eq-boiler",
