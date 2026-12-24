@@ -128,4 +128,10 @@ resultado · qué quedó pendiente.
   pruebas nuevas contra IF97 puro. Queda: BFW saturado como supuesto de los
   WHB, η 0,95/0,85 sin fuente, la caldera cobrada como consumidora de su
   propio vapor (economía).
+- 2026-12-24 · CI: plazo de la suite completa · PR #190 · el push a `main` de
+  3ce6e0d (merge de #184) falló con exit 124: el `timeout 15m` externo cortó
+  la suite al 94 % (`test_t30_passthrough_composition`), sin ningún test
+  fallado. La suite pasó de 2135 pruebas (15-12) a ~2370 y el CI de #184 ya
+  rozaba el límite (~14,7 min el job). Plazo de la suite 15 → 25 min y del job
+  25 → 40 min; el plazo externo se conserva para atrapar cuelgues de Qt.
 - 2026-12-24 · Cobro de vapor de calderas · PR #PRN · rama `claude/zealous-johnson-qqt4r9-cobro-vapor` · a las calderas ya no se les cobra el vapor que generan (boiler_ft paga fuel gas: CUT 1,01 → 0,54 M USD/año; rankine, industrial F-301 y nuclear GV-101 sin cobro de vapor, su calor ya va en opex_extras); goldens sin cambio · pendiente (Karma): hornos de proceso cobrados con vapor, torre de `cooling`, HI sobre combustible.
