@@ -143,12 +143,18 @@ def _is_psv(eq_type: str) -> bool:
     """Válvula de seguridad (A3.7, safety_valve.PSV_EQ_TYPE)."""
     return (eq_type or "") == "Valve — relief"
 
+# A3.1
+def _is_steam_trap(eq_type: str) -> bool:
+    """Trampa de vapor (A3.1, steam_trap.TRAP_EQ_TYPE)."""
+    return (eq_type or "") == "Steam trap"
+
 def _has_special_mode(eq_type: str) -> bool:
     """True si el eq_type tiene un modelo automático nicho (separador
-    mecánico, secador, cristalizador, evaporador, válvula de seguridad)."""
+    mecánico, secador, cristalizador, evaporador, válvula de seguridad,
+    trampa de vapor)."""
     return (_is_mech_sep_any(eq_type) or _is_dryer(eq_type)
             or _is_crystallizer(eq_type) or _is_evaporator(eq_type)
-            or _is_psv(eq_type))
+            or _is_psv(eq_type) or _is_steam_trap(eq_type))
 
 def _type_short(eq_type: str) -> str:
     """Etiqueta corta tipo 'REACTOR', 'HX', 'PUMP' para el chip del header."""
@@ -2193,6 +2199,51 @@ class BlockInspectorPanel(QWidget):
                                  unit="kg/h", state="spec"),
                 info="Escenario API 521; 0 = todo lo que entra"))
 
+        # A3.1 — trampa de vapor
+        elif _is_steam_trap(eq_type):
+            import steam_trap as _trap
+            l.addLayout(self._section_header(
+                "Trampa de vapor",
+                help_text=(
+                    "Descarga el condensado a la contrapresión declarada y "
+                    "retiene el vapor (sale por el puerto «vapor» si está "
+                    "conectado). La descarga revaporiza: su título sale del "
+                    "balance de entalpía del solver. Fallada abierta: pierde "
+                    "además vapor vivo por el orificio, W = 51,45·C·A·P₁ "
+                    "(Napier; lb/h, in², psia). Diámetro y C son supuestos "
+                    "del usuario (C = 0,60 es el implícito en el DOE Steam "
+                    "Tip Sheet #1). Presiones en bar absolutos.")))
+            tt = QComboBox()
+            keys = list(_trap.TRAP_TYPES)
+            for k in keys:
+                tt.addItem(_trap.TRAP_TYPES[k], k)
+            cur = getattr(b, "trap_type", "") or "termodinamica"
+            tt.setCurrentIndex(keys.index(cur) if cur in keys else 0)
+            self._extras["trap_type"] = tt
+            l.addWidget(self._row("Tipo", tt,
+                                  info="Spirax Sarco, bloque 11"))
+            pb = float(getattr(b, "trap_back_pressure_bar", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "Contrapresión",
+                self._spec_field("trap_back_pressure_bar", value=f"{pb:g}",
+                                 unit="bar a", state="spec"),
+                info="1,013 = retorno venteado"))
+            self._add_active_toggle(
+                l, "trap_failed_open", "Trampa fallada abierta",
+                bool(getattr(b, "trap_failed_open", False)))
+            d = float(getattr(b, "trap_orifice_mm", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "Orificio",
+                self._spec_field("trap_orifice_mm", value=f"{d:g}",
+                                 unit="mm", state="spec"),
+                info="Supuesto del usuario"))
+            c = float(getattr(b, "trap_discharge_coef", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "Coeficiente C",
+                self._spec_field("trap_discharge_coef", value=f"{c:g}",
+                                 unit="·", state="spec"),
+                info="Supuesto (DOE: 0,60)"))
+
         else:
             empty = QLabel("(No hay modos especiales para este tipo de bloque)")
             empty.setStyleSheet(f"color:{TOK['ink_soft']}; font-style:italic;")
@@ -2969,6 +3020,9 @@ class BlockInspectorPanel(QWidget):
                                        lambda: _ev.psv_text(b, fs)),
             ("Mirilla / visor de flujo", lambda: _ev.sight_glass_metrics(b, fs),
                                        lambda: _ev.sight_glass_text(b, fs)),
+            # A3.1
+            ("Trampa de vapor",        lambda: _ev.steam_trap_metrics(b, fs),
+                                       lambda: _ev.steam_trap_text(b, fs)),
             ("Válvula",                lambda: _ev.valve_metrics(b, fs),
                                        lambda: _ev.valve_text(b, fs)),
             ("Mixer",                  lambda: _ev.mixer_metrics(b, fs),
@@ -3580,11 +3634,19 @@ class BlockInspectorPanel(QWidget):
         if "mech_sep_target_phase" in self._extras:
             cb = self._extras["mech_sep_target_phase"]
             b.mech_sep_target_phase = cb.currentData() or "solid"
+        # A3.1 — trampa de vapor
+        if "trap_type" in self._extras:
+            b.trap_type = self._extras["trap_type"].currentData() or "termodinamica"
+        if "trap_failed_open" in self._extras:
+            b.trap_failed_open = bool(self._extras["trap_failed_open"].isChecked())
         for key in ("solids_recovery", "cake_moisture", "final_moisture",
                     "crystal_yield", "concentration_factor",
                     "collection_efficiency", "mech_sep_efficiency",
                     "psv_set_pressure_bar", "psv_capacity_kg_h",
-                    "psv_relief_load_kg_h"):
+                    "psv_relief_load_kg_h",
+                    # A3.1
+                    "trap_back_pressure_bar", "trap_orifice_mm",
+                    "trap_discharge_coef"):
             if key in f:
                 v = self._parse_num(f[key].value())
                 try:
