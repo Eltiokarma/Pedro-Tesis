@@ -187,8 +187,15 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
     fallada abierta pierde W = 51,45·C·A·P₁ con diámetro y C supuestos
     (C = 0,60, implícito en el DOE Steam Tip Sheet #1). Título frente a
     IF97 puro: 0,068 % de h_fg. Ver `docs/A3_TRAMPA_FLASH.md`.
-  - A3.2 Tanque flash de revaporizado: condensado a alta P → vapor flash a
+  - [x] ✅ 2026-12-24 (PR #177)
+    A3.2 Tanque flash de revaporizado: condensado a alta P → vapor flash a
     baja P + condensado (fracción de flash por balance de entalpía con IF97).
+    *Hecho:* `"Flash tank — condensate"` (tag V) en `flash_tank.py`: vapor
+    y condensado saturados a la P del tanque, x por la h del solver
+    (Σṁh a 1e-12) y T_sat IF97; avisa si no hay flash. Frente a IF97 puro
+    (límite analítico): 13,345 % frente a 13,399 % de 7 bar g a la
+    atmósfera. Falta cotejar un ejemplo resuelto publicado. Ver
+    `docs/A3_TRAMPA_FLASH.md`.
   - A3.3 Desaireador: mezcla retorno + makeup + vapor de calentamiento,
     venteo; BFW saturado a la presión del desaireador.
   - A3.4 Estación reductora (PRV) y desobrecalentador (inyección de agua).
