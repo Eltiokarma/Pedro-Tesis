@@ -482,6 +482,17 @@ Siguen abiertas:
   entrar las mirillas al proceso? Pegarla aquí cuando se tenga (sirve para
   ubicarlas en A4).
 
+- Cobro de vapor de las calderas (aprobado corregirlo, 2026-12-24):
+  propuesta en PR #PRN, sin mergear. A una caldera ya no se le cobra el
+  vapor que produce: paga `fuel_gas` (boiler_ft: OPEX de servicios
+  1,01 → 0,54 M USD/año), o nada si su combustible ya está en
+  `opex_extras` (rankine, industrial; bloqueo de servicio en sus JSON) o
+  si no quema (GV-101 de nuclear). Ningún golden se mueve. Quedan para
+  decidir: ¿se cobra `fuel_gas` a todos los hornos de proceso que hoy
+  pagan vapor por su T media (bypass, feed_effluent, haber_rec, hen,
+  talara)?, la torre de enfriamiento de `cooling` que paga su propia
+  agua, y si la integración térmica (×0,40) debe rebajar el combustible
+  de una caldera. Ver `docs/A2_IF97_SOLVER.md`, «Cobro de vapor».
 - PSV (A6.1): ¿se habilitan en la red de las sesiones los manuales de
   fabricantes (emerson.com, spiraxsarco.com) o se consigue una copia de
   API 520 Parte I? Hoy la ecuación, la tabla K_SH y el ejemplo verificado

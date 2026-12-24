@@ -29,6 +29,7 @@ import pandas as pd
 
 import equipment_costs as eq
 import equipment_ports as ep
+import steam_utilities as _su
 import templates as tmpl
 import flowsheet_units as funits
 
@@ -702,6 +703,16 @@ def compute_utilities_from_duties(fs):
         util_key = ep.resolve_heat_source(b, T_avg)
         if not util_key or util_key not in ep.UTILITIES:
             continue
+        # Un bloque que GENERA vapor no consume el vapor que produce: con
+        # combustión paga combustible; sin combustión, ningún servicio (su
+        # fuente de calor no está dibujada y va en opex_extras).  Ver
+        # steam_utilities.steam_generator_utility.
+        _gen = _su.steam_generator_utility(b, fs, util_key)
+        if _gen is not None:
+            util_key = _gen
+        if not util_key:
+            summary.append((b.name, "(genera vapor)", "—", 0.0, 0.0))
+            continue
         util = ep.UTILITIES[util_key]
         consumption = ep.utility_consumption(util_key, b.duty)
         cost = consumption * util["price"]
@@ -798,6 +809,11 @@ def aggregate_utility_demand(fs):
         )
         if not util_key:
             continue
+        _gen = _su.steam_generator_utility(b, fs, util_key)
+        if _gen is not None:      # genera vapor: no es demanda de vapor
+            util_key = _gen
+            if not util_key:
+                continue
         agg[util_key] = agg.get(util_key, 0.0) + abs(b.duty)
     return agg
 
