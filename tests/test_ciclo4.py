@@ -299,6 +299,8 @@ def test_cobertura_catalogo_con_excepciones_explicitas():
     sin_ejemplo_declarados |= {"Steam trap"}
     # A3.2: el tanque flash, igual.
     sin_ejemplo_declarados |= {"Flash tank — condensate"}
+    # A3.6: el economizador, igual.
+    sin_ejemplo_declarados |= {"Heat exch. — economizer"}
     assert sin_uso == sin_ejemplo_declarados, (
         f"eq_types sin ejemplo fuera de la excepción: "
         f"{sorted(sin_uso - sin_ejemplo_declarados)}; "

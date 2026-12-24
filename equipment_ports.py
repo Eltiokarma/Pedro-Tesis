@@ -323,6 +323,19 @@ FLASH_TANK_PORTS = {
     "liquido":        ("bottom", 0.50),
 }
 
+# A3.6 — economizador de gases de chimenea (modelo en economizer.py):
+# banco de tubos en el ducto; el gas sube por fuera (shell_in abajo →
+# shell_out arriba, a la chimenea) y el BFW va por los tubos en
+# contracorriente (tube_in arriba a la derecha → tube_out abajo a la
+# izquierda).  Nombres de HX para que el solver lo trate con sus dos
+# lados separados, como a los demás intercambiadores.
+ECONOMIZER_PORTS = {
+    "shell_in":       ("bottom", 0.50),
+    "shell_out":      ("top",    0.50),
+    "tube_in":        ("right",  0.30),
+    "tube_out":       ("left",   0.70),
+}
+
 # Boiler de vapor (caldera) — recibe agua + combustible, produce
 # vapor a varios niveles + tiene blowdown y chimenea.
 BOILER_PORTS = {
@@ -557,6 +570,8 @@ EQUIPMENT_PORTS = {
     "Steam trap":                    STEAM_TRAP_PORTS,
     # A3.2 — tanque flash de revaporizado
     "Flash tank — condensate":       FLASH_TANK_PORTS,
+    # A3.6 — economizador de gases de chimenea
+    "Heat exch. — economizer":       ECONOMIZER_PORTS,
     "Valve — 3-way":                 SPLITTER_PORTS,  # 1 in, 2 out
 
     # Utilities (planta de servicios)
@@ -658,6 +673,8 @@ ISA_PREFIX = {
     "Steam trap":                    "ST",
     # A3.2 — tanque flash: recipiente (V), como los demás recipientes.
     "Flash tank — condensate":       "V",
+    # A3.6 — economizador: intercambiador (E), como los demás.
+    "Heat exch. — economizer":       "E",
     "Valve — 3-way":                 "FV",
 
     # Utilities — caldera B-101, torre CT-101

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
 tools/capturas_a3_vapor.py — capturas offscreen de A3.1 (trampa de vapor),
-A3.2 (tanque flash de revaporizado) y A3.5 (purga de caldera con
-recuperación: caldera → tanque flash → intercambiador de placas).
+A3.2 (tanque flash de revaporizado), A3.5 (purga de caldera con
+recuperación: caldera → tanque flash → intercambiador de placas) y A3.6
+(economizador de gases de chimenea).
 
 Mismo método que tools/capturas_a3.py (A3.7/A3.8): Qt offscreen
 (QT_QPA_PLATFORM=offscreen, widget.grab()) del lienzo, el menú de
@@ -16,7 +17,8 @@ para «antes», CAPTURAS_CODIGO=<worktree de la base>):
     QT_QPA_PLATFORM=offscreen python tools/capturas_a3_vapor.py trampa antes claro
     QT_QPA_PLATFORM=offscreen python tools/capturas_a3_vapor.py trampa despues oscuro
 
-Salida: docs/capturas/a3_1_* (trampa), a3_2_* (flash) o a3_5_* (purga):
+Salida: docs/capturas/a3_1_* (trampa), a3_2_* (flash), a3_5_* (purga) o
+a3_6_* (economizador):
 {lienzo,paleta,glifos,inspector,inspector_especial}_<etapa>_<tema>.png
 (A3.5 no agrega eq_type ni glifo: solo lienzo e inspector de la caldera).
 """
@@ -35,9 +37,53 @@ if _ROOT not in sys.path:
 OUT_DEFAULT = os.path.join(_AQUI, "docs", "capturas")
 TRAMPA = "Steam trap"
 FLASH = "Flash tank — condensate"
-GRUPO = {"trampa": "mezclador", "flash": "separador", "purga": None}
-PREFIJO = {"trampa": "a3_1", "flash": "a3_2", "purga": "a3_5"}
+GRUPO = {"trampa": "mezclador", "flash": "separador", "purga": None,
+         "economizador": "hx"}
+PREFIJO = {"trampa": "a3_1", "flash": "a3_2", "purga": "a3_5",
+           "economizador": "a3_6"}
 CALDERA = "Boiler — fire tube"
+ECONOMIZADOR = "Heat exch. — economizer"
+
+
+def _flowsheet_economizador():
+    """A3.6 (números elegidos, no de un caso publicado): gas de chimenea
+    de gas natural, 11 t/h a 250 °C → E-301 economizador con salida del gas
+    a 150 °C; BFW 10 t/h a 105 °C y 11,5 bar a.  En la base (sin A3.6) el
+    bloque es un intercambiador de tubo y coraza con los mismos puertos."""
+    import equipment_costs as ec
+    from flowsheet_model import Block, Flowsheet, Stream
+    kgh = 8760.0 / 1000.0
+    hay = ECONOMIZADOR in ec.EQUIPMENT_DATA
+    fs = Flowsheet()
+    b = Block(id=1, name="E-301",
+              eq_type=ECONOMIZADOR if hay else "Heat exch. — fixed tube",
+              S=50.0, x=200, y=200)
+    b.econ_gas_out_C = 150.0
+    fs.blocks = {1: b}
+    gas = {"nitrogen": 0.72, "carbon dioxide": 0.15, "water": 0.11,
+           "oxygen": 0.02}
+    fijo = dict(mass_flow_locked=True, temperature_locked=True,
+                pressure_locked=True, phase_locked=True,
+                composition_locked=True)
+    fs.streams = {
+        1: Stream(id=1, name="S-gases", src=0, dst=1, dst_port="shell_in",
+                  mass_flow=11000 * kgh, temperature=250.0,
+                  pressure_bar=1.05, phase="vapor", composition=dict(gas),
+                  main_component="nitrogen", **fijo),
+        2: Stream(id=2, name="S-chimenea", src=1, dst=0,
+                  src_port="shell_out", temperature=150.0,
+                  temperature_locked=not hay),
+        3: Stream(id=3, name="S-BFW", src=0, dst=1, dst_port="tube_in",
+                  mass_flow=10000 * kgh, temperature=105.0,
+                  pressure_bar=11.5, phase="liquid",
+                  composition={"water": 1.0}, main_component="water",
+                  **fijo),
+        4: Stream(id=4, name="S-BFW-cal", src=1, dst=0,
+                  src_port="tube_out", composition={"water": 1.0},
+                  main_component="water"),
+    }
+    fs._next_id = 10
+    return fs
 
 
 def _flowsheet_purga():
@@ -100,6 +146,8 @@ def _flowsheet(bloque):
     condensado."""
     if bloque == "purga":
         return _flowsheet_purga()
+    if bloque == "economizador":
+        return _flowsheet_economizador()
     import equipment_costs as ec
     from flowsheet_model import Block, Flowsheet, Stream
     hay = {TRAMPA: TRAMPA in ec.EQUIPMENT_DATA,
@@ -170,7 +218,8 @@ def main(bloque, etapa, tema, out=OUT_DEFAULT):
     os.makedirs(out, exist_ok=True)
     pre = PREFIJO[bloque]
     sufijo = f"{etapa}_{tema}"
-    eq_obj = {"trampa": TRAMPA, "flash": FLASH, "purga": CALDERA}[bloque]
+    eq_obj = {"trampa": TRAMPA, "flash": FLASH, "purga": CALDERA,
+              "economizador": ECONOMIZADOR}[bloque]
     existe = eq_obj in ec.EQUIPMENT_DATA
 
     win = FlowsheetMainWindow()
@@ -236,7 +285,7 @@ def _inspector(app, win, bloque, pre, sufijo, out, existe):
     if not existe:
         return
     from block_inspector import BlockInspectorPanel
-    bid = {"trampa": 2, "flash": 3, "purga": 1}[bloque]
+    bid = {"trampa": 2, "flash": 3, "purga": 1, "economizador": 1}[bloque]
     panel = BlockInspectorPanel()
     panel.load_block(win.fs.blocks[bid], win.fs, lambda: None)
     # A3.5: la caldera tiene dos tarjetas (caldera y purga)

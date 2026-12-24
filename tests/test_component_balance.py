@@ -83,7 +83,9 @@ def test_roundtrip_ejemplo_real_solo_agrega_claves_nuevas():
                  "flash_tank_pressure_bar",
                  # A3.5: purga de caldera
                  "boiler_blowdown_fraction", "boiler_tds_feed_ppm",
-                 "boiler_tds_max_ppm"}
+                 "boiler_tds_max_ppm",
+                 # A3.6: economizador
+                 "econ_gas_out_C", "econ_acid_dew_C"}
     STREAM_NEW = {"pressure_lock_origin", "split_fraction", "component_vapor_fractions"}
     path = os.path.join(aec.DATA_DIR, "gas_sweet.json")
     with open(path, encoding="utf-8") as f:

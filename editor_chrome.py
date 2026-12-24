@@ -115,6 +115,8 @@ BLOCK_DIMS: Dict[str, Tuple[int, int]] = {
     "trampa":          (52, 48),
     # A3.2 — tanque flash de revaporizado (recipiente vertical).
     "tanque_flash":    (56, 70),
+    # A3.6 — economizador (ducto vertical con serpentín).
+    "economizador":    (56, 70),
 }
 
 # Mapeo del tipo del mockup → eq_type canónico del catálogo
@@ -157,7 +159,9 @@ PALETTE_GROUPS: Dict[str, Tuple[str, ...]] = {
     "columna":   ("columna", "platos", "platos_valve", "empaque",
                   "torre_enf", "torre_nat"),
     "hx":        ("hx", "hx_kettle", "hx_whb", "hx_aircooler",
-                  "hx_placa", "horno", "caldera", "caldera_water"),
+                  "hx_placa", "horno", "caldera", "caldera_water",
+                  # A3.6
+                  "economizador"),
     "bomba":     ("bomba", "compresor", "compresor_recip", "ventilador"),
     "tanque":    ("tanque", "ambient"),
 }
@@ -1864,6 +1868,8 @@ EQ_TYPE_TO_ISA: Dict[str, str] = {
     "Steam trap": "trampa",
     # A3.2
     "Flash tank — condensate": "tanque_flash",
+    # A3.6
+    "Heat exch. — economizer": "economizador",
     "Vessel — horizontal": "tambor",
     "Vessel — vertical": "separador",
 }
