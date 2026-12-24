@@ -358,6 +358,13 @@ class Block:
     trap_discharge_coef:    float = 0.60
     trap_back_pressure_bar: float = 1.013
 
+    # ---- TANQUE FLASH DE REVAPORIZADO (Flash tank — condensate, A3.2) ----
+    # Modelo en flash_tank.py: separa la entrada en vapor flash y
+    # condensado saturados a flash_tank_pressure_bar [bar ABSOLUTOS];
+    # fracción de flash por balance de entalpía.  Default 1,013 = tanque
+    # venteado a la atmósfera.
+    flash_tank_pressure_bar: float = 1.013
+
     # ---- CICLÓN (Cyclone — gas/solid) ----
     # Si cyclone_active=True y eq_type es Cyclone — gas/solid, el solver
     # separa sólidos del gas portador según collection_efficiency.

@@ -618,6 +618,9 @@ def _has_material_producer(fs, stream):
     import steam_trap as _trap  # A3.1: la trampa fija sus salidas
     if source is not None and _trap.is_trap(source):
         return True
+    import flash_tank as _ft    # A3.2: el tanque flash también
+    if source is not None and _ft.is_flash_tank(source):
+        return True
     return bool(source and (getattr(source, "reactions", None) or getattr(source, "custom_reactions", None) or any(
         getattr(source, flag, False) for flag in
         ("cooling_tower_active", "lumped_yield_active", "component_recovery_active", "flash_active", "column_active",
@@ -644,6 +647,7 @@ def _solve_mass_iteration(fs):
     propagated = []
     import safety_valve as _sv
     import steam_trap as _trap  # A3.1
+    import flash_tank as _ft    # A3.2
     # HX de 4 puertos (2-in/2-out, lados que NO se mezclan): la propagación de
     # masa debe ser PORT-AWARE (cada lado conserva su propia masa), si no, con
     # ambos lados vivos quedan 2 salidas desconocidas y la regla de bloque no
@@ -769,6 +773,13 @@ def _solve_mass_iteration(fs):
         # solve_steam_traps), no el balance genérico.
         if _trap.is_trap(b):
             if _trap.apply_trap(b, fs):
+                propagated.extend((s.name, s.mass_flow) for s in outs)
+            continue
+        # ── A3.2 tanque flash: el reparto vapor/condensado sale del
+        # balance de entalpía (flash_tank, misma regla que
+        # solve_flash_tanks).
+        if _ft.is_flash_tank(b):
+            if _ft.apply_flash_tank(b, fs):
                 propagated.extend((s.name, s.mass_flow) for s in outs)
             continue
 
@@ -1585,6 +1596,14 @@ def _solve_energy_iteration(fs, tol_T=0.5, skipped=None):
         import steam_trap as _trap
         if _trap.is_trap(b):
             if _trap.apply_trap(b, fs):
+                propagated.extend(
+                    (s.name, s.temperature) for s in fs.streams.values()
+                    if s.src == b.id)
+            continue
+        # A3.2: el tanque flash, igual (flash_tank.apply_flash_tank).
+        import flash_tank as _ft
+        if _ft.is_flash_tank(b):
+            if _ft.apply_flash_tank(b, fs):
                 propagated.extend(
                     (s.name, s.temperature) for s in fs.streams.values()
                     if s.src == b.id)
@@ -3600,6 +3619,10 @@ def solve_pressure_propagation(fs):
             # (contrapresión declarada; vapor retenido a la P de entrada).
             import steam_trap as _trap
             if _trap.is_trap(b):
+                continue
+            # A3.2: la del tanque flash, su presión de operación.
+            import flash_tank as _ft
+            if _ft.is_flash_tank(b):
                 continue
             # ΔP del bloque
             dp_block = getattr(b, "delta_p_bar", 0.0)
@@ -6029,6 +6052,9 @@ def solve(fs, max_iter=MAX_ITER):
             # solver hidráulico (la descarga depende de P de entrada).
             import steam_trap as _trap
             _trap.solve_steam_traps(fs)
+            # A3.2 tanques flash (mensajes tras el lazo térmico).
+            import flash_tank as _ft
+            _ft.solve_flash_tanks(fs)
             for _ in range(3):
                 if not _solve_mass_iteration(fs):
                     break
@@ -6178,6 +6204,9 @@ def solve(fs, max_iter=MAX_ITER):
     # Sus mensajes se reportan tras el lazo térmico (T de entrada final).
     import steam_trap as _trap
     _trap.solve_steam_traps(fs)
+    # A3.2: el tanque flash, igual.
+    import flash_tank as _ft
+    _ft.solve_flash_tanks(fs)
 
     # Couple thermal propagation and demand-driven utility mass. A steam
     # demand evaluated before the feed temperature settles is only a guess.
@@ -6218,7 +6247,7 @@ def solve(fs, max_iter=MAX_ITER):
     _solve_energy_iteration(fs, tol_T=1e-5, skipped=skipped_temp)
     result.propagated_temp = total_propagated_temp
     # A3.1: mensajes de las trampas con el estado final.
-    for m in _trap.solve_steam_traps(fs):
+    for m in _trap.solve_steam_traps(fs) + _ft.solve_flash_tanks(fs):
         if m.startswith(("✗", "❌")):
             result.energy_balance_errors.append(m)
         elif m.startswith("⚠"):

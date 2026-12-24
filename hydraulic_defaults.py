@@ -52,6 +52,8 @@ _DP_RULES = [
     ("sight glass",        0.0),   # mirilla: ΔP despreciable (A3.8)
     # A3.1 — la P de descarga la fija la contrapresión declarada
     ("steam trap",         0.0),
+    # A3.2 — la P de las salidas la fija la presión del tanque
+    ("flash tank",         0.0),
     ("mixer",              0.0),
     ("splitter",           0.0),
     ("tank",               0.0),

@@ -291,6 +291,8 @@ def test_cobertura_catalogo_con_excepciones_explicitas():
                                                   "Sight glass — flow"}
     # A3.1: la trampa de vapor también entra recién en el ejemplo A4.
     sin_ejemplo_declarados |= {"Steam trap"}
+    # A3.2: el tanque flash, igual.
+    sin_ejemplo_declarados |= {"Flash tank — condensate"}
     assert sin_uso == sin_ejemplo_declarados, (
         f"eq_types sin ejemplo fuera de la excepción: "
         f"{sorted(sin_uso - sin_ejemplo_declarados)}; "
