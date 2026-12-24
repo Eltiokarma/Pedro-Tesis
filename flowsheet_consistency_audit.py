@@ -568,6 +568,32 @@ def _audit_pressure_source(fs, findings):
 # DETECTOR 3 — PSEUDO-COMPONENTES
 # ======================================================================
 
+def _audit_condensed_cp_range(s, c, findings):
+    """Avisa si un sólido con Cp de fuente (data/caloric_condensed.json)
+    está fuera del rango de validez de su correlación (D3.3).
+
+    El Cp no se extrapola: thermo_db y stream_enthalpy lo mantienen en el
+    valor del límite. Este aviso hace visible ese límite."""
+    tc = _thermo(c)
+    powers = getattr(tc, "cp_condensed_powers", None) if tc is not None else None
+    if not powers:
+        return
+    lo, hi = tc.cp_condensed_range_K
+    T_K = s.temperature + 273.15
+    if not math.isfinite(T_K) or lo <= T_K <= hi:
+        return
+    limit = lo if T_K < lo else hi
+    findings.append(AuditFinding(
+        category="property_range", severity="warning",
+        target_kind="stream", target_name=s.name,
+        message=(f"{s.name}: '{c}' a {s.temperature:.1f} °C está fuera del "
+                 f"rango de validez de su Cp ({lo - 273.15:.1f} a "
+                 f"{hi - 273.15:.1f} °C); se usa el Cp del límite "
+                 f"({limit - 273.15:.1f} °C), sin extrapolar."),
+        data={"component": c, "T_C": s.temperature,
+              "range_K": [lo, hi]}))
+
+
 def _audit_pseudo(fs, findings):
     industrial, petroleum, food, material = _load_pseudo_sets()
     for s in fs.streams.values():
@@ -576,6 +602,7 @@ def _audit_pseudo(fs, findings):
             if c in seen:
                 continue
             seen.add(c)
+            _audit_condensed_cp_range(s, c, findings)
             if c in industrial:
                 findings.append(AuditFinding(
                     category='pseudo', severity='warning',

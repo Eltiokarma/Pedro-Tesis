@@ -235,13 +235,27 @@ def _integral_cp(s, lo, hi, phase):
         import thermo_db as td
         comp = td.get(s.main_component)
         if comp is not None and comp.cp_condensed_powers:
+            # Outside the validity range Cp is held at the range limit
+            # (same policy as thermo_db.cp_J_mol_K; the audit warns).
             low, high = comp.cp_condensed_range_K
-            u, v = lo + 273.15, hi + 273.15
-            if min(u, v) < low or max(u, v) > high:
-                return None
-            return sum(a * (math.log(v/u) if p == -1 else
-                            (v**(p+1)-u**(p+1))/(p+1))
-                       for p, a in comp.cp_condensed_powers)
+
+            def _cp_at(T):
+                return sum(a * T**p for p, a in comp.cp_condensed_powers)
+
+            def _segment(u, v):
+                return sum(a * (math.log(v/u) if p == -1 else
+                                (v**(p+1)-u**(p+1))/(p+1))
+                           for p, a in comp.cp_condensed_powers)
+
+            def _antiderivative(T):
+                # Integral of Cp from `low` to T with the clamped Cp.
+                if T < low:
+                    return _cp_at(low) * (T - low)
+                if T > high:
+                    return _segment(low, high) + _cp_at(high) * (T - high)
+                return _segment(low, T)
+
+            return _antiderivative(hi + 273.15) - _antiderivative(lo + 273.15)
         if comp is not None and phase in ("gas", "vapor") and comp.cp_gas_shomate:
             # Shomate contains E/t², so use its analytic integral rather
             # than the polynomial quadrature. Split at validity boundaries.

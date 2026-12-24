@@ -129,8 +129,11 @@ class ComponentThermo:
         if self.cp_condensed_powers:
             # A nonvolatile solid carried by a gas stream remains a solid;
             # use its particulate Cp, never an invented atomic-gas Cp.
-            if not self.cp_condensed_range_K[0] <= T_K <= self.cp_condensed_range_K[1]:
-                return None
+            # Outside the validity range the Cp is held at the range limit
+            # (no silent extrapolation of the correlation); the consistency
+            # audit warns about it (category property_range, D3.3).
+            lo, hi = self.cp_condensed_range_K
+            T_K = min(max(T_K, lo), hi)
             return self.mw * sum(a * T_K**p for p, a in self.cp_condensed_powers)
         if phase in ("vapor", "gas"):
             if self.cp_gas_shomate:
