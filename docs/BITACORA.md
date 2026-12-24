@@ -48,3 +48,9 @@ resultado · qué quedó pendiente.
   vapor de agua pura, justificados en `docs/A2_IF97_SOLVER.md`; barrido
   físico 64/64 con los mismos 10 warnings · pendiente: A2.3–A2.6 y revisar
   ejemplos con vapor bajo su saturación.
+- 2026-12-15 · A3.7 + A3.8 · #163 · rama `claude/zealous-johnson-qqt4r9-a3-psv-mirilla` ·
+  PSV (`Valve — relief`) como equipo de proceso: abre a P ≥ ajuste, alivia
+  hasta la capacidad declarada y advierte si no alcanza; mirilla
+  `Sight glass — flow` de paso directo; glifos, inspector, 21 tests nuevos;
+  gates 64/64, mismos 10 `warning` · pendiente: área API 520 (A6), confirmar
+  «ojos de seguridad» = mirilla con Karma, costo de la mirilla es supuesto.

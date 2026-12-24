@@ -431,6 +431,14 @@ EXTRA_EQUIP_ICONS = {
         '<path d="M 14 9 V 7 L 11 4 L 14 2 L 11 0"/>'
     )),
 
+    'eq-sight-glass': ('Sight glass', 'equip', (
+        '<line x1="1" y1="12" x2="5" y2="12"/>\n'
+        '<rect x="5" y="8" width="14" height="8"/>\n'
+        '<line x1="5" y1="8" x2="19" y2="16"/>\n'
+        '<line x1="5" y1="16" x2="19" y2="8"/>\n'
+        '<line x1="19" y1="12" x2="23" y2="12"/>'
+    )),
+
     # ── UTILITIES ──────────────────────────────────────────────────
     'eq-boiler': ('Boiler', 'equip', (
         '<rect x="3" y="6" width="18" height="12" rx="3"/>\n'
@@ -508,6 +516,7 @@ EQ_TYPE_TO_ICON.update({
     "Valve — control globe":             "eq-valve-control",
     "Valve — relief":                    "eq-valve-relief",
     "Valve — 3-way":                     "eq-valve-control",   # comparte cuerpo + actuador
+    "Sight glass — flow":                "eq-sight-glass",
 
     # Utilities
     "Boiler — fire tube":                "eq-boiler",

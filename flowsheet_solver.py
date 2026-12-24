@@ -639,6 +639,7 @@ def _solve_mass_iteration(fs):
     requiere que `_reset_propagated_values()` haya corrido al inicio
     de solve(), si no los valores viejos persisten."""
     propagated = []
+    import safety_valve as _sv
     # HX de 4 puertos (2-in/2-out, lados que NO se mezclan): la propagación de
     # masa debe ser PORT-AWARE (cada lado conserva su propia masa), si no, con
     # ambos lados vivos quedan 2 salidas desconocidas y la regla de bloque no
@@ -743,6 +744,21 @@ def _solve_mass_iteration(fs):
                     if val > 0:
                         s_out.mass_flow = val
                         propagated.append((s_out.name, val))
+
+        # ── PSV activa (A3.7): el reparto paso/venteo lo fija la presión
+        # de ajuste y la capacidad, no el balance genérico (con 2 salidas
+        # desconocidas no dispararía).  Misma regla que solve_safety_valves.
+        if _sv.is_active_psv(b):
+            st = _sv.psv_state(b, fs)
+            if st is not None:
+                for s_out, val in ((st["stream_paso"], st["paso"]),
+                                   (st["stream_venteo"], st["descarga"])):
+                    if s_out is None or _is_mass_locked(s_out):
+                        continue
+                    if abs(s_out.mass_flow - val) > 1e-9:
+                        s_out.mass_flow = max(0.0, val)
+                        propagated.append((s_out.name, s_out.mass_flow))
+            continue
 
         # S2-B (refinado §3): un tear activo NO puede deducirse en su bloque
         # DESTINO (unknown_ins del mixer) — esa es la "deducción circular"
@@ -1558,6 +1574,14 @@ def _solve_energy_iteration(fs, tol_T=0.5, skipped=None):
                 and not getattr(s, "auto_aux", False)]
         if not ins or not outs:
             continue
+        # PSV activa (A3.7): una salida en 0 (válvula cerrada, o sin paso
+        # porque alivia todo) no lleva energía; el balance se hace con las
+        # que tienen caudal.
+        import safety_valve as _sv
+        if _sv.is_active_psv(b):
+            outs = [s for s in outs if s.mass_flow > 0]
+            if not outs:
+                continue
         # Que cada stream tenga Cp resoluble (manual, composition o
         # main_component) y mass_flow > 0.
         def _stream_ok(s):
@@ -1619,7 +1643,8 @@ def _solve_energy_iteration(fs, tol_T=0.5, skipped=None):
 
         # Invert the SAME enthalpy function used by the balance. A Cp(T)
         # average minus latent(T) is not its inverse and can create energy.
-        if len(outs) == 1 or getattr(b, "splitter_active", False):
+        if (len(outs) == 1 or getattr(b, "splitter_active", False)
+                or _sv.is_active_psv(b)):
             inlet_h = [_stream_enthalpy_kW(s) for s in ins]
             if any(h is None or not math.isfinite(h) for h in inlet_h):
                 continue
@@ -3793,6 +3818,53 @@ def solve_splitters(fs):
     return msgs
 
 
+def solve_safety_valves(fs):
+    """A3.7 — reparte la entrada de cada PSV activa (Valve — relief con
+    presión de ajuste) entre la salida de paso y el venteo, según
+    safety_valve.psv_state: cerrada → todo pasa; abierta → alivia hasta
+    la capacidad declarada.  Composición idéntica en ambas salidas (no
+    separa).  La T la fija el balance de energía (isoentálpico, ver
+    _solve_energy_iteration).  Respeta locks de masa y composición."""
+    import safety_valve as _sv
+    msgs = []
+    for b in fs.blocks.values():
+        st = _sv.psv_state(b, fs)
+        if st is None:
+            continue
+        ins = st["streams_in"]
+        sum_in = st["m_in"]
+        mixed = {}
+        for inlet in ins:
+            comp = inlet.composition or ({inlet.main_component: 1.0}
+                                         if inlet.main_component else {})
+            for sp, fr in comp.items():
+                mixed[sp] = mixed.get(sp, 0.0) + inlet.mass_flow * fr / sum_in
+        for s_out, m in ((st["stream_paso"], st["paso"]),
+                         (st["stream_venteo"], st["descarga"])):
+            if s_out is None:
+                continue
+            if not _is_mass_locked(s_out):
+                s_out.mass_flow = max(0.0, m)
+            if not _is_comp_locked(s_out) and mixed:
+                s_out.composition = dict(mixed)
+                s_out.main_component = max(mixed, key=mixed.get)
+            # Supuesto: estrangulamiento sin cambio de fase declarado (el
+            # vapor sigue vapor; el líquido que revaporiza al aliviar no se
+            # modela aquí — ver docs/A3_PSV_MIRILLA.md).  Sin fase la salida
+            # se leería como líquido y la entalpía del vapor daría una T
+            # absurda.
+            feed_phase = max(ins, key=lambda s: s.mass_flow).phase
+            if feed_phase and not getattr(s_out, "phase_locked", False):
+                s_out.phase = feed_phase
+        estado = "abierta" if st["abierta"] else "cerrada"
+        msgs.append(f"✓ PSV {b.name}: {estado} (P = {st['P_in']:.2f} / "
+                    f"ajuste {st['P_set']:.2f} bar a), descarga "
+                    f"{st['descarga_kgh']:,.0f} kg/h")
+        for aviso in st["avisos"]:
+            msgs.append(f"⚠ PSV {b.name}: {aviso}")
+    return msgs
+
+
 # ─────────────────────────────────────────────────────────────
 # SEPARADORES MECÁNICOS — modelos internos basados en split/recovery
 # (filtro, centrífuga, secador, cristalizador, evaporador, ciclón)
@@ -4515,7 +4587,7 @@ def solve_mechanical_separators(fs):
 # composición de salida = la de entrada.  Antes de T30 esto se escribía a
 # mano en el JSON (y se lockeaba), forzando hardcode en cada PR de química.
 _PASSTHROUGH_EQ_KW = ("heat exch", "air cooler", "pump", "compressor",
-                      "fired heat", "valve", "turbine")
+                      "fired heat", "valve", "turbine", "sight glass")
 
 
 def _is_passthrough_block(b):
@@ -5923,6 +5995,9 @@ def solve(fs, max_iter=MAX_ITER):
             prev_mass = sum(1 for s in fs.streams.values() if s.mass_flow > 0)
             # Splitters: distribuyen mass, propagan composición igual
             split_msgs = solve_component_recoveries(fs) + solve_splitters(fs)
+            # PSV (A3.7): sus mensajes se reportan una sola vez, tras el
+            # solver hidráulico, cuando la P de entrada ya es la final.
+            solve_safety_valves(fs)
             for _ in range(3):
                 if not _solve_mass_iteration(fs):
                     break
@@ -6055,6 +6130,15 @@ def solve(fs, max_iter=MAX_ITER):
     except Exception:
         pass
     for m in p_msgs:
+        if m.startswith(("✗", "❌")):
+            result.energy_balance_errors.append(m)
+        elif m.startswith("⚠"):
+            result.energy_warnings.append(m)
+    # A3.7: la apertura de una PSV depende de la P de su entrada, que el
+    # solver hidráulico acaba de fijar.  Re-evaluar con la P final (el
+    # lazo térmico de abajo re-cierra la masa aguas abajo).  Sin PSV
+    # activas no hace nada (los ejemplos sin PSV quedan idénticos).
+    for m in solve_safety_valves(fs):
         if m.startswith(("✗", "❌")):
             result.energy_balance_errors.append(m)
         elif m.startswith("⚠"):
