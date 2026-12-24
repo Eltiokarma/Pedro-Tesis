@@ -156,5 +156,37 @@ class TestContadorD34(unittest.TestCase):
                     self.assertIn(w, listados)
 
 
+class TestTextoModelScopeD34(unittest.TestCase):
+    """D3.4: el aviso `model_scope` de rendimientos especificados nombra el
+    fenómeno de cada bloque; «cracking» solo donde lo hay."""
+
+    def _scope(self, clave):
+        import examples_registry
+        import flowsheet_solver
+        fs = examples_registry.load_example(clave)
+        result = flowsheet_solver.solve(fs)
+        return [w for w in result.consistency_warnings
+                if w.startswith("[model_scope]")]
+
+    def test_glass_no_dice_cracking(self):
+        avisos = self._scope("glass")
+        self.assertEqual(len(avisos), 1)
+        self.assertNotIn("cracking", avisos[0])
+        self.assertIn("fusion", avisos[0])
+
+    def test_talara_dice_cracking(self):
+        avisos = self._scope("talara")
+        self.assertEqual(len(avisos), 2)
+        for aviso in avisos:
+            self.assertIn("cracking", aviso)
+
+    def test_bloque_generico_texto_neutro(self):
+        import types
+        from flowsheet_consistency_audit import _lumped_yield_heat
+        b = types.SimpleNamespace(name="R-1", eq_type="Reactor — autoclave",
+                                  lumped_yield_basis="conversion declarada")
+        self.assertEqual(_lumped_yield_heat(b), "calor de reaccion")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

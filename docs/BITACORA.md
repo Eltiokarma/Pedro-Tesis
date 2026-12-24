@@ -65,3 +65,4 @@ resultado · qué quedó pendiente.
   los números del CSV con 1,5e-9 de tolerancia y el texto exacto; reproduce
   el fallo del CI de #161 (…653 frente a …654) y deja de fallar ·
   pendiente: nada.
+- 2026-12-24 · D3.4 · PR #166 · rama `claude/zealous-johnson-qqt4r9-d3-4-informe` · el informe del solver cuenta y lista `consistency_warnings` y `hx_warnings` (contador = avisos listados; `glass` 0→2, `talara` 0→2) y `model_scope` dice «cracking» solo en FCC/coquizador; goldens sin cambio, suite 2219 passed, gates 64/64 con 8 warning · pendiente: fondo claro del cuerpo del diálogo en oscuro (Frente B).
