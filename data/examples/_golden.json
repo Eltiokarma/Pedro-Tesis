@@ -232,12 +232,12 @@
   "max_mass_imbalance": 0.0,
   "n_blocks": 6,
   "n_streams": 7,
-  "overall_status": "warning",
+  "overall_status": "ok",
   "sum_abs_mass_flow": 5138.179638,
   "sum_abs_pressure_bar": 7.091,
   "sum_abs_temperature": 3885.0,
   "sum_abs_vapor_fraction": 0.43,
-  "sum_duty": 69.193593
+  "sum_duty": 69.205508
  },
  "centrifuge": {
   "ISBL": 84746.71,
@@ -1132,12 +1132,12 @@
   "max_mass_imbalance": 0.0,
   "n_blocks": 5,
   "n_streams": 8,
-  "overall_status": "warning",
+  "overall_status": "ok",
   "sum_abs_mass_flow": 6356.0,
   "sum_abs_pressure_bar": 8.104,
   "sum_abs_temperature": 410.0,
   "sum_abs_vapor_fraction": 0.0,
-  "sum_duty": 3.072392
+  "sum_duty": 2.138902
  },
  "solvent_rec": {
   "ISBL": 1235988.45,
