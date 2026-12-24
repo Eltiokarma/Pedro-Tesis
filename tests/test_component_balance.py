@@ -63,6 +63,10 @@ def test_roundtrip_ejemplo_real_solo_agrega_claves_nuevas():
                  "cooling_tower_active", "cooling_tower_blowdown_fraction",
                  "crystallizer_solubility_kg_per_kg_solvent", "crystallizer_solvent_component",
                  "mech_sep_cake_moisture",
+                 # A3.4: estación reductora (default 0 = no declarado →
+                 # comportamiento previo)
+                 "prv_set_pressure_bar", "dsh_target_T_C",
+                 "dsh_sat_margin_K", "dsh_water_max_kg_h",
                  # A3.7: datos de la válvula de seguridad (default 0 = sin
                  # ajuste → comportamiento previo)
                  "psv_set_pressure_bar", "psv_capacity_kg_h",
