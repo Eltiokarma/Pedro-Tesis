@@ -41,7 +41,7 @@
   `docs/D3_EJEMPLOS_WARNING.md`. Actualización 2026-12-24 (D4, PR #167): quedan 7;
   `centrifuge` pasó a `ok` (`docs/D4_CENTRIFUGA.md`). Actualización
   2026-12-24 (D2, PR #179): 65/65, con el nuevo `axial_compressor` en `ok`
-  y los mismos 7 `warning`. Actualización 2026-12-24 (A4, PR #999): 66/66,
+  y los mismos 7 `warning`. Actualización 2026-12-24 (A4, PR #193): 66/66,
   con el nuevo `lazo_vapor_lacteo` en `ok` y los mismos 7 `warning`.*
 - No existía un roadmap ni un documento de visión. Lo más cercano es
   `docs/CONCEPTO_FICHA_SIMULABLE.md`, que se declara a sí mismo «concepto,
@@ -263,7 +263,7 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
     supuesto, glifo ISO 10628 y evidencia de lo que se vería en la ventana;
     costo supuesto. Karma confirmó el 2026-12-24 que «ojos de seguridad»
     son las mirillas («creo que sí se refiere a las mirillas», §8).
-- [x] ✅ 2026-12-24 (PR #999) **A4 Ejemplo del lazo en la planta láctea piloto** (Karma eligió la
+- [x] ✅ 2026-12-24 (PR #193) **A4 Ejemplo del lazo en la planta láctea piloto** (Karma eligió la
   industria láctea como piloto el 2026-12-11; base: `leche_gloria`, que ya
   tiene pasteurización, evaporadores EV-101/102 y esterilización UHT E-107,
   y `pasteurizer` como caso chico): caldera → cabezales HP/MP/LP → usuarios
@@ -503,7 +503,7 @@ Siguen abiertas:
   entrar las mirillas al proceso? Pegarla aquí cuando se tenga (sirve para
   ubicarlas en A4).
 
-- Lazo lácteo (A4, 2026-12-24, PR #999):
+- Lazo lácteo (A4, 2026-12-24, PR #193):
   - **Evaporadores.** EV-101 y EV-102 (241,9 y 164,8 kW, los mayores
     usuarios de vapor de `leche_gloria`) quedaron fuera porque
     `Evaporator — vertical` no tiene puertos de vapor de calefacción.
