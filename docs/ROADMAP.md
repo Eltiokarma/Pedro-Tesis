@@ -41,7 +41,9 @@
   `docs/D3_EJEMPLOS_WARNING.md`. Actualización 2026-12-24 (D4, PR #167): quedan 7;
   `centrifuge` pasó a `ok` (`docs/D4_CENTRIFUGA.md`). Actualización
   2026-12-24 (D2, PR #179): 65/65, con el nuevo `axial_compressor` en `ok`
-  y los mismos 7 `warning`.*
+  y los mismos 7 `warning`. Actualización 2026-12-24 (D1, PR #183): 8
+  `warning`; `haber_rec` pasa a `warning` por el Joule-Thomson de su
+  purga (`docs/D1_ENTALPIA_RESIDUAL.md`).*
 - No existía un roadmap ni un documento de visión. Lo más cercano es
   `docs/CONCEPTO_FICHA_SIMULABLE.md`, que se declara a sí mismo «concepto,
   no plan».
@@ -314,9 +316,24 @@ que los propios documentos dejaron escritos:
 
 ## 6. Frente D — Límites del motor estacionario
 
-- [ ] D1 Entalpía residual a alta presión: existe `eos.py` (Peng-Robinson)
-  pero `stream_enthalpy.py` declara que no representa desviaciones de
-  presión. Conectarlo donde importa (metanol integrado a 80 bar, HDA).
+- [x] ✅ 2026-12-24 (PR #183) **D1** Entalpía residual a alta presión: el
+  vapor de las mezclas (no el agua pura, que va por IF97) suma H^R de
+  Peng-Robinson con peso 0 hasta 5 bar y 1 desde 10 bar; el compresor de
+  gas real usa S^R y H^R por etapa. Sin Tc/Pc/ω o sin raíz de vapor:
+  aviso `[W-EOS-RESIDUAL]` y gas ideal. Verificado contra la identidad
+  con ln φ y el backend PR de CoolProp (≤ 1,4e-4). 18 goldens movidos;
+  `haber_rec` pasa a `warning` (Joule-Thomson de la purga). Detalle en
+  `docs/D1_ENTALPIA_RESIDUAL.md`. Barrido 65/65 con 8 `warning`.
+  - [ ] D1.1 Inspector: densidad y caudal volumétrico con el Z de PR (hoy
+    Z = 1; en S-3 de `methanol` PR da 0,976).
+  - [ ] D1.2 Parámetros binarios k_ij de PR con fuente para los pares de
+    los lazos de H₂, CO₂ y NH₃. *Requiere: Karma.*
+  - [ ] D1.3 Reproducir un caso publicado de H^R (Smith-Van Ness-Abbott o
+    Poling-Prausnitz-O'Connell con página, o NIST WebBook si la red lo
+    permite).
+  - [ ] D1.4 Datos de ejemplos que PR delata: `hda` S-2/S-8 (líquidos
+    rotulados vapor), `haber_rec` S-gases (NH₃ sobresaturado) y
+    `reformer_whb` S-frio (bajo su rocío). *Requiere: Karma.*
 - [x] ✅ 2026-12-24 (PR #179) **D2** Falta un ejemplo dedicado al compresor
   axial (lo dice `AUDITORIA_MOTOR_2026-11.md`). Nuevo `axial_compressor`:
   compresor de turbina de gas, adaptación documentada del ejemplo de diseño
@@ -391,6 +408,10 @@ Respondidas el 2026-12-11:
 - La industria piloto del lazo de vapor es la **láctea** (A4).
 
 Siguen abiertas:
+
+- Entalpía residual (D1, `docs/D1_ENTALPIA_RESIDUAL.md` §8): ¿activarla a
+  cualquier presión (movería hasta 18 goldens más, efectos ≤ 1,1 % del
+  duty)? ¿Extenderla al líquido? ¿Incorporar k_ij de PR con fuente?
 
 - Lazo de vapor: ¿qué significa exactamente «ojos de seguridad»
   (¿mirillas/visores, válvulas de seguridad u otra cosa?) y cuál fue la
