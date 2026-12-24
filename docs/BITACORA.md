@@ -65,6 +65,13 @@ resultado · qué quedó pendiente.
   los números del CSV con 1,5e-9 de tolerancia y el texto exacto; reproduce
   el fallo del CI de #161 (…653 frente a …654) y deja de fallar ·
   pendiente: nada.
+- 2026-12-24 · A3.4 (estación reductora) · PR #168 · PRV («Valve — pressure
+  reducing», PCV) isoentálpica con IF97 (10 → 4 bar a: 160,874 °C, igual a
+  IF97) y aviso «PRV sin PSV aguas abajo»; desobrecalentador («Attemperator —
+  spray», DSH) por balance de entalpía, reproduce Spirax 15.1 (1 208,6 frente
+  a 1 208 kg/h); 20 tests nuevos; gates 64/64 con los mismos 8 `warning` ·
+  pendiente: página del ejemplo de Spirax sin verificar (red bloqueada),
+  costos supuestos, resto de A6.
 - 2026-12-24 · D4 Centrífuga · PR #167 · `centrifuge` usa `limestone` en vez de `'calcium carbonate'` (único nombre sin resolver de los 64 ejemplos) y pasa a `ok`; golden movido solo en `centrifuge` (status, hash de composición, canario de energía); barrido 64/64 con 7 `warning`; suite 2216 passed, 3 skipped, salida 0 · pendiente: D4.1 humedad de torta con fuente, D4.2 rótulo de fase de la torta, D4.3 inspector de corrientes.
 - 2026-12-24 · D2 Compresor axial · PR #179 · ejemplo nuevo `axial_compressor` (Saravanamuttoo et al., cap. 5: 20 kg/s, r = 4,15, η∞ = 0,90) que sale `ok` con T de salida 450,5 K contra 452,5 K; el axial ya no se parte en etapas interenfriadas (antes inventaba 1,5 MW de interenfriado); ningún golden existente se movió; barrido 65/65 con 7 `warning`; suite 2220 passed, 3 skipped, salida 0 · pendiente: D2.1 Cp de gas del argón, D2.2 costo fuera del rango de Turton.
 - 2026-12-24 · A6.1 Área de orificio de la PSV (API 520-I, vapor) · PR #180 ·

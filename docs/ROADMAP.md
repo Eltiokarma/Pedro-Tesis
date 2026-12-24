@@ -195,7 +195,16 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
     baja P + condensado (fracción de flash por balance de entalpía con IF97).
   - A3.3 Desaireador: mezcla retorno + makeup + vapor de calentamiento,
     venteo; BFW saturado a la presión del desaireador.
-  - A3.4 Estación reductora (PRV) y desobrecalentador (inyección de agua).
+  - [x] ✅ 2026-12-24 (PR #168) A3.4 Estación reductora (PRV) y
+    desobrecalentador (inyección de agua).
+    *Hecho:* `"Valve — pressure reducing"` (tag PCV): salida en la presión
+    de ajuste, estrangulamiento isoentálpico con IF97, aviso «PRV sin PSV
+    aguas abajo» (único gancho de A6). `"Attemperator — spray"` (tag DSH):
+    agua de inyección por balance de entalpía hacia T objetivo o T_sat +
+    margen, con avisos de saturación y de agua que no alcanza. Verificado
+    contra IF97 (límite analítico) y el ejemplo de Spirax Sarco mód. 15.1
+    (1 208 kg/h; el simulador da 1 208,6). Costo supuesto. Ver
+    `docs/A3_4_ESTACION_REDUCTORA.md`.
   - A3.5 Recuperación de calor de purga de caldera (flash + intercambiador
     al makeup).
   - A3.6 Economizador de gases de chimenea (precalienta BFW).
