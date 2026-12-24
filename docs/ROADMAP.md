@@ -225,7 +225,17 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
     2e-16). Flash de 10 a 0,2 bar g frente a IF97 puro (límite
     analítico): 15,122 % frente a 15,195 %. Falta cotejar el ejemplo del
     DOE (Tip Sheet #10) con página. Ver `docs/A3_PURGA_ECONOMIZADOR.md`.
-  - A3.6 Economizador de gases de chimenea (precalienta BFW).
+  - [x] ✅ 2026-12-24 (PR #184)
+    A3.6 Economizador de gases de chimenea (precalienta BFW).
+    *Hecho:* `"Heat exch. — economizer"` (tag E, puertos de intercambiador:
+    agua por tubos, gas por fuera) en `economizer.py`: con la T de salida
+    del gas como dato, el agua sale por (h, P) con la h del solver
+    (líquido o mezcla saturada IF97). Avisa del rocío ácido declarado
+    (default 120 °C, supuesto), del extremo frío bajo ese límite y del
+    agua que hierve. Frente a IF97 región 1 (comparación ejecutada):
+    134,71 frente a 134,68 °C. Falta cotejar el ejemplo del DOE (Tip
+    Sheet #3) con página; costo supuesto. Ver
+    `docs/A3_PURGA_ECONOMIZADOR.md`.
   - [x] ✅ 2026-12-15 (PR #163)
     A3.7 Válvula de seguridad (PSV) como equipo de proceso: puerto de
     entrada, descarga a venteo, presión de ajuste y capacidad declarada.

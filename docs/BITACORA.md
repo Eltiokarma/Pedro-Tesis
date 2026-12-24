@@ -96,3 +96,8 @@ resultado · qué quedó pendiente.
   (`boiler_blowdown.py`, fracción declarada o por TDS, saturada IF97);
   15 tests; suite 2265 passed, gates 64/64, 64/64, 41/41 e IF97 en verde ·
   pendiente: cotejar el ejemplo del DOE Tip Sheet #10 con página.
+- 2026-12-24 · A3.6 · PR #184 (apilado sobre #182) · Economizador
+  («Heat exch. — economizer», E): agua por (h, P) con la h del solver,
+  avisos de rocío ácido declarado, extremo frío y ebullición; 14 tests;
+  suite 2311 passed, gates 64/64, 64/64, 41/41 e IF97 en verde ·
+  pendiente: ejemplo del DOE Tip Sheet #3 con página, costo supuesto.
