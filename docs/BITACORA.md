@@ -71,6 +71,12 @@ resultado · qué quedó pendiente.
   a IF97 puro 0,068 % de h_fg; 20 tests; gates 64/64, 8 `warning` ·
   pendiente: verificar la página del DOE contra el PDF, decidir si la fuga
   tira vapor del cabezal (§8).
+- 2026-12-24 · A3.2 · PR #177 (apilado sobre #169) · Tanque flash de
+  revaporizado (`Flash tank — condensate`): fracción de flash por balance
+  de entalpía con la h del solver, vapor y condensado saturados IF97;
+  13,345 % frente a 13,399 % de IF97 puro (7 bar g → atm); 17 tests; suite
+  2250 passed, gates 64/64, 8 `warning` · pendiente: cotejar un ejemplo
+  publicado de revaporizado (DOE o fabricante) con página.
 - 2026-12-24 · A3.4 (estación reductora) · PR #168 · PRV («Valve — pressure
   reducing», PCV) isoentálpica con IF97 (10 → 4 bar a: 160,874 °C, igual a
   IF97) y aviso «PRV sin PSV aguas abajo»; desobrecalentador («Attemperator —

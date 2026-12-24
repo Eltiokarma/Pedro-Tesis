@@ -108,9 +108,16 @@ def _is_mixer(eq_type: str) -> bool:
     t = (eq_type or "").lower()
     return "mixer" in t or "mezclador" in t
 
+# A3.2
+def _is_flash_tank(eq_type: str) -> bool:
+    """Tanque flash de revaporizado (A3.2, flash_tank.FLASH_EQ_TYPE)."""
+    return (eq_type or "") == "Flash tank — condensate"
+
 def _is_flash_vessel(eq_type: str) -> bool:
     """Flash VLE aplica a Vessels (verticales/horizontales) y Flash drums."""
     t = (eq_type or "").lower()
+    if _is_flash_tank(eq_type):
+        return False        # A3.2: su modelo es el revaporizado, no NRTL
     return ("vessel" in t or "tanque" in t or "flash" in t) and "tower" not in t
 
 def _is_mech_separator(eq_type: str) -> bool:
@@ -167,7 +174,8 @@ def _has_special_mode(eq_type: str) -> bool:
             or _is_crystallizer(eq_type) or _is_evaporator(eq_type)
             or _is_prv(eq_type) or _is_dsh(eq_type)
             or _is_deaerator(eq_type)
-            or _is_psv(eq_type) or _is_steam_trap(eq_type))
+            or _is_psv(eq_type) or _is_steam_trap(eq_type)
+            or _is_flash_tank(eq_type))
 
 def _type_short(eq_type: str) -> str:
     """Etiqueta corta tipo 'REACTOR', 'HX', 'PUMP' para el chip del header."""
@@ -2341,6 +2349,24 @@ class BlockInspectorPanel(QWidget):
                                  unit="·", state="spec"),
                 info="Supuesto (DOE: 0,60)"))
 
+        # A3.2 — tanque flash de revaporizado
+        elif _is_flash_tank(eq_type):
+            l.addLayout(self._section_header(
+                "Tanque flash de revaporizado",
+                help_text=(
+                    "Separa la entrada en vapor flash y condensado, los dos "
+                    "saturados a la presión del tanque. Fracción de flash "
+                    "x = (h_m − h_l)/(h_g − h_l) con la entalpía del solver "
+                    "y T_sat de IF97. Separación ideal y adiabática "
+                    "(supuesto). Presión en bar absolutos; 1,013 = tanque "
+                    "venteado.")))
+            pt = float(getattr(b, "flash_tank_pressure_bar", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "Presión del tanque",
+                self._spec_field("flash_tank_pressure_bar", value=f"{pt:g}",
+                                 unit="bar a", state="spec"),
+                info="Cabezal de baja que recibe el vapor flash"))
+
         else:
             empty = QLabel("(No hay modos especiales para este tipo de bloque)")
             empty.setStyleSheet(f"color:{TOK['ink_soft']}; font-style:italic;")
@@ -3126,6 +3152,9 @@ class BlockInspectorPanel(QWidget):
             # A3.1
             ("Trampa de vapor",        lambda: _ev.steam_trap_metrics(b, fs),
                                        lambda: _ev.steam_trap_text(b, fs)),
+            # A3.2
+            ("Tanque flash",           lambda: _ev.flash_tank_metrics(b, fs),
+                                       lambda: _ev.flash_tank_text(b, fs)),
             ("Válvula",                lambda: _ev.valve_metrics(b, fs),
                                        lambda: _ev.valve_text(b, fs)),
             ("Mixer",                  lambda: _ev.mixer_metrics(b, fs),
@@ -3755,7 +3784,9 @@ class BlockInspectorPanel(QWidget):
                     "psv_backpressure_bar",
                     # A3.1
                     "trap_back_pressure_bar", "trap_orifice_mm",
-                    "trap_discharge_coef"):
+                    "trap_discharge_coef",
+                    # A3.2
+                    "flash_tank_pressure_bar"):
             if key in f:
                 v = self._parse_num(f[key].value())
                 try:

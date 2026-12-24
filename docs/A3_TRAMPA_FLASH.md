@@ -122,6 +122,69 @@ tabla 6.6: se reusa la curva de `"Valve — relief"` (cuerpo simple), como
 la mirilla. **Supuesto de costo**: reemplazar por una cotización o una
 entrada del catálogo comercial (A7).
 
+## A3.2 Tanque flash de revaporizado
+
+### Qué es en el simulador
+
+eq_type `"Flash tank — condensate"`, tag `V` (recipiente, como los demás).
+
+| Puerto      | Lado / posición | Clase       | Para qué                                  |
+|-------------|-----------------|-------------|-------------------------------------------|
+| `entrada`   | izquierda, 0,40 | proceso in  | condensado de alta P (o descarga de trampas) |
+| `entrada_2` | izquierda, 0,65 | proceso in  | otra trampa al mismo tanque               |
+| `vapor`     | arriba, 0,50    | proceso out | vapor flash saturado al cabezal de baja   |
+| `liquido`   | abajo, 0,50     | proceso out | condensado saturado al retorno            |
+
+Dato del bloque: `flash_tank_pressure_bar` [bar a], default 1,013 (tanque
+venteado a la atmósfera).
+
+### Modelo (`flash_tank.py`)
+
+    h_m = Σ(ṁ·h)_entrada / Σṁ,   x = (h_m − h_l(P_t)) / (h_g(P_t) − h_l(P_t))
+
+con h_l, h_g y h_m de la misma función de entalpía del solver; vapor y
+condensado saturados a T_sat(P_t) de IF97; ṁ_vapor = x·Σṁ. Σ(ṁ·h) cierra a
+1e-12. Con condensado saturado a P₁ es la fórmula de los manuales de
+vapor, x = (h_f,1 − h_f,2)/h_fg,2. Lo resuelve el solver en los mismos
+lugares que la trampa (`apply_flash_tank`).
+
+Avisos: la entrada no está por encima de la saturación a P_t (no hay
+flash: todo sale líquido a su T), entra solo vapor (no hay condensado),
+una entrada a menor presión que el tanque, falta la salida `vapor` o
+`liquido` (la masa va a la otra), entrada que no es agua pura. El
+inspector no ofrece el flash NRTL de los recipientes genéricos: el modelo
+del tanque es el revaporizado.
+
+### Verificación
+
+No se pudo consultar en esta sesión un ejemplo resuelto publicado (tabla
+de revaporizado del DOE o de un fabricante): la red no alcanza esos
+sitios. El caso se declara **límite analítico** contra tablas IF97 puras
+(`steam_tables`, verificado 44/44 contra IAPWS R7-97). Para quien lo
+verifique: Spirax Sarco, *The Steam and Condensate Loop*, módulo de vapor
+flash, trae el ejemplo de condensado a 7 bar g que revaporiza a 0 bar g
+con ≈ 13,4 % (cita de memoria, no verificada).
+
+| Caso | Clase | Solver | IF97 puro | Δ en h |
+|---|---|---|---|---|
+| 8,013 → 1,013 bar a (7 bar g → atmósfera) | límite analítico | 13,345 % | 13,399 % | 1,2 kJ/kg (0,054 % de h_fg) |
+| 10 → 1,013; 20 → 3; 40 → 10 bar a | límite analítico | ≤ 0,4 % de h_fg en los tres | | |
+| Trampa 10 → 6 + tanque 6 → 3 bar a frente a un solo flash 10 → 3 | límite analítico (dos isoentálpicas) | idénticos a 1e-9 | | |
+
+La fracción del solver queda por debajo de la de IF97 por el error e del
+líquido del modelo de Cp (crece con la presión; A2.3 lo cierra). El
+inspector muestra las dos: la del balance (la que usa el solver) y la de
+IF97 puro como referencia, cuando la entrada es una sola corriente
+líquida.
+
+### Supuestos y límites
+
+- Separación ideal (vapor seco, sin arrastre) y tanque adiabático.
+- No dimensiona el tanque (velocidad de vapor, tiempo de residencia): el
+  costo usa la curva de `"Vessel — vertical"` de Turton (es un recipiente
+  vertical a presión) con el volumen del dimensionado genérico de
+  recipientes. La PSV del tanque y el venteo son de A4/A6.
+
 ## Glifos, paleta e inspector
 
 - Trampa: glifo `trampa` (círculo con «T» sobre la línea y el ramal del
@@ -132,6 +195,12 @@ entrada del catálogo comercial (A7).
 - Inspector: «Modo especial» con tipo, contrapresión, fallada abierta,
   orificio y C; tarjeta «Trampa de vapor» en Diagnóstico (P₁ → P₂,
   descarga y su fase, vapor retenido, vapor perdido, Napier, fuente).
+- Tanque flash: glifo `tanque_flash` (recipiente vertical con entrada
+  tangencial, nivel punteado y revaporizado), grupo de paleta
+  «separador», ícono `eq-flash-tank`, símbolo `flash-vertical` de
+  `pfd_symbols`. «Modo especial» con la presión del tanque; tarjeta
+  «Tanque flash» (P y T_sat, fracción del balance, IF97 puro, vapor y
+  condensado, fuente).
 
 Capturas (`tools/capturas_a3_vapor.py`, Qt offscreen; «antes» renderiza
 la rama base con el mismo guion):
@@ -141,6 +210,8 @@ la rama base con el mismo guion):
 - `docs/capturas/a3_1_lienzo_{antes,despues}_{claro,oscuro}.png`
 - `docs/capturas/a3_1_inspector_despues_{claro,oscuro}.png`
 - `docs/capturas/a3_1_inspector_especial_despues_{claro,oscuro}.png`
+- Lo mismo para el tanque flash con prefijo `a3_2_` («antes» = rama de
+  A3.1).
 
 ## Pruebas
 
@@ -150,3 +221,9 @@ Napier frente al DOE; fallada abierta con y sin vapor que llegue; sin
 orificio; flujo no crítico; sobrecalentado; subenfriado por tipo; líquido
 que no revaporiza; sin presión diferencial; mezcla no pura; idempotencia;
 evidencia del inspector.
+
+`tests/test_a3_flash.py` (17 casos): puertos y tag; revaporizado con
+cierre; fracción frente a IF97 a cuatro pares de presiones; entrada bajo
+saturación; vapor sobrecalentado; entrada bifásica; dos entradas; entrada
+a menor presión; sin salida de vapor; mezcla no pura; trampa + tanque
+frente a un solo flash; idempotencia; inspector.

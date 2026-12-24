@@ -474,6 +474,15 @@ EXTRA_EQUIP_ICONS = {
         '<line x1="18" y1="13" x2="23" y2="13"/>'
     )),
 
+    # A3.2 — tanque flash de revaporizado
+    'eq-flash-tank': ('Flash tank', 'equip', (
+        '<rect x="7" y="3" width="10" height="18" rx="4"/>\n'
+        '<line x1="1" y1="9" x2="7" y2="9"/>\n'
+        '<line x1="9" y1="15" x2="15" y2="15" stroke-dasharray="2 1.5"/>\n'
+        '<line x1="12" y1="3" x2="12" y2="0"/>\n'
+        '<line x1="12" y1="21" x2="12" y2="24"/>'
+    )),
+
     # ── UTILITIES ──────────────────────────────────────────────────
     'eq-boiler': ('Boiler', 'equip', (
         '<rect x="3" y="6" width="18" height="12" rx="3"/>\n'
@@ -559,6 +568,8 @@ EQ_TYPE_TO_ICON.update({
     "Sight glass — flow":                "eq-sight-glass",
     # A3.1
     "Steam trap":                        "eq-steam-trap",
+    # A3.2
+    "Flash tank — condensate":           "eq-flash-tank",
 
     # Utilities
     "Boiler — fire tube":                "eq-boiler",

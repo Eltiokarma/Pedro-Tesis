@@ -1641,6 +1641,89 @@ def steam_trap_metrics(block, fs) -> Optional[dict]:
         return None
 
 
+# ── A3.2 tanque flash de revaporizado ────────────────────────────────
+def _flash_tank_state(block, fs):
+    import flash_tank as _ft
+    if not _ft.is_flash_tank(block):
+        return None, None
+    return _ft, _ft.flash_state(block, fs)
+
+
+def flash_tank_text(block, fs) -> Optional[str]:
+    """Tanque flash (A3.2): vapor flash y condensado saturados a la P del
+    tanque, fracción por balance de entalpía.  Misma fuente que el solver
+    (flash_tank.flash_state)."""
+    try:
+        _ft, st = _flash_tank_state(block, fs)
+        if st is None:
+            return None
+        lines = [f"P tanque:     {st['P_t']:.2f} bar a",
+                 f"Entra:        {st['m_in_kgh']:,.0f} kg/h"]
+        if st["modelo"]:
+            lines += [
+                f"T_sat:        {st['T_sat']:.1f} °C (IF97)",
+                f"h entrada:    {st['h_m']:.1f} kJ/kg  (h_l {st['h_l']:.1f}, "
+                f"h_g {st['h_g']:.1f})",
+                f"Fracción de flash: x = (h − h_l)/(h_g − h_l) = "
+                f"{st['x']:.4f}",
+                f"Vapor flash:  {st['m_vapor_kgh']:,.0f} kg/h → «vapor»",
+                f"Condensado:   {st['m_liquido_kgh']:,.0f} kg/h → «liquido»",
+            ]
+            if st["x_if97"] is not None:
+                lines.append(
+                    f"IF97 puro:    x = {st['x_if97']:.4f}  (Δ "
+                    f"{(st['x'] - st['x_if97']) * 100:+.3f} puntos; líquido "
+                    f"del solver por Cp, A2.3)")
+            lines.append("Balance: masa Σin = Σout; Σ(ṁ·h) conservada "
+                         "(adiabático, misma h del solver)")
+        lines.append(f"Fuente: {_ft._FUENTE}")
+        lines += [f"⚠ {a}" for a in st["avisos"]]
+        return "\n".join(lines)
+    except Exception:
+        return None
+
+
+def flash_tank_metrics(block, fs) -> Optional[dict]:
+    """Estructurado de flash_tank_text(). Misma fuente."""
+    try:
+        _ft, st = _flash_tank_state(block, fs)
+        if st is None:
+            return None
+        if not st["modelo"]:
+            return {"status": [{"text": "Sin modelo", "kind": "warn"}],
+                    "metrics": [], "figure": None,
+                    "warnings": list(st["avisos"])}
+        hay = st["phase"] == "two_phase"
+        status = [{"text": "Revaporiza" if hay else "Sin flash",
+                   "kind": "accent" if hay else "warn"}]
+        metrics = [
+            {"key": "P", "label": "P tanque",
+             "value": f"{st['P_t']:.2f}", "unit": "bar a", "state": "spec",
+             "sub": f"T_sat {st['T_sat']:.1f} °C (IF97)"},
+            {"key": "x", "label": "Fracción flash",
+             "value": f"{st['x'] * 100:.2f}", "unit": "%", "state": "auto",
+             "sub": "balance de entalpía"},
+            {"key": "if97", "label": "IF97 puro",
+             "value": (f"{st['x_if97'] * 100:.2f}"
+                       if st["x_if97"] is not None else "—"),
+             "unit": "%", "state": "info",
+             "sub": "(h₁ − h_f)/h_fg de tablas"},
+            {"key": "vap", "label": "Vapor flash",
+             "value": f"{st['m_vapor_kgh']:,.0f}", "unit": "kg/h",
+             "state": "auto", "sub": "→ «vapor»"},
+            {"key": "liq", "label": "Condensado",
+             "value": f"{st['m_liquido_kgh']:,.0f}", "unit": "kg/h",
+             "state": "auto", "sub": "→ «liquido»"},
+            {"key": "src", "label": "Fuente",
+             "value": "Balance + IF97", "state": "info", "span": 3,
+             "sub": _ft._FUENTE},
+        ]
+        return {"status": status, "metrics": metrics, "figure": None,
+                "warnings": list(st["avisos"])}
+    except Exception:
+        return None
+
+
 def valve_text(block, fs) -> Optional[str]:
     """Válvula: letdown isoentálpico P_in → P_out; alerta si flashea."""
     try:

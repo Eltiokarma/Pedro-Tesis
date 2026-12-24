@@ -78,7 +78,9 @@ def test_roundtrip_ejemplo_real_solo_agrega_claves_nuevas():
                  "psv_overpressure_pct", "psv_backpressure_bar",
                  # A3.1: datos de la trampa de vapor
                  "trap_type", "trap_failed_open", "trap_orifice_mm",
-                 "trap_discharge_coef", "trap_back_pressure_bar"}
+                 "trap_discharge_coef", "trap_back_pressure_bar",
+                 # A3.2: presión del tanque flash
+                 "flash_tank_pressure_bar"}
     STREAM_NEW = {"pressure_lock_origin", "split_fraction", "component_vapor_fractions"}
     path = os.path.join(aec.DATA_DIR, "gas_sweet.json")
     with open(path, encoding="utf-8") as f:

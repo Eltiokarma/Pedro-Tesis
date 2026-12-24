@@ -271,6 +271,19 @@ SPECS: Dict[str, List[tuple]] = {
         ("line", "o", 41, 48, 59, 48),
         ("line", "o", 50, 48, 50, 66),
     ],
+    # A3.2 — tanque flash de revaporizado: recipiente vertical (como el
+    # 'separador') con la entrada tangencial a la izquierda, nivel de
+    # condensado punteado y nubes de revaporizado sobre el nivel; vapor
+    # por arriba y condensado por abajo (equipment_ports.FLASH_TANK_PORTS).
+    "tanque_flash": [
+        ("rect", "body_o", 30, 10, 40, 80, 14),
+        ("line", "o", 8, 40, 30, 40),
+        ("path", "d", "M30 40 Q42 40 44 48"),
+        ("line", "d", 34, 66, 66, 66, (3, 2)),
+        ("path", "d", "M42 58 Q46 52 50 58 Q54 52 58 58"),
+        ("line", "o", 50, 10, 50, 2),
+        ("line", "o", 50, 90, 50, 98),
+    ],
     "tambor": [
         ("rect", "body_o", 12, 38, 76, 24, 12),
         ("line", "d", 20, 52, 80, 52, (3, 2)),

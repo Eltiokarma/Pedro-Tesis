@@ -60,6 +60,8 @@ SPECIFIC_EVIDENCE = [
     ("sight_glass_text",  lambda ie, b, fs: ie.sight_glass_text(b, fs)),
     # A3.1
     ("steam_trap_text",   lambda ie, b, fs: ie.steam_trap_text(b, fs)),
+    # A3.2
+    ("flash_tank_text",   lambda ie, b, fs: ie.flash_tank_text(b, fs)),
     ("mixer_text",        lambda ie, b, fs: ie.mixer_text(b, fs)),
     ("component_recovery_text", lambda ie, b, fs: ie.component_recovery_text(b, fs)),
     ("cooling_tower_text", lambda ie, b, fs: ie.cooling_tower_text(b, fs)),

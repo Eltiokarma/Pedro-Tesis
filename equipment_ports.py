@@ -312,6 +312,17 @@ STEAM_TRAP_PORTS = {
     "vapor":          ("top",    0.50),
 }
 
+# A3.2 — tanque flash de revaporizado (modelo en flash_tank.py): entra
+# condensado de alta presión por la izquierda (varias trampas pueden
+# llegar al mismo tanque), sale vapor flash por arriba y condensado por
+# abajo, ambos saturados a la presión del tanque.
+FLASH_TANK_PORTS = {
+    "entrada":        ("left",   0.40),
+    "entrada_2":      ("left",   0.65),
+    "vapor":          ("top",    0.50),
+    "liquido":        ("bottom", 0.50),
+}
+
 # Boiler de vapor (caldera) — recibe agua + combustible, produce
 # vapor a varios niveles + tiene blowdown y chimenea.
 BOILER_PORTS = {
@@ -544,6 +555,8 @@ EQUIPMENT_PORTS = {
     "Sight glass — flow":            SIGHT_GLASS_PORTS,
     # A3.1 — trampa de vapor
     "Steam trap":                    STEAM_TRAP_PORTS,
+    # A3.2 — tanque flash de revaporizado
+    "Flash tank — condensate":       FLASH_TANK_PORTS,
     "Valve — 3-way":                 SPLITTER_PORTS,  # 1 in, 2 out
 
     # Utilities (planta de servicios)
@@ -643,6 +656,8 @@ ISA_PREFIX = {
     # A3.1 — trampa de vapor: ST (steam trap), tag usual en P&ID de vapor
     # (ISA 5.1 no le asigna letra propia; es un accesorio de línea).
     "Steam trap":                    "ST",
+    # A3.2 — tanque flash: recipiente (V), como los demás recipientes.
+    "Flash tank — condensate":       "V",
     "Valve — 3-way":                 "FV",
 
     # Utilities — caldera B-101, torre CT-101

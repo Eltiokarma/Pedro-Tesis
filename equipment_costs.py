@@ -448,6 +448,14 @@ EQUIPMENT_DATA = {
              S_param="Flow", S_unit="m³/h",
              S_min=0.5, S_max=100, categoria="Valves",
              source="supuesto_A3.1_curva_valvula_alivio"),
+    # A3.2 — tanque flash de revaporizado: es un recipiente vertical a
+    # presión; se usa la curva de «Vessel — vertical» (Turton App. A),
+    # misma correlación por volumen.
+    "Flash tank — condensate":
+        dict(K1=3.4974, K2=0.4485, K3=0.1074,
+             S_param="Volume", S_unit="m³",
+             S_min=0.3, S_max=520,  categoria="Vessels",
+             source="turton_vessel_vertical_A3.2"),
 
     # -------- UTILITIES (planta de servicios auxiliares) --------
     # Caldera de vapor — equipo industrial que produce steam para el
