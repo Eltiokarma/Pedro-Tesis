@@ -5,9 +5,9 @@ pasan iguales y el ΔP es despreciable (supuesto documentado en
 docs/A3_PSV_MIRILLA.md).  Pensada para ir aguas abajo de las trampas de
 vapor: la evidencia del inspector dice qué se vería en la ventana.
 
-PENDIENTE DE CONFIRMAR POR KARMA: que «ojos de seguridad» signifique
-mirilla/visor es una suposición (ROADMAP §8); los tests congelan que esa
-advertencia esté a la vista.
+Karma confirmó el 2026-12-24 que los «ojos de seguridad» del pedido son
+estas mirillas (ROADMAP §8): la evidencia ya no muestra la advertencia de
+suposición.
 """
 import os
 import sys
@@ -66,17 +66,17 @@ def test_paso_directo_masa_energia_composicion(phase, T):
     assert fs.blocks[1].duty == 0.0
 
 
-def test_evidencia_marca_la_suposicion_de_karma():
+def test_evidencia_sin_advertencia_de_suposicion():
     fs = _fs()
     fsv.solve(fs)
     b = fs.blocks[1]
     txt = ie.sight_glass_text(b, fs)
     assert "Paso directo" in txt and "condensado" in txt
-    assert "pendiente de confirmar por Karma" in txt
+    assert "pendiente de confirmar" not in txt and "⚠" not in txt
     assert "ISO 10628" in txt
     m = ie.sight_glass_metrics(b, fs)
     assert {x["key"] for x in m["metrics"]} == {"m", "dP", "fase", "visto"}
-    assert any("Karma" in w for w in m["warnings"])
+    assert m["warnings"] == []
     # no se presenta como válvula
     assert ie.valve_text(b, fs) is None
 
@@ -99,7 +99,7 @@ def test_inspector_muestra_tarjeta_mirilla():
     app.processEvents()
     textos = [l.text() for l in panel.findChildren(QLabel)]
     assert any("Mirilla / visor de flujo" in t for t in textos)
-    assert any("Karma" in t for t in textos)
+    assert not any("pendiente de confirmar" in t for t in textos)
     panel.close()
 
 
