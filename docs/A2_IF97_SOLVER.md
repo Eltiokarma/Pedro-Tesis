@@ -435,7 +435,7 @@ IF97». Como el vapor ya no se supone a 150 °C, desaparece el falso
 
 - ~~`compute_utilities_from_duties` le cobra a la **caldera** de boiler_ft
   y de rankine el vapor que produce como si lo consumiera~~: corregido
-  aparte (sección siguiente, PR #PRN).
+  aparte (sección siguiente, PR #194).
 - La tarjeta «Caldera» del diagnóstico aparece también en el rehervidor
   kettle de las capturas y toma el etanol como vapor («315 kJ/kg vapor»).
   Viene de antes; no es de este cambio.
@@ -444,7 +444,7 @@ IF97». Como el vapor ya no se supone a 150 °C, desaparece el falso
 
 ## Cobro de vapor de los bloques que lo generan (2026-12-24)
 
-PR propio (#PRN), aprobado por Karma; lo encontró el agente de A2.6.
+PR propio (#194), aprobado por Karma; lo encontró el agente de A2.6.
 Pruebas en `tests/test_cobro_vapor_generadores.py`; capturas
 `docs/capturas/vapor_cobro_opex_*`, hechas con
 `tools/capturas_vapor_cobro.py`.

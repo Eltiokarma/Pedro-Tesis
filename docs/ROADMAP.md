@@ -483,7 +483,7 @@ Siguen abiertas:
   ubicarlas en A4).
 
 - Cobro de vapor de las calderas (aprobado corregirlo, 2026-12-24):
-  propuesta en PR #PRN, sin mergear. A una caldera ya no se le cobra el
+  propuesta en PR #194, sin mergear. A una caldera ya no se le cobra el
   vapor que produce: paga `fuel_gas` (boiler_ft: OPEX de servicios
   1,01 → 0,54 M USD/año), o nada si su combustible ya está en
   `opex_extras` (rankine, industrial; bloqueo de servicio en sus JSON) o
