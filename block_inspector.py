@@ -160,6 +160,11 @@ def _is_boiler(eq_type: str) -> bool:
     """Caldera con purga (A3.5, boiler_blowdown.BOILER_EQ_TYPES)."""
     return (eq_type or "") in ("Boiler — fire tube", "Boiler — water tube")
 
+# A3.6
+def _is_economizer(eq_type: str) -> bool:
+    """Economizador de gases de chimenea (A3.6, economizer.ECON_EQ_TYPE)."""
+    return (eq_type or "") == "Heat exch. — economizer"
+
 def _has_special_mode(eq_type: str) -> bool:
     """True si el eq_type tiene un modelo automático nicho (separador
     mecánico, secador, cristalizador, evaporador, válvula de seguridad,
@@ -167,7 +172,8 @@ def _has_special_mode(eq_type: str) -> bool:
     return (_is_mech_sep_any(eq_type) or _is_dryer(eq_type)
             or _is_crystallizer(eq_type) or _is_evaporator(eq_type)
             or _is_psv(eq_type) or _is_steam_trap(eq_type)
-            or _is_flash_tank(eq_type) or _is_boiler(eq_type))
+            or _is_flash_tank(eq_type) or _is_boiler(eq_type)
+            or _is_economizer(eq_type))
 
 def _type_short(eq_type: str) -> str:
     """Etiqueta corta tipo 'REACTOR', 'HX', 'PUMP' para el chip del header."""
@@ -2308,6 +2314,32 @@ class BlockInspectorPanel(QWidget):
                                  unit="ppm", state="spec"),
                 info="Límite del fabricante de la caldera"))
 
+        # A3.6 — economizador de gases de chimenea
+        elif _is_economizer(eq_type):
+            l.addLayout(self._section_header(
+                "Economizador de gases de chimenea",
+                help_text=(
+                    "Banco de tubos en el ducto: el agua de alimentación "
+                    "por los tubos y el gas por fuera. Con la T de salida "
+                    "del gas como dato, la del agua sale del balance de "
+                    "entalpía del solver (líquido, o mezcla saturada a "
+                    "T_sat IF97 si llega a hervir). 0 = sin dato: se "
+                    "resuelve como cualquier intercambiador. Avisa si el "
+                    "gas baja del rocío ácido declarado, si el agua entra "
+                    "bajo ese límite (extremo frío) y si el agua hierve.")))
+            tg = float(getattr(b, "econ_gas_out_C", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "T salida del gas",
+                self._spec_field("econ_gas_out_C", value=f"{tg:g}",
+                                 unit="°C", state="spec"),
+                info="0 = la resuelve el intercambiador"))
+            td = float(getattr(b, "econ_acid_dew_C", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "Rocío ácido (límite)",
+                self._spec_field("econ_acid_dew_C", value=f"{td:g}",
+                                 unit="°C", state="spec"),
+                info="Supuesto: ~120 gas natural, ~150 con azufre"))
+
         else:
             empty = QLabel("(No hay modos especiales para este tipo de bloque)")
             empty.setStyleSheet(f"color:{TOK['ink_soft']}; font-style:italic;")
@@ -3093,6 +3125,9 @@ class BlockInspectorPanel(QWidget):
             # A3.5
             ("Purga de caldera",       lambda: _ev.boiler_blowdown_metrics(b, fs),
                                        lambda: _ev.boiler_blowdown_text(b, fs)),
+            # A3.6
+            ("Economizador",           lambda: _ev.economizer_metrics(b, fs),
+                                       lambda: _ev.economizer_text(b, fs)),
             ("Válvula",                lambda: _ev.valve_metrics(b, fs),
                                        lambda: _ev.valve_text(b, fs)),
             ("Mixer",                  lambda: _ev.mixer_metrics(b, fs),
@@ -3720,7 +3755,9 @@ class BlockInspectorPanel(QWidget):
                     # A3.2
                     "flash_tank_pressure_bar",
                     # A3.5
-                    "boiler_tds_feed_ppm", "boiler_tds_max_ppm"):
+                    "boiler_tds_feed_ppm", "boiler_tds_max_ppm",
+                    # A3.6
+                    "econ_gas_out_C", "econ_acid_dew_C"):
             if key in f:
                 v = self._parse_num(f[key].value())
                 try:

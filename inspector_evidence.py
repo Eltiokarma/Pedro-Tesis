@@ -1491,6 +1491,92 @@ def boiler_blowdown_metrics(block, fs) -> Optional[dict]:
         return None
 
 
+# ── A3.6 economizador de gases de chimenea ──────────────────────────
+def _economizer_state(block, fs):
+    import economizer as _eco
+    if not _eco.is_economizer(block):
+        return None, None
+    return _eco, _eco.econ_state(block, fs)
+
+
+def economizer_text(block, fs) -> Optional[str]:
+    """Economizador (A3.6): gas → agua de alimentación, avisos de rocío
+    ácido y de ebullición.  Misma fuente que el solver (economizer)."""
+    try:
+        _eco, st = _economizer_state(block, fs)
+        if st is None:
+            return None
+        lines = []
+        if "Q_kW" in st:
+            origen = {"declarada": "dato del bloque",
+                      "corriente": "T fijada en la corriente"}.get(
+                          st["spec"], "resuelta por el intercambiador")
+            fase = (f"mezcla, título {st['beta_agua']:.3f}"
+                    if st["fase_agua"] == "two_phase" else st["fase_agua"])
+            lines += [
+                f"Gas:          {st['T_gas_in']:.1f} → {st['T_gas_out']:.1f} °C "
+                f"({origen}), {st['m_gas_kgh']:,.0f} kg/h",
+                f"Agua:         {st['T_agua_in']:.1f} → {st['T_agua_out']:.1f} °C "
+                f"({fase}), {st['m_agua_kgh']:,.0f} kg/h a "
+                f"{st['P_agua']:.2f} bar a",
+                f"Calor:        Q = H_gas,in − H_gas,out = {st['Q_kW']:,.1f} kW",
+                f"h agua:       {st['h_agua_in']:.1f} → {st['h_agua_out']:.1f} "
+                f"kJ/kg  (h_l a T_sat {st['T_sat']:.1f} °C: {st['h_l']:.1f})",
+                f"Aproximación: T_sat − T_agua,out = {st['approach']:.1f} K",
+                f"Rocío ácido:  límite declarado {st['dew']:.0f} °C",
+                "Balance: Σ(ṁ·h) conservada (sin pérdidas, misma h del "
+                "solver)",
+            ]
+        lines.append(f"Fuente: {_eco._FUENTE}")
+        lines += [f"⚠ {a}" for a in st["avisos"]]
+        return "\n".join(lines)
+    except Exception:
+        return None
+
+
+def economizer_metrics(block, fs) -> Optional[dict]:
+    """Estructurado de economizer_text(). Misma fuente."""
+    try:
+        _eco, st = _economizer_state(block, fs)
+        if st is None:
+            return None
+        if "Q_kW" not in st:
+            return {"status": [{"text": "Sin modelo", "kind": "warn"}],
+                    "metrics": [], "figure": None,
+                    "warnings": list(st["avisos"])}
+        hierve = st["fase_agua"] != "liquid"
+        acido = st["T_gas_out"] < st["dew"]
+        status = [{"text": "Vaporizante" if hierve else "Sin ebullición",
+                   "kind": "warn" if hierve else "accent"}]
+        if acido:
+            status.append({"text": "Bajo rocío ácido", "kind": "warn"})
+        metrics = [
+            {"key": "Q", "label": "Calor recuperado",
+             "value": f"{st['Q_kW']:,.1f}", "unit": "kW", "state": "auto",
+             "sub": "H_gas,in − H_gas,out"},
+            {"key": "gas", "label": "Gas",
+             "value": f"{st['T_gas_in']:.0f} → {st['T_gas_out']:.0f}",
+             "unit": "°C", "state": "alert" if acido else "spec",
+             "sub": f"rocío ácido {st['dew']:.0f} °C (límite)"},
+            {"key": "agua", "label": "Agua",
+             "value": f"{st['T_agua_in']:.0f} → {st['T_agua_out']:.1f}",
+             "unit": "°C", "state": "alert" if hierve else "auto",
+             "sub": (f"título {st['beta_agua']:.3f}" if hierve
+                     else f"a {st['P_agua']:.2f} bar a")},
+            {"key": "app", "label": "Aproximación",
+             "value": f"{st['approach']:.1f}", "unit": "K",
+             "state": "alert" if hierve else "info",
+             "sub": f"a T_sat {st['T_sat']:.1f} °C (IF97)"},
+            {"key": "src", "label": "Fuente",
+             "value": "Balance + IF97", "state": "info", "span": 3,
+             "sub": _eco._FUENTE},
+        ]
+        return {"status": status, "metrics": metrics, "figure": None,
+                "warnings": list(st["avisos"])}
+    except Exception:
+        return None
+
+
 def valve_text(block, fs) -> Optional[str]:
     """Válvula: letdown isoentálpico P_in → P_out; alerta si flashea."""
     try:
