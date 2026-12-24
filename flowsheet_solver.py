@@ -1447,7 +1447,7 @@ def _propagate_T_compressor_isentropic(b, fs, propagated=None, skipped=None,
     Duty is electrical work. Internal coolers and mechanical losses are
     explicit rejected heat, so W = delta H + Q_intercool + Q_mechanical.
     """
-    from compressor_thermo import gas_machine_for_stream
+    from compressor_thermo import gas_machine_for_stream, max_ratio_per_stage_for
     if propagated is None:
         propagated = []
     if skipped is None:
@@ -1469,7 +1469,9 @@ def _propagate_T_compressor_isentropic(b, fs, propagated=None, skipped=None,
         pout = out.pressure_bar
     if feed.pressure_bar <= 0 or pout <= 0 or abs(pout-feed.pressure_bar) < 1e-6:
         return False
-    res = gas_machine_for_stream(feed, pout, b.efficiency or 0.75)
+    res = gas_machine_for_stream(
+        feed, pout, b.efficiency or 0.75,
+        max_ratio_per_stage=max_ratio_per_stage_for(b.eq_type))
     if res is None:
         skipped.append(f"❌ {b.name}: no se resuelve el estado calorico del gas comprimido/expandido")
         return False

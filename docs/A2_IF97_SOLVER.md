@@ -247,10 +247,63 @@ hallazgos de auditoría en los 64 ejemplos (comparados uno a uno).
   (presión o temperatura); **pendiente de Karma**, no se tocaron aquí.
 - Líquido de agua pura todavía por Cp (error e de la tabla de arriba en
   el salto de fase). Subtarea A2.3.
-- ρ, Cp y viscosidad que muestra el inspector para el vapor siguen siendo
-  de gas ideal (`thermo_db`); solo la h es IF97. Subtarea A2.5.
+- ~~ρ, Cp y viscosidad del inspector de gas ideal~~: resuelto en A2.5
+  (sección siguiente).
 - `equipment_sizing.DH_STEAM_KJ_KG = 2100` y el 2200 kJ/kg de
   `flowsheet_export` (dimensionamiento de calderas y servicios) no usan
   IF97. Subtarea A2.6.
 - Región 3 (cerca del punto crítico) y región 5 siguen fuera: ahí se usa el
   modelo anterior.
+
+## A2.5: ρ, Cp y μ del agua pura en el inspector (2026-12-24)
+
+Solo visualización: ni el solver, ni la hidráulica (`pressure_drop`), ni
+ningún golden cambian. Código en `water_transport.py`; la sección
+«Propiedades» de `stream_inspector.py` lo llama; pruebas en
+`tests/test_water_transport.py` y `tests/test_stream_inspector_if97.py`.
+
+| Corriente | ρ | Cp | μ | h |
+|---|---|---|---|---|
+| Vapor de agua pura | IF97 región 2 a p_ef = min(p, p_sat(T)) | IF97 región 2 | IAPWS 2008 | IF97 (A2.1) |
+| Líquido de agua pura | IF97 región 1 a max(p, p_sat(T)) | IF97 región 1 | IAPWS 2008 | modelo (A2.3 pendiente) |
+| Bifásica, mezcla (> 1 ppm), sin presión o fuera de dominio | modelo | modelo | modelo | modelo o IF97 + modelo |
+
+Cada fila lleva su fuente a la derecha («IF97», «IAPWS 2008», «modelo»)
+con la referencia completa en el tooltip; en agua pura una nota al pie
+dice que solo se muestra.
+
+Fuentes:
+
+- Densidad y Cp: IAPWS R7-97(2012), las mismas ecuaciones de A1
+  (`steam_tables.py`); v y cp ya están verificados contra las Tablas 5 y 15
+  (`gate_steam_tables.py`, 44/44).
+- Viscosidad: IAPWS R12-08, *Release on the IAPWS Formulation 2008 for the
+  Viscosity of Ordinary Water Substance*,
+  <https://iapws.org/technical-guidance/release/viscosity>. Ecs. (2), (11)
+  y (12) con las Tablas 1 y 2; μ̄2 = 1, como recomienda la norma para uso
+  industrial con la densidad de IF97 (el realce crítico solo pesa muy cerca
+  del punto crítico, dentro de la región 3, que no está implementada).
+  Verificación: los 11 puntos de la Tabla 4 (μ̄2 = 1) idénticos a los
+  6 decimales publicados (reproducción publicada) y cotejo con el paquete
+  `iapws` 1.5.5 ≤ 1e-9 relativo en ρ, Cp y μ en 7 estados (comparación
+  ejecutada, misma norma). El PDF no se pudo descargar desde el entorno de
+  trabajo (iapws.org bloqueado por la red); los coeficientes y la Tabla 4
+  se transcribieron y su coincidencia exacta con `iapws`, que es una
+  transcripción independiente, es la evidencia de que no hay error de copia.
+- Conductividad térmica (IAPWS R15-11): **no implementada**. Su término de
+  realce crítico pide (∂ρ/∂p)_T a T_R = 1,5·T* con la misma densidad, que
+  IF97 (formulación en p y T) no da directamente, y el inspector no muestra
+  conductividad. Queda para cuando un bloque la necesite (p. ej. el
+  coeficiente de película de A2.6).
+
+Cuánto cambia lo mostrado (capturas `docs/capturas/a2_5_inspector_*`):
+
+| Estado | ρ antes → IF97 [kg/m³] | Cp antes → IF97 [kJ/(kg·K)] | μ antes → IAPWS 2008 [Pa·s] |
+|---|---|---|---|
+| Vapor 60 bar, 450 °C | 17,978 → 19,169 (+6,6 %) | 2,098 → 2,436 | 1,800e-05 → 2,661e-05 |
+| Líquido 60 bar, 120 °C | 896,3 → 946,0 (+5,5 %) | 4,240 → 4,232 | 2,545e-04 → 2,336e-04 |
+| Mezcla 75 % agua + 25 % metano, 25 bar, 400 °C | sin cambio | sin cambio | sin cambio |
+
+La hidráulica sigue usando la ρ y la μ del modelo; ver la pregunta de la
+sección 8 del roadmap.
+

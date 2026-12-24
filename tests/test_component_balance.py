@@ -70,7 +70,10 @@ def test_roundtrip_ejemplo_real_solo_agrega_claves_nuevas():
                  # A3.7: datos de la válvula de seguridad (default 0 = sin
                  # ajuste → comportamiento previo)
                  "psv_set_pressure_bar", "psv_capacity_kg_h",
-                 "psv_relief_load_kg_h"}
+                 "psv_relief_load_kg_h",
+                 # A6.1: sobrepresión y contrapresión para el área API 520
+                 # (solo evidencia; el solver no las usa)
+                 "psv_overpressure_pct", "psv_backpressure_bar"}
     STREAM_NEW = {"pressure_lock_origin", "split_fraction", "component_vapor_fractions"}
     path = os.path.join(aec.DATA_DIR, "gas_sweet.json")
     with open(path, encoding="utf-8") as f:

@@ -354,6 +354,14 @@ class Block:
     psv_set_pressure_bar: float = 0.0
     psv_capacity_kg_h:    float = 0.0
     psv_relief_load_kg_h: float = 0.0
+    # A6.1 — dimensionamiento API 520-I (safety_valve.psv_sizing; no
+    # cambia el balance):
+    #   psv_overpressure_pct:  sobrepresión admisible, % del ajuste
+    #                          manométrico (10 = API 520-I / ASME VIII)
+    #   psv_backpressure_bar:  contrapresión en la descarga [bar a];
+    #                          0 = atmosférica
+    psv_overpressure_pct: float = 10.0
+    psv_backpressure_bar: float = 0.0
 
     # ---- CICLÓN (Cyclone — gas/solid) ----
     # Si cyclone_active=True y eq_type es Cyclone — gas/solid, el solver
