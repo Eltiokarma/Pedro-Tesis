@@ -118,7 +118,9 @@ Capturas (Qt offscreen, `widget.grab()`, sin estilos nuevos):
    contra 5 bar; benceno a 260 °C, 40,0 bar, y a 190 °C, 13,5 bar, contra
    6 bar. Ninguna auditoría lo marca. No cambia la decisión sobre el aviso
    de cierre (ese era de sobreespecificación), pero los dos ejemplos siguen
-   teniendo un estado físico inconsistente. Tarea D3.2.
+   teniendo un estado físico inconsistente. Tarea D3.2: el detector ya
+   existe (sección «D3.2» al final); la corrección de los ejemplos espera
+   a Karma.
 
 ## Tareas nuevas (anotadas en el roadmap como subtareas de D3)
 
@@ -166,3 +168,168 @@ QT_QPA_PLATFORM=offscreen python gate_component_balance.py
 Para ver el θ de Underwood en `ethanol`, `rxn_flash_col` o `ethylene_crk`,
 basta envolver `distillation_fug.underwood` con una función que imprima sus
 argumentos y su resultado antes de llamar a `flowsheet_solver.solve`.
+
+## D3.2 — Detector de fase imposible (2026-12-24)
+
+**Alcance:** solo el detector. Por decisión explícita, este PR **no corrige
+ningún ejemplo**: cambiar la presión o la fase de `feed_effluent`, `hen` y
+los demás casos de abajo queda para Karma (ver §8 del roadmap).
+
+### Qué detecta
+
+`flowsheet_consistency_audit.saturation_phase_check` (categoría
+`phase_saturation`, llamada desde `audit_flowsheet`) mira cada corriente con
+caudal, composición, T y P, y fase declarada `liquid` o `vapor`/`gas`:
+
+- **Líquido con P < p_burbuja(T):** a esa presión debería haber vapor.
+- **Vapor con P > p_rocío(T):** debería condensar.
+
+El modelo es el mismo que usa el solver (`_infer_phase_from_TP` y
+`nrtl._Psat_bar`), para no contradecirlo:
+
+| Pieza | Qué usa | Por qué |
+|---|---|---|
+| Psat de cada componente | Antoine de `thermo_db` dentro de su rango; fuera del rango, Peng-Robinson (`eos.psat_bar`, el mismo camino que el solver usa para componentes puros) | Antoine extrapolado lejos de su rango no es un dato. Ejemplo: tolueno a 250 °C da 16,8 bar con PR y 16,4 bar con Antoine extrapolado (rango 35–112 °C). |
+| Componentes por encima de su Tc (H₂, N₂, CH₄, CO, CO₂…) | Se tratan como no condensables y se omiten | No tienen Psat. Omitirlos solo baja p_burbuja y sube p_rocío: el chequeo queda del lado conservador. |
+| Vapor | Cota superior del rocío sin coeficientes de actividad: p_rocío ≤ minᵢ Psatᵢ / yᵢ | En un líquido estable la actividad xᵢ·γᵢ ≤ 1, así que yᵢ·P > Psatᵢ obliga a condensar i, sea cual sea γ. |
+| Líquido | p_burbuja = Σ xᵢ·γᵢ·Psatᵢ con γ de NRTL (Raoult modificado, como `nrtl.bubble_point`). Un solo condensable, o uno con x ≥ 0,99 (el umbral de «puro» del solver), usa x·Psat. | Si falta un par NRTL la mezcla **no se evalúa**: Raoult ideal yerra por órdenes de magnitud en sistemas como HCl–agua (daría 11,7 bar para HCl al 33 % a 35 °C). Si NRTL predice dos líquidos, tampoco (la burbuja homogénea no aplica). |
+| Margen | 5 % en presión (`SATURATION_PRESSURE_MARGIN`) | Supuesto de este detector, no un dato: evita saltar por redondeo y en corrientes saturadas. |
+| Sin datos | Un componente sin Antoine ni parámetros EOS (o con Antoine fuera de rango y sin EOS) → la corriente **no se evalúa** | No se inventa una presión de vapor. El motivo queda en el segundo valor que devuelve la función (`sin_datos:<componente>:<razón>`). |
+
+Si el Detector 1 (`check_stream_phase`) ya marcó la corriente como `warning`
+o `error`, este no la repite.
+
+### Severidad: `info`
+
+Medido antes de decidir: con `warning`, **13 ejemplos que hoy están `ok`**
+pasarían a `warning` (`hda`, `smr_eq`, `haber_rec`, `hda_full`,
+`industrial`, `quimpac`, `hno3`, `feed_effluent`, `double_effect`,
+`nested_recycle`, `hen`, `sidedraw`, `reformer_whb`), con sus goldens. Por
+eso este PR usa `info` y deja la pregunta a Karma. Con `info`:
+
+- `overall_status` no cambia en ningún ejemplo (los hallazgos `info` no
+  entran en `consistency_warnings`, `flowsheet_solver.py:6317-6323`).
+- Ningún golden se mueve: `export_examples.golden()` guarda el estado, los
+  conteos de errores de masa y energía y magnitudes de corrientes, **no**
+  cuenta hallazgos `info` del auditor.
+- No hay cambio visible en la interfaz: el informe del solver
+  (`solver_report.py`) y `SolverResult.summary()` solo listan hallazgos
+  `warning`/`error`. El hallazgo queda en `result.audit_report` y en el JSON
+  de `gate_physical_examples.py --json`. Por eso no hay capturas.
+
+Ningún umbral existente cambió.
+
+### Lo que detecta en los 64 ejemplos
+
+Barrido sobre los 64 ejemplos del manifest (`main` en dd9f44f; el roadmap
+habla de 65, el manifest de hoy tiene 64): **34 corrientes en 15 ejemplos**,
+21 vapores bajo su rocío y 13 líquidos sobre su burbuja; 19 de las 34 tienen
+la fase fijada (`phase_locked`). «PR» = Peng-Robinson. La última columna es
+lo que dice el propio modelo del solver (`_infer_phase_from_TP`) para esa
+corriente: **en 28 de 34 coincide** (la fase declarada no es la de
+equilibrio) y en las 6 restantes no resuelve (devuelve vacío). **Ninguna
+contradicción.**
+
+| Ejemplo (estado hoy) | Corriente | Fase declarada (fijada) | T (°C) | P (bar) | Chequeo | p_sat (bar) | Psat de | No condensables omitidos | Solver (`_infer_phase_from_TP`) |
+|---|---|---|---|---|---|---|---|---|---|
+| `hda` (ok) | S-2 | vapor (sí) | 200,0 | 25,000 | P > p_rocío | ≤ 7,49 (toluene) | toluene PR | — | líquido |
+| `hda` (ok) | S-8 | vapor (sí) | 85,0 | 25,000 | P > p_rocío | ≤ 1,21 (benzene) | toluene Antoine, benzene PR | hydrogen | líquido |
+| `smr_eq` (ok) | S-mix | vapor (sí) | 171,9 | 25,000 | P > p_rocío | ≤ 11 (water) | water PR | methane | bifásica, V=0,338 |
+| `haber_rec` (ok) | S-mix | gas (sí) | 48,3 | 200,000 | P > p_rocío | ≤ 74 (ammonia) | ammonia PR | hydrogen, nitrogen | no resuelve |
+| `haber_rec` (ok) | S-gases | gas (sí) | 40,0 | 200,000 | P > p_rocío | ≤ 46,7 (ammonia) | ammonia PR | hydrogen, nitrogen | no resuelve |
+| `haber_rec` (ok) | S-recycle | gas (sí) | 40,0 | 200,000 | P > p_rocío | ≤ 46,7 (ammonia) | ammonia PR | hydrogen, nitrogen | no resuelve |
+| `hda_full` (ok) | S-9 | liquid (sí) | 115,0 | 1,300 | p < p_burbuja | 2,12 | toluene PR, benzene PR | — | vapor |
+| `hda_full` (ok) | S-10 | vapor (sí) | 82,0 | 1,300 | P > p_rocío | ≤ 1,08 (benzene) | benzene PR, toluene Antoine | — | líquido |
+| `industrial` (ok) | S-2 | gas (sí) | 40,0 | 80,000 | P > p_rocío | ≤ 11,4 (water) | water Antoine | co, hydrogen, methane | bifásica, V=0,983 |
+| `industrial` (ok) | S-3 | gas (sí) | 40,4 | 80,000 | P > p_rocío | ≤ 16,5 (water) | water Antoine, methanol Antoine | co, hydrogen, methane | bifásica, V=0,979 |
+| `industrial` (ok) | S-V201-vapor | vapor (sí) | 40,0 | 79,000 | P > p_rocío | ≤ 48,7 (methanol) | water Antoine, methanol Antoine | co, hydrogen, methane | bifásica, V=0,965 |
+| `industrial` (ok) | S-purge | gas (sí) | 40,0 | 79,000 | P > p_rocío | ≤ 48,7 (methanol) | water Antoine, methanol Antoine | co, hydrogen, methane | bifásica, V=0,965 |
+| `industrial` (ok) | S-rec-cold | gas (sí) | 40,0 | 79,000 | P > p_rocío | ≤ 48,7 (methanol) | water Antoine, methanol Antoine | co, hydrogen, methane | bifásica, V=0,965 |
+| `industrial` (ok) | S-recycle | gas (sí) | 41,5 | 80,000 | P > p_rocío | ≤ 52,1 (methanol) | water Antoine, methanol Antoine | co, hydrogen, methane | bifásica, V=0,964 |
+| `quimpac` (ok) | S-cl2-cold | gas (sí) | 15,0 | 1,500 | P > p_rocío | ≤ 0,112 (water) | water Antoine, chlorine PR | — | bifásica, V=0,903 |
+| `hno3` (ok) | A9b-gas-NOx | gas (sí) | 50,0 | 4,500 | P > p_rocío | ≤ 2,01 (water) | water Antoine | nitrogen, oxygen, nitric_oxide | no resuelve |
+| `hno3` (ok) | A11-NOx-ox | gas (sí) | 40,0 | 11,000 | P > p_rocío | ≤ 1,14 (water) | water Antoine, nitrogen_dioxide PR | nitrogen, oxygen, nitric_oxide | no resuelve |
+| `talara` (warning) | C-syngas-enfriado | gas (sí) | 40,0 | 20,000 | P > p_rocío | ≤ 0,353 (water) | water Antoine | methane, co, hydrogen, co2 | no resuelve |
+| `boiler_ft` (warning) | S-bfw | liquid (no) | 105,0 | 1,013 | p < p_burbuja | 1,16 | water PR | — | vapor |
+| `boiler_ft` (warning) | S-steam | vapor (no) | 155,3 | 10,013 | P > p_rocío | ≤ 5,42 (water) | water PR | — | líquido |
+| `feed_effluent` (ok) | S-hot | liquid (no) | 250,0 | 5,013 | p < p_burbuja | 16,8 | toluene PR | — | vapor |
+| `feed_effluent` (ok) | S-effluent | liquid (no) | 250,0 | 5,013 | p < p_burbuja | 16,8 | toluene PR | — | vapor |
+| `double_effect` (ok) | S-vap1 | vapor (no) | 25,0 | 3,013 | P > p_rocío | ≤ 0,0318 (water) | water Antoine | — | líquido |
+| `double_effect` (ok) | S-vap2 | vapor (no) | 25,0 | 3,013 | P > p_rocío | ≤ 0,0318 (water) | water Antoine | — | líquido |
+| `nested_recycle` (ok) | S-mix | liquid (no) | 289,9 | 1,013 | p < p_burbuja | 33,8 | water PR | methanol | vapor |
+| `nested_recycle` (ok) | S-rxout | liquid (no) | 289,9 | 1,013 | p < p_burbuja | 33,8 | water PR | methanol | vapor |
+| `hen` (ok) | S-c3 | liquid (no) | 190,0 | 6,013 | p < p_burbuja | 12,1 | benzene PR | — | vapor |
+| `hen` (ok) | S-hot | liquid (no) | 260,0 | 6,013 | p < p_burbuja | 34,1 | benzene PR | — | vapor |
+| `hen` (ok) | S-eff | liquid (no) | 260,0 | 6,013 | p < p_burbuja | 34,1 | benzene PR | — | vapor |
+| `hen` (ok) | S-eff2 | liquid (no) | 193,3 | 6,013 | p < p_burbuja | 12,8 | benzene PR | — | vapor |
+| `sidedraw` (ok) | S-top | liquid (no) | 366,0 | 4,013 | p < p_burbuja | 7,24 | water PR | methanol, ethanol | vapor |
+| `sidedraw` (ok) | S-side | liquid (no) | 338,2 | 4,013 | p < p_burbuja | 11,7 | water PR | methanol, ethanol | vapor |
+| `sidedraw` (ok) | S-bot | liquid (no) | 361,5 | 4,013 | p < p_burbuja | 187 | water PR | methanol, ethanol | vapor |
+| `reformer_whb` (ok) | S-frio | vapor (sí) | 160,0 | 25,000 | P > p_rocío | ≤ 8,42 (water) | water PR | methane | bifásica, V=0,323 |
+
+De las 719 corrientes de los 64 ejemplos, por qué no se evaluaron las demás:
+
+| Motivo | Corrientes |
+|---|---|
+| Evaluada y consistente | 287 |
+| Evaluada y contradice (tabla de arriba) | 34 |
+| Todos sus componentes por encima de Tc (gas permanente) | 110 |
+| Algún componente sin presión de vapor (ver abajo) | 172 |
+| Fase `two_phase`, `solid` u otra (no aplica) | 70 |
+| Mezcla líquida con un par sin NRTL | 30 |
+| NRTL predice dos líquidos | 3 |
+| Sin composición | 10 |
+| Sin caudal | 3 |
+
+Componentes sin presión de vapor que dejan corrientes sin evaluar: glucosa
+(39), lactosa (24), cloruro de sodio (23), sacarosa (12), crudo (13),
+residuo atmosférico (7), hidróxido de sodio (9), trioleína (8, Antoine fuera
+de rango y sin EOS), sólidos del agua cruda (8), urea (5), sólidos de piña
+(5), caliza y `calcium carbonate` (4 y 4), sílice (4), polietileno (2),
+vidrio (2), sólidos de papa (2), oleato de sodio (1). Son sales, sólidos,
+azúcares y pseudocomponentes sin volatilidad en `thermo_db`.
+
+### Qué se ve en la tabla
+
+- **Los casos conocidos aparecen:** `feed_effluent` (tolueno líquido a
+  250 °C y 5 bar, Psat 16,8 bar) y `hen` (benceno a 260 °C y 6 bar, 34,1
+  bar; y también la salida fría fijada `S-c3` a 190 °C, 12,1 bar),
+  `reformer_whb` S-frio, `hda` S-2/S-8 y `haber_rec` (NH₃ a 200 bar sobre
+  su rocío).
+- **El Detector 1 ya los veía, pero los llamaba «no confiables».** En las
+  seis corrientes con fase fijada de `hda`, `hda_full`, `smr_eq` y
+  `reformer_whb`, `check_stream_phase` emite un `info` «verificación de fase
+  no confiable (T fuera del rango Antoine)». Con Psat de Peng-Robinson fuera
+  del rango, el chequeo sí es concluyente.
+- **Hallazgos colaterales (no son de datos declarados).** En `sidedraw`,
+  `nested_recycle` y `double_effect` la temperatura que dispara **la
+  calculó el solver**, y el propio solver avisa `[W-T-OVERRIDE]`: `sidedraw`
+  pasa las salidas de la columna de 66/79/100 °C a 366/338/362 °C (¿kelvin
+  tomados como °C?), `nested_recycle` lleva `S-mix` y `S-rxout` de 40 y
+  77 °C a 289,9 °C, y `double_effect` deja todo a 25 °C (vapores de agua a
+  25 °C y 3 bar). No se tocan aquí; quedan anotados para quien revise esos
+  ejemplos.
+
+### Pruebas
+
+`tests/test_d3_2_fase_imposible.py`: `feed_effluent` y `hen` disparan con
+los números de arriba y siguen en `ok`; tolueno vapor a 200 °C y 25 bar
+dispara; corrientes correctas (subenfriadas, sobrecalentadas, H₂ con trazas
+de tolueno) no disparan; agua saturada a 90 °C con ±4 % de presión no
+dispara; agua líquida a 150 °C y 1 atm dispara, pero con glucosa (sin
+presión de vapor) no se evalúa; gas permanente y HCl–agua sin NRTL no se
+evalúan.
+
+### Cómo reproducir la tabla
+
+```bash
+python - <<'PY'
+import json, examples_registry, flowsheet_solver
+keys = [e["clave"] for e in json.load(open("data/examples/manifest.json"))["examples"]]
+for key in keys:
+    fs = examples_registry.load_example(key)
+    r = flowsheet_solver.solve(fs)
+    for f in r.audit_report.by_category("phase_saturation"):
+        print(key, r.overall_status, "|", f.message)
+PY
+```

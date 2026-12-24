@@ -7,6 +7,7 @@ inconsistencia en un resultado estructurado:
   (2) component_balance — balance por componente roto en bloques no-reactor
   (3) pseudo            — pseudo-componentes en uso (sin Antoine/DIPPR reales)
   (4) redundant_lock    — composiciones lockeadas que el solver pudo calcular
+  (1b) phase_saturation — fase declarada contra p_burbuja/p_rocío (D3.2)
 
 Diseño: un módulo, una pasada, un AuditReport.  Sustituye al viejo
 _check_component_balance del solver (Detector 2 lo integra).
@@ -78,7 +79,7 @@ def _load_pseudo_sets():
 
 @dataclass
 class AuditFinding:
-    category: str       # 'phase' | 'component_balance' | 'pseudo' | 'redundant_lock'
+    category: str       # 'phase' | 'phase_saturation' | 'component_balance' | 'pseudo' | …
     severity: str       # 'info' | 'warning' | 'error'
     target_kind: str    # 'stream' | 'block'
     target_name: str
@@ -105,7 +106,7 @@ class AuditReport:
             return "Auditoría de consistencia: sin hallazgos."
         lines = [f"Auditoría de consistencia ({self.n_errors} errores, "
                  f"{self.n_warnings} warnings, {self.n_infos} infos):"]
-        for cat in ('phase', 'component_balance', 'component_balance_strict',
+        for cat in ('phase', 'phase_saturation', 'component_balance', 'component_balance_strict',
                     'pressure_source', 'pseudo', 'redundant_lock', 'model_scope'):
             cat_f = self.by_category(cat)
             if not cat_f:
@@ -335,6 +336,188 @@ def check_stream_phase(s):
                  f"incorrectas, (c) cambio de fase no modelado."),
         data={'T_C': T_C, 'P_bar': P, 'expected': inferred,
               'declared': s.phase, 'V_frac': vfrac})
+
+
+# ======================================================================
+# DETECTOR 1b — FASE IMPOSIBLE POR PRESIÓN DE SATURACIÓN (D3.2)
+# ======================================================================
+#
+# Compara la fase declarada de cada corriente con la presión de saturación
+# de su composición a la T de la corriente:
+#   · 'liquid' con P < p_burbuja(T)  → a esa presión debería haber vapor.
+#   · 'vapor'/'gas' con P > p_rocío(T) → debería condensar.
+#
+# Modelo (el mismo que usa el solver en _infer_phase_from_TP y en
+# nrtl._Psat_bar):
+#   · Psat_i(T): Antoine de thermo_db dentro de su rango declarado; fuera de
+#     ese rango, Peng-Robinson (eos.psat_bar, igual que el camino de
+#     componente puro del solver).  Antoine fuera de rango sin datos EOS, o
+#     un componente sin ninguna de las dos → no se evalúa la corriente
+#     (no se inventa una presión de vapor).
+#   · Componentes por encima de su Tc (H₂, N₂, CH₄, CO…): no tienen Psat;
+#     se tratan como no condensables y se omiten de las sumas.  Omitirlos
+#     solo puede bajar p_burbuja y subir p_rocío, así que el chequeo queda
+#     del lado conservador (no avisa de más).
+#   · Vapor: cota superior del punto de rocío sin coeficientes de
+#     actividad.  En un líquido estable la actividad x_i·γ_i ≤ 1, así que
+#     y_i·P > Psat_i obliga a condensar i, sea cual sea γ.  Se usa
+#     p_rocío ≤ min_i Psat_i / y_i.
+#   · Líquido: p_burbuja = Σ x_i·γ_i·Psat_i con γ de NRTL (Raoult
+#     modificado, como nrtl.bubble_point).  Un solo condensable, o uno con
+#     x ≥ 0,99 (el umbral de «componente puro» del solver), usa x·Psat sin
+#     γ.  Una mezcla con algún par sin parámetros NRTL no se evalúa (Raoult
+#     ideal puede errar por órdenes de magnitud, p. ej. HCl–agua), y si NRTL
+#     predice dos líquidos tampoco (la burbuja homogénea no aplica).
+#   · Margen: se avisa solo si la discrepancia supera el 5 % en presión
+#     (SATURATION_PRESSURE_MARGIN), para no saltar por redondeo ni en
+#     corrientes saturadas.  Es un supuesto de este detector, no un dato.
+#
+# Severidad: 'info' (decisión de D3.2, ver docs/D3_EJEMPLOS_WARNING.md):
+# como 'warning' movería a ese estado ejemplos que hoy están 'ok'.  Si debe
+# subir a 'warning' es una pregunta abierta para Karma (ROADMAP §8).
+
+SATURATION_PRESSURE_MARGIN = 0.05
+SATURATION_SEVERITY = "info"
+_PURE_MOLE_FRACTION = 0.99
+
+
+def _saturation_pressure_bar(name, T_C):
+    """(Psat en bar, fuente) o (None, motivo) para un componente a T_C.
+
+    fuente ∈ {'antoine', 'peng_robinson'}; motivo ∈ {'sin_registro',
+    'supercritico', 'antoine_fuera_de_rango_sin_eos', 'sin_presion_de_vapor'}.
+    """
+    rec = _thermo(name)
+    if rec is None:
+        return None, "sin_registro"
+    tc = getattr(rec, "tc_c", None)
+    if tc is not None and tc > -273.0 and T_C >= tc:
+        return None, "supercritico"
+    has_antoine = _has_antoine(rec)
+    if has_antoine:
+        lo, hi = getattr(rec, "antoine_range_C", (0, 0)) or (0, 0)
+        if hi <= lo or lo - 1e-6 <= T_C <= hi + 1e-6:
+            p_kpa = rec.vapor_pressure_kPa(T_C)
+            if p_kpa is not None and math.isfinite(p_kpa) and p_kpa > 0:
+                return p_kpa / 100.0, "antoine"
+    try:
+        from eos import psat_bar
+        p_bar = psat_bar(name, T_C)
+    except Exception:
+        p_bar = None
+    if p_bar is not None and math.isfinite(p_bar) and p_bar > 0:
+        return p_bar, "peng_robinson"
+    if has_antoine:
+        return None, "antoine_fuera_de_rango_sin_eos"
+    return None, "sin_presion_de_vapor"
+
+
+def saturation_phase_check(s):
+    """Chequeo D3.2 de UNA corriente.
+
+    Devuelve (AuditFinding o None, motivo).  `motivo` dice por qué no hay
+    hallazgo ('ok', 'sin_datos:<componente>:<razón>', 'sin_nrtl', …) o
+    'contradice' cuando lo hay; sirve para medir qué se evaluó."""
+    if s.mass_flow <= 0 or getattr(s, "stream_kind", "mass") != "mass":
+        return None, "sin_flujo"
+    declared = (s.phase or "").lower()
+    declared = "vapor" if declared == "gas" else declared
+    if declared not in ("liquid", "vapor"):
+        return None, "fase_no_aplica"
+    if getattr(s, "component_vapor_fractions", {}):
+        return None, "asignacion_por_componente"
+    comp = s.composition or {}
+    if not comp:
+        return None, "sin_composicion"
+    T_C = s.temperature
+    P = float(getattr(s, "pressure_bar", 0.0) or 0.0)
+    if not (math.isfinite(T_C) and math.isfinite(P)) or T_C <= -273.0 or P <= 0:
+        return None, "sin_TP"
+    try:
+        from flowsheet_solver import _mass_to_mol
+    except Exception:
+        return None, "sin_solver"
+    x = _mass_to_mol(comp)
+    if not x:
+        return None, "sin_composicion"
+    psat, source, noncondensable = {}, {}, []
+    for c in x:
+        value, why = _saturation_pressure_bar(c, T_C)
+        if value is None and why == "supercritico":
+            noncondensable.append(c)
+            continue
+        if value is None:
+            return None, f"sin_datos:{c}:{why}"
+        psat[c], source[c] = value, why
+    if not psat:
+        return None, "todo_supercritico"
+    names = list(psat)
+    data = {"T_C": T_C, "P_bar": P, "declared": s.phase,
+            "margin": SATURATION_PRESSURE_MARGIN,
+            "psat_bar": dict(psat), "psat_source": source,
+            "noncondensable": noncondensable,
+            "x_mol": {c: x[c] for c in x}}
+    src_txt = ", ".join(f"{c}: {'Antoine' if source[c] == 'antoine' else 'Peng-Robinson'}"
+                        for c in names)
+    if declared == "vapor":
+        worst = max(names, key=lambda c: x[c] * P / psat[c])
+        p_dew = psat[worst] / x[worst]
+        data.update(expected="two_phase", reason="vapor_above_dew_pressure",
+                    p_dew_bar=p_dew, limiting_component=worst)
+        if P <= (1.0 + SATURATION_PRESSURE_MARGIN) * p_dew:
+            return None, "ok"
+        msg = (f"{s.name}: declarado phase='{s.phase}' a T={T_C:.1f}°C, "
+               f"P={P:.2f}bar, pero p_rocio(T) <= {p_dew:.3g}bar: "
+               f"y·P de '{worst}' ({x[worst] * P:.3g}bar) supera su Psat "
+               f"({psat[worst]:.3g}bar, {src_txt}); a esa presion deberia "
+               f"condensar.")
+    else:
+        dom = max(names, key=lambda c: x[c])
+        if len(names) == 1 or x[dom] >= _PURE_MOLE_FRACTION:
+            p_bub = x[dom] * psat[dom]
+            how = "un_condensable" if len(names) == 1 else "componente_puro"
+        else:
+            try:
+                import nrtl as _nrtl
+            except Exception:
+                return None, "sin_nrtl"
+            if not all(_nrtl.has_params(a, b)
+                       for i, a in enumerate(names) for b in names[i + 1:]):
+                return None, "sin_nrtl"
+            tot = sum(x[c] for c in names)
+            xl = [x[c] / tot for c in names]
+            lle = _nrtl.flash_LLE(names, xl, T_C + 273.15)
+            if lle and lle.get("two_phase"):
+                return None, "dos_liquidos"
+            gam = _nrtl.gamma(names, xl, T_C + 273.15)
+            if gam is None:
+                return None, "sin_nrtl"
+            # x_i referidas a toda la corriente: los no condensables no aportan.
+            p_bub = sum(x[c] * gam[i] * psat[c] for i, c in enumerate(names))
+            how = "nrtl"
+        data.update(expected="two_phase", reason="liquid_below_bubble_pressure",
+                    p_bubble_bar=p_bub, method=how)
+        if P >= (1.0 - SATURATION_PRESSURE_MARGIN) * p_bub:
+            return None, "ok"
+        msg = (f"{s.name}: declarado phase='{s.phase}' a T={T_C:.1f}°C, "
+               f"P={P:.2f}bar, pero p_burbuja(T)={p_bub:.3g}bar "
+               f"({src_txt}); a esa presion deberia haber vapor.")
+    return AuditFinding(category="phase_saturation",
+                        severity=SATURATION_SEVERITY, target_kind="stream",
+                        target_name=s.name, message=msg, data=data), "contradice"
+
+
+def _audit_phase_saturation(fs, findings):
+    """D3.2: fase declarada imposible frente a la presión de saturación.
+    Omite las corrientes que el Detector 1 ya marcó como warning/error."""
+    already = {f.target_name for f in findings
+               if f.category == "phase" and f.severity in ("warning", "error")}
+    for s in fs.streams.values():
+        if s.name in already:
+            continue
+        finding, _ = saturation_phase_check(s)
+        if finding is not None:
+            findings.append(finding)
 
 
 # ======================================================================
@@ -826,6 +1009,7 @@ def audit_flowsheet(fs) -> AuditReport:
     """Pasada única que detecta los 4 tipos de inconsistencia."""
     findings: List[AuditFinding] = []
     _audit_phase(fs, findings)
+    _audit_phase_saturation(fs, findings)
     _audit_thermal_availability(fs, findings)
     _audit_component_balance(fs, findings)
     _audit_component_balance_strict(fs, findings)

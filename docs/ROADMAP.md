@@ -338,6 +338,12 @@ que los propios documentos dejaron escritos:
   - [ ] D3.2 `feed_effluent` y `hen`: el efluente se declara líquido por
     encima de su presión de vapor (tolueno a 250 °C: 16,4 bar contra 5 bar).
     Corregir la presión o la fase, y agregar un detector de fase imposible.
+    *Requiere: Karma.* *Avance 2026-12-24:* el detector está hecho
+    (categoría `phase_saturation` del auditor, severidad `info`; PR del
+    detector D3.2). En los 64 ejemplos marca 34 corrientes de 15 ejemplos,
+    13 de ellos hoy en `ok`; tabla en `docs/D3_EJEMPLOS_WARNING.md`. Falta
+    corregir los datos de los ejemplos (presión o fase) y decidir si el
+    aviso sube a `warning`: las dos cosas son de Karma (§8).
   - [ ] D3.3 Cp con fuente para `quicklime` (Shomate de NIST para CaO) y
     `sodium_oleate`. Decidir si `limestone` y `soap` (hoy `info`) deben
     avisar igual que `quicklime`.
@@ -380,6 +386,13 @@ Siguen abiertas:
   120 °C: ρ 896 frente a 946 kg/m³, −5,3 %; vapor a 60 bar y 450 °C: ρ de
   gas ideal −6,2 %, μ −32 %). ¿Se pasa la hidráulica a IF97 para agua
   pura? Movería los ΔP de los ejemplos con agua o vapor.
+- Fase imposible (D3.2, 2026-12-24): el detector `phase_saturation` marca
+  34 corrientes de 15 ejemplos con la fase declarada contra su presión de
+  saturación (tabla en `docs/D3_EJEMPLOS_WARNING.md`). (a) ¿Debe ser
+  `warning` en vez de `info`? Con `warning`, 13 ejemplos hoy `ok` pasan a
+  `warning` y se mueven sus goldens. (b) ¿Cómo se corrigen los ejemplos:
+  subir la presión o cambiar la fase declarada (en `feed_effluent`, `hen`,
+  `reformer_whb`, `hda`, `haber_rec` y el resto de la tabla)?
 - Lazo de vapor: ¿cuál fue la conversación donde se vio cómo tenían que
   entrar las mirillas al proceso? Pegarla aquí cuando se tenga (sirve para
   ubicarlas en A4).
