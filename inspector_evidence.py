@@ -982,7 +982,11 @@ def boiler_text(block, fs) -> Optional[str]:
             return None
         ins, outs = _io_streams(block, fs)
         feed = next((s for s in ins if s.mass_flow > 0), None)
-        steam = next((s for s in outs if s.mass_flow > 0), None)
+        # A3.5: con purga, el vapor es el del puerto «vapor_out»
+        steam = next((s for s in outs if s.mass_flow > 0
+                      and (s.src_port or "") == "vapor_out"), None) \
+            or next((s for s in outs if s.mass_flow > 0
+                     and (s.src_port or "") != "blowdown"), None)
         if feed is None or steam is None:
             return None
         duty = float(getattr(block, "duty", 0.0) or 0.0)
@@ -1365,6 +1369,124 @@ def flash_tank_metrics(block, fs) -> Optional[dict]:
         ]
         return {"status": status, "metrics": metrics, "figure": None,
                 "warnings": list(st["avisos"])}
+    except Exception:
+        return None
+
+
+# ── A3.5 purga de caldera y su recuperación ─────────────────────────
+def _boiler_blowdown_state(block, fs):
+    import boiler_blowdown as _bd
+    if not _bd.is_boiler(block):
+        return None, None, None
+    st = _bd.blowdown_state(block, fs)
+    rc = _bd.recovery_chain(block, fs, st) if st is not None else None
+    return _bd, st, rc
+
+
+def boiler_blowdown_text(block, fs) -> Optional[str]:
+    """Purga de caldera (A3.5): reparto vapor/purga por la fracción
+    declarada o por TDS, y lo que recuperan el flash y el intercambiador
+    aguas abajo.  Misma fuente que el solver (boiler_blowdown)."""
+    try:
+        _bd, st, rc = _boiler_blowdown_state(block, fs)
+        if st is None:
+            return None
+        lines = []
+        if st["f"] is not None:
+            if st["origen"] == "tds":
+                lines.append(
+                    f"Fracción:     f = TDS_F/TDS_B = {st['tds_feed']:g}/"
+                    f"{st['tds_max']:g} = {st['f'] * 100:.2f} % de la "
+                    f"alimentación")
+            else:
+                lines.append(f"Fracción:     {st['f'] * 100:.2f} % de la "
+                             f"alimentación (declarada)")
+        if st["modelo"]:
+            lines += [
+                f"Alimentación: {st['m_F_kgh']:,.0f} kg/h",
+                f"Vapor:        {st['m_vapor_kgh']:,.0f} kg/h",
+                f"Purga:        {st['m_purga_kgh']:,.0f} kg/h saturada a "
+                f"{st['P_domo']:.2f} bar a, {st['T_sat']:.1f} °C (IF97)",
+                f"h purga:      {st['h_purga']:.1f} kJ/kg sobre 25 °C"
+                + (f"  (IF97 puro {st['h_purga_if97']:.1f})"
+                   if st["h_purga_if97"] is not None else ""),
+            ]
+            if st["origen"] == "tds" and st["m_vapor"] > 0:
+                F, B = st["tds_feed"], st["tds_max"]
+                lines.append(f"Spirax:       ṁ_purga = F·ṁ_vapor/(B − F) = "
+                             f"{F * st['m_vapor_kgh'] / (B - F):,.0f} kg/h")
+        if rc is not None:
+            lines.append(f"Recuperación (sobre {rc['T_ref']:.1f} °C, agua "
+                         f"de reposición):")
+            lines.append(f"  Energía de la purga  {rc['E_purga']:,.1f} kW")
+            for p in rc["pasos"]:
+                if p["tipo"] == "flash":
+                    lines.append(f"  Vapor flash {p['bloque']}  "
+                                 f"{p['kW']:,.1f} kW ({p['m_kgh']:,.0f} kg/h "
+                                 f"→ {p['stream']})")
+                else:
+                    lines.append(f"  Intercambiador {p['bloque']}  "
+                                 f"{p['kW']:,.1f} kW → {p['stream']}")
+            lines.append(f"  Drenaje              {rc['E_drenaje']:,.1f} kW")
+            lines.append(f"  Recuperado           {rc['recuperado'] * 100:.1f} %"
+                         f"  (cierre {rc['cierre']:.1e})")
+        lines.append(f"Fuente: {_bd._FUENTE}")
+        lines += [f"⚠ {a}" for a in st["avisos"]
+                  + (rc["avisos"] if rc is not None else [])]
+        return "\n".join(lines)
+    except Exception:
+        return None
+
+
+def boiler_blowdown_metrics(block, fs) -> Optional[dict]:
+    """Estructurado de boiler_blowdown_text(). Misma fuente."""
+    try:
+        _bd, st, rc = _boiler_blowdown_state(block, fs)
+        if st is None:
+            return None
+        if not st["modelo"]:
+            return {"status": [{"text": "Sin modelo", "kind": "warn"}],
+                    "metrics": [], "figure": None,
+                    "warnings": list(st["avisos"])}
+        origen = ("TDS F/B" if st["origen"] == "tds" else "declarada")
+        status = [{"text": "Recupera" if rc is not None else "Purga al "
+                   "drenaje", "kind": "accent" if rc is not None
+                   else "warn"}]
+        metrics = [
+            {"key": "f", "label": "Fracción purga",
+             "value": f"{st['f'] * 100:.2f}", "unit": "%", "state": "spec",
+             "sub": f"de la alimentación · {origen}"},
+            {"key": "bd", "label": "Purga",
+             "value": f"{st['m_purga_kgh']:,.0f}", "unit": "kg/h",
+             "state": "auto",
+             "sub": f"saturada {st['T_sat']:.1f} °C a {st['P_domo']:.2f} "
+                    f"bar a"},
+            {"key": "vap", "label": "Vapor",
+             "value": f"{st['m_vapor_kgh']:,.0f}", "unit": "kg/h",
+             "state": "auto", "sub": "→ «vapor_out»"},
+        ]
+        if rc is not None:
+            metrics += [
+                {"key": "E", "label": "Energía purga",
+                 "value": f"{rc['E_purga']:,.1f}", "unit": "kW",
+                 "state": "info", "sub": f"sobre {rc['T_ref']:.1f} °C"},
+                {"key": "fl", "label": "Vapor flash",
+                 "value": f"{rc['E_flash']:,.1f}", "unit": "kW",
+                 "state": "auto", "sub": "al desaireador"},
+                {"key": "hx", "label": "Intercambiador",
+                 "value": f"{rc['Q_hx']:,.1f}", "unit": "kW",
+                 "state": "auto", "sub": "al agua de reposición"},
+                {"key": "rec", "label": "Recuperado",
+                 "value": f"{rc['recuperado'] * 100:.1f}", "unit": "%",
+                 "state": "ok",
+                 "sub": f"drenaje {rc['E_drenaje']:,.1f} kW"},
+            ]
+        metrics.append({"key": "src", "label": "Fuente",
+                        "value": "Balance + IF97", "state": "info",
+                        "span": 3, "sub": _bd._FUENTE})
+        return {"status": status, "metrics": metrics, "figure": None,
+                "warnings": list(st["avisos"])
+                + (list(rc["avisos"]) if rc is not None else [])}
     except Exception:
         return None
 
@@ -3181,7 +3303,11 @@ def boiler_metrics(block, fs) -> Optional[dict]:
             return None
         ins, outs = _io_streams(block, fs)
         feed = next((s for s in ins if s.mass_flow > 0), None)
-        steam = next((s for s in outs if s.mass_flow > 0), None)
+        # A3.5: con purga, el vapor es el del puerto «vapor_out»
+        steam = next((s for s in outs if s.mass_flow > 0
+                      and (s.src_port or "") == "vapor_out"), None) \
+            or next((s for s in outs if s.mass_flow > 0
+                     and (s.src_port or "") != "blowdown"), None)
         if feed is None or steam is None:
             return None
         duty = float(getattr(block, "duty", 0.0) or 0.0)

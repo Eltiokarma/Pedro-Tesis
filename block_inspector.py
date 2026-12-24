@@ -155,6 +155,11 @@ def _is_steam_trap(eq_type: str) -> bool:
     """Trampa de vapor (A3.1, steam_trap.TRAP_EQ_TYPE)."""
     return (eq_type or "") == "Steam trap"
 
+# A3.5
+def _is_boiler(eq_type: str) -> bool:
+    """Caldera con purga (A3.5, boiler_blowdown.BOILER_EQ_TYPES)."""
+    return (eq_type or "") in ("Boiler — fire tube", "Boiler — water tube")
+
 def _has_special_mode(eq_type: str) -> bool:
     """True si el eq_type tiene un modelo automático nicho (separador
     mecánico, secador, cristalizador, evaporador, válvula de seguridad,
@@ -162,7 +167,7 @@ def _has_special_mode(eq_type: str) -> bool:
     return (_is_mech_sep_any(eq_type) or _is_dryer(eq_type)
             or _is_crystallizer(eq_type) or _is_evaporator(eq_type)
             or _is_psv(eq_type) or _is_steam_trap(eq_type)
-            or _is_flash_tank(eq_type))
+            or _is_flash_tank(eq_type) or _is_boiler(eq_type))
 
 def _type_short(eq_type: str) -> str:
     """Etiqueta corta tipo 'REACTOR', 'HX', 'PUMP' para el chip del header."""
@@ -2270,6 +2275,39 @@ class BlockInspectorPanel(QWidget):
                                  unit="bar a", state="spec"),
                 info="Cabezal de baja que recibe el vapor flash"))
 
+        # A3.5 — purga continua de caldera
+        elif _is_boiler(eq_type):
+            l.addLayout(self._section_header(
+                "Purga de caldera",
+                help_text=(
+                    "Con una corriente en el puerto «blowdown» reparte el "
+                    "agua de alimentación entre vapor y purga, que sale "
+                    "como líquido saturado a la presión del domo (T_sat "
+                    "IF97). Fracción de la alimentación declarada, o desde "
+                    "los sólidos disueltos: F·ṁ_F = B·ṁ_purga, f = F/B "
+                    "(los dos TDS mandan sobre la fracción). La "
+                    "recuperación se arma con un tanque flash y un "
+                    "intercambiador de placas aguas abajo.")))
+            fr = float(getattr(b, "boiler_blowdown_fraction", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "Fracción de purga",
+                self._spec_field("boiler_blowdown_pct",
+                                 value=f"{fr * 100:g}", unit="%",
+                                 state="spec"),
+                info="De la alimentación; supuesto del usuario"))
+            tf = float(getattr(b, "boiler_tds_feed_ppm", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "TDS alimentación",
+                self._spec_field("boiler_tds_feed_ppm", value=f"{tf:g}",
+                                 unit="ppm", state="spec"),
+                info="Análisis del agua de alimentación"))
+            tb = float(getattr(b, "boiler_tds_max_ppm", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "TDS máximo caldera",
+                self._spec_field("boiler_tds_max_ppm", value=f"{tb:g}",
+                                 unit="ppm", state="spec"),
+                info="Límite del fabricante de la caldera"))
+
         else:
             empty = QLabel("(No hay modos especiales para este tipo de bloque)")
             empty.setStyleSheet(f"color:{TOK['ink_soft']}; font-style:italic;")
@@ -3052,6 +3090,9 @@ class BlockInspectorPanel(QWidget):
             # A3.2
             ("Tanque flash",           lambda: _ev.flash_tank_metrics(b, fs),
                                        lambda: _ev.flash_tank_text(b, fs)),
+            # A3.5
+            ("Purga de caldera",       lambda: _ev.boiler_blowdown_metrics(b, fs),
+                                       lambda: _ev.boiler_blowdown_text(b, fs)),
             ("Válvula",                lambda: _ev.valve_metrics(b, fs),
                                        lambda: _ev.valve_text(b, fs)),
             ("Mixer",                  lambda: _ev.mixer_metrics(b, fs),
@@ -3677,13 +3718,24 @@ class BlockInspectorPanel(QWidget):
                     "trap_back_pressure_bar", "trap_orifice_mm",
                     "trap_discharge_coef",
                     # A3.2
-                    "flash_tank_pressure_bar"):
+                    "flash_tank_pressure_bar",
+                    # A3.5
+                    "boiler_tds_feed_ppm", "boiler_tds_max_ppm"):
             if key in f:
                 v = self._parse_num(f[key].value())
                 try:
                     setattr(b, key, float(v) if v else 0.0)
                 except Exception:
                     pass
+        # A3.5 — la fracción de purga se edita en %
+        if "boiler_blowdown_pct" in f:
+            v = self._parse_num(f["boiler_blowdown_pct"].value())
+            try:
+                pct = float(v) if v else 0.0
+            except Exception:
+                pct = None
+            if pct is not None:
+                b.boiler_blowdown_fraction = min(max(pct / 100.0, 0.0), 0.99)
         if "mech_sep_cake_moisture" in f:
             sf_m = f["mech_sep_cake_moisture"]
             txt = str(sf_m.value() or "").strip()
