@@ -71,7 +71,7 @@
 7. **Formato de tareas (lo lee `docs/tablero.html`; no se edita a mano).**
    Cada tarea es una viñeta que empieza con su código (`0.3`, `A1`, `A3.7`,
    `C3a`): `- [ ]` pendiente, `- [~]` en curso, `- [x] ✅ fecha` hecha, con
-   «PR #N» cuando se conozca. Las subtareas van con sangría, con casilla o
+   «PR #173» cuando se conozca. Las subtareas van con sangría, con casilla o
    en viñeta simple (`- A3.1 …`; sin casilla, el ✅ la da por hecha). Una
    pendiente con una nota `*Avance fecha:*` cuenta como en curso. Las
    dependencias van en el texto de la tarea, antes de sus subtareas, como
@@ -290,7 +290,7 @@ que los propios documentos dejaron escritos:
   pendiente.
 - [x] ✅ 2026-12-24 C3 Adaptador PFD estacionario → red transitoria: el editor
   deduce inventarios y condiciones iniciales del lienzo con supuestos
-  declarados (`docs/PFD_A_RED_TRANSITORIA.md`) (PR #N). Fuera de C3 queda
+  declarados (`docs/PFD_A_RED_TRANSITORIA.md`) (PR #173). Fuera de C3 queda
   traducir el intercambiador de dos corrientes al componente distribuido (hoy
   es agrupado: dos inventarios y un UA deducido).
   - [x] ✅ 2026-12-15 Adaptador explícito del piloto v1/v3 a
@@ -300,10 +300,10 @@ que los propios documentos dejaron escritos:
   - [x] ✅ 2026-12-24 C3b Adaptador del lienzo `dynamic_pfd_network.py` a
     `dynamic-network/v3`: estacionario del PFD como condición inicial
     (derivadas ≤ 1,3e-16 K/s), procedencia `from_pfd`/`assumed_default`/`user`
-    por valor y rechazos con motivo; gate `gate_dynamic_pfd_network.py` (PR #N).
+    por valor y rechazos con motivo; gate `gate_dynamic_pfd_network.py` (PR #173).
   - [x] ✅ 2026-12-24 C3c Editor Qt de redes con v3 (fluidos por circuito,
     contactos térmicos, ejemplos multifluido) e «Importar lienzo» con la
-    pestaña Supuestos (PR #N).
+    pestaña Supuestos (PR #173).
 - [x] ✅ 2026-12-15 C4 Reactor con cinética y energía acopladas:
   `dynamic-reactor/v1` (`docs/REACTOR_TRANSITORIO.md`), 7/7 tras revisar tres
   criterios de la especificación original (registrados con `met: false`).
