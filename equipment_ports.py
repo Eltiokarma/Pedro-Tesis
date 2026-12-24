@@ -268,6 +268,18 @@ DESUPERHEATER_PORTS = {
     "salida":         ("right",  0.50),
 }
 
+# A3.3 — desaireador (modelo en deaerator.py): domo de bandejas sobre el
+# tanque de almacenamiento.  Los líquidos (retorno, makeup) entran por el
+# domo, el vapor de calentamiento por el tanque, el venteo sale por la
+# cima del domo y el BFW saturado por el fondo del tanque.
+DEAERATOR_PORTS = {
+    "retorno":             ("left",   0.22),
+    "makeup":              ("left",   0.40),
+    "vapor_calentamiento": ("right",  0.70),
+    "venteo":              ("top",    0.38),
+    "salida":              ("bottom", 0.70),
+}
+
 # Válvula de seguridad (PSV, A3.7 — modelo en safety_valve.py): la PSV
 # va en un ramal en T sobre la línea protegida.  entrada/salida son la
 # línea (abajo, como el glifo) y venteo es la descarga en ángulo (ISA 5.1
@@ -373,6 +385,9 @@ PORT_KIND_BY_NAME = {
     "aire":            "process_in",      # cooling tower air supply
     "stripping_steam": "process_in",
     "makeup":          "process_in",
+    # A3.3 — desaireador
+    "retorno":             "process_in",
+    "vapor_calentamiento": "process_in",
     "in":              "process_in",
     # ── PROCESO OUT ────────────────────────────────────────
     "tube_out":        "process_out",
@@ -513,6 +528,8 @@ EQUIPMENT_PORTS = {
     # A3.4 — estación reductora
     "Valve — pressure reducing":     PRV_PORTS,
     "Attemperator — spray":         DESUPERHEATER_PORTS,
+    # A3.3 — desaireador
+    "Deaerator — tray":              DEAERATOR_PORTS,
     "Valve — relief":                PSV_PORTS,
     "Sight glass — flow":            SIGHT_GLASS_PORTS,
     "Valve — 3-way":                 SPLITTER_PORTS,  # 1 in, 2 out
@@ -606,6 +623,8 @@ ISA_PREFIX = {
     # desobrecalentador no tiene letra ISA: tag de equipo DSH.
     "Valve — pressure reducing":     "PCV",
     "Attemperator — spray":         "DSH",
+    # A3.3 — desaireador: tag de equipo DA (ISA 5.1 no lo cubre).
+    "Deaerator — tray":              "DA",
     "Valve — relief":                "PSV",
     # ISA 5.1, tabla 1: F (flujo) + G (vidrio, dispositivo de visión).
     "Sight glass — flow":            "FG",
