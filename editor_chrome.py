@@ -101,6 +101,12 @@ BLOCK_DIMS: Dict[str, Tuple[int, int]] = {
     "caldera_water":   (52, 64),
     "platos_valve":    (48, 64),
     "reactor_jacket":  (60, 64),
+    # A3.4 — válvula reductora (globo + diafragma + línea de impulso) y
+    # desobrecalentador (tramo de cañería con boquilla de agua).
+    "prv":               (56, 50),
+    "desobrecalentador": (64, 44),
+    # A3.3 — desaireador (domo de bandejas sobre tanque horizontal).
+    "desaireador":       (68, 64),
     # A3.7 — válvula de seguridad (ángulo + resorte sobre ramal en T).
     "psv":             (56, 56),
     # A3.8 — mirilla / visor de flujo en línea.
@@ -137,11 +143,13 @@ PALETTE_LABELS: Dict[str, str] = {
 # siga siendo alcanzable desde los menús de variantes (long-press).
 PALETTE_GROUPS: Dict[str, Tuple[str, ...]] = {
     "reactor":   ("reactor", "reactor_pfr", "reactor_jacket"),
-    "mezclador": ("mezclador", "splitter", "valvula", "psv", "mirilla",
-                  # A3.1
-                  "trampa"),
+    "mezclador": ("mezclador", "splitter", "valvula",
+                  "prv", "desobrecalentador",           # A3.4
+                  "psv", "mirilla",
+                  "trampa"),                            # A3.1
     "separador": ("separador", "tambor", "ciclon", "centrifuga",
-                  "filtro", "secador", "cristalizador"),
+                  "filtro", "secador", "cristalizador",
+                  "desaireador"),                         # A3.3
     "columna":   ("columna", "platos", "platos_valve", "empaque",
                   "torre_enf", "torre_nat"),
     "hx":        ("hx", "hx_kettle", "hx_whb", "hx_aircooler",
@@ -1841,6 +1849,11 @@ EQ_TYPE_TO_ISA: Dict[str, str] = {
     "Tray — valve": "platos_valve",
     "Valve — 3-way": "valvula",
     "Valve — control globe": "valvula",
+    # A3.4
+    "Valve — pressure reducing": "prv",
+    "Attemperator — spray": "desobrecalentador",
+    # A3.3
+    "Deaerator — tray": "desaireador",
     "Valve — relief": "psv",
     "Sight glass — flow": "mirilla",
     # A3.1

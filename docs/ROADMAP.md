@@ -189,9 +189,24 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
     IF97 puro: 0,068 % de h_fg. Ver `docs/A3_TRAMPA_FLASH.md`.
   - A3.2 Tanque flash de revaporizado: condensado a alta P → vapor flash a
     baja P + condensado (fracción de flash por balance de entalpía con IF97).
-  - A3.3 Desaireador: mezcla retorno + makeup + vapor de calentamiento,
-    venteo; BFW saturado a la presión del desaireador.
-  - A3.4 Estación reductora (PRV) y desobrecalentador (inyección de agua).
+  - [x] ✅ 2026-12-24 (PR #175) A3.3 Desaireador: mezcla retorno + makeup +
+    vapor de calentamiento, venteo; BFW saturado a la presión del
+    desaireador.
+    *Hecho:* `"Deaerator — tray"` (tag DA): BFW líquido saturado a la P del
+    tanque (IF97), vapor por balance de entalpía, venteo como fracción
+    declarada del vapor (supuesto: el DOE #18 no da un valor), avisos de
+    sobra y falta de vapor. Límite analítico IF97: −0,07 % en el vapor.
+    Costo supuesto. Ver `docs/A3_3_DESAIREADOR.md`.
+  - [x] ✅ 2026-12-24 (PR #168) A3.4 Estación reductora (PRV) y
+    desobrecalentador (inyección de agua).
+    *Hecho:* `"Valve — pressure reducing"` (tag PCV): salida en la presión
+    de ajuste, estrangulamiento isoentálpico con IF97, aviso «PRV sin PSV
+    aguas abajo» (único gancho de A6). `"Attemperator — spray"` (tag DSH):
+    agua de inyección por balance de entalpía hacia T objetivo o T_sat +
+    margen, con avisos de saturación y de agua que no alcanza. Verificado
+    contra IF97 (límite analítico) y el ejemplo de Spirax Sarco mód. 15.1
+    (1 208 kg/h; el simulador da 1 208,6). Costo supuesto. Ver
+    `docs/A3_4_ESTACION_REDUCTORA.md`.
   - A3.5 Recuperación de calor de purga de caldera (flash + intercambiador
     al makeup).
   - A3.6 Economizador de gases de chimenea (precalienta BFW).

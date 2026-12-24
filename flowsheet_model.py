@@ -328,6 +328,28 @@ class Block:
     concentration_factor: float  = 2.0
     volatile_component:   str    = "water"
 
+    # ---- ESTACIÓN REDUCTORA (A3.4, modelo en steam_station.py) ----
+    # Válvula reductora (Valve — pressure reducing):
+    #   prv_set_pressure_bar: presión de ajuste aguas abajo [bar ABSOLUTOS];
+    #                         0 (default) = sin ajuste → válvula de paso.
+    # Desobrecalentador (Attemperator — spray):
+    #   dsh_target_T_C:       T objetivo de salida [°C]; 0 = no declarada
+    #   dsh_sat_margin_K:     si no hay T objetivo, T_sat(P) + margen [K]
+    #   dsh_water_max_kg_h:   agua disponible [kg/h]; 0 = sin límite
+    # Ningún default es un dato publicado: 0 significa «no declarado».
+    prv_set_pressure_bar: float = 0.0
+    dsh_target_T_C:       float = 0.0
+    dsh_sat_margin_K:     float = 0.0
+    dsh_water_max_kg_h:   float = 0.0
+
+    # ---- DESAIREADOR (Deaerator — tray, A3.3, modelo en deaerator.py) ----
+    #   da_pressure_bar:   presión del tanque [bar ABSOLUTOS]; 0 = inactivo
+    #   da_vent_fraction:  venteo / vapor de calentamiento [-] (SUPUESTO)
+    #   da_steam_max_kg_h: vapor disponible [kg/h]; 0 = sin límite
+    da_pressure_bar:   float = 0.0
+    da_vent_fraction:  float = 0.0
+    da_steam_max_kg_h: float = 0.0
+
     # ---- VÁLVULA DE SEGURIDAD (Valve — relief, A3.7) ----
     # Modelo en safety_valve.py.  Con psv_set_pressure_bar > 0 la PSV
     # descarga por su puerto «venteo» cuando P_entrada ≥ P_ajuste, hasta

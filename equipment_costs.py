@@ -403,6 +403,31 @@ EQUIPMENT_DATA = {
         dict(K1=2.4500, K2=0.5000, K3=0.0,
              S_param="Flow", S_unit="m³/h",
              S_min=0.1, S_max=100, categoria="Valves"),
+    # A3.4 — estación reductora.  SUPUESTO DE COSTO: Turton App. A y
+    # Sinnott Tabla 6.6 no traen PRV autoactuada ni desobrecalentador.  Se
+    # reusa la curva de «Valve — relief» (cuerpo simple, K2 = 0,45), como
+    # la mirilla (A3.8): con la de globo (K2 = 1,284) el caudal volumétrico
+    # del vapor da cuerpos de cientos de miles de USD.  No es un dato
+    # publicado: reemplazar por cotización o catálogo con PDF.
+    "Valve — pressure reducing":
+        dict(K1=2.5670, K2=0.4500, K3=0.0,
+             S_param="Flow", S_unit="m³/h",
+             S_min=0.5, S_max=100, categoria="Valves",
+             source="supuesto_A3.4_curva_valvula_alivio"),
+    "Attemperator — spray":
+        dict(K1=2.5670, K2=0.4500, K3=0.0,
+             S_param="Flow", S_unit="m³/h",
+             S_min=0.5, S_max=100, categoria="Valves",
+             source="supuesto_A3.4_curva_valvula_alivio"),
+    # A3.3 — desaireador de bandejas.  SUPUESTO DE COSTO: Turton App. A no
+    # trae desaireadores; se reusa la curva de «Vessel — horizontal» (el
+    # tanque de almacenamiento domina el costo; el domo de bandejas no se
+    # cuenta).  S = volumen del tanque.  No es un dato publicado.
+    "Deaerator — tray":
+        dict(K1=3.5565, K2=0.3776, K3=0.0905,
+             S_param="Volume", S_unit="m³",
+             S_min=0.1, S_max=628, categoria="Vessels",
+             source="supuesto_A3.3_curva_recipiente_horizontal"),
     # Mirilla / visor de flujo en línea (A3.8).  SUPUESTO DE COSTO: no hay
     # correlación publicada de mirillas en Turton App A ni en Sinnott
     # Tabla 6.6; se reusa la curva de «Valve — relief» (cuerpo simple, sin

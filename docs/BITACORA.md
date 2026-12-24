@@ -71,3 +71,17 @@ resultado · qué quedó pendiente.
   a IF97 puro 0,068 % de h_fg; 20 tests; gates 64/64, 8 `warning` ·
   pendiente: verificar la página del DOE contra el PDF, decidir si la fuga
   tira vapor del cabezal (§8).
+- 2026-12-24 · A3.4 (estación reductora) · PR #168 · PRV («Valve — pressure
+  reducing», PCV) isoentálpica con IF97 (10 → 4 bar a: 160,874 °C, igual a
+  IF97) y aviso «PRV sin PSV aguas abajo»; desobrecalentador («Attemperator —
+  spray», DSH) por balance de entalpía, reproduce Spirax 15.1 (1 208,6 frente
+  a 1 208 kg/h); 20 tests nuevos; gates 64/64 con los mismos 8 `warning` ·
+  pendiente: página del ejemplo de Spirax sin verificar (red bloqueada),
+  costos supuestos, resto de A6.
+- 2026-12-24 · A3.3 (desaireador) · PR #175 (apilado sobre #168) ·
+  «Deaerator — tray» (DA): BFW saturado a la P del tanque, vapor por balance
+  de entalpía (límite IF97: 1 061,3 frente a 1 062,0 kg/h), venteo como
+  fracción declarada; avisa sobra y falta de vapor; el vapor calculado sube
+  por la PRV que lo alimenta; 10 tests nuevos; gates 64/64 con los mismos 8
+  `warning` · pendiente: ejemplo publicado con página (DOE #18 o Spirax,
+  red bloqueada), valor de venteo con fuente, costo supuesto.
