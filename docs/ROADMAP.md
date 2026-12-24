@@ -273,7 +273,7 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   aguas abajo de cada PRV, tanques flash) y las mirillas aguas abajo de las
   trampas. Clasificarlo como «adaptación documentada» con la fuente de cada
   parámetro. *Requiere: A2, A3.1, A3.2, A3.3, A3.4, A3.7, A3.8.*
-  *Hecho:* ejemplo `lazo_vapor_lacteo` (34 bloques, 59 corrientes), que sale
+  *Hecho:* ejemplo `lazo_vapor_lacteo` (39 bloques, 64 corrientes), que sale
   `ok` sin advertencias. Lo arma `tools/a4_lazo_lacteo.py`:
   - caldera de 10 bar g con 5 % de purga y economizador (humos de metano
     calculados);

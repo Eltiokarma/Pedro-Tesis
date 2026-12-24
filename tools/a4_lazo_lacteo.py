@@ -77,18 +77,23 @@ CREMA = {'lactose': 0.029283, 'milk_ash': 0.004361, 'milk_fat': 0.4,
          'milk_protein': 0.020561, 'water': 0.545794}
 CONC = {'lactose': 0.139829, 'milk_ash': 0.020826, 'milk_fat': 0.001167,
         'milk_protein': 0.098178, 'water': 0.74}
-PROCESO = {   # usuario: (nombre, composición, t/año, T in, T out, P)
+PROCESO = {   # usuario: (nombre, composición, t/año, T in, T out, P bomba)
     "E-107": ("concentrado", CONC, 2807.6374, 50.0, 140.0, 4.0),
-    "E-102": ("leche std.", STD, 1099.9783, 40.0, 72.0, 1.013),
-    "E-101": ("leche cruda", MILK, 9980.0, 4.0, 40.0, 1.013),
-    "E-104": ("crema", CREMA, 832.837, 40.0, 85.0, 1.013),
+    "E-102": ("leche std.", STD, 1099.9783, 40.0, 72.0, 2.0),
+    "E-101": ("leche cruda", MILK, 9980.0, 4.0, 40.0, 2.0),
+    "E-104": ("crema", CREMA, 832.837, 40.0, 85.0, 2.0),
 }
+# Cada alimentación líquida llega de un tanque a presión atmosférica y entra
+# por una bomba (convención del repo, tests/test_examples_start.py).  La
+# descarga de las bombas de proceso es un supuesto: 4 bar a para el UHT,
+# como en leche_gloria, y 2 bar a para vencer la ΔP de las placas.
+P_TANQUE = 1.013
 
 # Disposición en el lienzo (esquina superior izquierda, unidades modelo):
 # cabezales a la izquierda (HP arriba, MP, LP), usuarios en una columna,
 # trampas → mirillas → tanques a la derecha, desaireador y BFW abajo a la
 # izquierda.  Los waypoints de layout() fijan los tramos largos.
-X_U = 1300                                   # columna de usuarios
+X_U = 1500                                   # columna de usuarios
 Y_U = {"E-107": -20, "E-102": 324, "E-101": 624, "E-104": 884}
 POS = {
     "B-101": (40, 80), "SP-101": (220, 90), "PSV-101": (360, -60),
@@ -96,16 +101,17 @@ POS = {
     "PRV-102": (380, 620), "MX-101": (500, 692), "DSH-101": (620, 692),
     "SP-103": (760, 692), "PSV-103": (1000, 520),
     "DA-101": (200, 1050), "P-101": (320, 1190), "SP-104": (450, 1195),
-    "E-108": (-400, 1250),
-    "V-201": (1840, 75), "SP-202": (1930, -110), "PSV-201": (2080, -210),
-    "V-202": (1840, 719), "P-201": (1930, 900), "MX-201": (2140, 926),
-    "SP-201": (2270, 926),
+    "E-108": (-500, 1250), "P-102": (40, 1051),
+    "V-201": (2040, 75), "SP-202": (2130, -110), "PSV-201": (2280, -210),
+    "V-202": (2040, 719), "P-201": (2130, 900), "MX-201": (2340, 926),
+    "SP-201": (2470, 926),
 }
 for _u, _y in Y_U.items():
     _n = _u.split("-")[1]
     POS[_u] = (X_U, _y)
-    POS[f"ST-{_n}"] = (1500, _y + 97)
-    POS[f"FG-{_n}"] = (1620, _y + 111)
+    POS[f"ST-{_n}"] = (1700, _y + 97)
+    POS[f"FG-{_n}"] = (1820, _y + 111)
+    POS[f"P-3{_n[1:]}"] = (X_U - 200, _y - 16)
 
 
 def tsat_C(p_bar):
@@ -255,11 +261,20 @@ def build(feed_kgh, makeup_kgh, gas_kgh):
     for u, P, T_v, cab, puerto, p_back in usuarios:
         n = u.name.split("-")[1]
         nombre, comp, m, t_in, t_out, p_proc = PROCESO[u.name]
-        st(f"S-{nombre}", None, "", u, "tube_in",
+        bomba = blk(f"P-3{n[1:]}", "Pump — centrifugal")
+        st(f"S-{nombre}", None, "", bomba, "succion",
            composition=dict(comp), composition_locked=True,
            main_component="water", mass_flow=m, mass_flow_locked=True,
            temperature=t_in, temperature_locked=True, phase="liquid",
-           phase_locked=True, role="feed", **fija_p(p_proc))
+           phase_locked=True, role="feed", **fija_p(P_TANQUE))
+        # T fija a la salida de la bomba (= T del tanque): el calentamiento
+        # por el trabajo de bombeo es < 0,01 K y el modelo de líquido no lo
+        # ve (A2.3).  Con la T libre, el duty del usuario se conocía tarde y
+        # los ramales HP/MP quedaban con el caudal de la primera pasada.
+        st(f"S-{nombre} a {u.name}", bomba, "descarga", u, "tube_in",
+           composition=dict(comp), main_component="water", phase="liquid",
+           phase_locked=True, temperature=t_in, temperature_locked=True,
+           **fija_p(p_proc))
         st(f"S-{nombre} {t_out:.0f} °C", u, "tube_out", None, "",
            composition=dict(comp), main_component="water",
            temperature=t_out, temperature_locked=True, pressure_bar=p_proc,
@@ -304,9 +319,12 @@ def build(feed_kgh, makeup_kgh, gas_kgh):
        **liquido(role="waste"))
 
     # ── desaireador, BFW y caldera ──
-    st("S-211 makeup", None, "", da, "makeup",
+    p_mk = blk("P-102", "Pump — centrifugal")
+    st("S-211 makeup", None, "", p_mk, "succion",
        **liquido(T_MAKEUP, mass_flow=makeup_kgh * KGH, mass_flow_locked=True,
-                 composition_locked=True, role="feed", **fija_p(P_MAKEUP)))
+                 composition_locked=True, role="feed", **fija_p(P_TANQUE)))
+    st("S-211b makeup al DA", p_mk, "descarga", da, "makeup",
+       **liquido(**fija_p(P_MAKEUP)))
     st("S-212 vapor al DA", lp, "producto_4", da, "vapor_calentamiento",
        **vapor(T_LP_V, P_LP))
     st("S-213 venteo DA", da, "venteo", None, "", **agua(role="waste"))
@@ -520,6 +538,10 @@ def main(write=True):
     import flowsheet_solver as F
     res = F.solve(fs)
     print("estado:", res.overall_status, "residuos:", residuos(fs))
+    if res.overall_status != "ok":
+        # Los dos residuos no cubren todos los cabezales: si otro bloque no
+        # cierra, no se escribe un ejemplo roto.
+        raise SystemExit(f"el lazo no cierra: {res.mass_balance_errors}")
     if write:
         fs2 = layout(build(feed, makeup, gas))   # sin resolver
         with open(OUT, "w", encoding="utf-8", newline="\n") as f:

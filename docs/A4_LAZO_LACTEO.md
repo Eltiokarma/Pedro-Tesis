@@ -50,7 +50,7 @@ CONDENSADO
   MX-201 ─→ SP-201 ─┬─ 80 % ─→ DA-101
                     └─ 20 % ─→ S-210 no retornado
 AGUA DE ALIMENTACIÓN
-  makeup 15 °C ─→ DA-101 (1,213 bar a) ─→ S-213 venteo
+  makeup 15 °C ─→ P-102 ─→ DA-101 (1,213 bar a) ─→ S-213 venteo
   DA-101 ─→ P-101 (13 bar a) ─→ SP-104 ─┬─→ agua al DSH-101
                                          └─→ S-217 ─→ E-108 ─→ B-101
 ```
@@ -93,7 +93,7 @@ makeup y con el BFW que va al economizador. Los tramos largos llevan waypoints. 
 | S-208 retorno | 127,044 | 108,31 | 2,013 | líquido |
 | S-209 retorno al DA (80 %) | 101,636 | 108,31 | 2,013 | líquido |
 | S-210 condensado no retornado (20 %) | 25,409 | 108,31 | 2,013 | líquido |
-| S-211 makeup | 35,450 | 15,00 | 3,0 | líquido |
+| S-211 makeup → P-102 → S-211b al DA | 35,450 | 15,00 | 1,013 → 3,0 | líquido |
 | S-213 venteo del DA | 0,026 | 105,09 | 1,213 | vapor |
 | S-214 BFW | 142,350 | 105,09 | 1,213 | líquido saturado |
 | S-217 alimentación de caldera | 140,303 | 105,09 | 13,0 | líquido |
@@ -109,6 +109,13 @@ Lado de proceso (de `leche_gloria`):
 | E-102 (placas) | MP | leche estandarizada | 125,57 | 40 → 72 | 4,346 |
 | E-101 (placas) | LP | leche cruda | 1 139,27 | 4 → 40 | 44,244 |
 | E-104 (placas) | LP | crema | 95,07 | 40 → 85 | 3,903 |
+
+Cada producto y el makeup llegan de un tanque a 1,013 bar a y entran por
+una bomba, que es la convención del repo (`tests/test_examples_start.py`).
+Son P-307 (a 4 bar a, como en `leche_gloria`), P-302, P-301 y P-304 (a 2 bar
+a), y P-102 para el makeup (a 3 bar a). La T a la salida de cada bomba es la
+del tanque: el bombeo calienta menos de 0,01 K y el modelo de líquido no lo
+ve.
 
 Cada usuario recibe el vapor que su duty pide: el par de servicio declarado
 se dimensiona por energía. El vapor entra a la T del cabezal y sale como
@@ -138,17 +145,19 @@ Todos los bloques cierran masa (`max_mass_imbalance` = 0 en el golden).
 |---|---:|---|---:|
 | Caldera B-101 (duty) | 83,820 | Calor a proceso (4 usuarios) | 80,973 |
 | Economizador E-108 (humos → BFW) | 3,502 | Purga | 1,314 |
-| Bombas P-101 y P-201 | 0,083 | Condensado no retornado | 2,462 |
+| Bombas del lazo P-101, P-201 y P-102 | 0,085 | Condensado no retornado | 2,462 |
 | | | Venteo de V-202 | 2,142 |
 | | | Venteo del DA | 0,019 |
 | | | − makeup a 15 °C (H < 0 respecto de 25 °C) | 0,412 |
-| **Total** | **87,405** | **Total** | **87,322** |
+| **Total** | **87,407** | **Total** | **87,322** |
 
 Las entalpías son las del solver (referencia 25 °C; vapor de agua pura por
-IF97). La diferencia de 0,083 kW es el trabajo de las bombas. Ese trabajo
-no sube la entalpía del líquido, porque el modelo de líquido es de Cp y no
-tiene término de presión (A2.3, pendiente). Es el `max_energy_imbalance` =
-0,080 kW del golden, en P-101. Cada bloque cierra H_sal − H_ent − duty
+IF97). La diferencia de 0,085 kW es el trabajo de las bombas del lazo. Ese
+trabajo no sube la entalpía del líquido, porque el modelo de líquido es de
+Cp y no tiene término de presión (A2.3, pendiente). Es el
+`max_energy_imbalance` = 0,080 kW del golden, en P-101. Las bombas de
+proceso (P-301, P-302, P-304 y P-307, 0,086 kW en total) quedan del lado del
+producto y no entran a esta tabla. Cada bloque cierra H_sal − H_ent − duty
 dentro de 0,1 kW.
 
 El calor que entrega el combustible es 83,82 + 3,50 = 87,32 kW. Por PCI la
@@ -193,13 +202,15 @@ tlv.com ni iapws.org. Lo que se cita del U.S. DOE o de Spirax Sarco se cita
 | Laminado en las PRV | isoentálpico (IF97) | A3.4 |
 | Purga de caldera | 5 % de la alimentación | supuesto dentro del 4–8 % típico (DOE, Steam Tip Sheet #9, **de memoria**) |
 | Condensado no retornado | 20 % del retorno | supuesto (A5 lo convierte en escenario) |
-| Makeup | 15 °C, 3 bar a | supuesto, igual que A3.5 |
+| Makeup | 15 °C, desde tanque atmosférico | supuesto, igual que A3.5 |
 | Desaireador | 0,2 bar g (1,213 bar a) | diseño típico según Spirax Sarco, como en A3.3 (**de memoria**) |
 | Venteo del desaireador | 0,5 % del vapor | supuesto de A3.3 |
 | Trampas | flotador; contrapresión = P del tanque que recibe | A3.1; tipo supuesto |
 | Tanque flash V-201 | 2,013 bar a: revaporizado al LP | A3.2; P = cabezal LP |
 | Receptor V-202 | atmosférico y venteado | supuesto: el condensado LP no tiene a dónde revaporizar |
 | Bomba de condensado P-201 | descarga a 2,013 bar a | supuesto |
+| Bombas de producto P-301/302/304/307 | 2 / 2 / 2 / 4 bar a | supuesto (4 bar a del UHT, de `leche_gloria`) |
+| Bomba de makeup P-102 | de 1,013 a 3,0 bar a | supuesto |
 | Bomba de BFW P-101 | descarga a 13 bar a | supuesto: 2 bar sobre la caldera para economizador y válvula |
 | Ajuste de las PSV | 13,0 / 7,0 / 3,0 / 3,0 bar a | supuesto: 2 bar sobre la operación de cada lado |
 | Capacidad de las PSV | 500 / 200 / 200 / 100 kg/h | supuesto (hoja del fabricante pendiente) |
