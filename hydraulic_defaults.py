@@ -49,6 +49,7 @@ _DP_RULES = [
     ("cyclone",           -0.1),
     ("control",           -0.7),   # válvula de control (autoridad)
     ("relief",             0.0),
+    ("sight glass",        0.0),   # mirilla: ΔP despreciable (A3.8)
     ("mixer",              0.0),
     ("splitter",           0.0),
     ("tank",               0.0),

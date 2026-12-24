@@ -31,6 +31,12 @@ resultado · qué quedó pendiente.
   `expm` de dos circuitos 4,5e-6 K, ε–NTU con Cr = 0,754 de orden 0,996,
   cotejo con el intercambiador aislado 1,2e-5 K; v1/v2 y gates dependientes
   idénticos · pendiente: adaptador del lienzo, Cp(T), editor Qt v3.
+- 2026-12-15 · A3.7 + A3.8 · #163 · rama `claude/zealous-johnson-qqt4r9-a3-psv-mirilla` ·
+  PSV (`Valve — relief`) como equipo de proceso: abre a P ≥ ajuste, alivia
+  hasta la capacidad declarada y advierte si no alcanza; mirilla
+  `Sight glass — flow` de paso directo; glifos, inspector, 21 tests nuevos;
+  gates 64/64, mismos 10 `warning` · pendiente: área API 520 (A6), confirmar
+  «ojos de seguridad» = mirilla con Karma, costo de la mirilla es supuesto.
 - 2026-12-15 · A2.1 y A2.2 (IF97 en el solver) · PR #162 · el vapor de
   agua pura (≤ 1 ppm de otras especies) usa IF97 con H_REF = 104,838 kJ/kg;
   turbina y compresor de vapor por IF97; 16/64 goldens movidos, todos con

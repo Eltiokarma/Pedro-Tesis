@@ -328,6 +328,19 @@ class Block:
     concentration_factor: float  = 2.0
     volatile_component:   str    = "water"
 
+    # ---- VÁLVULA DE SEGURIDAD (Valve — relief, A3.7) ----
+    # Modelo en safety_valve.py.  Con psv_set_pressure_bar > 0 la PSV
+    # descarga por su puerto «venteo» cuando P_entrada ≥ P_ajuste, hasta
+    # su capacidad declarada.  0 (default) = sin ajuste declarado → la
+    # válvula de alivio se comporta como antes (paso directo).
+    #   psv_set_pressure_bar:  presión de ajuste [bar ABSOLUTOS]
+    #   psv_capacity_kg_h:     capacidad declarada (hoja del fabricante)
+    #   psv_relief_load_kg_h:  caudal a aliviar del escenario gobernante
+    #                          (API 521); 0 = todo el caudal entrante
+    psv_set_pressure_bar: float = 0.0
+    psv_capacity_kg_h:    float = 0.0
+    psv_relief_load_kg_h: float = 0.0
+
     # ---- CICLÓN (Cyclone — gas/solid) ----
     # Si cyclone_active=True y eq_type es Cyclone — gas/solid, el solver
     # separa sólidos del gas portador según collection_efficiency.
