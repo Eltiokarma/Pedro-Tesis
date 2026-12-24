@@ -38,7 +38,8 @@
   feed_effluent, hen), casi todas por pseudocomponentes o fase declarada.
   *Actualización 2026-12-15 (D3, PR #161): quedan 8 en `warning`;
   `feed_effluent` y `hen` se arreglaron. La causa de cada uno está en
-  `docs/D3_EJEMPLOS_WARNING.md`.*
+  `docs/D3_EJEMPLOS_WARNING.md`. Actualización 2026-12-24 (D4, PR #167): quedan 7;
+  `centrifuge` pasó a `ok` (`docs/D4_CENTRIFUGA.md`).*
 - No existía un roadmap ni un documento de visión. Lo más cercano es
   `docs/CONCEPTO_FICHA_SIMULABLE.md`, que se declara a sí mismo «concepto,
   no plan».
@@ -339,7 +340,23 @@ que los propios documentos dejaron escritos:
     `hx_warnings` ni `consistency_warnings`, así que muestra «Convergió con
     advertencias» con 0 advertencias. Listarlas, y que el aviso `model_scope`
     no diga «cracking» en hornos que no lo son.
-- [ ] D4 Centrífuga: `S-slurry` sin entalpía resoluble.
+- [x] ✅ 2026-12-24 (PR #167) **D4** Centrífuga: `S-slurry` sin entalpía
+  resoluble. El ejemplo escribía el CaCO₃ como `'calcium carbonate'`, que no
+  resuelve; ahora usa `limestone`, su nombre canónico, y sale `ok`. Una
+  prueba recorre los 64 ejemplos para que ningún nombre quede sin resolver.
+  Detalle en `docs/D4_CENTRIFUGA.md`. Barrido 64/64 con 7 `warning`.
+  - [ ] D4.1 Humedad de la torta: el `cake_moisture = 0.3` del ejemplo es
+    el valor por omisión e inactivo (`mech_sep_cake_moisture` = 0, torta
+    seca). Elegir el equipo (¿decantador centrífugo en vez de discos para
+    un lodo al 15 %?) y su humedad con fuente. Mueve el golden de
+    `centrifuge`.
+  - [ ] D4.2 `_sep_by_phase` rotula `liquid` la salida sólida cuando el
+    portador es líquido, también una torta seca. Cambiarlo mueve otros
+    ejemplos de filtros y centrífugas.
+  - [ ] D4.3 (interfaz, Frente B) El inspector de corrientes calcula M, ρ
+    y Cp solo con `thermo_db` y salta sin avisar los componentes que solo
+    están en `components.py` (en `centrifuge`: M = 18,02 en vez de 20,54
+    g/mol).
 
 ## 7. Visión (no es plan todavía)
 
