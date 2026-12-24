@@ -306,8 +306,8 @@ FLASH_TANK_PORTS = {
 ECONOMIZER_PORTS = {
     "shell_in":       ("bottom", 0.50),
     "shell_out":      ("top",    0.50),
-    "tube_in":        ("right",  0.25),
-    "tube_out":       ("left",   0.75),
+    "tube_in":        ("right",  0.30),
+    "tube_out":       ("left",   0.70),
 }
 
 # Boiler de vapor (caldera) — recibe agua + combustible, produce
