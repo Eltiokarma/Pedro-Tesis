@@ -984,6 +984,8 @@ EQ_TYPE_TO_SYMBOL: Dict[str, str] = {
     'Sight glass — flow':              'sight-glass',      # ISO 10628
     # A3.1
     'Steam trap':                      'steam-trap',       # ISO 10628
+    # A3.2: recipiente separador vapor-líquido vertical
+    'Flash tank — condensate':         'flash-vertical',
 
     # Utilities: reusamos símbolos existentes para no inventar SVGs
     'Boiler — fire tube':              'fired-heater',
