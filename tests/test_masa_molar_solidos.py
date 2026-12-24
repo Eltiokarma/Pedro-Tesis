@@ -78,3 +78,50 @@ def test_solve_reinicia_huecos_y_ejemplo_sin_w_prop():
     fs = examples_registry.load_example("centrifuge")
     res = F.solve(fs)
     assert not [w for w in res.awareness_warnings if "[W-PROP]" in w]
+
+
+# ── Densidad (segundo commit): thermo_db → data/condensed_density.json ──
+
+def test_densidad_de_solidos_con_fuente():
+    import json, os
+    rho, src = thermo_db.condensed_density("limestone", 25.0)
+    assert (rho, src) == (2710.0, "condensed_density.json")
+    # Correlación lineal de Choi y Okos para carbohidratos, a 20 °C.
+    rho_s, _ = thermo_db.condensed_density("sucrose", 20.0)
+    assert rho_s == pytest.approx(1599.1 - 0.31046 * 20.0, rel=1e-12)
+    # Cada entrada del archivo dice su fuente y su estado.
+    path = os.path.join(os.path.dirname(os.path.dirname(
+        os.path.abspath(__file__))), "data", "condensed_density.json")
+    tabla = json.load(open(path, encoding="utf-8"))
+    for k, v in tabla.items():
+        if k.startswith("_"):
+            continue
+        assert v.get("source") and v.get("status"), k
+    # El agua sigue saliendo de thermo_db.
+    assert thermo_db.condensed_density("water", 25.0)[1] == "thermo_db"
+
+
+def test_densidad_de_suspension_con_caliza_contra_calculo_a_mano():
+    import pressure_drop
+    T_C = 25.0
+    rho_w, _ = thermo_db.condensed_density("water", T_C)
+    rho = pressure_drop._density_kg_m3({"water": 0.85, "limestone": 0.15},
+                                       T_C + 273.15)
+    assert rho == pytest.approx(1.0 / (0.85 / rho_w + 0.15 / 2710.0),
+                                rel=1e-12)
+    # Antes la caliza se omitía y daba la ρ del agua.
+    assert rho > rho_w * 1.08
+    assert thermo_db.property_gaps() == []
+
+
+def test_aviso_cuando_no_hay_densidad():
+    import pressure_drop
+    # Crudo pseudo sin Tc/Pc ni entrada en condensed_density.json: antes,
+    # 800 kg/m³ en silencio; ahora el mismo supuesto, pero con aviso.
+    rho = pressure_drop._density_kg_m3({"crude_oil": 1.0}, 593.15)
+    assert rho == pressure_drop.RHO_SIN_DATO == 800.0
+    assert [(p, n) for p, n, _ in thermo_db.property_gaps()] == [
+        ("ρ", "crude_oil")]
+    avisos = F._property_gap_warnings(thermo_db)
+    assert "densidad líquida" in avisos[0] and "condensed_density" in avisos[0]
+    assert "supuesto de 800 kg/m³" in avisos[0]

@@ -6602,10 +6602,15 @@ def _property_gap_warnings(td_mod):
         return []
     out = []
     for prop, name, ctx in td_mod.property_gaps():
-        que = {"M": "masa molar", "ρ": "densidad líquida"}.get(prop, prop)
-        out.append(f"[W-PROP] '{name}' sin {que} en thermo_db ni "
-                   f"components.py ({ctx}): se omitió de ese cálculo. "
-                   f"Ver docs/MASA_MOLAR_SOLIDOS.md.")
+        que, bases = {
+            "M": ("masa molar", "thermo_db ni components.py"),
+            "ρ": ("densidad líquida",
+                  "thermo_db ni data/condensed_density.json"),
+        }.get(prop, (prop, "ninguna base"))
+        hecho = ("" if "supuesto" in ctx else
+                 " se omitió de ese cálculo.")
+        out.append(f"[W-PROP] '{name}' sin {que} en {bases} ({ctx}):"
+                   f"{hecho} Ver docs/MASA_MOLAR_SOLIDOS.md.")
     return out
 
 

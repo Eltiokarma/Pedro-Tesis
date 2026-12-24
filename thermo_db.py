@@ -664,6 +664,57 @@ def mw_g_mol(name: str, context: str = "") -> Optional[float]:
     return mw
 
 
+_CONDENSED_DENSITY_PATH = Path(__file__).parent / "data" / "condensed_density.json"
+_CONDENSED_DENSITY: Optional[Dict[str, dict]] = None
+
+
+def _condensed_density_table() -> Dict[str, dict]:
+    global _CONDENSED_DENSITY
+    if _CONDENSED_DENSITY is None:
+        try:
+            raw = json.loads(_CONDENSED_DENSITY_PATH.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            raw = {}
+        _CONDENSED_DENSITY = {k: v for k, v in raw.items()
+                              if not k.startswith("_") and isinstance(v, dict)}
+    return _CONDENSED_DENSITY
+
+
+def condensed_density(name: str, T_C: float) -> Tuple[Optional[float], Optional[str]]:
+    """(ρ en kg/m³, fuente) del componente condensado puro a T (°C).
+
+    1. thermo_db: líquido saturado por Spencer-Danner-Rackett
+       (``ComponentThermo.density_kg_m3``);
+    2. data/condensed_density.json: sólidos y componentes de alimentos sin
+       Tc/Pc (caliza, NaCl, azúcares, sólidos lácteos), ρ = a + b·T con su
+       fuente en el archivo;
+    3. (None, None): sin dato.  NO registra el hueco; el llamador decide.
+    Antes la hidráulica omitía (2) o les suponía 800 kg/m³ en silencio."""
+    co = get(name)
+    if co is not None:
+        try:
+            rho = co.density_kg_m3(T_C)
+        except Exception:
+            rho = None
+        if rho is not None and math.isfinite(rho) and rho > 0:
+            return float(rho), "thermo_db"
+    tbl = _condensed_density_table()
+    entry = tbl.get(name)
+    if entry is None:
+        canon = co.name if co is not None else None
+        leg = _legacy_component(name)
+        for key in (canon, getattr(leg, "name", None),
+                    name.lower().replace("-", "_").replace(" ", "_")):
+            if key and key in tbl:
+                entry = tbl[key]
+                break
+    if entry is not None:
+        rho = float(entry.get("a", 0.0)) + float(entry.get("b", 0.0)) * T_C
+        if math.isfinite(rho) and rho > 0:
+            return rho, "condensed_density.json"
+    return None, None
+
+
 def report_property_gap(prop: str, name: str, context: str = "") -> None:
     """Anota que a `name` le falta la propiedad `prop` (p.ej. "M", "ρ")."""
     _PROPERTY_GAPS.setdefault((prop, str(name)), context)
