@@ -139,11 +139,14 @@ class TestCorrientesDeAguaPura(unittest.TestCase):
     def test_liquido_y_mezclas_no_cambian(self):
         # El líquido conserva el modelo de Cp (con o sin presión).
         self.assertEqual(se.stream_enthalpy_kW(_stream(80.0, 30.0, "liquid")), _h_liq(80.0))
-        # Una mezcla (1 % de etanol) sigue con el modelo anterior.
+        # Una mezcla (1 % de etanol) no usa IF97: sigue con el modelo
+        # anterior más la entalpía residual de Peng-Robinson (D1).
         comp = {"water": 0.99, "ethanol": 0.01}
+        s = _stream(200.0, 25.0, comp=comp)
         self.assertEqual(
-            se.stream_enthalpy_kW(_stream(200.0, 25.0, comp=comp)),
-            se.specific_enthalpy_kJ_kg(comp, 200.0, "vapor", 1.0))
+            se.stream_enthalpy_kW(s),
+            se.specific_enthalpy_kJ_kg(comp, 200.0, "vapor", 1.0)
+            + se.vapor_residual(s)["h_kJ_kg"])
 
     def test_sin_presion_conserva_el_modelo_anterior(self):
         with_p = se.specific_enthalpy_kJ_kg({"water": 1.0}, 450.0, "vapor", 1.0, 60.0)
