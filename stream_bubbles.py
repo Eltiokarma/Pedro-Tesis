@@ -848,6 +848,7 @@ class BubbleManager:
                 float(getattr(stream, "temperature", 25.0) or 25.0),
                 phase,
                 getattr(stream, "vapor_fraction", 0.0) or 0.0,
+                getattr(stream, "pressure_bar", None),   # vapor de agua pura: IF97 (A2)
             )
         except Exception:
             h_val = None

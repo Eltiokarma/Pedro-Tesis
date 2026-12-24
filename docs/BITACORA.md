@@ -37,3 +37,26 @@ resultado · qué quedó pendiente.
   `Sight glass — flow` de paso directo; glifos, inspector, 21 tests nuevos;
   gates 64/64, mismos 10 `warning` · pendiente: área API 520 (A6), confirmar
   «ojos de seguridad» = mirilla con Karma, costo de la mirilla es supuesto.
+- 2026-12-15 · A2.1 y A2.2 (IF97 en el solver) · PR #162 · el vapor de
+  agua pura (≤ 1 ppm de otras especies) usa IF97 con H_REF = 104,838 kJ/kg;
+  turbina y compresor de vapor por IF97; 16/64 goldens movidos, todos con
+  vapor de agua pura, justificados en `docs/A2_IF97_SOLVER.md`; barrido
+  físico 64/64 con los mismos 10 warnings · pendiente: A2.3–A2.6 y revisar
+  ejemplos con vapor bajo su saturación.
+- 2026-12-15 · D3 · PR #161 · Los 10 `warning` revisados sin tocar umbrales:
+  `feed_effluent` y `hen` arreglados (intercambiadores sobreespecificados),
+  4 honestos, 2 a D3.1 (bug de Underwood que también mueve `ethylene_crk`),
+  `centrifuge` a D4 y `boiler_ft` a A2; barrido 64/64 con 8 `warning` ·
+  pendiente: D3.1 a D3.4.
+- 2026-12-15 · Tablero + corrección de 0.3 · PR #160 · `docs/tablero.html`
+  rescatado de #158 y su parser adaptado al roadmap y la bitácora de `main`
+  (regla 7 nueva; dependencias en A4–A9); 0.3 desmarcada: la rama por
+  defecto en GitHub sigue siendo la antigua; rescatados y corregidos cuatro
+  docs de #158; suite 2142 passed, 3 skipped, salida 0 · pendiente: Karma
+  cambia la rama por defecto y decide si cierra #158; Pages sin publicar.
+- 2026-12-17 · Prueba frágil del fixture de instrumentación (fuera del
+  roadmap) · rama `claude/zealous-johnson-qqt4r9-prueba-instrumentacion` ·
+  `test_instrumentation_example_regenerates_portable_fixture` compara ahora
+  los números del CSV con 1,5e-9 de tolerancia y el texto exacto; reproduce
+  el fallo del CI de #161 (…653 frente a …654) y deja de fallar ·
+  pendiente: nada.

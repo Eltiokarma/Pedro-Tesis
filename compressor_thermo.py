@@ -58,6 +58,12 @@ Hout-Hin = W_act-Q_intercool-Q_mechanical_loss for the complete machine.
                for name, fraction in composition.items() if fraction > 0):
             from steam_expander import wet_steam_expander
             return wet_steam_expander(feed, pout, eta, eta_m)
+    elif pout > pin:
+        # Vapor de agua pura: IF97 (A2), coherente con stream_enthalpy.
+        from stream_enthalpy import pure_water_fraction
+        if pure_water_fraction(feed.composition, feed.main_component) is not None:
+            from steam_expander import steam_compressor
+            return steam_compressor(feed, pout, eta, eta_m, max_ratio_per_stage)
     probe = copy.copy(feed)
     probe.phase = "gas"
     probe.vapor_fraction = 1.0
