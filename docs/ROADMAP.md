@@ -312,7 +312,7 @@ que los propios documentos dejaron escritos:
   `dynamic-heat-exchanger/v1`) con modelos Modelica escritos a mano: máx.
   3,7e-5 K nominal y 1,2e-7 K con tolerancias estrictas
   (`docs/COMPARACION_OPENMODELICA.md`). Falta: v2/v3, gravedad, reactor y el
-  ejemplo MSL con componentes de biblioteca.
+  ejemplo MSL con componentes de biblioteca. PR #172.
 
 ## 6. Frente D — Límites del motor estacionario
 

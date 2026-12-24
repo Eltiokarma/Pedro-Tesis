@@ -65,7 +65,7 @@ resultado · qué quedó pendiente.
   los números del CSV con 1,5e-9 de tolerancia y el texto exacto; reproduce
   el fallo del CI de #161 (…653 frente a …654) y deja de fallar ·
   pendiente: nada.
-- 2026-12-24 · C6 (comparación ejecutada contra otro simulador) · PR pendiente ·
+- 2026-12-24 · C6 (comparación ejecutada contra otro simulador) · PR #172 ·
   OpenModelica 1.28.0-dev.beta.2 instalado por apt; modelos Modelica propios
   de 3 redes v1 y 2 intercambiadores; IDA y DASSL contra BDF: máx. 3,7e-5 K
   nominal (umbral 1e-4 K) y 1,2e-7 K estricto (umbral 1e-6 K); control +1 %
