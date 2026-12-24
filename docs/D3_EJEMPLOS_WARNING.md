@@ -219,10 +219,10 @@ eso este PR usa `info` y deja la pregunta a Karma. Con `info`:
 
 Ningún umbral existente cambió.
 
-### Lo que detecta en los 64 ejemplos
+### Lo que detecta en los 65 ejemplos
 
-Barrido sobre los 64 ejemplos del manifest (`main` en 3986d08; el roadmap
-habla de 65, el manifest de hoy tiene 64): **34 corrientes en 15 ejemplos**,
+Barrido sobre los 65 ejemplos del manifest (`main` en 7d99026, con el
+`axial_compressor` de D2, que no dispara): **34 corrientes en 15 ejemplos**,
 21 vapores bajo su rocío y 13 líquidos sobre su burbuja; 19 de las 34 tienen
 la fase fijada (`phase_locked`). «PR» = Peng-Robinson. La última columna es
 lo que dice el propio modelo del solver (`_infer_phase_from_TP`) para esa
@@ -267,13 +267,13 @@ contradicción.**
 | `sidedraw` (ok) | S-bot | liquid (no) | 361,5 | 4,013 | p < p_burbuja | 187 | water PR | methanol, ethanol | vapor |
 | `reformer_whb` (ok) | S-frio | vapor (sí) | 160,0 | 25,000 | P > p_rocío | ≤ 8,42 (water) | water PR | methane | bifásica, V=0,323 |
 
-De las 719 corrientes de los 64 ejemplos, por qué no se evaluaron las demás:
+De las 721 corrientes de los 65 ejemplos, por qué no se evaluaron las demás:
 
 | Motivo | Corrientes |
 |---|---|
 | Evaluada y consistente | 287 |
 | Evaluada y contradice (tabla de arriba) | 34 |
-| Todos sus componentes por encima de Tc (gas permanente) | 110 |
+| Todos sus componentes por encima de Tc (gas permanente) | 112 |
 | Algún componente sin presión de vapor (ver abajo) | 172 |
 | Fase `two_phase`, `solid` u otra (no aplica) | 70 |
 | Mezcla líquida con un par sin NRTL | 30 |

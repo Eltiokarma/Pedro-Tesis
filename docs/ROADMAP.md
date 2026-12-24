@@ -373,7 +373,7 @@ que los propios documentos dejaron escritos:
     Corregir la presión o la fase, y agregar un detector de fase imposible.
     *Requiere: Karma.* *Avance 2026-12-24:* el detector está hecho
     (categoría `phase_saturation` del auditor, severidad `info`; PR del
-    detector D3.2). En los 64 ejemplos marca 34 corrientes de 15 ejemplos,
+    detector D3.2). En los 65 ejemplos marca 34 corrientes de 15 ejemplos,
     13 de ellos hoy en `ok`; tabla en `docs/D3_EJEMPLOS_WARNING.md`. Falta
     corregir los datos de los ejemplos (presión o fase) y decidir si el
     aviso sube a `warning`: las dos cosas son de Karma (§8).
