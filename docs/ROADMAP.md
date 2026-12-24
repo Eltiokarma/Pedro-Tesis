@@ -13,7 +13,7 @@
 > «Default branch» de GitHub **sigue** en
 > `claude/understand-document-improve-g8xoM` (verificado con
 > `gh api repos/Eltiokarma/Pedro-Tesis --jq .default_branch`); cambiarlo es
-> la tarea 0.3, pendiente de Karma. Lo de abajo describe el estado del
+> la tarea 0.3, aplazada por Karma el 2026-12-24. Lo de abajo describe el estado del
 > 2026-11-30.
 
 - **La rama por defecto del repo es `claude/understand-document-improve-g8xoM`,
@@ -94,7 +94,7 @@
   disparaba solo en PR hacia tres ramas `codex/*` ya mergeadas y hacia la
   antigua rama por defecto. Ahora corre en PR hacia `main` y en cada push a
   `main`.
-- [ ] **0.3 Rama por defecto en GitHub (pendiente de Karma).** El
+- [ ] **0.3 Rama por defecto en GitHub (aplazada por Karma).** El
   2026-12-11 `main` se adelantó por fast-forward a la antigua rama por
   defecto más este roadmap, y se marcó esta tarea como hecha. No lo estaba:
   el 2026-12-15 `gh api repos/Eltiokarma/Pedro-Tesis --jq .default_branch`
@@ -102,7 +102,9 @@
   Karma elija `main` en Settings → General → Default branch (los agentes no
   tienen ese permiso). Después se puede borrar la antigua rama, la última
   de `ramas_a_borrar.txt`. Corregido el 2026-12-15 en el PR #160.
-  *Requiere: Karma.*
+  *Aplazada 2026-12-24:* Karma decidió dejarla como está por ahora («hay
+  que dejarlo»). No se lista más como pendiente suya; los PR siguen
+  apuntando a `main` a mano.
 - [x] ✅ 2026-12-15 **0.4 Limpieza (inventario):** `docs/RAMAS_REMOTAS_2026-12.md`
   (95 ramas: 49 fusionadas, 34 integradas vía PR, 12 con trabajo no
   integrado). **Borrado pendiente de aprobación de Karma**; cuatro ramas de
@@ -203,8 +205,8 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
     las trampas.
     *Hecho:* `"Sight glass — flow"` (tag FG), paso directo con ΔP 0 como
     supuesto, glifo ISO 10628 y evidencia de lo que se vería en la ventana;
-    costo supuesto. **Depende de que Karma confirme que «ojos de
-    seguridad» = mirilla** (§8).
+    costo supuesto. Karma confirmó el 2026-12-24 que «ojos de seguridad»
+    son las mirillas («creo que sí se refiere a las mirillas», §8).
 - [ ] **A4 Ejemplo del lazo en la planta láctea piloto** (Karma eligió la
   industria láctea como piloto el 2026-12-11; base: `leche_gloria`, que ya
   tiene pasteurización, evaporadores EV-101/102 y esterilización UHT E-107,
@@ -355,20 +357,22 @@ capacidad publicadas. **No empezar sin decisión de Karma.**
 Respondidas el 2026-12-11:
 
 - `main` se adelantó y es la base de trabajo (tarea 0.3; el ajuste de
-  rama por defecto en GitHub sigue pendiente, ver 0.3).
+  rama por defecto en GitHub lo aplazó Karma el 2026-12-24, ver 0.3).
 - **No es una tesis.** El repo se llama `Pedro-Tesis` por historia, pero el
   proyecto es un simulador industrial. No hay alcance ni fecha de tesis que
   cuidar; el criterio es el producto.
 - La industria piloto del lazo de vapor es la **láctea** (A4).
 
+Respondida el 2026-12-24:
+
+- «Ojos de seguridad» son las mirillas/visores (A3.8). Palabras de Karma:
+  «creo que sí se refiere a las mirillas».
+
 Siguen abiertas:
 
-- Lazo de vapor: ¿qué significa exactamente «ojos de seguridad»
-  (¿mirillas/visores, válvulas de seguridad u otra cosa?) y cuál fue la
-  conversación donde se vio «cómo tenían que entrar al proceso»? Pegarla
-  aquí cuando se tenga. *(2026-12-15: la mirilla ya existe como bloque
-  —A3.8— bajo la suposición de que son mirillas/visores; falta que Karma
-  lo confirme.)*
+- Lazo de vapor: ¿cuál fue la conversación donde se vio cómo tenían que
+  entrar las mirillas al proceso? Pegarla aquí cuando se tenga (sirve para
+  ubicarlas en A4).
 
 ## 9. Ritual diario sugerido para el agente
 

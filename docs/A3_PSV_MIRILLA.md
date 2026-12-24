@@ -6,11 +6,11 @@ Dos bloques nuevos del lazo de vapor (roadmap, Frente A). Los dos van
 antes del ejemplo A4 para que el lazo nazca con su seguridad puesta donde
 corresponde. Ninguno se agregó a los ejemplos existentes: eso es A4.
 
-> **Pendiente de confirmar por Karma.** El pedido original habla de «ojos
-> de seguridad». Que eso signifique *mirilla/visor de flujo* es una
-> suposición de este trabajo (pregunta abierta en el §8 del roadmap). Si
-> Karma confirma otra cosa, la mirilla se queda como bloque útil, pero el
-> pedido quedaría sin cubrir.
+> **Confirmado por Karma el 2026-12-24.** El pedido original habla de
+> «ojos de seguridad»; este trabajo supuso que eran *mirillas/visores de
+> flujo*, y Karma lo confirmó: «creo que sí se refiere a las mirillas»
+> (§8 del roadmap). Desde entonces el inspector ya no muestra la
+> advertencia de suposición.
 
 ## A3.7 Válvula de seguridad (PSV)
 
@@ -141,8 +141,9 @@ condensado o deja pasar vapor.
 - **Evidencia:** el inspector dice qué se vería en la ventana según la
   fase de la corriente: líquido (condensado), mezcla (revaporizado o vapor
   vivo) o vapor («si está aguas abajo de una trampa, la trampa deja pasar
-  vapor»). Siempre muestra la advertencia de que «ojos de seguridad» =
-  mirilla está pendiente de confirmar por Karma.
+  vapor»). Hasta el 2026-12-24 mostraba además la advertencia de que
+  «ojos de seguridad» = mirilla era una suposición; se quitó cuando Karma
+  lo confirmó.
 
 ### Fuentes
 
