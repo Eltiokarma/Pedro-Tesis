@@ -254,6 +254,20 @@ VALVE_PORTS = {
     "drenaje":        ("bottom", 0.50),
 }
 
+# A3.4 — estación reductora (modelo en steam_station.py).
+# Válvula reductora (PRV): 1-in / 1-out a la altura del cuerpo del glifo.
+PRV_PORTS = {
+    "entrada":        ("left",   0.58),
+    "salida":         ("right",  0.58),
+}
+# Desobrecalentador: vapor por la izquierda, agua de inyección desde
+# arriba (la boquilla del glifo), vapor desobrecalentado a la derecha.
+DESUPERHEATER_PORTS = {
+    "entrada":        ("left",   0.50),
+    "agua_in":        ("top",    0.50),
+    "salida":         ("right",  0.50),
+}
+
 # Válvula de seguridad (PSV, A3.7 — modelo en safety_valve.py): la PSV
 # va en un ramal en T sobre la línea protegida.  entrada/salida son la
 # línea (abajo, como el glifo) y venteo es la descarga en ángulo (ISA 5.1
@@ -496,6 +510,9 @@ EQUIPMENT_PORTS = {
 
     # Válvulas
     "Valve — control globe":         VALVE_PORTS,
+    # A3.4 — estación reductora
+    "Valve — pressure reducing":     PRV_PORTS,
+    "Attemperator — spray":         DESUPERHEATER_PORTS,
     "Valve — relief":                PSV_PORTS,
     "Sight glass — flow":            SIGHT_GLASS_PORTS,
     "Valve — 3-way":                 SPLITTER_PORTS,  # 1 in, 2 out
@@ -585,6 +602,10 @@ ISA_PREFIX = {
     "Decanter — gravity":            "D",
     # Válvulas
     "Valve — control globe":         "FV",
+    # A3.4 — ISA 5.1: regulador de presión autoactuado = PCV; el
+    # desobrecalentador no tiene letra ISA: tag de equipo DSH.
+    "Valve — pressure reducing":     "PCV",
+    "Attemperator — spray":         "DSH",
     "Valve — relief":                "PSV",
     # ISA 5.1, tabla 1: F (flujo) + G (vidrio, dispositivo de visión).
     "Sight glass — flow":            "FG",
@@ -766,6 +787,9 @@ LABOR_CLASSIFICATION = {
     "Tray — valve":                 "excluded",
     "Packing — random":             "excluded",  # interno de columna
     "Packing — structured":         "excluded",
+    # A3.4 — accesorios de la línea de vapor, sin operador propio.
+    "Valve — pressure reducing":    "excluded",
+    "Attemperator — spray":        "excluded",
     # Accesorio de línea, no equipo con operador (A3.8).
     "Sight glass — flow":           "excluded",
 }
