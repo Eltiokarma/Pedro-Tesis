@@ -13,7 +13,7 @@
 > «Default branch» de GitHub **sigue** en
 > `claude/understand-document-improve-g8xoM` (verificado con
 > `gh api repos/Eltiokarma/Pedro-Tesis --jq .default_branch`); cambiarlo es
-> la tarea 0.3, pendiente de Karma. Lo de abajo describe el estado del
+> la tarea 0.3, aplazada por Karma el 2026-12-24. Lo de abajo describe el estado del
 > 2026-11-30.
 
 - **La rama por defecto del repo es `claude/understand-document-improve-g8xoM`,
@@ -95,7 +95,7 @@
   disparaba solo en PR hacia tres ramas `codex/*` ya mergeadas y hacia la
   antigua rama por defecto. Ahora corre en PR hacia `main` y en cada push a
   `main`.
-- [ ] **0.3 Rama por defecto en GitHub (pendiente de Karma).** El
+- [ ] **0.3 Rama por defecto en GitHub (aplazada por Karma).** El
   2026-12-11 `main` se adelantó por fast-forward a la antigua rama por
   defecto más este roadmap, y se marcó esta tarea como hecha. No lo estaba:
   el 2026-12-15 `gh api repos/Eltiokarma/Pedro-Tesis --jq .default_branch`
@@ -103,7 +103,9 @@
   Karma elija `main` en Settings → General → Default branch (los agentes no
   tienen ese permiso). Después se puede borrar la antigua rama, la última
   de `ramas_a_borrar.txt`. Corregido el 2026-12-15 en el PR #160.
-  *Requiere: Karma.*
+  *Aplazada 2026-12-24:* Karma decidió dejarla como está por ahora («hay
+  que dejarlo»). No se lista más como pendiente suya; los PR siguen
+  apuntando a `main` a mano.
 - [x] ✅ 2026-12-15 **0.4 Limpieza (inventario):** `docs/RAMAS_REMOTAS_2026-12.md`
   (95 ramas: 49 fusionadas, 34 integradas vía PR, 12 con trabajo no
   integrado). **Borrado pendiente de aprobación de Karma**; cuatro ramas de
@@ -170,7 +172,11 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
     goldens de todos los ejemplos con agua de enfriamiento.
   - [ ] A2.4 Desviación de gas real del agua en mezclas con vapor
     (smr_eq M-101, talara R-SMR).
-  - [ ] A2.5 ρ, Cp y μ del vapor de agua pura por IF97 en el inspector.
+  - [x] ✅ 2026-12-24 **A2.5 ρ, Cp y μ del vapor de agua pura por IF97 en el
+    inspector** (PR #171): ρ y Cp por IF97 (vapor y líquido de agua pura),
+    μ por IAPWS R12-08 (Tabla 4: 11/11); cada fila dice su fuente; solo
+    visualización, ningún golden movido. Conductividad (R15-11) anotada,
+    sin implementar. Ver `docs/A2_IF97_SOLVER.md`.
   - [ ] A2.6 Dimensionamiento de calderas y servicios con IF97
     (`DH_STEAM_KJ_KG = 2100`, 2200 kJ/kg en `flowsheet_export`).
   - [ ] Karma: revisar ejemplos con vapor bajo su saturación (smr_eq,
@@ -204,8 +210,8 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
     las trampas.
     *Hecho:* `"Sight glass — flow"` (tag FG), paso directo con ΔP 0 como
     supuesto, glifo ISO 10628 y evidencia de lo que se vería en la ventana;
-    costo supuesto. **Depende de que Karma confirme que «ojos de
-    seguridad» = mirilla** (§8).
+    costo supuesto. Karma confirmó el 2026-12-24 que «ojos de seguridad»
+    son las mirillas («creo que sí se refiere a las mirillas», §8).
 - [ ] **A4 Ejemplo del lazo en la planta láctea piloto** (Karma eligió la
   industria láctea como piloto el 2026-12-11; base: `leche_gloria`, que ya
   tiene pasteurización, evaporadores EV-101/102 y esterilización UHT E-107,
@@ -226,11 +232,22 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   *Requiere: A4, A3.5, A3.6.*
 - [ ] **A6 Seguridad del lazo** (los bloques PSV y mirilla ya existen
   desde A3.7 y A3.8; aquí se calcula y se vigila). *Requiere: A3.7, A4.*
-  - Dimensionamiento del área de la PSV para vapor según API 520 Parte I /
-    ASME (Napier), verificado con un ejemplo resuelto publicado.
-  - Advertencias del validador: PRV sin PSV aguas abajo, trampa ausente en
-    un punto bajo o al final de un cabezal (riesgo de golpe de ariete), flash
-    sin venteo, retorno contra contrapresión excesiva.
+  - [x] ✅ 2026-12-24 (PR #180) A6.1 Dimensionamiento del área de la PSV
+    para vapor según API 520 Parte I / ASME (Napier), verificado con un
+    ejemplo resuelto publicado.
+    *Hecho:* `safety_valve.psv_sizing` (ecuación de vapor SI con K_d, K_b,
+    K_c, K_N y K_SH de la tabla 10.ª ed.; sobrepresión declarada, 10 % por
+    defecto con mínimo de 3 psi; contrapresión) y orificio API 526 D…T en
+    el inspector, con avisos si excede el T o si la capacidad declarada no
+    cubre la carga. Ejemplo 4 de API 520-I 7.ª ed.: 1 099 frente a
+    1 103 mm², orificio K. El estándar no se leyó: ecuación, tabla y
+    ejemplo vienen de su transcripción en fluids 1.3.1. Ver
+    `docs/A6_PSV_AREA_API520.md`.
+  - [ ] A6.2 Advertencias del validador: PRV sin PSV aguas abajo, trampa
+    ausente en un punto bajo o al final de un cabezal (riesgo de golpe de
+    ariete), flash sin venteo, retorno contra contrapresión excesiva.
+    Espera al ejemplo del lazo: sin él no hay contra qué probarlas.
+    *Requiere: A4.*
 - [ ] **A7 Catálogo de máquinas actuales del mercado** (siguiendo la cultura
   de `data/equipos_comerciales.json` y `docs/BRIEF_CATALOGO_COMERCIAL.md`):
   trampas con monitoreo inalámbrico, bombas de condensado accionadas por
@@ -336,7 +353,7 @@ que los propios documentos dejaron escritos:
   - [ ] D3.3 Cp con fuente para `quicklime` (Shomate de NIST para CaO) y
     `sodium_oleate`. Decidir si `limestone` y `soap` (hoy `info`) deben
     avisar igual que `quicklime`.
-  - [ ] D3.4 (interfaz, Frente B) Informe del solver: `_n_warn` no cuenta
+  - [x] ✅ 2026-12-24 (PR #166) D3.4 (interfaz, Frente B) Informe del solver: `_n_warn` no cuenta
     `hx_warnings` ni `consistency_warnings`, así que muestra «Convergió con
     advertencias» con 0 advertencias. Listarlas, y que el aviso `model_scope`
     no diga «cracking» en hornos que no lo son.
@@ -372,20 +389,36 @@ capacidad publicadas. **No empezar sin decisión de Karma.**
 Respondidas el 2026-12-11:
 
 - `main` se adelantó y es la base de trabajo (tarea 0.3; el ajuste de
-  rama por defecto en GitHub sigue pendiente, ver 0.3).
+  rama por defecto en GitHub lo aplazó Karma el 2026-12-24, ver 0.3).
 - **No es una tesis.** El repo se llama `Pedro-Tesis` por historia, pero el
   proyecto es un simulador industrial. No hay alcance ni fecha de tesis que
   cuidar; el criterio es el producto.
 - La industria piloto del lazo de vapor es la **láctea** (A4).
 
+Respondida el 2026-12-24:
+
+- «Ojos de seguridad» son las mirillas/visores (A3.8). Palabras de Karma:
+  «creo que sí se refiere a las mirillas».
+
 Siguen abiertas:
 
-- Lazo de vapor: ¿qué significa exactamente «ojos de seguridad»
-  (¿mirillas/visores, válvulas de seguridad u otra cosa?) y cuál fue la
-  conversación donde se vio «cómo tenían que entrar al proceso»? Pegarla
-  aquí cuando se tenga. *(2026-12-15: la mirilla ya existe como bloque
-  —A3.8— bajo la suposición de que son mirillas/visores; falta que Karma
-  lo confirme.)*
+- Hidráulica con agua pura (A2.5, 2026-12-24): el inspector ya muestra ρ
+  y μ de IF97 / IAPWS 2008, pero `pressure_drop` (ΔP de tuberías) sigue
+  con el modelo, que para agua pura se desvía bastante (BFW a 60 bar y
+  120 °C: ρ 896 frente a 946 kg/m³, −5,3 %; vapor a 60 bar y 450 °C: ρ de
+  gas ideal −6,2 %, μ −32 %). ¿Se pasa la hidráulica a IF97 para agua
+  pura? Movería los ΔP de los ejemplos con agua o vapor.
+- Lazo de vapor: ¿cuál fue la conversación donde se vio cómo tenían que
+  entrar las mirillas al proceso? Pegarla aquí cuando se tenga (sirve para
+  ubicarlas en A4).
+
+- PSV (A6.1): ¿se habilitan en la red de las sesiones los manuales de
+  fabricantes (emerson.com, spiraxsarco.com) o se consigue una copia de
+  API 520 Parte I? Hoy la ecuación, la tabla K_SH y el ejemplo verificado
+  vienen de la transcripción de la biblioteca fluids, sin página del
+  estándar. ¿Hace falta dimensionar también PSV de gas, líquido o dos
+  fases, o válvulas de fuelle balanceado (K_b del fabricante)? Hoy solo
+  vapor de agua con K_b = 1.
 
 ## 9. Ritual diario sugerido para el agente
 
