@@ -1,8 +1,7 @@
 # D4 — Centrífuga: `S-slurry` sin entalpía resoluble
 
-**Fecha:** 2026-12-24 · **Tarea:** D4 del `docs/ROADMAP.md` · **Base:** rama
-de integración `claude/zealous-johnson-qqt4r9-integracion` (e0dbcfc: `main`
-con los PR #160 a #165).
+**Fecha:** 2026-12-24 · **Tarea:** D4 del `docs/ROADMAP.md` · **Base:** `main`
+con los PR #160 a #165 ya mergeados.
 
 ## El problema
 
@@ -150,7 +149,7 @@ QT_QPA_PLATFORM=offscreen python gate_examples.py --registry
 QT_QPA_PLATFORM=offscreen python gate_component_balance.py
 
 # Capturas (antes: con el JSON de la base)
-git show origin/claude/zealous-johnson-qqt4r9-integracion:data/examples/centrifuge.json > /tmp/cf_antes.json
+git show 520ef6b:data/examples/centrifuge.json > /tmp/cf_antes.json
 QT_QPA_PLATFORM=offscreen python tools/capturas_d4.py antes claro --json /tmp/cf_antes.json
 QT_QPA_PLATFORM=offscreen python tools/capturas_d4.py despues claro
 ```
