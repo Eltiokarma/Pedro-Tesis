@@ -180,7 +180,7 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
     visualización, ningún golden movido. Conductividad (R15-11) anotada,
     sin implementar. Ver `docs/A2_IF97_SOLVER.md`.
   - [x] ✅ 2026-12-24 **A2.6 Dimensionamiento de calderas y servicios con
-    IF97** (PR #PRNUM): `steam_utilities.py`; Δh del vapor de calefacción
+    IF97** (PR #189): `steam_utilities.py`; Δh del vapor de calefacción
     a su presión declarada (5/11/40 barg: 2 086,7 / 1 987,3 / 1 710,8 kJ/kg
     en vez de 2 200 / 2 000 / 1 700), generación de los WHB a p_sat(T_sat)
     con BFW saturado (supuesto), caldera por Δh de sus corrientes, lazo de

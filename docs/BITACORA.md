@@ -120,7 +120,7 @@ resultado · qué quedó pendiente.
   como pendiente suya. «Ojos de seguridad» = mirillas, confirmado («creo que
   sí se refiere a las mirillas»): el inspector de la mirilla deja de mostrar
   la advertencia de suposición (capturas `a3_8_confirmada_{antes,despues}_*`).
-- 2026-12-24 · A2.6 Calderas y servicios de vapor con IF97 · PR #PRNUM · 10
+- 2026-12-24 · A2.6 Calderas y servicios de vapor con IF97 · PR #189 · 10
   sitios con latente o T fija medidos y reemplazados por IF97 a la P declarada
   del servicio (h del solver): consumo de vapor LP +5,43 %, MP +0,64 %, HP
   −0,63 %; WHB HP −1,18 %; caldera de boiler_ft S −9,19 %; E-DESAL de talara
