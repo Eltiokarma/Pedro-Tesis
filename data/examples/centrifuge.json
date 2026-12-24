@@ -118,7 +118,7 @@
    "solids_recovery": 0.95,
    "cake_moisture": 0.3,
    "solid_components": [
-    "calcium carbonate"
+    "limestone"
    ],
    "mech_sep_active": true,
    "mech_sep_efficiency": 0.92,
@@ -177,7 +177,7 @@
    "phase": "liquid",
    "vapor_fraction": 0.0,
    "composition": {
-    "calcium carbonate": 0.15,
+    "limestone": 0.15,
     "water": 0.85
    },
    "main_component": "water",
@@ -231,7 +231,7 @@
    "phase": "liquid",
    "vapor_fraction": 0.0,
    "composition": {
-    "calcium carbonate": 0.15,
+    "limestone": 0.15,
     "water": 0.85
    },
    "main_component": "water",
@@ -285,7 +285,7 @@
    "phase": "liquid",
    "vapor_fraction": 0.0,
    "composition": {},
-   "main_component": "calcium carbonate",
+   "main_component": "limestone",
    "delta_h_vap_override": 0.0,
    "mass_flow_locked": false,
    "temperature_locked": false,
