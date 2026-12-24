@@ -394,6 +394,10 @@ que los propios documentos dejaron escritos:
   - [ ] D2.2 El axial pide 3489 kW y la correlación de Turton vale hasta
     3000 kW: el sizer recorta S sin avisar y el ISBL queda subestimado.
     Avisar el recorte (o usar una correlación que cubra el rango).
+    *Propuesta en PR #192, pendiente de Karma:* sin recorte; sobre el
+    máximo, costo por la regla de los seis décimos desde S_max y aviso
+    [W-SIZE-RANGE] (sin cambiar el estado); bajo el mínimo, S_min con
+    aviso. Mueve el ISBL de 8 ejemplos (axial +9,5 %). *Requiere: Karma.*
 - [x] ✅ 2026-12-15 (PR #161) **D3** Revisar los 10 ejemplos en `warning` y
   decidir, uno por uno, si la advertencia es honesta (se queda) o arreglable
   (se arregla). Resultado en `docs/D3_EJEMPLOS_WARNING.md`: 2 arreglados
@@ -466,6 +470,10 @@ Siguen abiertas:
   balance si el flowsheet le manda ese vapor a la trampa (hoy se declara
   aguas arriba). ¿En A4/A5 la fuga debe tirar vapor vivo del cabezal
   automáticamente, como una demanda? *(2026-12-24, PR #169.)*
+- Costo fuera del rango de la correlación (D2.2, 2026-12-24): ¿seis
+  décimos desde el máximo, N unidades en paralelo u otra correlación? ¿Se
+  aplica también a los 42 S fijados fuera de rango? *Propuesta en PR #192,
+  pendiente de Karma.*
 - Hidráulica con agua pura (A2.5, 2026-12-24): el inspector ya muestra ρ
   y μ de IF97 / IAPWS 2008, pero `pressure_drop` (ΔP de tuberías) sigue
   con el modelo, que para agua pura se desvía bastante (BFW a 60 bar y

@@ -120,3 +120,4 @@ resultado · qué quedó pendiente.
   como pendiente suya. «Ojos de seguridad» = mirillas, confirmado («creo que
   sí se refiere a las mirillas»): el inspector de la mirilla deja de mostrar
   la advertencia de suposición (capturas `a3_8_confirmada_{antes,despues}_*`).
+- 2026-12-24 · Propuesta D2.2 costo fuera de rango · PR #192 · rama `claude/zealous-johnson-qqt4r9-d2-2-rango` · medidos 42 equipos del sizer fuera de rango (12 sobre el máximo en 8 ejemplos, 30 bajo el mínimo); sin recorte silencioso: sobre el máximo, costo por seis décimos desde S_max (Turton cap. 7, página sin verificar), bajo el mínimo S_min, con aviso [W-SIZE-RANGE] que no cambia el estado; goldens: solo ISBL de 8 ejemplos (axial +9,49 %, parallel +23,51 %); suite 2378 passed, 3 skipped, salida 0; gates 65/65 con 7 warning · pendiente: elegir (a)/(b), S fijados fuera de rango, exponente por equipo con página.
