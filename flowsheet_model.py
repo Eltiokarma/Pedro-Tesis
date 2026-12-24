@@ -374,6 +374,13 @@ class Block:
     boiler_tds_feed_ppm:      float = 0.0
     boiler_tds_max_ppm:       float = 0.0
 
+    # ---- A3.6 ECONOMIZADOR (Heat exch. — economizer) ----
+    # Modelo en economizer.py: con econ_gas_out_C > 0 (o la T de la salida
+    # del gas fijada) el agua de salida sale del balance de entalpía.
+    # econ_acid_dew_C: límite de rocío ácido declarado [°C] para el aviso.
+    econ_gas_out_C:  float = 0.0
+    econ_acid_dew_C: float = 120.0
+
     # ---- CICLÓN (Cyclone — gas/solid) ----
     # Si cyclone_active=True y eq_type es Cyclone — gas/solid, el solver
     # separa sólidos del gas portador según collection_efficiency.

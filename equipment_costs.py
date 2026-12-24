@@ -431,6 +431,14 @@ EQUIPMENT_DATA = {
              S_param="Volume", S_unit="m³",
              S_min=0.3, S_max=520,  categoria="Vessels",
              source="turton_vessel_vertical_A3.2"),
+    # A3.6 — economizador de gases de chimenea: Turton App. A no lo trae;
+    # se usa la curva del enfriador por aire (banco de tubos aleteados
+    # con gas por fuera), misma correlación por área.  Supuesto de costo.
+    "Heat exch. — economizer":
+        dict(K1=4.0336, K2=0.2341, K3=0.0497,
+             S_param="Heat transfer area", S_unit="m²",
+             S_min=10,  S_max=10000, categoria="Heat exchangers",
+             source="supuesto_A3.6_curva_air_cooler"),
 
     # -------- UTILITIES (planta de servicios auxiliares) --------
     # Caldera de vapor — equipo industrial que produce steam para el

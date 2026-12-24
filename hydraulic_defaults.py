@@ -54,6 +54,8 @@ _DP_RULES = [
     ("steam trap",         0.0),
     # A3.2 — la P de las salidas la fija la presión del tanque
     ("flash tank",         0.0),
+    # A3.6 — economizador: ΔP despreciable frente al resto (supuesto)
+    ("economizer",         0.0),
     ("mixer",              0.0),
     ("splitter",           0.0),
     ("tank",               0.0),

@@ -625,6 +625,11 @@ def _has_material_producer(fs, stream):
     if source is not None and _bd.is_active(source, fs) \
             and stream.src_port == _bd.PUERTO_PURGA:
         return True
+    import economizer as _eco      # A3.6: el economizador con su dato
+    if source is not None and _eco.is_economizer(source):
+        st = _eco.econ_state(source, fs)
+        if st is not None and st["modelo"]:
+            return True
     return bool(source and (getattr(source, "reactions", None) or getattr(source, "custom_reactions", None) or any(
         getattr(source, flag, False) for flag in
         ("cooling_tower_active", "lumped_yield_active", "component_recovery_active", "flash_active", "column_active",
@@ -794,6 +799,16 @@ def _solve_mass_iteration(fs):
         # deduce ella (Σin = Σout).
         if _bd.is_active(b, fs) and _bd.apply_blowdown(b, fs):
             propagated.extend((s.name, s.mass_flow) for s in outs)
+        # ── A3.6 economizador: con la T del gas como dato fija sus dos
+        # salidas (economizer, misma regla que solve_economizers); sin
+        # dato sigue como cualquier intercambiador de 4 puertos.
+        import economizer as _eco
+        if _eco.is_economizer(b):
+            _st_eco = _eco.econ_state(b, fs)
+            if _st_eco is not None and _st_eco["modelo"]:
+                if _eco.apply_economizer(b, fs, _st_eco):
+                    propagated.extend((s.name, s.mass_flow) for s in outs)
+                continue
 
         # S2-B (refinado §3): un tear activo NO puede deducirse en su bloque
         # DESTINO (unknown_ins del mixer) — esa es la "deducción circular"
@@ -1627,6 +1642,16 @@ def _solve_energy_iteration(fs, tol_T=0.5, skipped=None):
             propagated.extend(
                 (s.name, s.temperature) for s in fs.streams.values()
                 if s.src == b.id and s.src_port == _bd.PUERTO_PURGA)
+        # A3.6: el economizador con la T del gas como dato, igual.
+        import economizer as _eco
+        if _eco.is_economizer(b):
+            _st_eco = _eco.econ_state(b, fs)
+            if _st_eco is not None and _st_eco["modelo"]:
+                if _eco.apply_economizer(b, fs, _st_eco):
+                    propagated.extend(
+                        (s.name, s.temperature) for s in fs.streams.values()
+                        if s.src == b.id)
+                continue
 
         ins  = [s for s in fs.streams.values() if s.dst == b.id and getattr(s, "stream_kind", "mass") == "mass"
                 and not getattr(s, "auto_aux", False)]
@@ -3650,6 +3675,12 @@ def solve_pressure_propagation(fs):
             import flash_tank as _ft
             if _ft.is_flash_tank(b):
                 continue
+            # A3.6: el economizador con dato fija las P de sus salidas.
+            import economizer as _eco
+            if _eco.is_economizer(b):
+                _st_eco = _eco.econ_state(b, fs)
+                if _st_eco is not None and _st_eco["modelo"]:
+                    continue
             # ΔP del bloque
             dp_block = getattr(b, "delta_p_bar", 0.0)
             # Es bomba/compresor con η declarada y dp positivo? Sí → setear duty
@@ -6084,6 +6115,9 @@ def solve(fs, max_iter=MAX_ITER):
             # A3.5 purga de caldera (P del domo final).
             import boiler_blowdown as _bd
             _bd.solve_boiler_blowdowns(fs)
+            # A3.6 economizadores.
+            import economizer as _eco
+            _eco.solve_economizers(fs)
             for _ in range(3):
                 if not _solve_mass_iteration(fs):
                     break
@@ -6239,6 +6273,9 @@ def solve(fs, max_iter=MAX_ITER):
     # A3.5: la purga de caldera, igual.
     import boiler_blowdown as _bd
     _bd.solve_boiler_blowdowns(fs)
+    # A3.6: el economizador, igual.
+    import economizer as _eco
+    _eco.solve_economizers(fs)
 
     # Couple thermal propagation and demand-driven utility mass. A steam
     # demand evaluated before the feed temperature settles is only a guess.
@@ -6280,7 +6317,8 @@ def solve(fs, max_iter=MAX_ITER):
     result.propagated_temp = total_propagated_temp
     # A3.1: mensajes de las trampas con el estado final.
     for m in (_trap.solve_steam_traps(fs) + _ft.solve_flash_tanks(fs)
-              + _bd.solve_boiler_blowdowns(fs)):
+              + _bd.solve_boiler_blowdowns(fs)
+              + _eco.solve_economizers(fs)):
         if m.startswith(("✗", "❌")):
             result.energy_balance_errors.append(m)
         elif m.startswith("⚠"):
