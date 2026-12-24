@@ -6608,11 +6608,6 @@ def solve(fs, max_iter=MAX_ITER):
         result.awareness_warnings = [
             f"[W-AWARE-ERR] auditoría de conciencia falló: "
             f"{type(e).__name__}: {e}"]
-    # D2.2 (propuesta): tamaños del sizer fuera del rango de la correlación
-    try:
-        result.awareness_warnings.extend(_sizing_range_warnings(fs))
-    except Exception:
-        pass
 
     result.success = (
         bool(fs.blocks) and not result.unresolved_streams and
@@ -6730,6 +6725,8 @@ def _compute_awareness_warnings(fs):
       [W-DUTY-S]       |duty| > S (costeo subestimado)
       [W-SIGN]         signo de duty inconsistente con el tipo de equipo
       [W-PURGE-ABS]    purga absoluta lockeada dentro de un loop de reciclo
+      [W-SIZE-RANGE]   S del sizer fuera del rango de la correlación de
+                       costo (D2.2, propuesta)
     """
     from flowsheet_model import T_REF_C
     try:
@@ -7066,6 +7063,11 @@ def _compute_awareness_warnings(fs):
                 f"manual conservado. Si hay transformación química, declarar "
                 f"una reacción; si no, considerar dejar que el motor propague.")
 
+    # D2.2 (propuesta): tamaños del sizer fuera del rango de la correlación
+    try:
+        warns.extend(_sizing_range_warnings(fs))
+    except Exception:
+        pass
     return warns
 
 
