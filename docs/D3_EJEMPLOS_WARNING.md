@@ -221,7 +221,7 @@ Ningún umbral existente cambió.
 
 ### Lo que detecta en los 64 ejemplos
 
-Barrido sobre los 64 ejemplos del manifest (`main` en dd9f44f; el roadmap
+Barrido sobre los 64 ejemplos del manifest (`main` en 3986d08; el roadmap
 habla de 65, el manifest de hoy tiene 64): **34 corrientes en 15 ejemplos**,
 21 vapores bajo su rocío y 13 líquidos sobre su burbuja; 19 de las 34 tienen
 la fase fijada (`phase_locked`). «PR» = Peng-Robinson. La última columna es
@@ -285,7 +285,7 @@ Componentes sin presión de vapor que dejan corrientes sin evaluar: glucosa
 (39), lactosa (24), cloruro de sodio (23), sacarosa (12), crudo (13),
 residuo atmosférico (7), hidróxido de sodio (9), trioleína (8, Antoine fuera
 de rango y sin EOS), sólidos del agua cruda (8), urea (5), sólidos de piña
-(5), caliza y `calcium carbonate` (4 y 4), sílice (4), polietileno (2),
+(5), caliza (8), sílice (4), polietileno (2),
 vidrio (2), sólidos de papa (2), oleato de sodio (1). Son sales, sólidos,
 azúcares y pseudocomponentes sin volatilidad en `thermo_db`.
 
