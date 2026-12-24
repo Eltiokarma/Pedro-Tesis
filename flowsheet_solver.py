@@ -6805,7 +6805,7 @@ def _compute_awareness_warnings(fs):
                 f"manual conservado. Si hay transformación química, declarar "
                 f"una reacción; si no, considerar dejar que el motor propague.")
 
-    # ── 1.4 [W-EOS-RESIDUAL] (D1) vapor sobre 5 bar sin entalpía residual
+    # ── 1.4 [W-EOS-RESIDUAL] (D1) vapor sin entalpía residual
     #    de Peng-Robinson: falta tc_c/pc_bar/omega de alguna especie, o la
     #    EOS solo ve un líquido comprimido en una corriente rotulada vapor.
     #    Esa corriente sigue con h de gas ideal.  Advisory.

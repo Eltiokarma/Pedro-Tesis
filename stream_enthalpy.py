@@ -4,8 +4,8 @@ STREAM_ENTHALPY — entalpía térmica de corrientes (FUENTE ÚNICA).
 Entalpía física "térmica" (sensible + latente) referida a líquido a
 T_REF=25 °C, o gas a 25 °C para gases permanentes, en kJ/kg.
 Desviación por presión: el vapor de agua pura va por IF97 (A2) y el vapor
-de las demás corrientes suma la entalpía residual de Peng-Robinson sobre
-5 bar (entera desde 10 bar; D1, ``vapor_residual``); el líquido no la lleva.
+de las demás corrientes suma la entalpía residual de Peng-Robinson a toda
+presión (D1, ``vapor_residual``); el líquido no la lleva.
 Integra Cp de cada fase y utiliza un salto de referencia fijo; NO añade
 ΔHvap(T) al calor sensible de gas (eso viola dh/dT=Cp). NO incluye
 entalpía de formación ni de mezcla (es
@@ -428,14 +428,12 @@ def _liquid_enthalpy(s, temperature):
 # son agua pura se le suma H^R(T, p) = H(T, p) − H^gi(T) de Peng-Robinson
 # (eos.residual_enthalpy_mix; reglas de van der Waals, k_ij = 0). El agua
 # pura ya lleva su desviación por IF97 (A2) y no se toca; el líquido sigue
-# con el modelo de Cp. Peso por presión: 0 hasta RESIDUAL_RAMP_BAR[0]
-# (5 bar), 1 desde RESIDUAL_RAMP_BAR[1] (10 bar) y lineal entre ambos:
-# h = h_gi + peso(p)·H^R. Bajo 5 bar |H^R| no pasa de 6 kJ/kg en los 65
-# ejemplos (vapores orgánicos casi saturados a 1–1,6 bar) y así ningún
-# ejemplo a baja presión se mueve; la rampa evita un salto de h en p
-# (con un escalón, una expansión 10 → 9,9 bar de metano «daría» trabajo).
+# con el modelo de Cp. Se aplica a TODA presión: h = h_gi + H^R, sin
+# umbral ni peso (decisión de Karma, 2026-12-24). El gas ideal es el
+# límite p → 0 de H^R, que es continua en p, así que no hay saltos de h
+# entre presiones vecinas (una rampa o un escalón los introducían).
 # Medición en docs/D1_ENTALPIA_RESIDUAL.md. Sin residual (y con aviso
-# [W-EOS-RESIDUAL] del solver) cuando, con peso > 0:
+# [W-EOS-RESIDUAL] del solver) cuando:
 #   · alguna especie del vapor no tiene tc_c/pc_bar/omega en thermo_db;
 #   · PR no tiene raíz de vapor: una sola raíz con V < V_c,PR = 3,951·b y
 #     T < Σ y_i·Tc_i (regla de Kay), es decir, la corriente rotulada vapor
@@ -444,7 +442,6 @@ def _liquid_enthalpy(s, temperature):
 # Las especies con Cp de fase condensada (partículas arrastradas) no
 # forman parte del vapor.
 # ──────────────────────────────────────────────────────────────────────
-RESIDUAL_RAMP_BAR = (5.0, 10.0)
 _PR_VC_OVER_B = 0.30740 / 0.07780   # Z_c / Ω_b de Peng-Robinson = 3,951
 
 
@@ -500,26 +497,17 @@ def _vapor_residual_cached(vapor_items, T_C, p_bar):
                 "s_kJ_kgK": 0.0, "Z": state["Z"]}
     # J/mol × mol/g = J/g = kJ/kg de vapor; × masa de vapor por kg de corriente.
     mw = mass / n_tot
-    weight = residual_weight(p_bar)
-    h_r = state["H_R"] / mw * mass
-    s_r = state["S_R"] / mw * mass
-    return {"status": "aplicado", "faltan": (), "Z": state["Z"], "peso": weight,
-            "h_R_kJ_kg": h_r, "h_kJ_kg": weight * h_r, "s_kJ_kgK": weight * s_r}
-
-
-def residual_weight(p_bar):
-    """Peso de H^R en h: 0 bajo 5 bar, 1 desde 10 bar, lineal entre ambos."""
-    lo, hi = RESIDUAL_RAMP_BAR
-    return 0.0 if p_bar <= lo else 1.0 if p_bar >= hi else (p_bar - lo) / (hi - lo)
+    return {"status": "aplicado", "faltan": (), "Z": state["Z"],
+            "h_kJ_kg": state["H_R"] / mw * mass,
+            "s_kJ_kgK": state["S_R"] / mw * mass}
 
 
 def vapor_residual(s):
     """Entalpía y entropía residual de PR de la fase vapor de la corriente.
 
     Devuelve None si no corresponde (sin vapor, agua pura, ΔH_vap manual o
-    p <= 5 bar) o un dict con ``status``:
-      "aplicado"       h_kJ_kg y s_kJ_kgK, ya multiplicados por ``peso``, por
-                       kg de CORRIENTE (no de vapor); h_R_kJ_kg sin peso
+    sin presión positiva) o un dict con ``status``:
+      "aplicado"       h_kJ_kg y s_kJ_kgK por kg de CORRIENTE (no de vapor)
       "sin_constantes" ``faltan``: especies sin tc_c/pc_bar/omega
       "fase_liquida"   PR solo da una raíz de tipo líquido
       "sin_raiz"       la cúbica no tiene raíz física
@@ -531,7 +519,7 @@ def vapor_residual(s):
         T_C = float(s.temperature)
     except (TypeError, ValueError):
         return None
-    if (not math.isfinite(pressure) or residual_weight(pressure) <= 0
+    if (not math.isfinite(pressure) or pressure <= 0
             or not math.isfinite(T_C) or T_C <= -273.15
             or s.delta_h_vap_override > 0
             or pure_water_fraction(s.composition, s.main_component) is not None):
@@ -732,7 +720,7 @@ def specific_enthalpy_kJ_kg(composition: Dict[str, float], T_C: float,
     mixing enthalpy is outside this caloric model. Con ``pressure_bar``
     dado, el vapor de agua pura usa IF97 (``water_vapor_enthalpy_if97_kJ_kg``)
     y el vapor de las demás corrientes suma la entalpía residual de
-    Peng-Robinson sobre 5 bar (``vapor_residual``).
+    Peng-Robinson a toda presión (``vapor_residual``).
     Sin presión, modelo anterior.
     """
     sh = _CompStream(composition, T_C, phase, vapor_fraction, pressure_bar)

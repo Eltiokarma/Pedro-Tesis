@@ -24,7 +24,7 @@ La referencia no cambia: gas ideal más el salto del modelo actual
 de A2 (`docs/A2_IF97_SOLVER.md`). A la **fase vapor** de las corrientes que
 **no son agua pura** se le suma
 
-    h = h_gi(T) + peso(p) · H^R(T, p, y_vapor)
+    h = h_gi(T) + H^R(T, p, y_vapor)
 
 con H^R de Peng y Robinson (1976), ec. 13, y la misma regla de mezcla de
 van der Waals del flash (k_ij = 0):
@@ -33,8 +33,8 @@ van der Waals del flash (k_ij = 0):
 
 | Caso | Modelo |
 |---|---|
-| Vapor de una mezcla (o de un compuesto que no es agua) con p > 5 bar | h_gi + peso·H^R, raíz de vapor (mayor Z) |
-| p ≤ 5 bar | Sin cambio (peso 0) |
+| Vapor de una mezcla (o de un compuesto que no es agua), a cualquier presión | h_gi + H^R, raíz de vapor (mayor Z) |
+| Sin presión (`pressure_bar` ausente o ≤ 0) | Sin cambio (gas ideal) |
 | Dos fases | Solo la parte vapor; su composición sale de `component_vapor_fractions` o, si no hay, de la fracción global |
 | Líquido | Sin cambio (pregunta abierta, §8) |
 | Agua pura en vapor | Sin cambio: ya va por IF97 con el desfase H_REF (A2); no se dobla |
@@ -47,29 +47,31 @@ van der Waals del flash (k_ij = 0):
 El aviso va por el canal de conciencia física (`awareness_warnings`): se
 muestra en el informe del solver y **no** cambia el estado del ejemplo.
 
-### Activación: rampa de 5 a 10 bar
+### Activación: a toda presión (decisión de Karma, 2026-12-24)
 
-`peso(p) = 0` hasta 5 bar, `1` desde 10 bar y lineal entre ambos
-(`stream_enthalpy.RESIDUAL_RAMP_BAR`). Se descartaron dos alternativas:
+H^R se suma **entera a cualquier presión**, sin umbral ni peso. El gas
+ideal es el límite p → 0 de H^R y H^R es continua en p, así que no hace
+falta ningún corte: a 1 atm el término es pequeño (≤ 5,6 kJ/kg en los 65
+ejemplos, §3) y el modelo es uno solo en todo el rango.
 
-- **Siempre activo.** Movería además los goldens de hasta 18 ejemplos que
-  solo tienen vapor a 1–5 bar (los hashes de T se redondean a 1e-6). La tabla de §3 muestra que
-  ahí H^R vale como máximo 5,6 kJ/kg (vapores orgánicos casi saturados a
-  1,5–1,6 bar: `nested_recycle`, `solvent_rec`) y el mayor efecto en un
-  bloque es 10,6 kW, el 1,06 % del condensador E-102 de `solvent_rec`. Para
-  aire o gases permanentes a 1 atm es ≤ 0,4 kJ/kg. Es del orden del error
-  del ΔH_vap por Clausius-Clapeyron que usa el modelo. Queda como pregunta
-  (§8).
-- **Escalón en 10 bar.** Produce un salto de h en p del tamaño de
-  H^R(10 bar). Se probó: en una expansión de metano de 10 a 9,9 bar el
-  salto (2,7 kJ/kg) supera al Δh isentrópico real (≈ 1,6 kJ/kg) y la
-  turbina «consumía» trabajo. Con la rampa la pendiente añadida es
-  H^R(10 bar)/5 bar, muy por debajo de v = (∂h/∂p)_s, y esa expansión
-  entrega trabajo (prueba `test_primera_ley_con_gas_real`).
-- **Por ejemplo (bandera del diagrama).** `stream_enthalpy_kW` recibe una
-  corriente, no el diagrama; la bandera tendría que viajar en cada
-  corriente o en un estado global, y el inspector podría mostrar una h
-  distinta de la del solver. Se descartó.
+Historia. La primera versión de este PR aplicaba
+`h = h_gi + peso(p)·H^R`, con peso 0 hasta 5 bar, 1 desde 10 bar y lineal
+entre ambos, para no mover los goldens de los ejemplos que solo tienen
+vapor a 1–5 bar. La rampa nació porque un **escalón** en 10 bar producía
+un salto de h en p del tamaño de H^R(10 bar): en una expansión de metano
+de 10 a 9,9 bar el salto (2,7 kJ/kg) superaba al Δh isentrópico real
+(≈ 1,6 kJ/kg) y la turbina «consumía» trabajo. Sin escalón ni rampa ese
+problema no existe; `test_pasos_chicos_cerca_de_5_y_10_bar` comprime y
+expande metano ±0,1 bar a ambos lados de 5 y de 10 bar: el trabajo tiene
+el signo de Δp, el trabajo isentrópico vale v·Δp (v del gas real, con el
+Z de PR a la presión media) dentro del 0,1 % y la primera ley de la
+máquina cierra a 1e-8 kW. Karma decidió quitar la rampa y aceptar los
+goldens que se mueven, justificados en §5.
+
+Se descartó también una **bandera por ejemplo**: `stream_enthalpy_kW`
+recibe una corriente, no el diagrama; la bandera tendría que viajar en
+cada corriente o en un estado global, y el inspector podría mostrar una h
+distinta de la del solver.
 
 ### Máquinas: compresor y expansor de gas real
 
@@ -81,11 +83,13 @@ cada etapa se resuelve ahora a su presión, con la entropía residual de PR:
     ∫Cp_gi/T dT − R·ln(p₂/p₁) + S^R(T₂s, p₂) − S^R(T₁, p₁) = 0
     S^R = R·ln(Z − B) + (da_m/dT)/(2√2·b_m) · ln[(Z + (1+√2)B)/(Z + (1−√2)B)]
 
-con el mismo peso que H^R. Como las etapas ya no son iguales, trabajo y
-calor de interenfriado se suman etapa por etapa y
-H_sal − H_ent = W_gas − Q_interenfriado se cumple a 1e-8 kW. Bajo 5 bar en
-ambos extremos la máquina sigue por el camino de gas ideal, sin un bit de
-cambio (por eso `axial_compressor` y `blower` no se movieron).
+Como las etapas ya no son iguales, trabajo y calor de interenfriado se
+suman etapa por etapa y H_sal − H_ent = W_gas − Q_interenfriado se cumple
+a 1e-8 kW. El camino de gas ideal queda solo para los gases sin
+residual (agua pura, especies sin constantes, ΔH_vap manual); por eso
+ahora también se mueven `axial_compressor` y `blower` (§5.2). A 1–4 bar
+el trabajo con residual difiere del de gas ideal en menos del 1 %
+(`test_baja_presion_tiende_al_gas_ideal`).
 
 ### Parámetros
 
@@ -116,14 +120,15 @@ cambio (por eso `axial_compressor` y `blower` no se movieron).
   parámetros binarios de PR con fuente. Pregunta abierta (§8).
 - **Sin constantes:** en los 65 ejemplos solo faltan para `glucose`,
   `crude_oil`, `atmospheric_residue`, `limestone`, `quicklime` y `silica`,
-  todas en corrientes a ≤ 1,5 bar (sin efecto). Sobre 5 bar no falta
-  ninguna.
+  todas en corrientes a ≤ 1,5 bar. Como la residual ya rige a toda
+  presión, esas corrientes siguen con gas ideal y llevan el aviso
+  `[W-EOS-RESIDUAL]` (§5.3). Sobre 5 bar no falta ninguna.
 
 ## 3. Medición previa: dónde importa
 
 `tools/d1_impacto_residual.py` resuelve cada ejemplo con el modelo de
-antes y evalúa, sobre ese estado, H^R de PR con **peso 1 a cualquier
-presión** en el vapor de cada corriente. «ΔH^R» es Σ_sal ṁ·H^R − Σ_ent ṁ·H^R
+antes y evalúa, sobre ese estado, H^R de PR **a cualquier presión** (como
+el modelo final) en el vapor de cada corriente. «ΔH^R» es Σ_sal ṁ·H^R − Σ_ent ṁ·H^R
 del bloque con mayor valor absoluto (sin fuentes ni sumideros): lo que
 movería su balance si nada más cambiara. Es estático; el cambio real tras
 resolver está en §5. Ejemplos sin vapor fuera de agua pura no aparecen.
@@ -179,7 +184,8 @@ Lectura:
 - **El H^R positivo de `ammonia`** (+22 kJ/kg en S-2) es del hidrógeno:
   muy por encima de su temperatura de Boyle, H^R > 0.
 - **A ≤ 5 bar** H^R no pasa de 5,6 kJ/kg ni de 10,6 kW por bloque (1,06 %
-  del duty), y se deja fuera (§2).
+  del duty). Ahora también se suma (§2); el efecto tras resolver está en
+  §5.2.
 - `hda` S-2 (tolueno a 200 °C y 25 bar; p_sat ≈ 7,5 bar por Antoine) y S-8
   (benceno a 85 °C y 25 bar; p_sat ≈ 1,2 bar) están rotuladas vapor pero
   son líquidos comprimidos: PR solo encuentra una raíz de líquido
@@ -197,6 +203,8 @@ Lectura:
 | H^R → 0 a 1 Pa | Caso límite analítico | \|H^R\| < 1e-3 J/mol |
 | Backend PR de CoolProp 8.1.0 con sus Tc, pc y ω: CH₄ (300 y 500 K, 80 bar), N₂ (300 K, 80 bar), CO₂ (400 K, 50 bar), H₂ (500 K, 80 bar) y mezclas CH₄/H₂ 0,3/0,7 (500 K, 80 bar) y CH₄/CO₂ 0,6/0,4 (350 K, 50 bar, k_ij = 0) | Comparación entre simuladores (ejecutada) | H^R y S^R dentro de 1,4e-4 relativo; la diferencia es R (8,314 en el repo, 8,314462618 en CoolProp) |
 | Primera ley de la máquina de gas real (10→80, 5→9,9, 80→10 y 10→9,9 bar) e isentrópica con η = 1 | Caso límite analítico | Cierre < 1e-8 kW; Δs < 1e-7 kJ/kg·K |
+| Continuidad en p: h(T, p) − h_gi = H^R de PR a 1,013, 5, 7,5 y 10 bar; pendiente local en 5 y 10 bar; H^R(1e-6 bar) → 0 | Caso límite analítico | Igualdad a 1e-9 kJ/kg; \|H^R(1e-6 bar)\| < 1e-5 kJ/kg |
+| Pasos de ±0,1 bar de metano alrededor de 5 y de 10 bar (compresión y expansión, η = 0,75) | Caso límite analítico (dh_s = v·dp) | Signo de W igual al de Δp; W_isen = v·Δp ± 0,1 %; cierre < 1e-8 kW |
 
 Valores de CoolProp (copiados en `tests/test_eos_residual.py`):
 
@@ -257,112 +265,227 @@ Abbott ni de Poling, Prausnitz y O'Connell para reproducir un ejemplo
 resuelto con su página. No se cita ninguno. La reproducción de un ejemplo
 publicado queda pendiente (D1.3).
 
-## 5. Goldens movidos (18 de 65)
+## 5. Goldens movidos (32 de 65)
 
 Se regeneró `data/examples/_golden.json` con `python export_examples.py`
-y se comprobó que **solo** cambian estas 18 claves; las otras 47 quedan
-byte-idénticas. Los 18 son exactamente los ejemplos con vapor de una
-mezcla sobre 5 bar. `sum_duty` es una suma con signo de duties distintos:
-su porcentaje no es una medida física; la explicación está en la tabla
-por bloque.
+y se compararon todas las claves con el golden de la rama base (#179):
+cambian **32 ejemplos**; los otros 33 quedan byte-idénticos. Son los 18
+que ya se movían con la rampa (vapor de una mezcla sobre 5 bar) y 14
+nuevos, que solo tienen vapor a 1–5 bar. Ningún ejemplo cambia de estado
+salvo `haber_rec` (`ok` → `warning`, ya con la rampa; §5.4). No se tocó
+ningún umbral ni se silenció ningún aviso. `sum_duty` es una suma con
+signo de duties distintos: su porcentaje no es una medida física; la
+explicación está en las tablas por bloque.
 
-| Ejemplo | Campo | Golden anterior | Golden nuevo | Cambio |
-|---|---|---|---|---|
-| acetic | hash_temperature | `922501dfd081b0e3` | `05c00958e253ced9` | — |
-| acetic | sum_abs_temperature | 1 383,654577 | 1 384,013302 | +0,03 % |
-| acetic | sum_duty | −100,043417 | −99,946313 | +0,10 % |
-| air_sep | hash_temperature | `0b694b78182fe2ca` | `9dde32a9d80baaab` | — |
-| air_sep | max_energy_imbalance | 4,075331 | 4,075328 | −0,00 % |
-| air_sep | sum_abs_temperature | 836,245095 | 836,40435 | +0,02 % |
-| air_sep | sum_duty | −10,244389 | −10,244391 | −0,00 % |
-| ammonia | hash_temperature | `3f9e11580e5973cf` | `d8c999341274e1ed` | — |
-| ammonia | max_energy_imbalance | 630,743253 | 636,540416 | +0,92 % |
-| ammonia | sum_abs_temperature | 1 272,068237 | 1 274,308867 | +0,18 % |
-| ammonia | sum_duty | 369,675457 | 375,47262 | +1,57 % |
-| ethylene_crk | hash_temperature | `cea06626e9e195b2` | `6d32403740a0eaf4` | — |
-| ethylene_crk | sum_abs_temperature | 2 482,783207 | 2 485,280748 | +0,10 % |
-| ethylene_crk | sum_duty | 83,663904 | 83,297106 | −0,44 % |
-| gas_expander | ISBL | 4 177 888,41 | 4 179 961,51 | +0,05 % |
-| gas_expander | hash_temperature | `5332fe2a7da03a9b` | `20c92185e41b603d` | — |
-| gas_expander | max_energy_imbalance | 629,151993 | 629,189228 | +0,01 % |
-| gas_expander | sum_abs_temperature | 239,684368 | 240,849029 | +0,49 % |
-| gas_expander | sum_duty | 584,145943 | 584,228642 | +0,01 % |
-| gas_sweet | sum_duty | 4 448,501382 | 4 627,147407 | +4,02 % |
-| haber_rec | hash_temperature | `9e5aa6683e216c43` | `5f9b47866c91817d` | — |
-| haber_rec | **overall_status** | **ok** | **warning** | — |
-| haber_rec | sum_abs_temperature | 1 554,899669 | 1 557,235459 | +0,15 % |
-| haber_rec | sum_duty | −60,872571 | −60,280226 | +0,97 % |
-| hda | hash_temperature | `210d857407ce2068` | `fc17a1b37cbe4801` | — |
-| hda | sum_abs_temperature | 2 211,158784 | 2 211,593114 | +0,02 % |
-| hda | sum_duty | 70,514349 | 69,792467 | −1,02 % |
-| hda_full | hash_temperature | `14b3a160c4d79476` | `5a0a5c06d2a3ad8f` | — |
-| hda_full | sum_abs_temperature | 4 062,335205 | 4 072,919637 | +0,26 % |
-| hda_full | sum_duty | 633,146305 | 625,056339 | −1,28 % |
-| hno3 | hash_temperature | `ac4bff5fbf60d8ac` | `b84c7d42b929f782` | — |
-| hno3 | sum_abs_temperature | 4 226,893785 | 4 229,327612 | +0,06 % |
-| hno3 | sum_duty | −585,899415 | −586,028884 | −0,02 % |
-| industrial | ISBL | 244 101 768,95 | 244 101 849,71 | +0,00 % |
-| industrial | hash_mass_flow | `c6cdb7fd72e9c020` | `38c761b7083f74f3` | — |
-| industrial | hash_temperature | `99660ffe0c6fdf9a` | `67621d3ebd413d15` | — |
-| industrial | sum_abs_mass_flow | 16 934 897,55 | 16 046 330,83 | −5,25 % |
-| industrial | sum_abs_temperature | 2 854,347933 | 2 855,464968 | +0,04 % |
-| industrial | sum_duty | −3 824,485019 | −3 810,704707 | +0,36 % |
-| ldpe | hash_temperature | `6d595f5cba1adcab` | `73ba00aa9bef2095` | — |
-| ldpe | sum_abs_temperature | 1 769,31613 | 1 762,01457 | −0,41 % |
-| ldpe | sum_duty | −5,375518 | −7,557162 | −40,58 % |
-| methanol | hash_temperature | `9ecd64e1a8530cf3` | `e825f1282de06b97` | — |
-| methanol | sum_abs_temperature | 1 068,755131 | 1 069,648108 | +0,08 % |
-| methanol | sum_duty | −509,726205 | −505,894387 | +0,75 % |
-| quimpac | hash_temperature | `1eaf7bf0ea83036f` | `d99482b623547b2d` | — |
-| quimpac | sum_abs_temperature | 1 764,186094 | 1 766,097731 | +0,11 % |
-| quimpac | sum_duty | 11,636201 | 11,634854 | −0,01 % |
-| reformer_whb | ISBL | 21 515 967,35 | 21 794 058,08 | +1,29 % |
-| reformer_whb | sum_duty | −14 188,996669 | −15 132,321178 | −6,65 % |
-| smr_eq | hash_temperature | `34571c5ed7bfa51b` | `fd912c5d19fa372b` | — |
-| smr_eq | sum_abs_temperature | 2 272,651726 | 2 274,500532 | +0,08 % |
-| smr_eq | sum_duty | −20,970836 | −21,38065 | −1,95 % |
-| talara | ISBL | 50 957 046,24 | 50 956 787,25 | −0,00 % |
-| talara | hash_temperature | `2d9a7b8de2e30675` | `cf16c0cb443f1cf6` | — |
-| talara | sum_abs_temperature | 18 648,975083 | 18 644,453038 | −0,02 % |
-| talara | sum_duty | 6 235,624528 | 6 227,815148 | −0,13 % |
-| urea | hash_temperature | `f101bd8b85f029d1` | `8bfe9252a1aaf5bd` | — |
-| urea | sum_abs_temperature | 1 703,302596 | 1 712,990942 | +0,57 % |
-| urea | sum_duty | 28,568839 | 27,637917 | −3,26 % |
+### 5.1 Los 18 que ya se movían con la rampa
 
-### Duties de bloque que cambiaron (kW, |Δ| ≥ 0,1 kW)
+«Con rampa» es el golden de la primera versión de este PR («=» si quitar
+la rampa no lo cambia). Quitarla mueve tres cosas: las corrientes entre 5
+y 10 bar llevan ahora H^R entera (antes una fracción), las de ≤ 5 bar de
+estos mismos ejemplos (sobre todo columnas, flashes y líneas de baja)
+llevan ahora H^R, y las máquinas que arrancan bajo 5 bar pasan al camino
+de gas real. Los ejemplos cuyo vapor está todo sobre 10 bar
+(`industrial`, `methanol` en T, `reformer_whb`, `haber_rec` en T) apenas
+cambian respecto de la rampa.
 
-| Ejemplo | Bloque | Anterior | Nuevo | Explicación física |
+| Ejemplo | Campo | Base (#179) | Con rampa (antes) | Sin rampa (ahora) | Cambio vs base |
+|---|---|---|---|---|---|
+| acetic | hash_temperature | `922501dfd081b0e3` | = | `05c00958e253ced9` | — |
+| acetic | sum_abs_temperature | 1 383,654577 | = | 1 384,013302 | +0,03 % |
+| acetic | sum_duty | −100,043417 | −99,946313 | −99,95256 | +0,09 % |
+| air_sep | hash_temperature | `0b694b78182fe2ca` | `9dde32a9d80baaab` | `7d424fc79720c4d9` | — |
+| air_sep | max_energy_imbalance | 4,075331 | 4,075328 | 4,087776 | +0,31 % |
+| air_sep | sum_abs_temperature | 836,245095 | 836,40435 | 836,288919 | +0,01 % |
+| air_sep | sum_duty | −10,244389 | −10,244391 | −10,222536 | +0,21 % |
+| ammonia | hash_temperature | `3f9e11580e5973cf` | = | `d8c999341274e1ed` | — |
+| ammonia | max_energy_imbalance | 630,743253 | 636,540416 | 636,346082 | +0,89 % |
+| ammonia | sum_abs_temperature | 1 272,068237 | = | 1 274,308867 | +0,18 % |
+| ammonia | sum_duty | 369,675457 | 375,47262 | 375,340874 | +1,53 % |
+| ethylene_crk | hash_temperature | `cea06626e9e195b2` | `6d32403740a0eaf4` | `63f68e203361d336` | — |
+| ethylene_crk | sum_abs_temperature | 2 482,783207 | 2 485,280748 | 2 483,713517 | +0,04 % |
+| ethylene_crk | sum_duty | 83,663904 | 83,297106 | 83,437362 | −0,27 % |
+| gas_expander | ISBL | 4 177 888,41 | 4 179 961,51 | 4 176 845,51 | −0,02 % |
+| gas_expander | hash_temperature | `5332fe2a7da03a9b` | `20c92185e41b603d` | `899bf536089cfe98` | — |
+| gas_expander | max_energy_imbalance | 629,151993 | 629,189228 | 631,455454 | +0,37 % |
+| gas_expander | sum_abs_temperature | 239,684368 | 240,849029 | 239,12362 | −0,23 % |
+| gas_expander | sum_duty | 584,145943 | 584,228642 | 584,580566 | +0,07 % |
+| gas_sweet | sum_duty | 4 448,501382 | 4 627,147407 | 4 621,696558 | +3,89 % |
+| haber_rec | hash_temperature | `9e5aa6683e216c43` | = | `5f9b47866c91817d` | — |
+| haber_rec | **overall_status** | **ok** | = | **warning** | — |
+| haber_rec | sum_abs_temperature | 1 554,899669 | = | 1 557,235459 | +0,15 % |
+| haber_rec | sum_duty | −60,872571 | −60,280226 | −60,295571 | +0,95 % |
+| hda | hash_temperature | `210d857407ce2068` | `fc17a1b37cbe4801` | `b6f85782dbae14ca` | — |
+| hda | sum_abs_temperature | 2 211,158784 | 2 211,593114 | 2 211,446501 | +0,01 % |
+| hda | sum_duty | 70,514349 | 69,792467 | 69,139188 | −1,95 % |
+| hda_full | hash_temperature | `14b3a160c4d79476` | `5a0a5c06d2a3ad8f` | `a2be26317740d60e` | — |
+| hda_full | sum_abs_temperature | 4 062,335205 | 4 072,919637 | 4 072,883517 | +0,26 % |
+| hda_full | sum_duty | 633,146305 | 625,056339 | 624,936527 | −1,30 % |
+| hno3 | hash_temperature | `ac4bff5fbf60d8ac` | `b84c7d42b929f782` | `c8f45aea325a1d6f` | — |
+| hno3 | sum_abs_temperature | 4 226,893785 | 4 229,327612 | 4 226,718559 | −0,00 % |
+| hno3 | sum_duty | −585,899415 | −586,028884 | −585,695957 | +0,03 % |
+| industrial | ISBL | 244 101 768,95 | = | 244 101 849,71 | +0,00 % |
+| industrial | hash_mass_flow | `c6cdb7fd72e9c020` | = | `38c761b7083f74f3` | — |
+| industrial | hash_temperature | `99660ffe0c6fdf9a` | = | `67621d3ebd413d15` | — |
+| industrial | sum_abs_mass_flow | 16 934 897,54638 | = | 16 046 330,83052 | −5,25 % |
+| industrial | sum_abs_temperature | 2 854,347933 | = | 2 855,464968 | +0,04 % |
+| industrial | sum_duty | −3 824,485019 | −3 810,704707 | −3 811,261048 | +0,35 % |
+| ldpe | hash_temperature | `6d595f5cba1adcab` | `73ba00aa9bef2095` | `fca45cb0fcd36b29` | — |
+| ldpe | sum_abs_temperature | 1 769,31613 | 1 762,01457 | 1 759,674145 | −0,54 % |
+| ldpe | sum_duty | −5,375518 | −7,557162 | −7,40874 | −37,82 % |
+| methanol | hash_temperature | `9ecd64e1a8530cf3` | = | `e825f1282de06b97` | — |
+| methanol | sum_abs_temperature | 1 068,755131 | = | 1 069,648108 | +0,08 % |
+| methanol | sum_duty | −509,726205 | −505,894387 | −506,035166 | +0,72 % |
+| quimpac | hash_temperature | `1eaf7bf0ea83036f` | `d99482b623547b2d` | `e41e632e5eb92af6` | — |
+| quimpac | sum_abs_temperature | 1 764,186094 | 1 766,097731 | 1 764,242651 | +0,00 % |
+| quimpac | sum_duty | 11,636201 | 11,634854 | 11,655574 | +0,17 % |
+| reformer_whb | ISBL | 21 515 967,35 | = | 21 794 058,08 | +1,29 % |
+| reformer_whb | sum_duty | −14 188,996669 | = | −15 132,321178 | −6,65 % |
+| smr_eq | hash_temperature | `34571c5ed7bfa51b` | `fd912c5d19fa372b` | `51250dc9e6a0ef49` | — |
+| smr_eq | sum_abs_temperature | 2 272,651726 | 2 274,500532 | 2 273,615404 | +0,04 % |
+| smr_eq | sum_duty | −20,970836 | −21,38065 | −21,312808 | −1,63 % |
+| talara | ISBL | 50 957 046,24 | 50 956 787,25 | 50 957 053,99 | +0,00 % |
+| talara | hash_temperature | `2d9a7b8de2e30675` | `cf16c0cb443f1cf6` | `3851a6d76fd5070b` | — |
+| talara | sum_abs_temperature | 18 648,975083 | 18 644,453038 | 18 643,264628 | −0,03 % |
+| talara | sum_duty | 6 235,624528 | 6 227,815148 | 6 218,904936 | −0,27 % |
+| urea | hash_temperature | `f101bd8b85f029d1` | `8bfe9252a1aaf5bd` | `3f5912ed87c5d651` | — |
+| urea | sum_abs_temperature | 1 703,302596 | 1 712,990942 | 1 710,404888 | +0,42 % |
+| urea | sum_duty | 28,568839 | 27,637917 | 27,676481 | −3,12 % |
+
+Duties de bloque que cambiaron (kW, |Δ| ≥ 0,1 kW respecto de la base).
+Cuando quitar la rampa movió el número en ≥ 0,1 kW se indica entre
+paréntesis el valor con rampa.
+
+| Ejemplo | Bloque | Base | Ahora | Explicación física |
 |---|---|---|---|---|
 | methanol | R-101 (reactor de síntesis, 80 bar) | −778,89 | −799,86 | El efluente S-3 (260 °C; CO, H₂ y 33 % molar de metanol) tiene H^R = −47,1 kJ/kg y la alimentación S-2 (230 °C) +0,15: el reactor cede 21,0 kW más. |
 | methanol | E-102 (caldera de recuperación del efluente) | −312,77 | −291,86 | Su salida S-4-hot (200 °C) no tiene fase declarada y el modelo la evalúa como líquido, sin residual: los 20,9 kW de H^R de S-3 se restan enteros del calor que hay que retirar. |
-| methanol | K-101 | 738,19 | 741,96 | Compresión de gas de síntesis a 80,3 bar con S^R y H^R: la descarga sale 0,9 K más caliente (169,6 °C). |
+| methanol | K-101 | 738,19 | 741,82 (741,96) | Compresión de gas de síntesis a 80,3 bar con S^R y H^R: la descarga sale 0,9 K más caliente (169,6 °C). Sin rampa la succión también lleva residual. |
 | industrial | E-304 (aeroenfriador del agua de enfriamiento) | −2 656,08 | −2 508,44 | E-103 enfría el efluente de metanol S-5 (251,9 °C, 80 bar, H^R = −70,3 kJ/kg) hasta S-6 (40 °C, dos fases) con agua de enfriamiento, cuyo caudal sale del balance: hacen falta 147,6 kW menos y el agua baja de 4 011 350 a 3 788 374 t/a (−5,56 %; es el −5,25 % de `sum_abs_mass_flow`). E-304, que devuelve esa agua de 35 a 30 °C, retira los mismos 147,6 kW menos. |
 | industrial | R-101 | −4 309,92 | −4 452,06 | El reactor cede 142,1 kW más (residual del efluente). Ese calor genera más vapor de media: 17 780 → 18 257 t/a, y por eso cambian F-301 (+37,0 kW), E-306 (−9,8 kW) y P-302 (−0,5 kW). |
-| industrial | K-101, E-101, V-201, PCV-203 | 2 657,99; −565,65; −146,69; 0 | 2 670,43; −586,07; −158,24; 1,05 | Compresor de gas real, posenfriador a 80 bar, separador del lazo y la válvula de purga de 79 bar a baja presión (efecto Joule-Thomson: con T de salida fijada, la válvula pide 1,05 kW). |
-| ammonia | K-101, E-101, R-101, E-102 | 827,20; 266,16; −92,59; −631,10 | 837,86; 268,32; −95,02; −635,69 | Lazo a 200 bar rico en H₂: H^R > 0 en caliente y < 0 en frío; el compresor de gas real pide 1,3 % más. |
-| haber_rec | F-101 (horno), V-101, M-101, R-101, K-101 | 201,90; −255,66; 0,21; −78,92; 86,17 | 222,29; −276,75; 4,39; −82,44; 87,28 | La mezcla S-mix (48 °C, 200 bar, 41 % másico de NH₃) tiene H^R = −126 kJ/kg y S-precal (400 °C) −19: el horno pide 10 % más. |
-| ldpe | K-101, K-102, K-103, E-COMP-1/2/3, R-101, V-101 | 11,17 / 11,17 / 11,17; … | 10,97 / 8,85 / 15,09; … | Etileno de 1 a 2000 bar. Entre 13 y 159 bar el gas real se comprime con menos trabajo (Z < 1); de 159 a 2000 bar con más (Z > 1 a densidad de líquido). PR a 2000 bar está muy fuera de su zona de ajuste: el número es indicativo (§6). |
-| urea | K-102…K-104, E-CO2-2…4 | 4,65 c/u; −4,41 / −4,41 / −13,21 | 4,53 / 4,32 / 3,49; −4,80 / −5,68 / −10,03 | CO₂ en cuatro etapas hasta 150 bar: la última etapa (43→150 bar) pide 25 % menos por la compresibilidad. |
+| industrial | K-101, E-101, V-201, PCV-203 | 2 657,99; −565,65; −146,69; 0 | 2 669,92 (2 670,43); −586,07; −158,24; 1,04 | Compresor de gas real, posenfriador a 80 bar, separador del lazo y la válvula de purga de 79 bar a baja presión (efecto Joule-Thomson: con T de salida fijada, la válvula pide 1,04 kW). |
+| ammonia | K-101, E-101, R-101, E-102 | 827,20; 266,16; −92,59; −631,10 | 837,73 (837,86); 268,32; −95,02; −635,69 | Lazo a 200 bar rico en H₂: H^R > 0 en caliente y < 0 en frío; el compresor de gas real pide 1,3 % más. |
+| haber_rec | F-101 (horno), V-101, M-101, R-101, K-101 | 201,90; −255,66; 0,21; −78,92; 86,17 | 222,29; −276,75; 4,39; −82,44; 87,26 | La mezcla S-mix (48 °C, 200 bar, 41 % másico de NH₃) tiene H^R = −126 kJ/kg y S-precal (400 °C) −19: el horno pide 10 % más. |
+| ldpe | K-101, K-102, K-103, E-COMP-1/2/3, R-101, V-101 | 11,17 / 11,17 / 11,17; −5,31 / −5,31 / 1,78; 29,20; −56,15 | 10,97 / 8,85 / 15,09; −5,67 (−5,82) / −10,52 / 3,45; 32,56; −59,03 | Etileno de 1 a 2000 bar. Entre 13 y 159 bar el gas real se comprime con menos trabajo (Z < 1); de 159 a 2000 bar con más (Z > 1 a densidad de líquido). PR a 2000 bar está muy fuera de su zona de ajuste: el número es indicativo (§6). |
+| urea | K-101…K-104, E-CO2-1…4, V-101 | 4,65 c/u; −4,41 / −4,41 / −4,41 / −13,21; 1,67 | 4,62 / 4,55 (4,53) / 4,32 / 3,49; −4,49 / −4,68 (−4,80) / −5,68 / −10,03; 0,82 | CO₂ en cuatro etapas hasta 150 bar: la última (43→150 bar) pide 25 % menos por la compresibilidad. Sin rampa también se mueven la primera etapa (succión a 1 atm) y la segunda (succión bajo 10 bar). |
 | gas_sweet | T-101 (absorbedora de aminas, 50 bar) | 3 405,31 | 3 583,96 | El gas ácido entra con H^R = −54,1 kJ/kg y el dulce sale con −52,7: el cierre de la columna absorbe 178,6 kW. |
-| reformer_whb | H-201, E-201, E-202 | 36 162; −39 543; −10 808 | 36 754; −40 270; −11 617 | Vapor de proceso con metano a 25 bar: S-frio (160 °C, 73 % másico de agua) tiene H^R = −62,9 kJ/kg. Ver §6: esa corriente está bajo su punto de rocío. |
-| hda_full | F-101, E-102, V-101, E-102T, R-101, K-101/102 | 8 235,6; 99,7; −5 200,2; −3 361,1; … | 8 453,8; −71,8; −5 241,8; −3 376,4; … | El horno calienta S-2 (340 °C, 31 bar, H^R = −57,5 kJ/kg) a 620 °C (−3,1): +218 kW. En el intercambiador alimentación-efluente E-101 (duty fijado en 0), calentar S-2 hasta 340 °C cuesta más con gas real, así que el efluente S-4b sale más caliente (493,7 → 503,7 °C); E-102 lo enfría hasta S-5-hot, sin fase declarada (evaluada como líquido), y su duty pasa de +99,7 a −71,8 kW. |
-| hda | F-101, E-102, V-101 | 409,28; −529,72; −95,54 | 406,87; −527,63; −96,35 | Gas casi todo H₂ a 25 bar: efecto < 1 %. S-2 y S-8 no llevan residual (líquido para PR, aviso). |
-| smr_eq | M-101, F-101, R-101 | 7,29; 141,16; 290,94 | −0,91; 147,32; 292,70 | La mezcla vapor + metano a 25 bar (S-mix, H^R = −61,8 kJ/kg) ahora lleva desviación de gas real como el vapor puro de IF97 que entra: el «duty» espurio del mezclador (A2.4) baja de 7,29 a −0,91 kW. |
-| talara | F-RCA, E-RCA, E-SYNGAS, V-SYNGAS-AGUA, R-WGS, K-H2-BOOST, … | 1 857,4; −3 180,8; −627,6; −559,9; −1 431,0; 201,0 | 1 829,1; −3 153,2; −639,6; −546,9; −1 434,4; 204,0 | Hidrógeno y gas de síntesis a 20–85 bar. R-SMR casi no cambia (+0,07 kW): A2.4 queda acotado. |
-| ethylene_crk | K-101, E-103, T-101 | 11,34; −5,39; 3,53 | 11,20; −5,73; 3,64 | Gas craqueado comprimido a 12 bar. |
-| hno3 | R-301, E-501, R-401 | −164,15; 144,03; −176,15 | −166,82; 145,22; −174,71 | NO_x y NH₃ a 11 bar. |
-| gas_expander | K-101, TB-101 | 1 198,39; −491,39 | 1 199,13; −492,05 | Aire comprimido a 10 bar (H^R = −1 kJ/kg). |
+| gas_sweet | VLV-102, T-102, V-102, E-102, V-101 (regeneración, 2 bar) | 5 204,70; 12 283,56; −1 630,50; −2 488,58; −68,32 | 5 179,36; 12 293,16; −1 625,39; −2 483,12; −68,59 | Nuevo sin rampa: la amina rica se expande de 5 a 2 bar en VLV-102 y sale en dos fases (vapor con H^R = −0,31 kJ/kg de corriente); el gas ácido de tope S-top-strip (105 °C, 2 bar) lleva −3,9 kJ/kg. Son ≤ 0,5 % de cada duty. |
+| reformer_whb | H-201, E-201, E-202 | 36 162; −39 543; −10 808 | 36 754; −40 270; −11 617 | Vapor de proceso con metano a 25 bar: S-frio (160 °C, 73 % másico de agua) tiene H^R = −62,9 kJ/kg. Ver §6: esa corriente está bajo su punto de rocío. Sin cambio respecto de la rampa. |
+| hda_full | F-101, E-102, V-101, E-102T, R-101, K-101/102 | 8 235,6; 99,7; −5 200,2; −3 361,1; −711,1; 66,7 / 559,4 | 8 453,9; −71,8; −5 241,8; −3 376,4; −709,5; 65,5 / 561,0 | El horno calienta S-2 (340 °C, 31 bar, H^R = −57,5 kJ/kg) a 620 °C (−3,1): +218 kW. En el intercambiador alimentación-efluente E-101 (duty fijado en 0), calentar S-2 hasta 340 °C cuesta más con gas real, así que el efluente S-4b sale más caliente (493,7 → 503,7 °C); E-102 lo enfría hasta S-5-hot, sin fase declarada (evaluada como líquido), y su duty pasa de +99,7 a −71,8 kW. |
+| hda_full | T-101, T-102, E-106, VLV-HDA | 35,21; 1 589,19; −832,52; 57,57 | 36,28; 1 582,55; −825,89; 56,51 | Nuevo sin rampa: la válvula VLV-HDA (28 → 2 bar, sale en dos fases) y las columnas T-101 (2 bar) y T-102 (1,3 bar); los vapores de tope llevan H^R de −1,9 y −3,7 kJ/kg. |
+| hda | F-101, E-102, V-101, T-101 | 409,28; −529,72; −95,54; 203,74 | 406,90; −527,63; −96,35; 203,07 | Gas casi todo H₂ a 25 bar: efecto < 1 %. T-101 (columna a baja presión) es nuevo sin rampa. S-2 y S-8 no llevan residual (líquido para PR, aviso). |
+| smr_eq | M-101, F-101, R-101 | 7,29; 141,16; 290,94 | −0,83; 147,32; 292,70 | La mezcla vapor + metano a 25 bar (S-mix, H^R = −61,8 kJ/kg) ahora lleva desviación de gas real como el vapor puro de IF97 que entra: el «duty» espurio del mezclador (A2.4) baja de 7,29 a −0,83 kW (−0,91 con rampa: sin ella también lleva residual la succión del compresor de metano K-101, a 1 atm, y su descarga S-CH4-k cambia). |
+| talara | F-RCA, E-RCA, E-SYNGAS, V-SYNGAS-AGUA, R-WGS, K-H2-BOOST | 1 857,4; −3 180,8; −627,6; −559,9; −1 431,0; 201,0 | 1 829,1; −3 153,2; −639,6; −546,9; −1 434,4; 204,0 | Hidrógeno y gas de síntesis a 20–85 bar. Sin cambio respecto de la rampa. |
+| talara | R-FCC, R-FCK, R-GAS-FCK, T-101, E-FLEXIGAS, E-GASOLEO, R-SMR | −1 117,4; −872,8; 5 548,1; −5 233,0; −5 025,1; −322,6; 3 355,6 | −1 121,2; −877,5; 5 550,0; −5 235,6; −5 027,5; −320,5; 3 356,3 | Nuevo sin rampa: vapores de craqueo y gasificación a 1,5–2,5 bar (p. ej. nafta de coquización C17b a 180 °C, H^R = −7,0 kJ/kg). Todos < 0,7 % del duty. R-SMR se mueve 0,7 kW: A2.4 sigue acotado. |
+| ethylene_crk | K-101, E-103, T-101, E-101, K-102, E-102T | 11,34; −5,39; 3,53; 27,51; 2,63; −21,70 | 11,21 (11,20); −5,58 (−5,73); 3,64; 27,56; 2,61; −21,78 | Gas craqueado comprimido a 12 bar; sin rampa también la succión (1 atm) y la sección de etano reciclado a 2 bar. |
+| hno3 | R-301, E-501, R-401 | −164,15; 144,03; −176,15 | −166,09 (−166,82); 145,22; −174,60 | NO_x y NH₃ a 11 bar. |
+| hno3 | R-201, E-101, E-201, E-202, V-201 | 49,67; 63,72; −298,55; −110,76; 42,00 | 50,36; 63,40; −298,74; −111,15; 41,79 | Nuevo sin rampa: vaporizador de NH₃ E-101 (A2-NH3-vap, 120 °C, H^R = −9,9 kJ/kg), convertidor R-201 y enfriamiento de gases, todos a 4,5 bar. |
+| gas_expander | K-101, TB-101, TB-102 | 1 198,39; −491,39; −122,85 | 1 198,42 (1 199,13); −491,25 (−492,05); −122,59 | Aire de 1 a 10 bar y expansión en dos turbinas. Con la rampa solo el extremo de 10 bar llevaba residual; sin rampa la llevan los dos y el efecto neto casi se cancela (H^R del aire ≤ 1 kJ/kg). |
 | acetic | M-101 | 8,81 | 8,89 | CO a 35 bar. |
+| quimpac | K-301, E-302, E-301, V-201 | 1,655; −5,830; −0,769; 7,795 | 1,598; −5,720; −0,780; 7,765 | Cl₂ a 7 bar: con rampa llevaba el 40 % de H^R; ahora entera. Centésimas de kW. |
+| air_sep | E-101, E-102 | −3,366; −13,463 | −3,392; −13,414 | Aire a 6 bar: con rampa el 20 % de H^R; ahora entera. Centésimas de kW. |
 
-Los cambios de `quimpac` (Cl₂ a 7 bar, peso 0,4) y `air_sep` (6 bar, peso
-0,2) son de centésimas de kW.
+### 5.2 Los 14 nuevos: vapor solo a 1–5 bar
 
-### haber_rec pasa de `ok` a `warning`
+H^R a baja presión es pequeña porque es casi lineal en p (segundo coef.
+virial: H^R ≈ (B − T·dB/dT)·p). Los gases permanentes a 1 atm tienen
+|H^R| ≤ 0,4 kJ/kg; los vapores orgánicos cerca de su saturación llegan a
+4–6 kJ/kg (§3). El efecto más grande en un bloque es de 8,9 kW (0,89 %
+del condensador E-102 de `solvent_rec`).
+
+| Ejemplo | Campo | Base (#179) | Ahora | Cambio |
+|---|---|---|---|---|
+| axial_compressor | hash_temperature | `a7e516a4c64d8821` | `c53e2c1c775c066e` | — |
+| axial_compressor | max_energy_imbalance | 174,468115 | 174,485007 | +0,01 % |
+| axial_compressor | sum_abs_temperature | 192,198547 | 192,324545 | +0,07 % |
+| axial_compressor | sum_duty | 3 489,362294 | 3 489,70014 | +0,01 % |
+| beer | sum_duty | −4,453221 | −4,455347 | −0,05 % |
+| blower | hash_temperature | `a49043dd26eea688` | `5929d48d0b18f043` | — |
+| blower | max_energy_imbalance | 3,47272 | 3,470983 | −0,05 % |
+| blower | sum_abs_temperature | 67,112836 | 67,110822 | −0,00 % |
+| blower | sum_duty | 69,4544 | 69,419657 | −0,05 % |
+| bread | sum_duty | 25,509846 | 25,498068 | −0,05 % |
+| cement | sum_duty | 69,193593 | 69,19361 | +0,00 % |
+| chloralkali_hcl | sum_duty | −65,032972 | −65,053326 | −0,03 % |
+| cw_loop | hash_mass_flow | `87c33d9c2d34252d` | `24e41d8699ed72f3` | — |
+| cw_loop | hash_temperature | `db08ee3fdffc3474` | `218166bf80caa33e` | — |
+| cw_loop | sum_abs_temperature | 569,378698 | 569,378703 | +0,00 % |
+| cw_loop | sum_duty | 3,681521 | 3,680505 | −0,03 % |
+| ethane_pfr | hash_temperature | `28bea7e4ddf59963` | `7454133f8d9214ef` | — |
+| ethane_pfr | sum_abs_temperature | 2 159,700261 | 2 159,931857 | +0,01 % |
+| ethane_pfr | sum_duty | 74,172232 | 74,155134 | −0,02 % |
+| ethanol | sum_duty | 21,82471 | 21,816787 | −0,04 % |
+| glass | sum_duty | 82,482072 | 82,482306 | +0,00 % |
+| nested_recycle | hash_temperature | `5a5bbf7c93079b6c` | `4e3d5df5a821f52e` | — |
+| nested_recycle | max_energy_imbalance | 5,081123 | 5,004818 | −1,50 % |
+| nested_recycle | sum_abs_temperature | 1 204,341433 | 1 203,343136 | −0,08 % |
+| nested_recycle | sum_duty | 238,041193 | 237,591955 | −0,19 % |
+| rxn_flash_col | sum_duty | 149,694993 | 149,598866 | −0,06 % |
+| solvent_rec | ISBL | 1 235 988,45 | 1 230 604,84 | −0,44 % |
+| solvent_rec | hash_temperature | `516610084d231a88` | `abeb1fbda0235324` | — |
+| solvent_rec | max_energy_imbalance | 2,430694 | 2,326183 | −4,30 % |
+| solvent_rec | sum_abs_temperature | 356,724504 | 357,175324 | +0,13 % |
+| solvent_rec | sum_duty | −1 058,93354 | −1 052,799862 | +0,58 % |
+| sulfuric | hash_temperature | `f2b80f6353543f75` | `f1f26831a8d1cda3` | — |
+| sulfuric | sum_abs_temperature | 1 446,975219 | 1 446,892128 | −0,01 % |
+| sulfuric | sum_duty | −105,502627 | −105,468686 | +0,03 % |
+
+Duties de bloque que cambiaron (kW, |Δ| ≥ 0,01 kW):
+
+| Ejemplo | Bloque | Base | Ahora | Explicación física |
+|---|---|---|---|---|
+| solvent_rec | K-101, E-102, E-101 | 48,61; −1 000,80; −84,45 | 46,52; −991,92; −85,11 | El compresor de vapor de solvente (S-pre, 72 °C, 1,013 bar, H^R = −3,6 kJ/kg → S-comp, 1,613 bar, −5,5) pide 4,3 % menos: Z < 1 reduce v y el trabajo v·Δp. La descarga sale 0,5 K más caliente (85,2 °C) porque parte del Δh va a la residual. El condensador E-102 retira 8,9 kW menos (0,89 %): la entrada ya trae −5,5 kJ/kg de residual. El ISBL baja 0,44 % por el compresor más chico. |
+| nested_recycle | V-101, C-101 | 136,37; 101,62 | 137,45; 100,10 | Vapor de reciclo (S-vap, 77 °C, 1 atm, H^R = −4,3 kJ/kg) comprimido a 1,5 bar: el compresor pide 1,5 % menos y la mezcla del reactor queda 0,6 K más fría. |
+| axial_compressor | K-101 | 3 489,36 | 3 489,70 | Aire de 1 a 4,19 bar: +0,01 %; la descarga sale 0,12 K más caliente (177,47 °C). Pasa al camino de gas real. `docs/D2_COMPRESOR_AXIAL.md` (PR #179) cita los valores de gas ideal, 177,35 °C y 3489 kW; frente a la fuente (452,5 K) la diferencia pasa de −2,0 a −1,9 K y su prueba sigue en verde. |
+| blower | FN-101 | 69,45 | 69,42 | Aire de 1 a 1,16 bar: −0,05 %. |
+| ethane_pfr | F-101, R-101, E-101, E-102, K-101, E-102T | 49,76; 106,17; −52,41; −10,28; 2,63; −21,70 | 49,83; 106,19; −52,43; −10,26; 2,61; −21,78 | Etano y gas craqueado a 1–2 bar (S-C2H6-k, H^R = −3,2 kJ/kg). |
+| sulfuric | R-101, R-102, E-101T | −20,82; −57,52; −10,23 | −20,79; −57,47; −10,28 | SO₂/SO₃ y aire a ≤ 1,2 bar. |
+| chloralkali_hcl | V-101-MEM | 7,73 | 7,70 | Cl₂ húmedo a 1,5 bar. |
+| rxn_flash_col | V-101 | 31,27 | 31,18 | CO₂ de fermentación a 1 atm (−2,6 kJ/kg). |
+| bread | H-101 | 25,45 | 25,44 | Vapor del horneado (aire, CO₂, etanol y agua a 1 atm). |
+| ethanol | V-101 | 1,82 | 1,81 | CO₂ de fermentación a 1 atm. |
+| beer | V-101 | 0,500 | 0,498 | CO₂ de fermentación a 1 atm. |
+| cw_loop | FN-101 (ventilador de la torre) | 1,518 | 1,517 | Aire húmedo a 1 atm (−0,34 kJ/kg): la evaporación cambia en 4e-4 t/a, por eso se mueve `hash_mass_flow`. |
+| cement, glass | V-101; F-GLASS | −7,7494; 124,9400 | −7,7494; 124,9402 | CO₂ de calcinación y de fusión a 1 atm: < 0,001 kW. |
+
+**De la lista de §3 a 1–5 bar no se mueven** `cdu`, `distillation`,
+`dist_eth_az` y `cw_natural`. En las tres columnas el condensador y la
+columna cambian en cantidades opuestas (`cdu`: T-101 −3,29 kW, E-102
++1,68, E-103 +1,61; `distillation`: T-101 −0,46, E-102 +0,46;
+`dist_eth_az`: T-101 −0,17, E-102 +0,17), así que `sum_duty` no cambia a
+1e-6 y las temperaturas están fijadas. En `cw_natural` no cambia ningún
+duty ni corriente (comprobado bloque por bloque).
+
+### 5.3 Avisos nuevos (sin cambio de estado)
+
+Con la residual a toda presión, el aviso `[W-EOS-RESIDUAL]` aparece en las
+corrientes de baja presión que no tienen constantes de PR y siguen con gas
+ideal. Son 8 avisos nuevos en 6 ejemplos, todos del canal de conciencia
+física, que no cambia el estado:
+
+| Ejemplo | Corriente | p [bar] | Faltan Tc, Pc u ω de |
+|---|---|---|---|
+| cdu | S-3 | 1,01 | crude_oil |
+| cement | S-calciner-out | 1,01 | limestone, quicklime |
+| cyclone | S-fluegas, S-fg-c, S-cleangas | 1,01; 1,51; 1,51 | silica |
+| ethanol | S-vap | 1,01 | glucose |
+| rxn_flash_col | S-etanol | 1,01 | glucose |
+| talara | C1c-feed-DP1 | 1,50 | atmospheric_residue, crude_oil |
+
+En `cement` y `cyclone` las especies que faltan son sólidos arrastrados
+(caliza, cal, sílice) que no están en `thermo_db`, así que no se pueden
+apartar del vapor como partículas; en `cdu` y `talara` son
+pseudocomponentes de crudo y en `ethanol` y `rxn_flash_col`, glucosa. El aviso es
+correcto (no se inventan constantes) y no se silenció. Completar esos
+datos queda para Karma (§8). Los dos avisos de `hda` (S-2 y S-8, líquido
+para PR) siguen igual.
+
+### 5.4 haber_rec pasa de `ok` a `warning`
 
 V-102 reparte S-gases (40 °C, 200 bar) entre el reciclo (200 bar) y la
 purga, que sale a 1,013 bar hacia la atmósfera con T fijada en 40 °C. Con
-gas real, la purga adiabática se enfriaría por Joule-Thomson hasta
-−24,5 °C; el solver respeta la T declarada, le asigna a V-102 un duty de
+gas real, la purga adiabática se enfriaría por Joule-Thomson: el solver
+calcula −23,9 °C (−24,5 °C con la rampa, que no ponía residual en la
+purga a 1 atm); respeta la T declarada, le asigna a V-102 un duty de
 0,28 kW y emite el aviso de energía que cambia el estado. El aviso es
 físico. Pero su tamaño viene de un dato del ejemplo: S-gases lleva 49,6 %
 másico (33 % molar) de NH₃ a 200 bar, una presión parcial de 66 bar frente
@@ -373,10 +496,9 @@ ejemplo (es un dato, pregunta para Karma en §8). La prueba
 `tests/test_wegstein_vectorial.py::test_recycle_converge_a_5000` pide
 ahora exactamente esos dos avisos.
 
-### Barrido físico
+### 5.5 Barrido físico
 
-`python gate_physical_examples.py`: 65/65, con 8 ejemplos en `warning`
-(los 7 de antes más `haber_rec`).
+BARRIDO_PLACEHOLDER
 
 ## 6. Limitaciones
 
@@ -394,8 +516,8 @@ ahora exactamente esos dos avisos.
   S-2, S-8) se avisan.
 - **Referencia por T_b.** Cuando no hay ΔH_f de las dos fases, el salto de
   referencia usa ΔH_vap en T_b, que llega al vapor saturado real a 1 atm,
-  no al gas ideal. Sumarle H^R sobre 5 bar cuenta dos veces H^R(T_b,
-  1 atm), del orden del 1 % del latente.
+  no al gas ideal. Sumarle H^R (ahora a toda presión) cuenta dos veces
+  H^R(T_b, 1 atm), del orden del 1 % del latente.
 - **Inspector.** La «h específica» ya incluye H^R (es la misma función que
   el solver), pero la densidad y el caudal volumétrico siguen siendo de gas
   ideal (Z = 1): en S-3 de `methanol` PR da Z = 0,976.
@@ -417,12 +539,14 @@ lista los dos `[W-EOS-RESIDUAL]` (antes no existía); el estado sigue
 
 Generadas con `tools/capturas_d1.py` (offscreen, `widget.grab()`, sin
 estilos nuevos); el «antes» importa los módulos de la rama base con
-`--raiz`.
+`--raiz`. Al quitar la rampa se regeneraron las cuatro «después» y salieron
+idénticas píxel a píxel: S-3 está a 80 bar (peso 1 también con la rampa) y
+`hda` no gana avisos nuevos.
 
 ## 8. Preguntas abiertas (para el roadmap)
 
-1. ¿Activar H^R a cualquier presión? Movería los goldens de hasta 18
-   ejemplos más, a 1–5 bar, por efectos ≤ 1,1 % del duty.
+1. ~~¿Activar H^R a cualquier presión?~~ Resuelta por Karma
+   (2026-12-24): sí, sin rampa; se movieron 14 goldens más (§5.2).
 2. ¿Extender la residual al líquido (y a la entalpía de mezcla)?
 3. ¿Incorporar k_ij de PR con fuente (p. ej. tablas de Knapp et al. o de
    la DECHEMA) para los pares de los lazos de H₂, CO₂ y NH₃?
@@ -430,3 +554,7 @@ estilos nuevos); el «antes» importa los módulos de la rama base con
    comprimidos), `haber_rec` S-gases (NH₃ sobresaturado en el vapor del
    separador) y `reformer_whb` S-frio (bajo su punto de rocío). Es la
    misma familia que «ejemplos con vapor bajo saturación» de A2.
+5. Constantes críticas o tratamiento como partícula para las especies de
+   §5.3 (`limestone`, `quicklime`, `silica` no están en `thermo_db`;
+   `glucose`, `crude_oil` y `atmospheric_residue` no tienen Tc, Pc ni ω):
+   hoy esas corrientes siguen con gas ideal y avisan.

@@ -1,6 +1,6 @@
 """Entalpía residual de Peng-Robinson en las corrientes (tarea D1).
 
-Modelo de corriente: h = h_gi + peso(p)·H^R en la fase vapor de las
+Modelo de corriente: h = h_gi + H^R a toda presión en la fase vapor de las
 corrientes que no son agua pura (stream_enthalpy.vapor_residual); máquina
 de gas real (compressor_thermo._real_gas_machine) y aviso del solver
 [W-EOS-RESIDUAL]. La verificación de H^R y S^R está en
@@ -34,16 +34,26 @@ class TestCorriente(unittest.TestCase):
         self.assertAlmostEqual(h80 - h_gi, hr, places=9)
         self.assertLess(h80 - h_gi, -80.0)
 
-    def test_rampa_de_presion(self):
+    def test_residual_a_toda_presion_y_continua(self):
+        # Sin umbral ni peso: H^R entera a 1 atm, 5 y 10 bar, y h continua
+        # en p (gas ideal = límite p → 0).
         comp = {"methane": 1.0}
         h_gi = se.specific_enthalpy_kJ_kg(comp, 26.85, "gas", 1.0)
-        for p in (1.013, 3.0, 5.0):
-            self.assertEqual(se.specific_enthalpy_kJ_kg(comp, 26.85, "gas", 1.0, p), h_gi)
-        full = eos.residual_enthalpy_J_mol(["methane"], [1.0], 26.85, 7.5) / 16.04
-        half = se.specific_enthalpy_kJ_kg(comp, 26.85, "gas", 1.0, 7.5) - h_gi
-        self.assertAlmostEqual(half, 0.5 * full, places=9)
-        r = se.vapor_residual(_stream(comp, 26.85, 10.0))
-        self.assertEqual((r["status"], r["peso"]), ("aplicado", 1.0))
+        for p in (1.013, 5.0, 7.5, 10.0):
+            hr = eos.residual_enthalpy_J_mol(["methane"], [1.0], 26.85, p) / 16.04
+            h = se.specific_enthalpy_kJ_kg(comp, 26.85, "gas", 1.0, p)
+            self.assertAlmostEqual(h - h_gi, hr, places=9)
+            self.assertLess(hr, 0.0)
+        self.assertLess(abs(se.specific_enthalpy_kJ_kg(comp, 26.85, "gas", 1.0, 1e-6)
+                            - h_gi), 1e-5)
+        # A T fija H^R es casi lineal en p a baja presión: el paso de
+        # 0,01 bar alrededor de 5 y de 10 bar mueve h en ≈ dH^R/dp·0,01.
+        for p in (5.0, 10.0):
+            lo = se.specific_enthalpy_kJ_kg(comp, 26.85, "gas", 1.0, p - 0.005)
+            hi = se.specific_enthalpy_kJ_kg(comp, 26.85, "gas", 1.0, p + 0.005)
+            slope = (se.specific_enthalpy_kJ_kg(comp, 26.85, "gas", 1.0, 2 * p)
+                     - h_gi) / (2 * p)
+            self.assertAlmostEqual((hi - lo) / 0.01, slope, delta=0.1 * abs(slope))
 
     def test_liquido_y_agua_pura_sin_residual(self):
         self.assertIsNone(se.vapor_residual(_stream({"toluene": 1.0}, 50.0, 30.0, "liquid", 0.0)))
@@ -113,14 +123,50 @@ class TestMaquina(unittest.TestCase):
             res = ct.gas_machine_for_stream(feed, pout, 0.75)
             self.assertIn("Peng-Robinson", res["model"])
             self.assertLess(abs(self._cierre(feed, pout, res)), 1e-8)
-        # Expansión 10 → 9,9 bar: entrega trabajo (la rampa evita el salto).
-        res = ct.gas_machine_for_stream(self._feed(10.0), 9.9, 0.75)
-        self.assertLess(res["W_gas_kW"], 0.0)
 
-    def test_baja_presion_sigue_siendo_gas_ideal(self):
+    def test_pasos_chicos_cerca_de_5_y_10_bar(self):
+        # El motivo de la antigua rampa 5–10 bar: con un escalón de H^R en
+        # 10 bar, una expansión 10 → 9,9 bar de metano «consumía» trabajo.
+        # Con H^R continua en p no hay salto: en compresiones y expansiones
+        # de ±0,1 bar a ambos lados de 5 y de 10 bar el trabajo isentrópico
+        # tiene el signo de Δp y vale v·Δp (v del gas real, Z de PR, en la
+        # presión media) dentro del 0,1 %, y la primera ley cierra a 1e-8 kW.
+        import compressor_thermo as ct
+        mass = 1000.0 * 1000.0 / (3600.0 * 8760.0)          # kg/s
+        for p0 in (5.0, 10.0):
+            for pin, pout in ((p0 - 0.1, p0), (p0, p0 + 0.1),
+                              (p0 + 0.1, p0), (p0, p0 - 0.1)):
+                feed = self._feed(pin)
+                res = ct.gas_machine_for_stream(feed, pout, 0.75)
+                self.assertIn("Peng-Robinson", res["model"])
+                self.assertLess(abs(self._cierre(feed, pout, res)), 1e-8)
+                pm = 0.5 * (pin + pout)
+                tm = 0.5 * (feed.temperature + res["T_isen_C"])
+                z = se.vapor_residual(_stream({"methane": 1.0}, tm, pm))["Z"]
+                v = z * 8.314 / 16.04 * (tm + 273.15) / (pm * 100.0)   # m³/kg
+                w_s = res["W_isen_kW"] / mass                           # kJ/kg
+                self.assertAlmostEqual(w_s / (v * (pout - pin) * 100.0), 1.0, delta=1e-3)
+                if pout > pin:
+                    self.assertGreater(res["W_gas_kW"], 0.0)
+                    self.assertGreater(res["T_out_C"], feed.temperature)
+                else:
+                    self.assertLess(res["W_gas_kW"], 0.0)
+                    self.assertLess(res["T_out_C"], feed.temperature)
+
+    def test_baja_presion_tiende_al_gas_ideal(self):
+        # A 1–4 bar la máquina ya lleva la residual, pero su efecto en el
+        # trabajo es pequeño: < 1 % frente al camino de gas ideal.
         import compressor_thermo as ct
         res = ct.gas_machine_for_stream(self._feed(1.013), 4.0, 0.75)
-        self.assertTrue(res["model"].startswith("ideal gas"))
+        self.assertIn("Peng-Robinson", res["model"])
+        real = ct._residual_applies
+        try:
+            ct._residual_applies = lambda *a: False
+            ideal = ct.gas_machine_for_stream(self._feed(1.013), 4.0, 0.75)
+        finally:
+            ct._residual_applies = real
+        self.assertTrue(ideal["model"].startswith("ideal gas"))
+        self.assertAlmostEqual(res["W_gas_kW"] / ideal["W_gas_kW"], 1.0, delta=0.01)
 
     def test_estado_isentropico(self):
         import compressor_thermo as ct

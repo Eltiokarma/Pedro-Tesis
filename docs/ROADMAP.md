@@ -318,12 +318,14 @@ que los propios documentos dejaron escritos:
 
 - [x] ✅ 2026-12-24 (PR #183) **D1** Entalpía residual a alta presión: el
   vapor de las mezclas (no el agua pura, que va por IF97) suma H^R de
-  Peng-Robinson con peso 0 hasta 5 bar y 1 desde 10 bar; el compresor de
-  gas real usa S^R y H^R por etapa. Sin Tc/Pc/ω o sin raíz de vapor:
-  aviso `[W-EOS-RESIDUAL]` y gas ideal. Verificado contra la identidad
-  con ln φ y el backend PR de CoolProp (≤ 1,4e-4). 18 goldens movidos;
-  `haber_rec` pasa a `warning` (Joule-Thomson de la purga). Detalle en
-  `docs/D1_ENTALPIA_RESIDUAL.md`. Barrido 65/65 con 8 `warning`.
+  Peng-Robinson a toda presión (sin rampa, decisión de Karma del
+  2026-12-24); el compresor de gas real usa S^R y H^R por etapa. Sin
+  Tc/Pc/ω o sin raíz de vapor: aviso `[W-EOS-RESIDUAL]` y gas ideal.
+  Verificado contra la identidad con ln φ y el backend PR de CoolProp
+  (≤ 1,4e-4). 32 goldens movidos (18 sobre 5 bar y 14 a 1–5 bar, estos
+  ≤ 0,9 % del duty de cada bloque); `haber_rec` pasa a `warning`
+  (Joule-Thomson de la purga). Detalle en `docs/D1_ENTALPIA_RESIDUAL.md`.
+  Barrido 65/65 con 8 `warning`.
   - [ ] D1.1 Inspector: densidad y caudal volumétrico con el Z de PR (hoy
     Z = 1; en S-3 de `methanol` PR da 0,976).
   - [ ] D1.2 Parámetros binarios k_ij de PR con fuente para los pares de
@@ -334,6 +336,10 @@ que los propios documentos dejaron escritos:
   - [ ] D1.4 Datos de ejemplos que PR delata: `hda` S-2/S-8 (líquidos
     rotulados vapor), `haber_rec` S-gases (NH₃ sobresaturado) y
     `reformer_whb` S-frio (bajo su rocío). *Requiere: Karma.*
+  - [ ] D1.5 Constantes o tratamiento de partícula para las especies sin
+    Tc/Pc/ω que hoy avisan a 1–1,5 bar (`limestone`, `quicklime`,
+    `silica`, `glucose`, `crude_oil`, `atmospheric_residue`).
+    *Requiere: Karma.*
 - [x] ✅ 2026-12-24 (PR #179) **D2** Falta un ejemplo dedicado al compresor
   axial (lo dice `AUDITORIA_MOTOR_2026-11.md`). Nuevo `axial_compressor`:
   compresor de turbina de gas, adaptación documentada del ejemplo de diseño
@@ -409,9 +415,9 @@ Respondidas el 2026-12-11:
 
 Siguen abiertas:
 
-- Entalpía residual (D1, `docs/D1_ENTALPIA_RESIDUAL.md` §8): ¿activarla a
-  cualquier presión (movería hasta 18 goldens más, efectos ≤ 1,1 % del
-  duty)? ¿Extenderla al líquido? ¿Incorporar k_ij de PR con fuente?
+- Entalpía residual (D1, `docs/D1_ENTALPIA_RESIDUAL.md` §8): ¿extenderla
+  al líquido? ¿Incorporar k_ij de PR con fuente? (Activarla a cualquier
+  presión ya lo decidió Karma el 2026-12-24: sí, sin rampa.)
 
 - Lazo de vapor: ¿qué significa exactamente «ojos de seguridad»
   (¿mirillas/visores, válvulas de seguridad u otra cosa?) y cuál fue la

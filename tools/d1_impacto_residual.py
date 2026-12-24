@@ -4,8 +4,8 @@ tools/d1_impacto_residual.py — medición de la tarea D1 (entalpía residual).
 
 Resuelve cada ejemplo SIN la entalpía residual (modelo de gas ideal de
 antes de D1) y, sobre ese estado, evalúa H^R(T, p) de Peng-Robinson en la
-fase vapor de cada corriente que no es agua pura, con peso 1 a cualquier
-presión. Informa:
+fase vapor de cada corriente que no es agua pura (a cualquier presión,
+como el modelo de D1). Informa:
   · por ejemplo: presión máxima de vapor, |H^R| máximo por kg y el bloque
     con mayor |Σ_sal ṁ·H^R − Σ_ent ṁ·H^R| (kW y % de su duty);
   · las corrientes sin constantes de PR o sin raíz de vapor.
@@ -32,19 +32,18 @@ def main(keys):
     import stream_enthalpy as se
     from flowsheet_model import SEC_PER_YEAR, TM_TO_KG
 
-    ramp = se.RESIDUAL_RAMP_BAR
+    con_residual = se.vapor_residual
     keys = keys or [e["clave"] for e in reg.list_examples()]
     print("| Ejemplo | p máx. vapor [bar] | H^R máx. [kJ/kg] (corriente) "
           "| Bloque con mayor ΔH^R | ΔH^R [kW] | duty [kW] | % duty |")
     print("|---|---|---|---|---|---|---|")
     avisos, filas = [], []
     for k in keys:
-        se.RESIDUAL_RAMP_BAR = (1e9, 2e9)          # estado sin D1
+        se.vapor_residual = lambda s: None          # estado sin D1
         se._vapor_residual_cached.cache_clear()
         fs = reg.load_example(k)
         fsv.solve(fs)
-        se.RESIDUAL_RAMP_BAR = (0.0, 1e-9)         # peso 1 a toda presión
-        se._vapor_residual_cached.cache_clear()
+        se.vapor_residual = con_residual
         hr, pmax, worst_h = {}, 0.0, (0.0, "")
         for s in fs.streams.values():
             r = se.vapor_residual(s)
@@ -76,9 +75,8 @@ def main(keys):
         pct = f"{100 * d / duty:+.2f}" if abs(duty) > 1e-9 else "—"
         print(f"| {k} | {pmax:.2f} | {worst_h[0]:.2f} ({worst_h[1]}) | {b.name} "
               f"| {d:+.3f} | {duty:.3f} | {pct} |")
-    se.RESIDUAL_RAMP_BAR = ramp
-    se._vapor_residual_cached.cache_clear()
-    print("\nCorrientes sin residual (con peso 1 a toda presión):")
+    se.vapor_residual = con_residual
+    print("\nCorrientes sin residual:")
     for k, n, p, st, faltan in avisos:
         print(f"  {k} {n} {p:.2f} bar: {st} {', '.join(faltan)}")
 

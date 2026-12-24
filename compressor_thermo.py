@@ -3,7 +3,8 @@
 The reversible state solves integral(Cp(T)/T dT) = R_specific ln(P2/P1).
 Isentropic efficiency acts on enthalpy differences, not temperature ratios.
 Ideal gas unless the Peng-Robinson residual of the stream model applies
-(D1, p > 5 bar at either end): then each stage adds S^R and H^R of PR
+(D1: vapor of any stream that is not pure water and has PR constants, at
+any pressure): then each stage adds S^R and H^R of PR
 (``_real_gas_machine``).
 Internal interstage cooling and motor/mechanical losses are explicit duties.
 """
@@ -179,8 +180,7 @@ def _real_gas_machine(feed, probe, pin, pout, tin, eta, eta_m, stages,
     H^R). Con H^R las etapas ya no son iguales, así que el trabajo y el
     calor de interenfriado se suman etapa por etapa; el cierre
     H_sal − H_ent = W_gas − Q_interenfriado es exacto por construcción.
-    S^R y H^R llevan el mismo peso por presión que la corriente (0 hasta
-    5 bar, 1 desde 10 bar).
+    S^R y H^R se aplican enteros a toda presión, igual que en la corriente.
     """
     from stream_enthalpy import vapor_residual
     compressing = pout >= pin
