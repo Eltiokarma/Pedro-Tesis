@@ -337,7 +337,7 @@ que los propios documentos dejaron escritos:
   - [ ] D3.3 Cp con fuente para `quicklime` (Shomate de NIST para CaO) y
     `sodium_oleate`. Decidir si `limestone` y `soap` (hoy `info`) deben
     avisar igual que `quicklime`.
-  - [ ] D3.4 (interfaz, Frente B) Informe del solver: `_n_warn` no cuenta
+  - [x] ✅ 2026-12-24 (PR #166) D3.4 (interfaz, Frente B) Informe del solver: `_n_warn` no cuenta
     `hx_warnings` ni `consistency_warnings`, así que muestra «Convergió con
     advertencias» con 0 advertencias. Listarlas, y que el aviso `model_scope`
     no diga «cracking» en hornos que no lo son.
