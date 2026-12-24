@@ -1006,12 +1006,196 @@ def boiler_text(block, fs) -> Optional[str]:
         return None
 
 
+_PSV_FUENTE = ("ASME BPVC I PG-67/VIII UG-125 · API 520-I / 526 / 521")
+
+
+def psv_text(block, fs) -> Optional[str]:
+    """Válvula de seguridad (A3.7): apertura frente a la presión de
+    ajuste, descarga hasta la capacidad declarada.  Misma fuente que el
+    solver (safety_valve.psv_state)."""
+    try:
+        import safety_valve as _sv
+        if not _sv.is_psv(block):
+            return None
+        if not _sv.is_active_psv(block):
+            return ("Presión de ajuste no declarada: el solver trata la "
+                    "válvula como paso directo (comportamiento previo a "
+                    "A3.7).\nDeclarar P de ajuste y capacidad en «Modo "
+                    "especial» para modelarla como PSV.")
+        st = _sv.psv_state(block, fs)
+        if st is None:
+            return None
+        estado = "ABIERTA (alivia)" if st["abierta"] else "cerrada"
+        lines = [
+            f"Estado:       {estado}",
+            f"P entrada:    {st['P_in']:.2f} bar a  ·  ajuste "
+            f"{st['P_set']:.2f} bar a ({st['P_set'] - _sv.P_ATM_BAR:.2f} "
+            f"bar g)",
+            f"Entra:        {st['m_in_kgh']:,.0f} kg/h",
+            f"Caudal a aliviar: {st['demanda_kgh']:,.0f} kg/h"
+            + ("  (carga declarada)" if st["carga_declarada_kgh"] > 0
+               else "  (todo lo que entra: salida bloqueada)")
+            if st["abierta"] else "Caudal a aliviar: 0 kg/h",
+            f"Capacidad:    {st['capacidad_kgh']:,.0f} kg/h"
+            if st["capacidad_kgh"] > 0 else "Capacidad:    no declarada",
+            f"Descarga:     {st['descarga_kgh']:,.0f} kg/h → venteo",
+            f"Paso:         {st['paso_kgh']:,.0f} kg/h → salida",
+            "Balance: masa Σin = Σout; isoentálpica, sin calor ni trabajo",
+            f"Fuente: {_PSV_FUENTE}",
+            "Área del orificio (API 520, Napier): pendiente, tarea A6",
+        ]
+        lines += [f"⚠ {a}" for a in st["avisos"]]
+        return "\n".join(lines)
+    except Exception:
+        return None
+
+
+def psv_metrics(block, fs) -> Optional[dict]:
+    """Estructurado de psv_text(). Misma fuente."""
+    try:
+        import safety_valve as _sv
+        if not _sv.is_psv(block):
+            return None
+        if not _sv.is_active_psv(block):
+            return {"status": [{"text": "Sin presión de ajuste",
+                                "kind": "warn"}],
+                    "metrics": [], "figure": None,
+                    "warnings": ["Presión de ajuste no declarada: se trata "
+                                 "como válvula de paso (previo a A3.7). "
+                                 "Declararla en «Modo especial»."]}
+        st = _sv.psv_state(block, fs)
+        if st is None:
+            return None
+        status = [{"text": "Abierta — alivia" if st["abierta"]
+                   else "Cerrada", "kind": "warn" if st["abierta"]
+                   else "accent"}]
+        metrics = [
+            {"key": "P", "label": "P / ajuste",
+             "value": f"{st['P_in']:.2f} / {st['P_set']:.2f}",
+             "unit": "bar a", "state": "info",
+             "sub": f"ajuste {st['P_set'] - _sv.P_ATM_BAR:.2f} bar g"},
+            {"key": "dem", "label": "A aliviar",
+             "value": f"{st['demanda_kgh']:,.0f}", "unit": "kg/h",
+             "state": "spec" if st["carga_declarada_kgh"] > 0 else "auto",
+             "sub": ("carga declarada" if st["carga_declarada_kgh"] > 0
+                     else "todo lo que entra")},
+            {"key": "cap", "label": "Capacidad",
+             "value": (f"{st['capacidad_kgh']:,.0f}"
+                       if st["capacidad_kgh"] > 0 else "—"),
+             "unit": "kg/h",
+             "state": "danger" if st["excede_capacidad"] else "spec",
+             "sub": "declarada (API 526)"},
+            {"key": "desc", "label": "Descarga",
+             "value": f"{st['descarga_kgh']:,.0f}", "unit": "kg/h",
+             "state": "orange" if st["descarga_kgh"] > 0 else "auto",
+             "sub": "→ venteo"},
+            {"key": "paso", "label": "Paso",
+             "value": f"{st['paso_kgh']:,.0f}", "unit": "kg/h",
+             "state": "auto", "sub": "→ salida"},
+            {"key": "src", "label": "Fuente",
+             "value": "ASME / API", "state": "info", "span": 3,
+             "sub": (f"{_PSV_FUENTE} · área del orificio: tarea A6")},
+        ]
+        return {"status": status, "metrics": metrics, "figure": None,
+                "warnings": list(st["avisos"])}
+    except Exception:
+        return None
+
+
+SIGHT_GLASS_EQ_TYPE = "Sight glass — flow"
+_MIRILLA_SUPUESTO = ("«Ojos de seguridad» = mirilla es una suposición: "
+                     "pendiente de confirmar por Karma (ROADMAP §8)")
+_MIRILLA_FUENTE = "símbolo ISO 10628-2 · tag ISA 5.1 (F + G = visor)"
+
+
+def _sight_glass_case(block, fs):
+    if (block.eq_type or "") != SIGHT_GLASS_EQ_TYPE:
+        return None
+    ins, outs = _io_streams(block, fs)
+    feed = next((s for s in ins if s.mass_flow > 0), None)
+    out = next((s for s in outs if s.mass_flow > 0), None)
+    if feed is None or out is None:
+        return None
+    vf = float(getattr(out, "vapor_fraction", 0.0) or 0.0)
+    phase = (out.phase or feed.phase or "").lower()
+    if phase in ("vapor", "gas") or vf >= 0.999:
+        visto = "vapor: si está aguas abajo de una trampa, la trampa deja pasar vapor"
+    elif vf > 0.0 or phase == "two_phase":
+        visto = "mezcla líquido + vapor (revaporizado o vapor vivo)"
+    else:
+        visto = "líquido (condensado)"
+    return feed, out, vf, visto
+
+
+def sight_glass_text(block, fs) -> Optional[str]:
+    """Mirilla / visor de flujo (A3.8): paso directo sin balance propio.
+
+    El solver no le da modelo: masa, composición y entalpía pasan iguales
+    (pass-through por tipo) y su ΔP es despreciable (supuesto: el paso de
+    una mirilla en línea es del diámetro de la cañería).  Va aguas abajo de
+    las trampas para ver si descargan condensado o dejan pasar vapor.
+
+    PENDIENTE DE CONFIRMAR POR KARMA: que los «ojos de seguridad» del
+    pedido sean mirillas/visores es una suposición (ROADMAP §8)."""
+    try:
+        case = _sight_glass_case(block, fs)
+        if case is None:
+            return None
+        feed, out, vf, visto = case
+        lines = [
+            "Paso directo: sin balance propio (masa, composición y "
+            "entalpía pasan iguales)",
+            f"Caudal:       {feed.mass_flow:,.0f} → {out.mass_flow:,.0f} t/a",
+            f"T:            {feed.temperature:.1f} → {out.temperature:.1f} °C",
+            f"P:            {feed.pressure_bar:.2f} → {out.pressure_bar:.2f} "
+            f"bar  (ΔP despreciable: supuesto)",
+            f"En la ventana: {visto}",
+            f"Fuente: {_MIRILLA_FUENTE}",
+            f"⚠ {_MIRILLA_SUPUESTO}",
+        ]
+        return "\n".join(lines)
+    except Exception:
+        return None
+
+
+def sight_glass_metrics(block, fs) -> Optional[dict]:
+    """Estructurado de sight_glass_text(). Misma fuente."""
+    try:
+        case = _sight_glass_case(block, fs)
+        if case is None:
+            return None
+        feed, out, vf, visto = case
+        metrics = [
+            {"key": "m", "label": "Caudal",
+             "value": f"{out.mass_flow:,.0f}", "unit": "t/a",
+             "state": "auto", "sub": "entra = sale"},
+            {"key": "dP", "label": "ΔP",
+             "value": f"{out.pressure_bar - feed.pressure_bar:+.2f}",
+             "unit": "bar", "state": "info",
+             "sub": "despreciable (supuesto)"},
+            {"key": "fase", "label": "Fase",
+             "value": out.phase or feed.phase or "—", "state": "info",
+             "sub": f"VF = {vf:.2f}" if 0.0 < vf < 1.0 else ""},
+            {"key": "visto", "label": "En la ventana",
+             "value": visto.split(":")[0], "state": "info", "span": 3,
+             "sub": f"{visto} · {_MIRILLA_FUENTE}"},
+        ]
+        return {"status": [{"text": "Paso directo", "kind": "accent"}],
+                "metrics": metrics, "figure": None,
+                "warnings": [_MIRILLA_SUPUESTO]}
+    except Exception:
+        return None
+
+
 def valve_text(block, fs) -> Optional[str]:
     """Válvula: letdown isoentálpico P_in → P_out; alerta si flashea."""
     try:
         eq = (block.eq_type or "").lower()
         if "valve" not in eq:
             return None
+        import safety_valve as _sv
+        if _sv.is_active_psv(block):
+            return None          # la PSV activa tiene su propia evidencia
         ins, outs = _io_streams(block, fs)
         feed = next((s for s in ins if s.mass_flow > 0), None)
         out = next((s for s in outs if s.mass_flow > 0), None)
@@ -2851,6 +3035,9 @@ def valve_metrics(block, fs) -> Optional[dict]:
         eq = (block.eq_type or "").lower()
         if "valve" not in eq:
             return None
+        import safety_valve as _sv
+        if _sv.is_active_psv(block):
+            return None          # la PSV activa tiene su propia evidencia
         ins, outs = _io_streams(block, fs)
         feed = next((s for s in ins if s.mass_flow > 0), None)
         out = next((s for s in outs if s.mass_flow > 0), None)

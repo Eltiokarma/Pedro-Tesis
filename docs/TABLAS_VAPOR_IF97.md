@@ -2,8 +2,8 @@
 
 Estado al 2026-12-15. Módulo `steam_tables.py`, evidencia en
 `gate_steam_tables.py` → `outputs/steam_tables_gate.json`, pruebas en
-`tests/test_steam_tables.py`. El módulo **todavía no está conectado al
-solver** (eso es la tarea A2).
+`tests/test_steam_tables.py`. Desde la tarea A2 el solver lo usa para el
+vapor de agua pura: ver `docs/A2_IF97_SOLVER.md`.
 
 ## Fuente
 
@@ -56,7 +56,8 @@ líquido (región 1). Los estados bifásicos se piden con `properties_px`,
 
 Cero de referencia: el de IF97 (u = s = 0 del líquido saturado en el punto
 triple). **No coincide** con el cero de `stream_enthalpy` (líquido a 25 °C);
-quien conecte el módulo al solver (A2) debe trasladar el cero.
+A2 lo traslada con un desfase constante, H_REF = h_f,IF97(25 °C) =
+104,838 kJ/kg (`docs/A2_IF97_SOLVER.md`).
 
 ## Comprobaciones y clasificación
 
@@ -140,6 +141,5 @@ cotejo con `iapws` es una segunda implementación escrita por terceros.
 - Región 5 (1073.15 K a 2273.15 K, p ≤ 50 MPa).
 - Ecuaciones inversas oficiales de IF97 (se usa inversión numérica).
 - Propiedades de transporte (viscosidad, conductividad: otras normas IAPWS).
-- Conexión al solver para corrientes de agua pura (tarea A2), con traslado
-  del cero de entalpía y sin romper los goldens de ejemplos que no son de
-  vapor.
+- Conexión al solver: hecha para el vapor de agua pura en A2
+  (`docs/A2_IF97_SOLVER.md`); el líquido de agua pura sigue por Cp.

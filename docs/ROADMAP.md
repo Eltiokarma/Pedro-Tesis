@@ -8,8 +8,13 @@
 
 ## 0. Estado al 2026-11-30 (verificado)
 
-> Actualización 2026-12-11: `main` ya es la rama por defecto (tarea 0.3).
-> Lo de abajo describe el estado del 2026-11-30.
+> Actualización 2026-12-11: `main` se adelantó a la antigua rama por
+> defecto y es la base de trabajo. Corrección 2026-12-15: el ajuste
+> «Default branch» de GitHub **sigue** en
+> `claude/understand-document-improve-g8xoM` (verificado con
+> `gh api repos/Eltiokarma/Pedro-Tesis --jq .default_branch`); cambiarlo es
+> la tarea 0.3, pendiente de Karma. Lo de abajo describe el estado del
+> 2026-11-30.
 
 - **La rama por defecto del repo es `claude/understand-document-improve-g8xoM`,
   no `main`.** Ahí se mergearon los PR #149 a #157. `main` quedó congelado en
@@ -31,16 +36,21 @@
 - Barrido físico: 64/64 ejemplos pasan; 10 con estado `warning` (ethanol,
   rxn_flash_col, talara, soap, cement, glass, centrifuge, boiler_ft,
   feed_effluent, hen), casi todas por pseudocomponentes o fase declarada.
+  *Actualización 2026-12-15 (D3, PR #161): quedan 8 en `warning`;
+  `feed_effluent` y `hen` se arreglaron. La causa de cada uno está en
+  `docs/D3_EJEMPLOS_WARNING.md`.*
 - No existía un roadmap ni un documento de visión. Lo más cercano es
   `docs/CONCEPTO_FICHA_SIMULABLE.md`, que se declara a sí mismo «concepto,
   no plan».
 
 ## 1. Reglas de trabajo para el agente diario
 
-1. **Base:** parte siempre de la rama por defecto del repo, que desde el
-   2026-12-11 es `main` (antes fue `claude/understand-document-improve-g8xoM`,
-   que queda congelada como historial). Nunca hagas push directo a la rama
-   por defecto: siempre rama propia + PR.
+1. **Base:** parte siempre de `main`, que está al día desde el 2026-12-11.
+   Ojo: en GitHub la rama por defecto todavía es
+   `claude/understand-document-improve-g8xoM` (congelada como historial)
+   hasta que Karma la cambie (tarea 0.3), así que un clon nuevo o un PR
+   abierto desde la web apuntan ahí: elige `main` a mano. Nunca hagas push
+   directo a `main`: siempre rama propia + PR.
 2. **Una tarea del roadmap = un PR chico.** Si una tarea no cabe en un día,
    pártela aquí mismo en subtareas antes de empezar.
 3. **Pruebas en verde antes de pedir merge:** la suite con
@@ -58,6 +68,16 @@
 6. Si algo requiere una decisión de Karma (alcance, negocio, gasto), no la
    tomes tú: déjala en la sección 8 como pregunta abierta y sigue con otra
    tarea.
+7. **Formato de tareas (lo lee `docs/tablero.html`; no se edita a mano).**
+   Cada tarea es una viñeta que empieza con su código (`0.3`, `A1`, `A3.7`,
+   `C3a`): `- [ ]` pendiente, `- [~]` en curso, `- [x] ✅ fecha` hecha, con
+   «PR #N» cuando se conozca. Las subtareas van con sangría, con casilla o
+   en viñeta simple (`- A3.1 …`; sin casilla, el ✅ la da por hecha). Una
+   pendiente con una nota `*Avance fecha:*` cuenta como en curso. Las
+   dependencias van en el texto de la tarea, antes de sus subtareas, como
+   `*Requiere: A4, C5.*`; `*Requiere: Karma.*` marca lo que espera una
+   decisión o un ajuste suyo. Poner dependencias solo donde el orden no es
+   obvio. `tests/test_tablero.py` corre el parser sobre este archivo.
 
 ## 2. Fase 0 — Higiene de ramas (primero, 1–2 días)
 
@@ -74,9 +94,15 @@
   disparaba solo en PR hacia tres ramas `codex/*` ya mergeadas y hacia la
   antigua rama por defecto. Ahora corre en PR hacia `main` y en cada push a
   `main`.
-- [x] ✅ 2026-12-11 **0.3 (decisión de Karma)** `main` se adelantó por
-  fast-forward a la antigua rama por defecto más este roadmap y quedó como
-  rama por defecto del repo.
+- [ ] **0.3 Rama por defecto en GitHub (pendiente de Karma).** El
+  2026-12-11 `main` se adelantó por fast-forward a la antigua rama por
+  defecto más este roadmap, y se marcó esta tarea como hecha. No lo estaba:
+  el 2026-12-15 `gh api repos/Eltiokarma/Pedro-Tesis --jq .default_branch`
+  devuelve todavía `claude/understand-document-improve-g8xoM`. Falta que
+  Karma elija `main` en Settings → General → Default branch (los agentes no
+  tienen ese permiso). Después se puede borrar la antigua rama, la última
+  de `ramas_a_borrar.txt`. Corregido el 2026-12-15 en el PR #160.
+  *Requiere: Karma.*
 - [x] ✅ 2026-12-15 **0.4 Limpieza (inventario):** `docs/RAMAS_REMOTAS_2026-12.md`
   (95 ramas: 49 fusionadas, 34 integradas vía PR, 12 con trabajo no
   integrado). **Borrado pendiente de aprobación de Karma**; cuatro ramas de
@@ -130,6 +156,24 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
 - [ ] **A2 Conectar IF97 al solver** para corrientes de agua pura
   (vapor/condensado/BFW), sin romper los goldens de los ejemplos que no son
   de vapor. Regenerar goldens solo con justificación escrita.
+  - [x] ✅ 2026-12-15 **A2.1 Vapor de agua pura** (PR #162): agua pura =
+    otras especies ≤ 1 ppm; la parte vapor usa IF97 a la p de la corriente,
+    cero trasladado con H_REF = h_f(25 °C) = 104,838 kJ/kg; líquido y
+    mezclas sin cambio. 16/64 goldens movidos, todos con vapor de agua
+    pura, justificados en `docs/A2_IF97_SOLVER.md`.
+  - [x] ✅ 2026-12-15 **A2.2 Turbina y compresor de vapor por IF97** (PR #162),
+    con cierre H_sal − H_ent = W − Q exacto; inspector y burbuja muestran
+    la misma h.
+  - [ ] A2.3 Líquido de agua pura (condensado/BFW) por IF97: cierra el
+    error e del salto de fase (≤ 0,37 % de h_fg a 60 bar) pero mueve los
+    goldens de todos los ejemplos con agua de enfriamiento.
+  - [ ] A2.4 Desviación de gas real del agua en mezclas con vapor
+    (smr_eq M-101, talara R-SMR).
+  - [ ] A2.5 ρ, Cp y μ del vapor de agua pura por IF97 en el inspector.
+  - [ ] A2.6 Dimensionamiento de calderas y servicios con IF97
+    (`DH_STEAM_KJ_KG = 2100`, 2200 kJ/kg en `flowsheet_export`).
+  - [ ] Karma: revisar ejemplos con vapor bajo su saturación (smr_eq,
+    boiler_ft, double_effect, pineapple; ver el documento).
 - [ ] **A3 Bloques nuevos**, uno por PR, cada uno con glifo ISA (lo exige
   `tests/test_glyph_coverage.py`), puertos, balance de masa y energía,
   evidencia en el inspector y fuente:
@@ -144,12 +188,23 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   - A3.5 Recuperación de calor de purga de caldera (flash + intercambiador
     al makeup).
   - A3.6 Economizador de gases de chimenea (precalienta BFW).
-  - A3.7 Válvula de seguridad (PSV) como equipo de proceso: puerto de
+  - [x] ✅ 2026-12-15 (PR #163)
+    A3.7 Válvula de seguridad (PSV) como equipo de proceso: puerto de
     entrada, descarga a venteo, presión de ajuste y capacidad declarada.
     Va **antes de A4** para que el ejemplo nazca con su seguridad puesta
     donde corresponde y no se parche después.
-  - A3.8 Mirilla/visor de flujo (sin balance propio: paso directo con ΔP
-    despreciable), para ubicarla aguas abajo de las trampas.
+    *Hecho:* `"Valve — relief"` con puertos entrada/salida/venteo, modelo en
+    `safety_valve.py` (abre a P ≥ ajuste, alivia hasta la capacidad y
+    advierte si no alcanza), glifo ISA de ángulo con resorte y tarjeta en el
+    inspector. Sin ajuste se comporta como antes. El área API 520 es de A6.
+    Ver `docs/A3_PSV_MIRILLA.md`.
+  - [x] ✅ 2026-12-15 (PR #163) A3.8 Mirilla/visor de flujo (sin balance
+    propio: paso directo con ΔP despreciable), para ubicarla aguas abajo de
+    las trampas.
+    *Hecho:* `"Sight glass — flow"` (tag FG), paso directo con ΔP 0 como
+    supuesto, glifo ISO 10628 y evidencia de lo que se vería en la ventana;
+    costo supuesto. **Depende de que Karma confirme que «ojos de
+    seguridad» = mirilla** (§8).
 - [ ] **A4 Ejemplo del lazo en la planta láctea piloto** (Karma eligió la
   industria láctea como piloto el 2026-12-11; base: `leche_gloria`, que ya
   tiene pasteurización, evaporadores EV-101/102 y esterilización UHT E-107,
@@ -159,7 +214,7 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   purga, venteos y pérdidas. Incluye desde el inicio las PSV (caldera,
   aguas abajo de cada PRV, tanques flash) y las mirillas aguas abajo de las
   trampas. Clasificarlo como «adaptación documentada» con la fuente de cada
-  parámetro.
+  parámetro. *Requiere: A2, A3.1, A3.2, A3.3, A3.4, A3.7, A3.8.*
 - [ ] **A5 Indicadores y escenarios de ahorro:** eficiencia de caldera,
   % de retorno de condensado, vapor flash recuperado, costo del vapor ($/t)
   con `econ_defaults.py`, y un comparador «caso base vs. medida» para cada
@@ -167,8 +222,9 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   recuperar purga, aislar líneas). Fuentes sugeridas: hojas técnicas de
   vapor del U.S. DOE (Steam Tip Sheets, Steam System Assessment Tool),
   manuales técnicos de fabricantes de equipos de vapor. Citar página.
+  *Requiere: A4, A3.5, A3.6.*
 - [ ] **A6 Seguridad del lazo** (los bloques PSV y mirilla ya existen
-  desde A3.7 y A3.8; aquí se calcula y se vigila):
+  desde A3.7 y A3.8; aquí se calcula y se vigila). *Requiere: A3.7, A4.*
   - Dimensionamiento del área de la PSV para vapor según API 520 Parte I /
     ASME (Napier), verificado con un ejemplo resuelto publicado.
   - Advertencias del validador: PRV sin PSV aguas abajo, trampa ausente en
@@ -183,11 +239,12 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   verificado no entra.
 - [ ] **A8 Aplicar a las demás plantas** (la láctea ya va en A4): dar su
   lazo de vapor real y un reporte de ahorro a `sugar` (el doc de auditoría
-  dice que hoy no integra el vapor entre efectos), `beer` y `double_effect`. Un ejemplo por PR.
+  dice que hoy no integra el vapor entre efectos), `beer` y `double_effect`.
+  Un ejemplo por PR. *Requiere: A4.*
 - [ ] **A9 (después) Transitorio del lazo:** arranque en frío (carga de
   condensado al calentar líneas), apoyado en la línea transitoria de Codex
   (Frente C). Requiere cambio de fase dinámico: no empezar antes de C5
-  (C4 es el reactor y no aporta cambio de fase).
+  (C4 es el reactor y no aporta cambio de fase). *Requiere: A4, C5.*
 
 ## 4. Frente B — Cierre de la Auditoría UI 3 §4.3 (tareas de un día)
 
@@ -259,8 +316,29 @@ que los propios documentos dejaron escritos:
   presión. Conectarlo donde importa (metanol integrado a 80 bar, HDA).
 - [ ] D2 Falta un ejemplo dedicado al compresor axial (lo dice
   `AUDITORIA_MOTOR_2026-11.md`).
-- [ ] D3 Revisar los 10 ejemplos en `warning` y decidir, uno por uno, si la
-  advertencia es honesta (se queda) o arreglable (se arregla).
+- [x] ✅ 2026-12-15 (PR #161) **D3** Revisar los 10 ejemplos en `warning` y
+  decidir, uno por uno, si la advertencia es honesta (se queda) o arreglable
+  (se arregla). Resultado en `docs/D3_EJEMPLOS_WARNING.md`: 2 arreglados
+  (`feed_effluent` y `hen` tenían los intercambiadores sobreespecificados),
+  4 honestos (`talara`, `glass`, `soap`, `cement`), 2 a la tarea nueva D3.1
+  (`ethanol`, `rxn_flash_col`) y 2 remitidos (`centrifuge` a D4, `boiler_ft`
+  a A2). Ningún umbral cambió. Barrido 64/64 con 8 `warning`.
+  - [ ] D3.1 Underwood: acotar θ entre α_HK y α_LK cuando hay un ligero no
+    clave (`distillation_fug.py:110`). Hoy devuelve una raíz fuera de los
+    claves en `ethanol` y `rxn_flash_col` (R_min recortado a 0) y en
+    `ethylene_crk` (R_min 1,14 en vez de 3,12). Mueve esos tres goldens, y
+    con el reflujo corregido hay que revisar el cierre de energía de la
+    columna. Fenske y Underwood reciben fracciones másicas como molares.
+  - [ ] D3.2 `feed_effluent` y `hen`: el efluente se declara líquido por
+    encima de su presión de vapor (tolueno a 250 °C: 16,4 bar contra 5 bar).
+    Corregir la presión o la fase, y agregar un detector de fase imposible.
+  - [ ] D3.3 Cp con fuente para `quicklime` (Shomate de NIST para CaO) y
+    `sodium_oleate`. Decidir si `limestone` y `soap` (hoy `info`) deben
+    avisar igual que `quicklime`.
+  - [ ] D3.4 (interfaz, Frente B) Informe del solver: `_n_warn` no cuenta
+    `hx_warnings` ni `consistency_warnings`, así que muestra «Convergió con
+    advertencias» con 0 advertencias. Listarlas, y que el aviso `model_scope`
+    no diga «cracking» en hornos que no lo son.
 - [ ] D4 Centrífuga: `S-slurry` sin entalpía resoluble.
 
 ## 7. Visión (no es plan todavía)
@@ -276,7 +354,8 @@ capacidad publicadas. **No empezar sin decisión de Karma.**
 
 Respondidas el 2026-12-11:
 
-- `main` se adelantó y es la rama por defecto (tarea 0.3).
+- `main` se adelantó y es la base de trabajo (tarea 0.3; el ajuste de
+  rama por defecto en GitHub sigue pendiente, ver 0.3).
 - **No es una tesis.** El repo se llama `Pedro-Tesis` por historia, pero el
   proyecto es un simulador industrial. No hay alcance ni fecha de tesis que
   cuidar; el criterio es el producto.
@@ -287,12 +366,14 @@ Siguen abiertas:
 - Lazo de vapor: ¿qué significa exactamente «ojos de seguridad»
   (¿mirillas/visores, válvulas de seguridad u otra cosa?) y cuál fue la
   conversación donde se vio «cómo tenían que entrar al proceso»? Pegarla
-  aquí cuando se tenga.
+  aquí cuando se tenga. *(2026-12-15: la mirilla ya existe como bloque
+  —A3.8— bajo la suposición de que son mirillas/visores; falta que Karma
+  lo confirme.)*
 
 ## 9. Ritual diario sugerido para el agente
 
 1. Leer este archivo y la última entrada de `docs/BITACORA.md`.
 2. Tomar la primera tarea sin marcar en este orden: Fase 0 (0.1 y 0.2),
    luego Frente A, y después B, C y D, salvo que Karma indique otra.
-3. Rama nueva desde la rama por defecto, cambio chico, pruebas, PR.
+3. Rama nueva desde `main`, cambio chico, pruebas, PR hacia `main`.
 4. Actualizar este roadmap y la bitácora en el mismo PR.

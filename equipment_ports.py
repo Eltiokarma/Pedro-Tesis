@@ -254,6 +254,28 @@ VALVE_PORTS = {
     "drenaje":        ("bottom", 0.50),
 }
 
+# Válvula de seguridad (PSV, A3.7 — modelo en safety_valve.py): la PSV
+# va en un ramal en T sobre la línea protegida.  entrada/salida son la
+# línea (abajo, como el glifo) y venteo es la descarga en ángulo (ISA 5.1
+# dibuja la PSV como válvula de ángulo: entra por abajo, sale de costado).
+# alimentacion/producto: alias del VALVE_PORTS que tenía la válvula de
+# alivio antes de A3.7 (archivos guardados con esos nombres).
+PSV_PORTS = {
+    "entrada":        ("left",   0.76),
+    "salida":         ("right",  0.76),
+    "venteo":         ("right",  0.46),
+    "alimentacion":   ("left",   0.76),
+    "producto":       ("right",  0.76),
+}
+
+# Mirilla / visor de flujo en línea (A3.8): paso directo, sin balance
+# propio.  Va aguas abajo de las trampas para ver si descargan condensado
+# o dejan pasar vapor.
+SIGHT_GLASS_PORTS = {
+    "entrada":        ("left",   0.50),
+    "salida":         ("right",  0.50),
+}
+
 # Boiler de vapor (caldera) — recibe agua + combustible, produce
 # vapor a varios niveles + tiene blowdown y chimenea.
 BOILER_PORTS = {
@@ -474,7 +496,8 @@ EQUIPMENT_PORTS = {
 
     # Válvulas
     "Valve — control globe":         VALVE_PORTS,
-    "Valve — relief":                VALVE_PORTS,
+    "Valve — relief":                PSV_PORTS,
+    "Sight glass — flow":            SIGHT_GLASS_PORTS,
     "Valve — 3-way":                 SPLITTER_PORTS,  # 1 in, 2 out
 
     # Utilities (planta de servicios)
@@ -563,6 +586,8 @@ ISA_PREFIX = {
     # Válvulas
     "Valve — control globe":         "FV",
     "Valve — relief":                "PSV",
+    # ISA 5.1, tabla 1: F (flujo) + G (vidrio, dispositivo de visión).
+    "Sight glass — flow":            "FG",
     "Valve — 3-way":                 "FV",
 
     # Utilities — caldera B-101, torre CT-101
@@ -741,6 +766,8 @@ LABOR_CLASSIFICATION = {
     "Tray — valve":                 "excluded",
     "Packing — random":             "excluded",  # interno de columna
     "Packing — structured":         "excluded",
+    # Accesorio de línea, no equipo con operador (A3.8).
+    "Sight glass — flow":           "excluded",
 }
 
 # default para los que no estén en el dict arriba: non-particulate
