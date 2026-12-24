@@ -328,6 +328,28 @@ class Block:
     concentration_factor: float  = 2.0
     volatile_component:   str    = "water"
 
+    # ---- ESTACIÓN REDUCTORA (A3.4, modelo en steam_station.py) ----
+    # Válvula reductora (Valve — pressure reducing):
+    #   prv_set_pressure_bar: presión de ajuste aguas abajo [bar ABSOLUTOS];
+    #                         0 (default) = sin ajuste → válvula de paso.
+    # Desobrecalentador (Attemperator — spray):
+    #   dsh_target_T_C:       T objetivo de salida [°C]; 0 = no declarada
+    #   dsh_sat_margin_K:     si no hay T objetivo, T_sat(P) + margen [K]
+    #   dsh_water_max_kg_h:   agua disponible [kg/h]; 0 = sin límite
+    # Ningún default es un dato publicado: 0 significa «no declarado».
+    prv_set_pressure_bar: float = 0.0
+    dsh_target_T_C:       float = 0.0
+    dsh_sat_margin_K:     float = 0.0
+    dsh_water_max_kg_h:   float = 0.0
+
+    # ---- DESAIREADOR (Deaerator — tray, A3.3, modelo en deaerator.py) ----
+    #   da_pressure_bar:   presión del tanque [bar ABSOLUTOS]; 0 = inactivo
+    #   da_vent_fraction:  venteo / vapor de calentamiento [-] (SUPUESTO)
+    #   da_steam_max_kg_h: vapor disponible [kg/h]; 0 = sin límite
+    da_pressure_bar:   float = 0.0
+    da_vent_fraction:  float = 0.0
+    da_steam_max_kg_h: float = 0.0
+
     # ---- VÁLVULA DE SEGURIDAD (Valve — relief, A3.7) ----
     # Modelo en safety_valve.py.  Con psv_set_pressure_bar > 0 la PSV
     # descarga por su puerto «venteo» cuando P_entrada ≥ P_ajuste, hasta
@@ -340,6 +362,54 @@ class Block:
     psv_set_pressure_bar: float = 0.0
     psv_capacity_kg_h:    float = 0.0
     psv_relief_load_kg_h: float = 0.0
+    # A6.1 — dimensionamiento API 520-I (safety_valve.psv_sizing; no
+    # cambia el balance):
+    #   psv_overpressure_pct:  sobrepresión admisible, % del ajuste
+    #                          manométrico (10 = API 520-I / ASME VIII)
+    #   psv_backpressure_bar:  contrapresión en la descarga [bar a];
+    #                          0 = atmosférica
+    psv_overpressure_pct: float = 10.0
+    psv_backpressure_bar: float = 0.0
+
+    # ---- TRAMPA DE VAPOR (Steam trap, A3.1) ----
+    # Modelo en steam_trap.py.  Descarga el condensado que le llega a la
+    # contrapresión trap_back_pressure_bar y retiene el vapor (sale por el
+    # puerto «vapor» si está conectado).  Fallada abierta: pierde además
+    # vapor vivo por el orificio según Napier.
+    #   trap_type:              "termodinamica" | "flotador" | "termostatica"
+    #   trap_failed_open:       modo «trampa fallada abierta»
+    #   trap_orifice_mm:        diámetro del orificio [mm] (supuesto del user)
+    #   trap_discharge_coef:    coeficiente C de Napier (supuesto; 0,60 es el
+    #                           implícito en la fórmula del DOE Tip Sheet #1)
+    #   trap_back_pressure_bar: contrapresión de descarga [bar ABSOLUTOS]
+    trap_type:              str   = "termodinamica"
+    trap_failed_open:       bool  = False
+    trap_orifice_mm:        float = 0.0
+    trap_discharge_coef:    float = 0.60
+    trap_back_pressure_bar: float = 1.013
+
+    # ---- TANQUE FLASH DE REVAPORIZADO (Flash tank — condensate, A3.2) ----
+    # Modelo en flash_tank.py: separa la entrada en vapor flash y
+    # condensado saturados a flash_tank_pressure_bar [bar ABSOLUTOS];
+    # fracción de flash por balance de entalpía.  Default 1,013 = tanque
+    # venteado a la atmósfera.
+    flash_tank_pressure_bar: float = 1.013
+
+    # ---- A3.5 PURGA DE CALDERA (Boiler — fire/water tube) ----
+    # Modelo en boiler_blowdown.py: con una corriente en el puerto
+    # «blowdown», reparte el agua de alimentación entre vapor y purga
+    # saturada a la P del domo.  Fracción declarada (de la alimentación,
+    # 0 = sin purga) o, si están los dos TDS [ppm], f = TDS_feed/TDS_max.
+    boiler_blowdown_fraction: float = 0.0
+    boiler_tds_feed_ppm:      float = 0.0
+    boiler_tds_max_ppm:       float = 0.0
+
+    # ---- A3.6 ECONOMIZADOR (Heat exch. — economizer) ----
+    # Modelo en economizer.py: con econ_gas_out_C > 0 (o la T de la salida
+    # del gas fijada) el agua de salida sale del balance de entalpía.
+    # econ_acid_dew_C: límite de rocío ácido declarado [°C] para el aviso.
+    econ_gas_out_C:  float = 0.0
+    econ_acid_dew_C: float = 120.0
 
     # ---- CICLÓN (Cyclone — gas/solid) ----
     # Si cyclone_active=True y eq_type es Cyclone — gas/solid, el solver

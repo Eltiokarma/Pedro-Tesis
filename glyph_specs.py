@@ -187,6 +187,52 @@ SPECS: Dict[str, List[tuple]] = {
         ("path", "body_o", "M37 32 A13 13 0 0 1 63 32 Z"),
         ("line", "d", 37, 32, 63, 32),
     ],
+    # A3.4 — válvula reductora (PRV).  ISA 5.1: regulador autoactuado =
+    # cuerpo de globo + actuador de diafragma (cúpula achatada, sin
+    # posicionador) y su línea de impulso (trazo de detalle) que toma la
+    # presión AGUAS ABAJO.  Puertos entrada/salida a 0.58 (PRV_PORTS).
+    "prv": [
+        ("line", "o", 4, 58, 18, 58),
+        ("path", "body_o", "M18 46 L18 70 L50 58 Z"),
+        ("path", "body_o", "M82 46 L82 70 L50 58 Z"),
+        ("line", "o", 82, 58, 96, 58),
+        ("line", "d", 50, 58, 50, 34),
+        ("path", "body_o", "M34 34 Q50 18 66 34 Z"),
+        ("path", "d", "M66 28 L90 28 L90 58"),
+    ],
+    # A3.4 — desobrecalentador por inyección.  Tramo de cañería (cuerpo)
+    # con la boquilla de agua entrando desde arriba y el abanico de
+    # pulverizado; puertos entrada/salida a 0.50 y agua_in arriba al centro
+    # (DESUPERHEATER_PORTS).
+    "desobrecalentador": [
+        ("line", "o", 4, 50, 14, 50),
+        ("rect", "body_o", 14, 38, 72, 24, 4),
+        ("line", "o", 86, 50, 96, 50),
+        ("line", "o", 50, 4, 50, 34),
+        ("path", "body_o", "M44 34 L56 34 L50 42 Z"),
+        ("line", "d", 50, 42, 38, 58, (2, 2)),
+        ("line", "d", 50, 42, 50, 58, (2, 2)),
+        ("line", "d", 50, 42, 62, 58, (2, 2)),
+    ],
+    # A3.3 — desaireador de bandejas: domo vertical con bandejas sobre el
+    # tanque horizontal de almacenamiento (ISO 10628 / esquema de Spirax
+    # Sarco).  Puertos (DEAERATOR_PORTS): retorno 0.22 y makeup 0.40 a la
+    # izquierda del domo, venteo arriba (x 0.38), vapor a la derecha del
+    # tanque (0.70) y BFW abajo (x 0.70).
+    "desaireador": [
+        ("line", "o", 2, 22, 26, 22),
+        ("line", "o", 2, 40, 26, 40),
+        ("line", "o", 38, 2, 38, 10),
+        ("rect", "body_o", 26, 10, 24, 50, 3),
+        ("line", "d", 26, 20, 46, 20),
+        ("line", "d", 30, 30, 50, 30),
+        ("line", "d", 26, 40, 46, 40),
+        ("line", "d", 30, 50, 50, 50),
+        ("rect", "body_o", 8, 56, 84, 28, 14),
+        ("line", "d", 16, 66, 84, 66, (3, 2)),
+        ("line", "o", 92, 70, 98, 70),
+        ("line", "o", 70, 84, 70, 98),
+    ],
     # A3.7 — válvula de seguridad (PSV).  ISA 5.1: válvula de ÁNGULO con
     # resorte (entra por abajo, descarga de costado) sobre un ramal en T
     # de la línea protegida (la línea es el trazo inferior: puertos
@@ -204,14 +250,55 @@ SPECS: Dict[str, List[tuple]] = {
     # A3.8 — mirilla / visor de flujo en línea.  Misma figura que el
     # símbolo ISO 10628 'sight-glass' de pfd_symbols (cuerpo rectangular
     # con las dos diagonales) más los tramos de línea; puertos entrada /
-    # salida a media altura.  «Ojos de seguridad» = mirilla es una
-    # suposición pendiente de confirmar por Karma (ROADMAP §8).
+    # salida a media altura.  Son los «ojos de seguridad» del pedido
+    # (confirmado por Karma el 2026-12-24, ROADMAP §8).
     "mirilla": [
         ("line", "o", 8, 50, 26, 50),
         ("line", "o", 74, 50, 92, 50),
         ("rect", "body_o", 26, 32, 48, 36, 2),
         ("line", "d", 26, 32, 74, 68),
         ("line", "d", 26, 68, 74, 32),
+    ],
+    # A3.1 — trampa de vapor.  Símbolo usual de P&ID (ISO 10628-2
+    # 'steam-trap' de pfd_symbols): círculo con una «T» sobre la línea;
+    # puertos entrada/descarga a 0.56 y vapor retenido arriba
+    # (equipment_ports.STEAM_TRAP_PORTS).
+    "trampa": [
+        ("line", "o", 8, 56, 32, 56),
+        ("line", "o", 68, 56, 92, 56),
+        ("line", "d", 50, 38, 50, 12),
+        ("circle", "body_o", 50, 56, 18),
+        ("line", "o", 41, 48, 59, 48),
+        ("line", "o", 50, 48, 50, 66),
+    ],
+    # A3.2 — tanque flash de revaporizado: recipiente vertical (como el
+    # 'separador') con la entrada tangencial a la izquierda, nivel de
+    # condensado punteado y nubes de revaporizado sobre el nivel; vapor
+    # por arriba y condensado por abajo (equipment_ports.FLASH_TANK_PORTS).
+    "tanque_flash": [
+        ("rect", "body_o", 30, 10, 40, 80, 14),
+        ("line", "o", 8, 40, 30, 40),
+        ("path", "d", "M30 40 Q42 40 44 48"),
+        ("line", "d", 34, 66, 66, 66, (3, 2)),
+        ("path", "d", "M42 58 Q46 52 50 58 Q54 52 58 58"),
+        ("line", "o", 50, 10, 50, 2),
+        ("line", "o", 50, 90, 50, 98),
+    ],
+    # A3.6 — economizador de gases de chimenea: tramo de ducto vertical
+    # (gas de abajo hacia arriba, flecha) con el serpentín de tubos del
+    # BFW cruzándolo; entrada de agua arriba a la derecha y salida abajo
+    # a la izquierda (contracorriente, equipment_ports.ECONOMIZER_PORTS).
+    "economizador": [
+        ("rect", "body_o", 28, 10, 44, 80, 2),
+        ("line", "o", 50, 90, 50, 98),
+        ("line", "o", 50, 10, 50, 2),
+        ("path", "d", "M72 30 H36 Q32 30 32 34 Q32 38 36 38 H64 "
+                      "Q68 38 68 42 Q68 46 64 46 H36 Q32 46 32 50 "
+                      "Q32 54 36 54 H64 Q68 54 68 58 Q68 62 64 62 H36 "
+                      "Q32 62 32 66 Q32 70 36 70 H28"),
+        ("line", "o", 72, 30, 92, 30),
+        ("line", "o", 8, 70, 28, 70),
+        ("path", "d", "M46 84 L50 78 L54 84"),
     ],
     "tambor": [
         ("rect", "body_o", 12, 38, 76, 24, 12),
