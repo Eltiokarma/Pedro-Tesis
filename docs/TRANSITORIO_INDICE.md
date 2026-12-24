@@ -29,7 +29,7 @@ validación experimental.
 | 12 | [Redes con varios fluidos](REDES_MULTIFLUIDO.md) (C3a) | #159 | `dynamic_network.py` (`dynamic-network/v3`), `dynamic_network_multifluid_examples.py` | `gate_dynamic_network_multifluid.py` | `test_dynamic_network_multifluid*.py` |
 | 13 | [Redes con presiones nodales](REDES_CON_PRESION.md) (C5a) | #178 | `dynamic_pressure_network.py`, `dynamic_pressure_network_examples.py`, `dynamic_pressure_network_cli.py` | `gate_dynamic_pressure_network.py` | `test_dynamic_pressure_network*.py` |
 | 14 | [Recipiente con cambio de fase](CAMBIO_DE_FASE.md) (C5b) | #181 | `dynamic_phase_vessel.py`, `dynamic_phase_vessel_examples.py`, `dynamic_phase_vessel_cli.py` | `gate_dynamic_phase_vessel.py` | `test_dynamic_phase_vessel*.py` |
-| 15 | [Red de presiones con recipientes bifásicos](CAMBIO_DE_FASE.md#acople-a-la-red-de-presiones-c5c) (C5c) | #PR | `dynamic_phase_network.py` (`dynamic-pressure-network/v2`), `dynamic_phase_network_examples.py` | `gate_dynamic_phase_network.py` | `test_dynamic_phase_network*.py` |
+| 15 | [Red de presiones con recipientes bifásicos](CAMBIO_DE_FASE.md#acople-a-la-red-de-presiones-c5c) (C5c) | #185 | `dynamic_phase_network.py` (`dynamic-pressure-network/v2`), `dynamic_phase_network_examples.py` | `gate_dynamic_phase_network.py` | `test_dynamic_phase_network*.py` |
 
 La auditoría física industrial (#151) corrigió balances del motor
 **estacionario**; no es parte del transitorio, pero es la base de la que este
@@ -52,7 +52,7 @@ Es lo mismo que corre CI en su primer paso.
 
 ## Lo que no existe todavía (dicho por los propios documentos)
 
-Actualizado el 2026-12-24, después de C5c (#PR).
+Actualizado el 2026-12-24, después de C5c (#185).
 
 - **Adaptador PFD estacionario → red transitoria:** ya existe el adaptador
   explícito del piloto (hito 10) y las redes con varios fluidos (hito 12),

@@ -83,7 +83,7 @@ resultado · qué quedó pendiente.
   Gibbs y Clapeyron miden la consistencia interna de IF97 (5e-6, 1,4e-4), que
   el modelo no usa · pendiente: acoplar el recipiente a la red de presiones,
   cotejar Åström y Bell con la fuente, «swell», región 3.
-- 2026-12-24 · C5c (recipiente bifásico en la red de presiones) · PR #PR ·
+- 2026-12-24 · C5c (recipiente bifásico en la red de presiones) · PR #185 ·
   `dynamic-pressure-network/v2` (`dynamic_phase_network.py`): recipientes de
   C5b como referencias de presión con puertos de domo (vapor) y fondo
   (líquido), leyes de v1 por unidad de peso del fluido donante, índice 1 con

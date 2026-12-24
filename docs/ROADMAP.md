@@ -305,7 +305,7 @@ que los propios documentos dejaron escritos:
   (prerrequisito de A9): caudales por nivel (`docs/REDES_POR_GRAVEDAD.md`,
   cuádruple tanque de Johansson, 2026-12-15),
   presiones nodales (C5a), cambio de fase en un recipiente (C5b) y su acople
-  a la red de presiones (C5c) (PR #PR). Queda abierto, fuera de C5: cotejar el
+  a la red de presiones (C5c) (PR #185). Queda abierto, fuera de C5: cotejar el
   domo de Åström y Bell con la fuente, «swell», región 3, flujo crítico del
   vapor e inercia del fluido.
   - [x] ✅ 2026-12-24 C5a Presiones nodales con caudales determinados por la
@@ -330,7 +330,7 @@ que los propios documentos dejaron escritos:
     punto fijo de densidades aguas arriba, zonas de una sola fase; gate 8/8
     con venteo por tubería y válvula contra cuadratura (2,4e-10; 6,4e-11),
     recipiente aislado de C5b (1,4e-10), estacionario algebraico de un domo
-    con bomba (2e-14), tanque flash y BDF/Radau (PR #PR). La v1 de la red y
+    con bomba (2e-14), tanque flash y BDF/Radau (PR #185). La v1 de la red y
     el recipiente no cambian. Sin flujo crítico ni flash en las líneas.
 - [ ] C6 Comparación **ejecutada** contra otro simulador (OpenModelica o
   DWSIM instalados), no solo leer su código.
