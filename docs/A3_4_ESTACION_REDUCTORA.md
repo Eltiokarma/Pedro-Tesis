@@ -1,7 +1,7 @@
 # A3.4 Estación reductora: válvula reductora (PRV) y desobrecalentador
 
-Fecha: 2026-12-24 · Rama: `claude/zealous-johnson-qqt4r9-a3-4-prv` (apilada
-sobre la integración de los PR #160 a #165).
+Fecha: 2026-12-24 · Rama: `claude/zealous-johnson-qqt4r9-a3-4-prv` (base
+`main`, con los PR #160 a #165 ya mergeados).
 
 Dos bloques nuevos del lazo de vapor (roadmap, Frente A). Ninguno se agregó a
 los ejemplos existentes: eso es A4. Modelo en `steam_station.py`; pruebas en
@@ -186,7 +186,7 @@ dos etapas cierran ΔH = 0 a 1e-6 kW, sin avisos.
   y «Desobrecalentador», y sus campos en Modo especial. La PRV activa deja de
   presentarse además como «Válvula» isoentálpica genérica.
 
-Capturas (antes en la integración `e0dbcfc`, después en esta rama;
+Capturas (antes en `e0dbcfc`, idéntico en código a `main` 520ef6b; después en esta rama;
 `tools/capturas_a3_4.py`). En el «antes» la estación se arma con una válvula
 de control y un mezclador, porque los bloques no existen:
 
