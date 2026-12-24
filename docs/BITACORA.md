@@ -65,7 +65,7 @@ resultado · qué quedó pendiente.
   los números del CSV con 1,5e-9 de tolerancia y el texto exacto; reproduce
   el fallo del CI de #161 (…653 frente a …654) y deja de fallar ·
   pendiente: nada.
-- 2026-12-24 · C2 (avance) · PR_C2 · intercambiador de dos corrientes con
+- 2026-12-24 · C2 (avance) · PR #174 · intercambiador de dos corrientes con
   pared dominante contra su solución continua por Laplace (Talbot/Euler):
   3 casos (contracorriente equilibrado y desequilibrado con escalón frío,
   cocorriente), orden L1 0,994–0,996 con N = 16–128, Richardson 64/128
