@@ -41,7 +41,8 @@
   `docs/D3_EJEMPLOS_WARNING.md`. Actualización 2026-12-24 (D4, PR #167): quedan 7;
   `centrifuge` pasó a `ok` (`docs/D4_CENTRIFUGA.md`). Actualización
   2026-12-24 (D2, PR #179): 65/65, con el nuevo `axial_compressor` en `ok`
-  y los mismos 7 `warning`.*
+  y los mismos 7 `warning`. Actualización 2026-12-24 (A4, PR #999): 66/66,
+  con el nuevo `lazo_vapor_lacteo` en `ok` y los mismos 7 `warning`.*
 - No existía un roadmap ni un documento de visión. Lo más cercano es
   `docs/CONCEPTO_FICHA_SIMULABLE.md`, que se declara a sí mismo «concepto,
   no plan».
@@ -262,7 +263,7 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
     supuesto, glifo ISO 10628 y evidencia de lo que se vería en la ventana;
     costo supuesto. Karma confirmó el 2026-12-24 que «ojos de seguridad»
     son las mirillas («creo que sí se refiere a las mirillas», §8).
-- [ ] **A4 Ejemplo del lazo en la planta láctea piloto** (Karma eligió la
+- [x] ✅ 2026-12-24 (PR #999) **A4 Ejemplo del lazo en la planta láctea piloto** (Karma eligió la
   industria láctea como piloto el 2026-12-11; base: `leche_gloria`, que ya
   tiene pasteurización, evaporadores EV-101/102 y esterilización UHT E-107,
   y `pasteurizer` como caso chico): caldera → cabezales HP/MP/LP → usuarios
@@ -272,6 +273,32 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   aguas abajo de cada PRV, tanques flash) y las mirillas aguas abajo de las
   trampas. Clasificarlo como «adaptación documentada» con la fuente de cada
   parámetro. *Requiere: A2, A3.1, A3.2, A3.3, A3.4, A3.7, A3.8.*
+  *Hecho:* ejemplo `lazo_vapor_lacteo` (34 bloques, 59 corrientes), que sale
+  `ok` sin advertencias. Lo arma `tools/a4_lazo_lacteo.py`:
+  - caldera de 10 bar g con 5 % de purga y economizador (humos de metano
+    calculados);
+  - cabezales HP 10, MP 4 y LP 1 bar g, este con desobrecalentador;
+  - usuarios E-107, E-102, E-101 y E-104 con las cargas de `leche_gloria`;
+  - trampas de flotador y mirillas;
+  - flash a LP y receptor atmosférico;
+  - 20 % de condensado no retornado;
+  - desaireador a 0,2 bar g;
+  - cuatro PSV (caldera, aguas abajo de cada PRV y flash).
+
+  Balance de agua: makeup 35,450 kg/h = 7,015 de purga + 2,999 de venteo
+  del receptor + 0,026 de venteo del DA + 25,409 no retornados. Energía:
+  83,82 kW de caldera + 3,50 kW de economizador = 80,97 kW a proceso + 6,35
+  kW de pérdidas de agua; los 0,08 kW de las bombas no suben la h del
+  líquido (A2.3). Alimentación de caldera y makeup quedan declaradas porque
+  el solver no tiene los controles de presión ni de nivel (§8).
+
+  Tres ajustes del solver, con test:
+  - la mirilla conserva el estado bifásico;
+  - un splitter activo se re-reparte en el lazo térmico si quedó sobre la
+    tolerancia;
+  - un SCC de agua pura con desaireador activo se exime de Wegstein.
+
+  Ningún golden existente se movió. Ver `docs/A4_LAZO_LACTEO.md`.
 - [ ] **A5 Indicadores y escenarios de ahorro:** eficiencia de caldera,
   % de retorno de condensado, vapor flash recuperado, costo del vapor ($/t)
   con `econ_defaults.py`, y un comparador «caso base vs. medida» para cada
@@ -476,6 +503,24 @@ Siguen abiertas:
   entrar las mirillas al proceso? Pegarla aquí cuando se tenga (sirve para
   ubicarlas en A4).
 
+- Lazo lácteo (A4, 2026-12-24, PR #999):
+  - **Evaporadores.** EV-101 y EV-102 (241,9 y 164,8 kW, los mayores
+    usuarios de vapor de `leche_gloria`) quedaron fuera porque
+    `Evaporator — vertical` no tiene puertos de vapor de calefacción.
+    ¿Se les agregan esos puertos (tarea nueva) o se los representa con un
+    intercambiador?
+  - **Controles.** El ejemplo declara la alimentación de caldera y el
+    makeup, calculados por script, en lugar del control de presión de la
+    caldera y del control de nivel del desaireador. Si cambia un usuario,
+    el ejemplo sale en `error` hasta que se vuelve a correr el script.
+    ¿Se quiere una especificación «makeup = pérdidas» en el solver?
+  - **Receptor V-202.** Es atmosférico y venteado y no tiene PSV. ¿Basta
+    el venteo como camino de alivio, o se pide PSV también ahí?
+  - **Costos.** Están en el mínimo de cada correlación de Turton, como cota
+    superior (ISBL 2,02 M USD, sin sentido para una planta piloto). ¿Se
+    espera al frente de costos fuera de rango?
+  - **Vapor de `leche_gloria`.** Su `opex_extras` dice 15 000 t/año de
+    vapor; este lazo da 1 168 t/año sin los evaporadores. ¿Se concilia?
 - PSV (A6.1): ¿se habilitan en la red de las sesiones los manuales de
   fabricantes (emerson.com, spiraxsarco.com) o se consigue una copia de
   API 520 Parte I? Hoy la ecuación, la tabla K_SH y el ejemplo verificado

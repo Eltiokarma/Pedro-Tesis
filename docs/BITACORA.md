@@ -120,3 +120,4 @@ resultado · qué quedó pendiente.
   como pendiente suya. «Ojos de seguridad» = mirillas, confirmado («creo que
   sí se refiere a las mirillas»): el inspector de la mirilla deja de mostrar
   la advertencia de suposición (capturas `a3_8_confirmada_{antes,despues}_*`).
+- 2026-12-24 · A4 Lazo de vapor lácteo · PR #999 · ejemplo nuevo `lazo_vapor_lacteo` (caldera con purga y economizador, HP/MP/LP con PRV y DSH, E-107/E-102/E-101/E-104 de `leche_gloria`, trampas + mirillas, flash a LP, desaireador, 4 PSV) que sale `ok` sin advertencias; makeup 35,450 kg/h = purga 7,015 + venteos 3,025 + no retornado 25,409; tres ajustes del solver con test (mirilla bifásica, re-reparto de splitter activo, lazo de vapor exento de Wegstein); ningún golden existente se movió; barrido 66/66 con 7 `warning` · pendiente: evaporadores sin puertos de vapor, controles de presión y nivel declarados como caudales, costos en el mínimo de Turton (§8).
