@@ -1302,7 +1302,7 @@ class StreamInspectorPanel(QWidget):
 
         ND = ("n/d", "[sin datos en Capa 2]")
 
-        def _row(label, value, unit="", nd_note=""):
+        def _row(label, value, unit="", nd_note="", src=None):
             r = QFrame(); rl = QHBoxLayout(r)
             rl.setContentsMargins(0, ROW_PAD // 2, 0, ROW_PAD // 2)
             rl.setSpacing(12)
@@ -1318,6 +1318,16 @@ class StreamInspectorPanel(QWidget):
                 v.setFont(qfont(FONT_VALUE))
                 v.setStyleSheet(f"color:{TOK['ink']};")
             rl.addWidget(v, 1)
+            if src is not None and value is not None:
+                # Fuente del número (A2.5): etiqueta corta + referencia
+                # completa en el tooltip.
+                tag, tip = src
+                f = QLabel(tag); f.setFont(qfont(FONT_HINT))
+                f.setStyleSheet(f"color:{TOK['ink_soft']};")
+                f.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+                f.setToolTip(tip)
+                f.setObjectName("prop_source")
+                rl.addWidget(f)
             r.setStyleSheet(f"QFrame {{ border-bottom:1px solid {TOK['line_soft']}; }}")
             l.addWidget(r)
 
@@ -1355,41 +1365,97 @@ class StreamInspectorPanel(QWidget):
         #   una M ponderada por masa que sobreestima ρ en mezclas ricas en H2;
         #   no lo tocamos — es función del solver hidráulico.)
         # LÍQUIDO: _density_kg_m3 (método volume-additive, correcto).
-        rho = visc = None
+        # AGUA PURA (A2.5, ≤ 1 ppm de otras especies, una fase): ρ y Cp por
+        #   IAPWS-IF97 y μ por IAPWS 2008.  Solo visualización: el solver y
+        #   la hidráulica siguen con el modelo.
+        p_stream = getattr(s, "pressure_bar", None)
+        water = None
         try:
-            import pressure_drop as _pd
-            if phase in ("gas", "vapor") and mw_mix:
-                rho = P_bar * 1e5 * (mw_mix * 1e-3) / (8.314 * T_K)
-            else:
-                rho = _pd._density_kg_m3(comp, T_K, phase, P_bar * 1e5)
-            visc = _pd._viscosity_Pa_s(comp, T_K, phase)
+            import water_transport as _wt
+            water = _wt.pure_water_display_properties(
+                comp, getattr(s, "main_component", ""), T_C, p_stream, phase)
         except Exception:
-            rho = visc = None
-        _row("Densidad ρ", f"{rho:.3f}" if rho else None, "kg/m³")
-        _row("Viscosidad μ", f"{visc:.3e}" if visc else None, "Pa·s")
+            water = None
+        if water is not None:
+            src_if97 = ("IF97", "IAPWS-IF97 (R7-97, 2012), región "
+                        f"{water['region']} · steam_tables.py"
+                        + (f" · {water['state_note']}" if water["state_note"] else ""))
+            src_rho, src_cp = src_if97, src_if97
+            src_mu = ("IAPWS 2008", "IAPWS R12-08 (viscosidad, 2008), μ̄2 = 1 "
+                      "con la ρ de IF97 · water_transport.py")
+        else:
+            src_rho = ("modelo", "gas ideal con la M de la mezcla"
+                       if phase in ("gas", "vapor") else
+                       "volumen aditivo de los componentes (pressure_drop)")
+            src_mu = ("modelo", "correlación de mezcla (pressure_drop)")
+            src_cp = ("modelo", "Cp de la mezcla ponderado por masa (thermo_db)")
+        rho = visc = None
+        if water is not None:
+            rho, visc = water["rho"], water["mu"]
+        else:
+            try:
+                import pressure_drop as _pd
+                if phase in ("gas", "vapor") and mw_mix:
+                    rho = P_bar * 1e5 * (mw_mix * 1e-3) / (8.314 * T_K)
+                else:
+                    rho = _pd._density_kg_m3(comp, T_K, phase, P_bar * 1e5)
+                visc = _pd._viscosity_Pa_s(comp, T_K, phase)
+            except Exception:
+                rho = visc = None
+        _row("Densidad ρ", f"{rho:.3f}" if rho else None, "kg/m³", src=src_rho)
+        _row("Viscosidad μ", f"{visc:.3e}" if visc else None, "Pa·s", src=src_mu)
         if rho and rho > 0 and mdot_kg_s > 0:
             q_m3_h = mdot_kg_s / rho * 3600.0
-            _row("Caudal volumétrico", f"{q_m3_h:,.2f}", "m³/h")
+            _row("Caudal volumétrico", f"{q_m3_h:,.2f}", "m³/h",
+                 src=(src_rho[0], "ṁ / ρ, con la ρ de arriba"))
         else:
             _row("Caudal volumétrico", None)
 
         # Cp y entalpía específica
         cp = None
-        try:
-            import thermo_db as _td
-            cp = _td.cp_mix_kJ_kg_K(comp, T_C, phase)
-        except Exception:
-            cp = None
-        _row("Cp de la mezcla", f"{cp:.3f}" if cp else None, "kJ/kg·K")
+        if water is not None:
+            cp = water["cp"]
+        else:
+            try:
+                import thermo_db as _td
+                cp = _td.cp_mix_kJ_kg_K(comp, T_C, phase)
+            except Exception:
+                cp = None
+        _row("Cp de la mezcla", f"{cp:.3f}" if cp else None, "kJ/kg·K", src=src_cp)
         try:
             import stream_enthalpy as _se
             # Con la presión de la corriente: el vapor de agua pura usa IF97,
             # igual que el solver (A2).
-            h = _se.specific_enthalpy_kJ_kg(comp, T_C, phase, vfrac,
-                                            getattr(s, "pressure_bar", None))
-            _row("h específica", f"{h:.1f}" if h is not None else None, "kJ/kg")
+            h = _se.specific_enthalpy_kJ_kg(comp, T_C, phase, vfrac, p_stream)
+            h_src = ("modelo", "Cp integrado desde 25 °C + ΔH_f (stream_enthalpy)")
+            if (_se.pure_water_fraction(comp, getattr(s, "main_component", ""))
+                    is not None and _se.water_vapor_enthalpy_if97_kJ_kg(
+                        T_C, p_stream) is not None):
+                if phase in ("gas", "vapor"):
+                    h_src = ("IF97", "IAPWS-IF97 − 104,838 kJ/kg (cero en el "
+                             "líquido a 25 °C), igual que el solver (A2.1)")
+                elif phase in ("two_phase", "2ph", "mixed"):
+                    h_src = ("IF97 + modelo", "vapor por IAPWS-IF97, líquido "
+                             "por Cp del modelo (A2.1; A2.3 pendiente)")
+            _row("h específica", f"{h:.1f}" if h is not None else None, "kJ/kg",
+                 src=h_src)
         except Exception:
             _row("h específica", None)
+
+        if water is not None:
+            nota = ("Agua pura: ρ y Cp por IAPWS-IF97, μ por IAPWS 2008; "
+                    "solo se muestran, el balance usa el modelo.")
+            if water["region"] == 1:
+                nota += " La h del líquido sigue del modelo (A2.3)."
+            if water["state_note"]:
+                nota += f" Evaluado como {water['state_note']}."
+            nl = QLabel(nota); nl.setWordWrap(True)
+            nl.setFont(qfont(FONT_HINT))
+            nl.setStyleSheet(f"color:{TOK['ink_mute']};")
+            nl.setToolTip("Agua pura = ≤ 1 ppm de otras especies "
+                          "(stream_enthalpy.pure_water_fraction).")
+            nl.setObjectName("prop_source_note")
+            l.addWidget(nl)
 
         l.addStretch(1)
         return sect
