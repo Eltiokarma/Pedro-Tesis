@@ -39,7 +39,9 @@
   *Actualización 2026-12-15 (D3, PR #161): quedan 8 en `warning`;
   `feed_effluent` y `hen` se arreglaron. La causa de cada uno está en
   `docs/D3_EJEMPLOS_WARNING.md`. Actualización 2026-12-24 (D4, PR #167): quedan 7;
-  `centrifuge` pasó a `ok` (`docs/D4_CENTRIFUGA.md`).*
+  `centrifuge` pasó a `ok` (`docs/D4_CENTRIFUGA.md`). Actualización
+  2026-12-24 (D2, PR #179): 65/65, con el nuevo `axial_compressor` en `ok`
+  y los mismos 7 `warning`.*
 - No existía un roadmap ni un documento de visión. Lo más cercano es
   `docs/CONCEPTO_FICHA_SIMULABLE.md`, que se declara a sí mismo «concepto,
   no plan».
@@ -315,8 +317,18 @@ que los propios documentos dejaron escritos:
 - [ ] D1 Entalpía residual a alta presión: existe `eos.py` (Peng-Robinson)
   pero `stream_enthalpy.py` declara que no representa desviaciones de
   presión. Conectarlo donde importa (metanol integrado a 80 bar, HDA).
-- [ ] D2 Falta un ejemplo dedicado al compresor axial (lo dice
-  `AUDITORIA_MOTOR_2026-11.md`).
+- [x] ✅ 2026-12-24 (PR #179) **D2** Falta un ejemplo dedicado al compresor
+  axial (lo dice `AUDITORIA_MOTOR_2026-11.md`). Nuevo `axial_compressor`:
+  compresor de turbina de gas, adaptación documentada del ejemplo de diseño
+  de Saravanamuttoo et al., *Gas Turbine Theory*, cap. 5 (20 kg/s, r = 4,15,
+  η∞ = 0,90). Sale `ok`; T de salida 450,5 K contra 452,5 K. El solver ya
+  no parte al axial en etapas interenfriadas. Detalle en
+  `docs/D2_COMPRESOR_AXIAL.md`. Barrido 65/65 con 7 `warning`.
+  - [ ] D2.1 Cp de gas del argón en `thermo_db` (5/2·R, Shomate de NIST con
+    A = 20,786 y el resto en 0), para que el aire del ejemplo lleve Ar.
+  - [ ] D2.2 El axial pide 3489 kW y la correlación de Turton vale hasta
+    3000 kW: el sizer recorta S sin avisar y el ISBL queda subestimado.
+    Avisar el recorte (o usar una correlación que cubra el rango).
 - [x] ✅ 2026-12-15 (PR #161) **D3** Revisar los 10 ejemplos en `warning` y
   decidir, uno por uno, si la advertencia es honesta (se queda) o arreglable
   (se arregla). Resultado en `docs/D3_EJEMPLOS_WARNING.md`: 2 arreglados
