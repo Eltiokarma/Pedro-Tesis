@@ -108,9 +108,16 @@ def _is_mixer(eq_type: str) -> bool:
     t = (eq_type or "").lower()
     return "mixer" in t or "mezclador" in t
 
+# A3.2
+def _is_flash_tank(eq_type: str) -> bool:
+    """Tanque flash de revaporizado (A3.2, flash_tank.FLASH_EQ_TYPE)."""
+    return (eq_type or "") == "Flash tank — condensate"
+
 def _is_flash_vessel(eq_type: str) -> bool:
     """Flash VLE aplica a Vessels (verticales/horizontales) y Flash drums."""
     t = (eq_type or "").lower()
+    if _is_flash_tank(eq_type):
+        return False        # A3.2: su modelo es el revaporizado, no NRTL
     return ("vessel" in t or "tanque" in t or "flash" in t) and "tower" not in t
 
 def _is_mech_separator(eq_type: str) -> bool:
@@ -146,17 +153,40 @@ def _is_prv(eq_type: str) -> bool:
 def _is_dsh(eq_type: str) -> bool:
     return (eq_type or "") == "Attemperator — spray"
 
+# A3.3 — desaireador (deaerator.DA_EQ_TYPE).
+def _is_deaerator(eq_type: str) -> bool:
+    return (eq_type or "") == "Deaerator — tray"
+
 def _is_psv(eq_type: str) -> bool:
     """Válvula de seguridad (A3.7, safety_valve.PSV_EQ_TYPE)."""
     return (eq_type or "") == "Valve — relief"
 
+# A3.1
+def _is_steam_trap(eq_type: str) -> bool:
+    """Trampa de vapor (A3.1, steam_trap.TRAP_EQ_TYPE)."""
+    return (eq_type or "") == "Steam trap"
+
+# A3.5
+def _is_boiler(eq_type: str) -> bool:
+    """Caldera con purga (A3.5, boiler_blowdown.BOILER_EQ_TYPES)."""
+    return (eq_type or "") in ("Boiler — fire tube", "Boiler — water tube")
+
+# A3.6
+def _is_economizer(eq_type: str) -> bool:
+    """Economizador de gases de chimenea (A3.6, economizer.ECON_EQ_TYPE)."""
+    return (eq_type or "") == "Heat exch. — economizer"
+
 def _has_special_mode(eq_type: str) -> bool:
     """True si el eq_type tiene un modelo automático nicho (separador
-    mecánico, secador, cristalizador, evaporador, válvula de seguridad)."""
+    mecánico, secador, cristalizador, evaporador, válvula de seguridad,
+    trampa de vapor)."""
     return (_is_mech_sep_any(eq_type) or _is_dryer(eq_type)
             or _is_crystallizer(eq_type) or _is_evaporator(eq_type)
             or _is_prv(eq_type) or _is_dsh(eq_type)
-            or _is_psv(eq_type))
+            or _is_deaerator(eq_type)
+            or _is_psv(eq_type) or _is_steam_trap(eq_type)
+            or _is_flash_tank(eq_type) or _is_boiler(eq_type)
+            or _is_economizer(eq_type))
 
 def _type_short(eq_type: str) -> str:
     """Etiqueta corta tipo 'REACTOR', 'HX', 'PUMP' para el chip del header."""
@@ -2218,6 +2248,29 @@ class BlockInspectorPanel(QWidget):
                                  unit="kg/h", state="spec"),
                 info="0 = sin límite"))
 
+        elif _is_deaerator(eq_type):
+            l.addLayout(self._section_header(
+                "Desaireador",
+                help_text=(
+                    "Con presión > 0 el solver entrega BFW líquido saturado a "
+                    "esa presión y calcula el vapor de calentamiento por "
+                    "balance de entalpía; el venteo es la fracción declarada "
+                    "del vapor (supuesto). Advierte si falta o sobra vapor. "
+                    "Presión en bar absolutos (0,2 bar g = 1,213 bar a, "
+                    "diseño típico según Spirax Sarco). Vapor máximo 0 = sin "
+                    "límite. Fuente: DOE Steam Tip Sheet #18.")))
+            for key, label, unit, info in (
+                    ("da_pressure_bar", "Presión del tanque", "bar a",
+                     "0 = modelo inactivo"),
+                    ("da_vent_fraction", "Venteo / vapor", "—",
+                     "Fracción; supuesto"),
+                    ("da_steam_max_kg_h", "Vapor máximo", "kg/h",
+                     "0 = sin límite")):
+                v = float(getattr(b, key, 0.0) or 0.0)
+                l.addWidget(self._row(
+                    label, self._spec_field(key, value=f"{v:g}", unit=unit,
+                                            state="spec"), info=info))
+
         elif _is_psv(eq_type):
             l.addLayout(self._section_header(
                 "Válvula de seguridad (PSV)",
@@ -2261,6 +2314,128 @@ class BlockInspectorPanel(QWidget):
                 self._spec_field("psv_backpressure_bar", value=f"{bp:g}",
                                  unit="bar a", state="spec"),
                 info="0 = descarga a la atmósfera"))
+
+        # A3.1 — trampa de vapor
+        elif _is_steam_trap(eq_type):
+            import steam_trap as _trap
+            l.addLayout(self._section_header(
+                "Trampa de vapor",
+                help_text=(
+                    "Descarga el condensado a la contrapresión declarada y "
+                    "retiene el vapor (sale por el puerto «vapor» si está "
+                    "conectado). La descarga revaporiza: su título sale del "
+                    "balance de entalpía del solver. Fallada abierta: pierde "
+                    "además vapor vivo por el orificio, W = 51,45·C·A·P₁ "
+                    "(Napier; lb/h, in², psia). Diámetro y C son supuestos "
+                    "del usuario (C = 0,60 es el implícito en el DOE Steam "
+                    "Tip Sheet #1). Presiones en bar absolutos.")))
+            tt = QComboBox()
+            keys = list(_trap.TRAP_TYPES)
+            for k in keys:
+                tt.addItem(_trap.TRAP_TYPES[k], k)
+            cur = getattr(b, "trap_type", "") or "termodinamica"
+            tt.setCurrentIndex(keys.index(cur) if cur in keys else 0)
+            self._extras["trap_type"] = tt
+            l.addWidget(self._row("Tipo", tt,
+                                  info="Spirax Sarco, bloque 11"))
+            pb = float(getattr(b, "trap_back_pressure_bar", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "Contrapresión",
+                self._spec_field("trap_back_pressure_bar", value=f"{pb:g}",
+                                 unit="bar a", state="spec"),
+                info="1,013 = retorno venteado"))
+            self._add_active_toggle(
+                l, "trap_failed_open", "Trampa fallada abierta",
+                bool(getattr(b, "trap_failed_open", False)))
+            d = float(getattr(b, "trap_orifice_mm", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "Orificio",
+                self._spec_field("trap_orifice_mm", value=f"{d:g}",
+                                 unit="mm", state="spec"),
+                info="Supuesto del usuario"))
+            c = float(getattr(b, "trap_discharge_coef", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "Coeficiente C",
+                self._spec_field("trap_discharge_coef", value=f"{c:g}",
+                                 unit="·", state="spec"),
+                info="Supuesto (DOE: 0,60)"))
+
+        # A3.2 — tanque flash de revaporizado
+        elif _is_flash_tank(eq_type):
+            l.addLayout(self._section_header(
+                "Tanque flash de revaporizado",
+                help_text=(
+                    "Separa la entrada en vapor flash y condensado, los dos "
+                    "saturados a la presión del tanque. Fracción de flash "
+                    "x = (h_m − h_l)/(h_g − h_l) con la entalpía del solver "
+                    "y T_sat de IF97. Separación ideal y adiabática "
+                    "(supuesto). Presión en bar absolutos; 1,013 = tanque "
+                    "venteado.")))
+            pt = float(getattr(b, "flash_tank_pressure_bar", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "Presión del tanque",
+                self._spec_field("flash_tank_pressure_bar", value=f"{pt:g}",
+                                 unit="bar a", state="spec"),
+                info="Cabezal de baja que recibe el vapor flash"))
+
+        # A3.5 — purga continua de caldera
+        elif _is_boiler(eq_type):
+            l.addLayout(self._section_header(
+                "Purga de caldera",
+                help_text=(
+                    "Con una corriente en el puerto «blowdown» reparte el "
+                    "agua de alimentación entre vapor y purga, que sale "
+                    "como líquido saturado a la presión del domo (T_sat "
+                    "IF97). Fracción de la alimentación declarada, o desde "
+                    "los sólidos disueltos: F·ṁ_F = B·ṁ_purga, f = F/B "
+                    "(los dos TDS mandan sobre la fracción). La "
+                    "recuperación se arma con un tanque flash y un "
+                    "intercambiador de placas aguas abajo.")))
+            fr = float(getattr(b, "boiler_blowdown_fraction", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "Fracción de purga",
+                self._spec_field("boiler_blowdown_pct",
+                                 value=f"{fr * 100:g}", unit="%",
+                                 state="spec"),
+                info="De la alimentación; supuesto del usuario"))
+            tf = float(getattr(b, "boiler_tds_feed_ppm", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "TDS alimentación",
+                self._spec_field("boiler_tds_feed_ppm", value=f"{tf:g}",
+                                 unit="ppm", state="spec"),
+                info="Análisis del agua de alimentación"))
+            tb = float(getattr(b, "boiler_tds_max_ppm", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "TDS máximo caldera",
+                self._spec_field("boiler_tds_max_ppm", value=f"{tb:g}",
+                                 unit="ppm", state="spec"),
+                info="Límite del fabricante de la caldera"))
+
+        # A3.6 — economizador de gases de chimenea
+        elif _is_economizer(eq_type):
+            l.addLayout(self._section_header(
+                "Economizador de gases de chimenea",
+                help_text=(
+                    "Banco de tubos en el ducto: el agua de alimentación "
+                    "por los tubos y el gas por fuera. Con la T de salida "
+                    "del gas como dato, la del agua sale del balance de "
+                    "entalpía del solver (líquido, o mezcla saturada a "
+                    "T_sat IF97 si llega a hervir). 0 = sin dato: se "
+                    "resuelve como cualquier intercambiador. Avisa si el "
+                    "gas baja del rocío ácido declarado, si el agua entra "
+                    "bajo ese límite (extremo frío) y si el agua hierve.")))
+            tg = float(getattr(b, "econ_gas_out_C", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "T salida del gas",
+                self._spec_field("econ_gas_out_C", value=f"{tg:g}",
+                                 unit="°C", state="spec"),
+                info="0 = la resuelve el intercambiador"))
+            td = float(getattr(b, "econ_acid_dew_C", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "Rocío ácido (límite)",
+                self._spec_field("econ_acid_dew_C", value=f"{td:g}",
+                                 unit="°C", state="spec"),
+                info="Supuesto: ~120 gas natural, ~150 con azufre"))
 
         else:
             empty = QLabel("(No hay modos especiales para este tipo de bloque)")
@@ -3038,10 +3213,24 @@ class BlockInspectorPanel(QWidget):
                                        lambda: _ev.prv_text(b, fs)),
             ("Desobrecalentador",      lambda: _ev.desuperheater_metrics(b, fs),
                                        lambda: _ev.desuperheater_text(b, fs)),
+            ("Desaireador",            lambda: _ev.deaerator_metrics(b, fs),
+                                       lambda: _ev.deaerator_text(b, fs)),
             ("Válvula de seguridad (PSV)", lambda: _ev.psv_metrics(b, fs),
                                        lambda: _ev.psv_text(b, fs)),
             ("Mirilla / visor de flujo", lambda: _ev.sight_glass_metrics(b, fs),
                                        lambda: _ev.sight_glass_text(b, fs)),
+            # A3.1
+            ("Trampa de vapor",        lambda: _ev.steam_trap_metrics(b, fs),
+                                       lambda: _ev.steam_trap_text(b, fs)),
+            # A3.2
+            ("Tanque flash",           lambda: _ev.flash_tank_metrics(b, fs),
+                                       lambda: _ev.flash_tank_text(b, fs)),
+            # A3.5
+            ("Purga de caldera",       lambda: _ev.boiler_blowdown_metrics(b, fs),
+                                       lambda: _ev.boiler_blowdown_text(b, fs)),
+            # A3.6
+            ("Economizador",           lambda: _ev.economizer_metrics(b, fs),
+                                       lambda: _ev.economizer_text(b, fs)),
             ("Válvula",                lambda: _ev.valve_metrics(b, fs),
                                        lambda: _ev.valve_text(b, fs)),
             ("Mixer",                  lambda: _ev.mixer_metrics(b, fs),
@@ -3653,21 +3842,46 @@ class BlockInspectorPanel(QWidget):
         if "mech_sep_target_phase" in self._extras:
             cb = self._extras["mech_sep_target_phase"]
             b.mech_sep_target_phase = cb.currentData() or "solid"
+        # A3.1 — trampa de vapor
+        if "trap_type" in self._extras:
+            b.trap_type = self._extras["trap_type"].currentData() or "termodinamica"
+        if "trap_failed_open" in self._extras:
+            b.trap_failed_open = bool(self._extras["trap_failed_open"].isChecked())
         for key in ("solids_recovery", "cake_moisture", "final_moisture",
                     "crystal_yield", "concentration_factor",
                     "collection_efficiency", "mech_sep_efficiency",
                     # A3.4
                     "prv_set_pressure_bar", "dsh_target_T_C",
                     "dsh_sat_margin_K", "dsh_water_max_kg_h",
+                    # A3.3
+                    "da_pressure_bar", "da_vent_fraction", "da_steam_max_kg_h",
                     "psv_set_pressure_bar", "psv_capacity_kg_h",
                     "psv_relief_load_kg_h", "psv_overpressure_pct",
-                    "psv_backpressure_bar"):
+                    "psv_backpressure_bar",
+                    # A3.1
+                    "trap_back_pressure_bar", "trap_orifice_mm",
+                    "trap_discharge_coef",
+                    # A3.2
+                    "flash_tank_pressure_bar",
+                    # A3.5
+                    "boiler_tds_feed_ppm", "boiler_tds_max_ppm",
+                    # A3.6
+                    "econ_gas_out_C", "econ_acid_dew_C"):
             if key in f:
                 v = self._parse_num(f[key].value())
                 try:
                     setattr(b, key, float(v) if v else 0.0)
                 except Exception:
                     pass
+        # A3.5 — la fracción de purga se edita en %
+        if "boiler_blowdown_pct" in f:
+            v = self._parse_num(f["boiler_blowdown_pct"].value())
+            try:
+                pct = float(v) if v else 0.0
+            except Exception:
+                pct = None
+            if pct is not None:
+                b.boiler_blowdown_fraction = min(max(pct / 100.0, 0.0), 0.99)
         if "mech_sep_cake_moisture" in f:
             sf_m = f["mech_sep_cake_moisture"]
             txt = str(sf_m.value() or "").strip()

@@ -442,6 +442,13 @@ EXTRA_EQUIP_ICONS = {
         'stroke-dasharray="1.5 1"/>'
     )),
 
+    # A3.3 — desaireador.
+    'eq-deaerator': ('Deaerator', 'equip', (
+        '<rect x="7" y="2" width="6" height="12" rx="1"/>\n'
+        '<path d="M 7 6 H 12 M 8 9 H 13 M 7 12 H 12"/>\n'
+        '<rect x="2" y="13" width="20" height="8" rx="4"/>'
+    )),
+
     'eq-valve-relief': ('Valve (relief)', 'equip', (
         '<polygon points="9,17 9,9 14,13"/>\n'
         '<polygon points="14,5 14,13 19,9"/>\n'
@@ -455,6 +462,33 @@ EXTRA_EQUIP_ICONS = {
         '<line x1="5" y1="8" x2="19" y2="16"/>\n'
         '<line x1="5" y1="16" x2="19" y2="8"/>\n'
         '<line x1="19" y1="12" x2="23" y2="12"/>'
+    )),
+
+    # A3.1 — trampa de vapor (círculo con T)
+    'eq-steam-trap': ('Steam trap', 'equip', (
+        '<line x1="1" y1="13" x2="6" y2="13"/>\n'
+        '<circle cx="12" cy="13" r="6"/>\n'
+        '<line x1="9" y1="11" x2="15" y2="11"/>\n'
+        '<line x1="12" y1="11" x2="12" y2="16"/>\n'
+        '<line x1="12" y1="7" x2="12" y2="2"/>\n'
+        '<line x1="18" y1="13" x2="23" y2="13"/>'
+    )),
+
+    # A3.2 — tanque flash de revaporizado
+    'eq-flash-tank': ('Flash tank', 'equip', (
+        '<rect x="7" y="3" width="10" height="18" rx="4"/>\n'
+        '<line x1="1" y1="9" x2="7" y2="9"/>\n'
+        '<line x1="9" y1="15" x2="15" y2="15" stroke-dasharray="2 1.5"/>\n'
+        '<line x1="12" y1="3" x2="12" y2="0"/>\n'
+        '<line x1="12" y1="21" x2="12" y2="24"/>'
+    )),
+
+    # A3.6 — economizador de gases de chimenea
+    'eq-economizer': ('Economizer', 'equip', (
+        '<rect x="7" y="2" width="10" height="20" rx="1"/>\n'
+        '<path d="M19 7 H9 V11 H15 V15 H9 V19 H5"/>\n'
+        '<line x1="12" y1="22" x2="12" y2="24"/>\n'
+        '<line x1="12" y1="2" x2="12" y2="0"/>'
     )),
 
     # ── UTILITIES ──────────────────────────────────────────────────
@@ -535,9 +569,17 @@ EQ_TYPE_TO_ICON.update({
     # A3.4
     "Valve — pressure reducing":         "eq-valve-reducing",
     "Attemperator — spray":             "eq-desuperheater",
+    # A3.3
+    "Deaerator — tray":                  "eq-deaerator",
     "Valve — relief":                    "eq-valve-relief",
     "Valve — 3-way":                     "eq-valve-control",   # comparte cuerpo + actuador
     "Sight glass — flow":                "eq-sight-glass",
+    # A3.1
+    "Steam trap":                        "eq-steam-trap",
+    # A3.2
+    "Flash tank — condensate":           "eq-flash-tank",
+    # A3.6
+    "Heat exch. — economizer":           "eq-economizer",
 
     # Utilities
     "Boiler — fire tube":                "eq-boiler",
