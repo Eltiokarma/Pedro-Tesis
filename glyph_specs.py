@@ -214,6 +214,25 @@ SPECS: Dict[str, List[tuple]] = {
         ("line", "d", 50, 42, 50, 58, (2, 2)),
         ("line", "d", 50, 42, 62, 58, (2, 2)),
     ],
+    # A3.3 — desaireador de bandejas: domo vertical con bandejas sobre el
+    # tanque horizontal de almacenamiento (ISO 10628 / esquema de Spirax
+    # Sarco).  Puertos (DEAERATOR_PORTS): retorno 0.22 y makeup 0.40 a la
+    # izquierda del domo, venteo arriba (x 0.38), vapor a la derecha del
+    # tanque (0.70) y BFW abajo (x 0.70).
+    "desaireador": [
+        ("line", "o", 2, 22, 26, 22),
+        ("line", "o", 2, 40, 26, 40),
+        ("line", "o", 38, 2, 38, 10),
+        ("rect", "body_o", 26, 10, 24, 50, 3),
+        ("line", "d", 26, 20, 46, 20),
+        ("line", "d", 30, 30, 50, 30),
+        ("line", "d", 26, 40, 46, 40),
+        ("line", "d", 30, 50, 50, 50),
+        ("rect", "body_o", 8, 56, 84, 28, 14),
+        ("line", "d", 16, 66, 84, 66, (3, 2)),
+        ("line", "o", 92, 70, 98, 70),
+        ("line", "o", 70, 84, 70, 98),
+    ],
     # A3.7 — válvula de seguridad (PSV).  ISA 5.1: válvula de ÁNGULO con
     # resorte (entra por abajo, descarga de costado) sobre un ramal en T
     # de la línea protegida (la línea es el trazo inferior: puertos

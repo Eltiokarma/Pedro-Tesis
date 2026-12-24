@@ -55,6 +55,7 @@ SPECIFIC_EVIDENCE = [
     ("valve_text",        lambda ie, b, fs: ie.valve_text(b, fs)),
     ("prv_text",          lambda ie, b, fs: ie.prv_text(b, fs)),
     ("desuperheater_text", lambda ie, b, fs: ie.desuperheater_text(b, fs)),
+    ("deaerator_text",    lambda ie, b, fs: ie.deaerator_text(b, fs)),
     ("psv_text",          lambda ie, b, fs: ie.psv_text(b, fs)),
     ("sight_glass_text",  lambda ie, b, fs: ie.sight_glass_text(b, fs)),
     ("mixer_text",        lambda ie, b, fs: ie.mixer_text(b, fs)),

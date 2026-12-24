@@ -67,6 +67,8 @@ def test_roundtrip_ejemplo_real_solo_agrega_claves_nuevas():
                  # comportamiento previo)
                  "prv_set_pressure_bar", "dsh_target_T_C",
                  "dsh_sat_margin_K", "dsh_water_max_kg_h",
+                 # A3.3: desaireador (default 0 = inactivo)
+                 "da_pressure_bar", "da_vent_fraction", "da_steam_max_kg_h",
                  # A3.7: datos de la válvula de seguridad (default 0 = sin
                  # ajuste → comportamiento previo)
                  "psv_set_pressure_bar", "psv_capacity_kg_h",

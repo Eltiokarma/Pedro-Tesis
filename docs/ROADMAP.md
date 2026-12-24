@@ -191,8 +191,14 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
     orificio (ecuación de Napier).
   - A3.2 Tanque flash de revaporizado: condensado a alta P → vapor flash a
     baja P + condensado (fracción de flash por balance de entalpía con IF97).
-  - A3.3 Desaireador: mezcla retorno + makeup + vapor de calentamiento,
-    venteo; BFW saturado a la presión del desaireador.
+  - [x] ✅ 2026-12-24 (PR #175) A3.3 Desaireador: mezcla retorno + makeup +
+    vapor de calentamiento, venteo; BFW saturado a la presión del
+    desaireador.
+    *Hecho:* `"Deaerator — tray"` (tag DA): BFW líquido saturado a la P del
+    tanque (IF97), vapor por balance de entalpía, venteo como fracción
+    declarada del vapor (supuesto: el DOE #18 no da un valor), avisos de
+    sobra y falta de vapor. Límite analítico IF97: −0,07 % en el vapor.
+    Costo supuesto. Ver `docs/A3_3_DESAIREADOR.md`.
   - [x] ✅ 2026-12-24 (PR #168) A3.4 Estación reductora (PRV) y
     desobrecalentador (inyección de agua).
     *Hecho:* `"Valve — pressure reducing"` (tag PCV): salida en la presión

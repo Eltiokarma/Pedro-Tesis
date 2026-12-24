@@ -641,6 +641,7 @@ def _solve_mass_iteration(fs):
     propagated = []
     import safety_valve as _sv
     import steam_station as _ss
+    import deaerator as _da
     # HX de 4 puertos (2-in/2-out, lados que NO se mezclan): la propagación de
     # masa debe ser PORT-AWARE (cada lado conserva su propia masa), si no, con
     # ambos lados vivos quedan 2 salidas desconocidas y la regla de bloque no
@@ -745,6 +746,14 @@ def _solve_mass_iteration(fs):
                     if val > 0:
                         s_out.mass_flow = val
                         propagated.append((s_out.name, val))
+
+        # ── Desaireador activo (A3.3): vapor de calentamiento, BFW y
+        # venteo los fija su balance de entalpía (deaerator.py).
+        if _da.is_active_deaerator(b):
+            st = _da.deaerator_state(b, fs)
+            if st is not None:
+                propagated.extend(_da.apply_deaerator(b, fs, st))
+            continue
 
         # ── Desobrecalentador activo (A3.4): el agua de inyección la fija
         # el balance de entalpía hacia la T objetivo, no el balance de masa
@@ -1579,6 +1588,11 @@ def _solve_energy_iteration(fs, tol_T=0.5, skipped=None):
     for b in fs.blocks.values():
         if getattr(b, "cooling_tower_active", False):
             continue  # Moist-air/evaporation energy balance owns these outlets.
+        # A3.3: el desaireador activo fija las T de sus salidas (BFW
+        # saturado, venteo) con su propio balance de entalpía.
+        import deaerator as _da
+        if _da.is_active_deaerator(b):
+            continue
 
         ins  = [s for s in fs.streams.values() if s.dst == b.id and getattr(s, "stream_kind", "mass") == "mass"
                 and not getattr(s, "auto_aux", False)]
@@ -6025,6 +6039,9 @@ def solve(fs, max_iter=MAX_ITER):
             import steam_station as _ss
             _ss.solve_prvs(fs)
             _ss.solve_desuperheaters(fs)
+            # A3.3: desaireador (mensajes tras el lazo térmico).
+            import deaerator as _da
+            _da.solve_deaerators(fs)
             for _ in range(3):
                 if not _solve_mass_iteration(fs):
                     break
@@ -6194,6 +6211,9 @@ def solve(fs, max_iter=MAX_ITER):
         # A3.4: el agua del desobrecalentador depende de la T del vapor que
         # entra (p. ej. la de una PRV aguas arriba, que fija este lazo).
         _ss.solve_desuperheaters(fs)
+        # A3.3: el vapor del desaireador depende de las T de los retornos.
+        import deaerator as _da
+        _da.solve_deaerators(fs)
         for _ in range(max_iter):
             if not _solve_mass_iteration(fs):
                 break
@@ -6223,7 +6243,9 @@ def solve(fs, max_iter=MAX_ITER):
     result.propagated_temp = total_propagated_temp
     # A3.4: estado y avisos de la estación reductora, una sola vez, con
     # presiones y temperaturas finales.
-    for m in _ss.solve_prvs(fs) + _ss.solve_desuperheaters(fs):
+    import deaerator as _da
+    for m in (_ss.solve_prvs(fs) + _ss.solve_desuperheaters(fs)
+              + _da.solve_deaerators(fs)):
         if m.startswith(("✗", "❌")):
             result.energy_balance_errors.append(m)
         elif m.startswith("⚠"):

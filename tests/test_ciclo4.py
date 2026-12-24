@@ -292,6 +292,8 @@ def test_cobertura_catalogo_con_excepciones_explicitas():
                                                   # entran en A4
                                                   "Valve — pressure reducing",
                                                   "Attemperator — spray",
+                                                  # A3.3 (desaireador): A4
+                                                  "Deaerator — tray",
                                                   "Sight glass — flow"}
     assert sin_uso == sin_ejemplo_declarados, (
         f"eq_types sin ejemplo fuera de la excepción: "
