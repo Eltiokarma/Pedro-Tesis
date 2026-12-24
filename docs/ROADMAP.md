@@ -71,7 +71,7 @@
 7. **Formato de tareas (lo lee `docs/tablero.html`; no se edita a mano).**
    Cada tarea es una viñeta que empieza con su código (`0.3`, `A1`, `A3.7`,
    `C3a`): `- [ ]` pendiente, `- [~]` en curso, `- [x] ✅ fecha` hecha, con
-   «PR #173» cuando se conozca. Las subtareas van con sangría, con casilla o
+   «PR #N» cuando se conozca. Las subtareas van con sangría, con casilla o
    en viñeta simple (`- A3.1 …`; sin casilla, el ✅ la da por hecha). Una
    pendiente con una nota `*Avance fecha:*` cuenta como en curso. Las
    dependencias van en el texto de la tarea, antes de sus subtareas, como
