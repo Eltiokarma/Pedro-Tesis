@@ -250,8 +250,8 @@ SPECS: Dict[str, List[tuple]] = {
     # A3.8 — mirilla / visor de flujo en línea.  Misma figura que el
     # símbolo ISO 10628 'sight-glass' de pfd_symbols (cuerpo rectangular
     # con las dos diagonales) más los tramos de línea; puertos entrada /
-    # salida a media altura.  «Ojos de seguridad» = mirilla es una
-    # suposición pendiente de confirmar por Karma (ROADMAP §8).
+    # salida a media altura.  Son los «ojos de seguridad» del pedido
+    # (confirmado por Karma el 2026-12-24, ROADMAP §8).
     "mirilla": [
         ("line", "o", 8, 50, 26, 50),
         ("line", "o", 74, 50, 92, 50),

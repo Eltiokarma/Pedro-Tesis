@@ -641,6 +641,16 @@
    "codigo_pfd": "PFD-CWN-001",
    "builder": "_example_cw_natural",
    "archivo": "cw_natural.json"
+  },
+  {
+   "clave": "axial_compressor",
+   "label": "Compresor axial de turbina de gas (aire, relación 4,15)",
+   "categoria": "Física",
+   "nombre": "Compresor axial",
+   "capa": "Utilidades",
+   "codigo_pfd": "PFD-K-001",
+   "builder": "",
+   "archivo": "axial_compressor.json"
   }
  ]
 }
