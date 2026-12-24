@@ -732,7 +732,8 @@ def make_correlation_badges(block, on_open) -> Optional[QWidget]:
         corr = spec.get("correlation", "turton")
         source = spec.get("source", "")
         pc = ec.bare_module_cost(block.eq_type, float(getattr(block, "S", 0) or 0),
-                                 P_op_bar=float(getattr(block, "P_op_bar", 1.0) or 1.0))
+                                 P_op_bar=float(getattr(block, "P_op_bar", 1.0) or 1.0),
+                                 scale_above_max=not getattr(block, "S_locked", False))
     except Exception:
         return None
     year = EDICION_CORRELACION.get(corr, "")

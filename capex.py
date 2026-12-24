@@ -123,7 +123,9 @@ def compute_fci(fs,
         try:
             res = eq.bare_module_cost(b.eq_type, b.S, P_op_bar=p_op,
                                        year_target=year_target,
-                                       material=mat)
+                                       material=mat,
+                                       scale_above_max=not getattr(
+                                           b, "S_locked", False))
             cp_block  = res["Cp_target"] * b.n
             cbm_block = res["CBM"]       * b.n
         except Exception as e:

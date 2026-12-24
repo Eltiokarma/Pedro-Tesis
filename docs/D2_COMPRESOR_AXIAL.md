@@ -84,7 +84,8 @@ existente usaba el axial, así que **ningún golden se movió**; el diff de
   recorta S a 3000 kW (`equipment_sizing.py`, «clamped al S_max») y el
   ISBL del golden (3,26 M USD) corresponde a una máquina de 3000 kW. El
   recorte no se avisa en el estado del solver. No se cambió el caudal de
-  la fuente para meterlo en el rango.
+  la fuente para meterlo en el rango. *Propuesta en la sección D2.2 de
+  abajo (pendiente de Karma).*
 - El modelo no resuelve los escalonamientos (triángulos de velocidad,
   grado de reacción, número de etapas): el bloque es un balance de una
   sola sección con η isentrópica. La fuente diseña siete escalonamientos;
@@ -105,3 +106,135 @@ existente usaba el axial, así que **ningún golden se movió**; el diff de
   `d2_inspector_termo_*`, `d2_inspector_sizing_*` y
   `d2_inspector_diagnostico_*`. El diagrama de compresión del inspector
   dice «r=4.15, 1 etapa(s)» y la tarjeta de diagnóstico, «Etapas rec. 1».
+
+## D2.2 (propuesta, pendiente de Karma): costo fuera del rango de la correlación
+
+Rama `claude/zealous-johnson-qqt4r9-d2-2-rango`. **Propuesta para que
+Karma decida; no se adopta sin su aprobación.**
+
+### Problema
+
+El solver dimensiona los equipos sin `S_locked`
+(`flowsheet_solver._size_process_equipment` y `_size_heat_exchangers`) y
+recortaba el S calculado al rango de la correlación de costo **sin
+avisar**: el axial pide 3489 kW y se costeaba uno de 3000 kW; un
+compresor de 77 kW se costeaba como uno de 450 kW. El mismo recorte hacía
+el botón de auto-dimensionado (`equipment_sizing.auto_size_blocks`).
+
+### Medición en los 65 ejemplos
+
+`medir_rango.py` (script de la sesión: resuelve cada JSON y vuelve a
+llamar al sizer de cada bloque sin `S_locked`) encontró **42 equipos
+dimensionados por el solver fuera del rango**: 12 sobre el máximo, en 8
+ejemplos, y 30 bajo el mínimo. Aparte hay 42 equipos con S **fijado** por
+el usuario fuera de rango (WHB de 80–900 kg/h, compresores de 5–350 kW,
+mezcladores estáticos de 5–800 m³…): esos ya se extrapolaban con la
+regresión y `purchased_cost` lo avisa con `UserWarning`; esta propuesta no
+los toca.
+
+Sobre el máximo (los que mueven el ISBL):
+
+| Ejemplo | Bloque | Tipo | S del sizer | Rango |
+|---|---|---|---|---|
+| axial_compressor | K-101 | Compressor — axial | 3 489 kW | 450–3 000 |
+| cw_natural | SP-301 | Splitter — flow divider | 171,4 kg/s | 0,1–50 |
+| gas_sweet | SPL-101 | Splitter — flow divider | 79,3 kg/s | 0,1–50 |
+| gas_sweet | VLV-101 / VLV-102 | Valve — control globe | 368 m³/h | 0,1–200 |
+| hno3 | R-202 | Reactor — autoclave | 675,9 m³ | 1–15 |
+| industrial | TK-100 | Storage tank — cone roof | 136 761 m³ | 90–30 000 |
+| nested_recycle | R-101 | Reactor — CSTR (agitado) | 40 m³ | 0,1–35 |
+| parallel | R-101 / R-102 | Reactor — CSTR (agitado) | 50 m³ | 0,1–35 |
+| talara | M-GAS-AGRIO | Mixer — static | 19,8 m³ | 0,05–2 |
+| talara | R-WGS | Reactor — autoclave | 170,7 m³ | 1–15 |
+
+Bajo el mínimo (30; el costo no cambia): cw_natural CT-301; cyclone
+CP-101; hno3 K-301, K-401; industrial TK-300; ldpe E-COMP-1/2/3, K-102,
+K-103, E-PE; leche_gloria E-107; nested_recycle C-101; quimpac E-502;
+solvent_rec E-101, E-103; talara TK-AGUA-LAV, K-VAC, K-AIRE-FCK,
+K-H2-BOOST, E-H2-HEADER, E-GASOLEO; urea E-CO2-1/2/3/4, K-102/103/104,
+E-R101.
+
+### Qué propone
+
+- **Sobre el máximo:** S ya no se recorta (queda el que pide el sizer, a
+  la vista en el inspector) y el costo se **escala desde el máximo con la
+  regla de los seis décimos**, `Cp(S) = Cp(S_max)·(S/S_max)^0,6`, con el
+  mismo F_BM (`equipment_costs.bare_module_cost(scale_above_max=True)`).
+  Es continuo en S_max y no usa la regresión log-cuadrática fuera de su
+  rango. El aviso sugiere además la alternativa de N = ⌈S/S_max⌉ unidades
+  en paralelo.
+- **Bajo el mínimo:** se sigue costeando S_min (la unidad más chica de la
+  correlación, conservador), ahora con aviso.
+- **Aviso** `[W-SIZE-RANGE]` en el canal advisory `awareness_warnings`:
+  se ve en «Resultado del solver» y **no cambia `overall_status`** (ningún
+  umbral de estado cambia). En el inspector, bajo «Rango válido Turton»,
+  una línea ámbar lo repite.
+- Los S fijados por el usuario (`S_locked`) siguen exactamente como antes.
+- Callers que pasan `scale_above_max = not S_locked`: `capex.compute_fci`,
+  `flowsheet_export` (tabla de equipos y CBM), el pie de CAPEX del
+  inspector, la ficha técnica y la fila de correlación del inspector de HX.
+
+Fuente de la regla: Turton et al., *Analysis, Synthesis and Design of
+Chemical Processes*, cap. 7, relación costo-capacidad
+`C_a/C_b = (A_a/A_b)^n` con n ≈ 0,6 como exponente genérico (la tabla del
+capítulo da n por equipo). **Página no verificada en esta sesión** (no hay
+copia del libro a la mano); el exponente 0,6 es el genérico, no el de cada
+equipo.
+
+### Alternativas consideradas
+
+| | Sobre el máximo | Contra |
+|---|---|---|
+| Antes | recorta a S_max, sin aviso | subestima en silencio |
+| Extrapolar la regresión | log-cuadrática fuera de rango | Turton dice que no es válida; puede dar costos absurdos |
+| **(a) seis décimos (propuesta)** | Cp(S_max)·(S/S_max)^0,6 | exponente genérico; sigue siendo una extrapolación |
+| (b) N unidades en paralelo | N·Cp(S/N), N = ⌈S/S_max⌉ | salta en cada múltiplo de S_max y cambia el diseño (46 autoclaves en hno3, 5 tanques en industrial); un axial de 3,5 MW existe como una sola máquina |
+
+Se eligió (a) porque mantiene una máquina (lo que dibuja el flowsheet),
+es continua y mueve menos el ISBL; (b) queda como sugerencia en el aviso.
+
+### Goldens movidos (solo la clave `ISBL`)
+
+Regenerados con el mismo `export_examples.golden`, verificando que en
+cada ejemplo **solo** difiere `ISBL` (estado, hashes y sumas iguales):
+
+| Ejemplo | ISBL antes (USD) | ISBL (a) propuesta | Δ | ISBL con (b), referencia |
+|---|---|---|---|---|
+| axial_compressor | 3 256 988,69 | 3 566 080,44 | +9,49 % | 4 529 355,39 |
+| cw_natural | 5 553 210,33 | 5 562 134,65 | +0,16 % | 5 575 175,70 |
+| gas_sweet | 13 497 457,85 | 14 062 374,84 | +4,19 % | 14 518 224,82 |
+| hno3 | 10 637 955,30 | 11 957 697,96 | +12,41 % | 17 388 877,05 |
+| industrial | 244 101 768,95 | 248 265 904,92 | +1,71 % | 254 211 329,07 |
+| nested_recycle | 3 762 378,35 | 3 819 849,90 | +1,53 % | 4 097 364,05 |
+| parallel | 1 398 423,58 | 1 727 243,22 | +23,51 % | 2 325 834,19 |
+| talara | 50 957 046,24 | 51 487 845,55 | +1,04 % | 52 733 252,79 |
+
+Justificación: con el recorte, el ISBL de esos ocho correspondía a
+equipos más chicos que los que el sizer pide; todos suben. Si Karma
+prefiere (b), las cifras de la última columna son las que quedarían.
+
+### Pruebas (`tests/test_d2_2_rango.py`)
+
+Identidad de la regla (CBM escalado = CBM(S_max)·(S/S_max)^0,6 a 1e-12),
+continuidad en S_max, sin cambio dentro del rango, N de la alternativa,
+el axial con S = 3489,36 kW, aviso y estado `ok`, la diferencia de ISBL
+igual a la del K-101, bajo el mínimo (cyclone CP-101 a 450 kW con aviso)
+y S fijado sin escalado (hda_full E-101).
+
+### Capturas
+
+`tools/capturas_d2_2.py` (Qt offscreen): inspector de K-101 (Identidad:
+S 3000 → 3489,362 kW, línea ámbar, CAPEX del pie 1,62 → 1,77 M USD) y
+«Resultado del solver» con la tarjeta de conciencia física abierta:
+`docs/capturas/d2_2_{inspector,informe}_{antes,despues}_{claro,oscuro}.png`.
+El fondo claro del cuerpo del informe en tema oscuro es previo (pendiente
+del Frente B, ver D3.4).
+
+### Queda para Karma
+
+- ¿(a) seis décimos, (b) N en paralelo, u otra correlación que cubra el
+  rango (p. ej. Sinnott o un catálogo, A7)?
+- ¿Aplicar lo mismo a los S **fijados** fuera de rango (42 equipos que hoy
+  se extrapolan con la regresión)? Movería más goldens.
+- El exponente por equipo (tabla del cap. 7 de Turton) en vez del 0,6
+  genérico, con página.

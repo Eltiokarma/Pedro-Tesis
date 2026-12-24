@@ -523,7 +523,9 @@ def datasheet_spec(block, fs) -> dict:
         if s_val > 0 and block.eq_type in ec.EQUIPMENT_DATA:
             r = ec.bare_module_cost(block.eq_type, s_val,
                                     P_op_bar=p_bar or 1.0,
-                                    material=material)
+                                    material=material,
+                                    scale_above_max=not getattr(
+                                        block, "S_locked", False))
             costos = {"correlacion": spec.get("correlation", "turton"),
                       "source": spec.get("source", ""),
                       "Cp_target": round(r["Cp_target"], 0),
