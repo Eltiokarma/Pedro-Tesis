@@ -1383,7 +1383,10 @@ class StreamInspectorPanel(QWidget):
         _row("Cp de la mezcla", f"{cp:.3f}" if cp else None, "kJ/kg·K")
         try:
             import stream_enthalpy as _se
-            h = _se.specific_enthalpy_kJ_kg(comp, T_C, phase, vfrac)
+            # Con la presión de la corriente: el vapor de agua pura usa IF97,
+            # igual que el solver (A2).
+            h = _se.specific_enthalpy_kJ_kg(comp, T_C, phase, vfrac,
+                                            getattr(s, "pressure_bar", None))
             _row("h específica", f"{h:.1f}" if h is not None else None, "kJ/kg")
         except Exception:
             _row("h específica", None)

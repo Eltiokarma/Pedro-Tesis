@@ -34,7 +34,13 @@ def test_compressor_power_equals_enthalpy_rise_plus_rejected_heat(component, tin
     assert b.duty > dh > 0
     assert b._q_mechanical_loss_kW > 0
     assert b._n_stages == (1 if ratio == 3 else 2)
-    assert b._q_intercool_kW == pytest.approx((b._n_stages-1)*dh, rel=1e-8)
+    if component != "water":
+        # Gas ideal: h no depende de p, el interenfriador a T de entrada
+        # retira el Δh de cada etapa. El vapor de agua pura usa IF97 (A2),
+        # cuya h sí depende de p; ahí basta el cierre de primera ley de arriba.
+        assert b._q_intercool_kW == pytest.approx((b._n_stages-1)*dh, rel=1e-8)
+    else:
+        assert b._q_intercool_kW >= 0
     design = design_compressor_for_block(b, fs)
     assert design["W_act_kW"] == pytest.approx(b.duty, rel=1e-10)
     assert design["T_out_C"] == pytest.approx(out.temperature, abs=1e-8)
@@ -86,7 +92,7 @@ def test_incompatible_locked_compressor_temperature_is_an_error():
 def test_power_cycles_expand_to_saturated_wet_steam_with_closed_first_law(example):
     import json
     from pathlib import Path
-    from steam_expander import saturation_temperature_C
+    import steam_tables
 
     data = Path(__file__).resolve().parents[1]/"data"/"examples"/f"{example}.json"
     fs = Flowsheet.from_dict(json.loads(data.read_text(encoding="utf-8")))
@@ -97,7 +103,9 @@ def test_power_cycles_expand_to_saturated_wet_steam_with_closed_first_law(exampl
     outlet = next(s for s in fs.streams.values() if s.src == turbine.id)
     assert outlet.phase == "two_phase"
     assert 0 < outlet.vapor_fraction < 1
-    assert outlet.temperature == pytest.approx(saturation_temperature_C(outlet.pressure_bar), abs=1e-7)
+    # Saturación IAPWS-IF97 a la presión de descarga (A2).
+    t_sat = steam_tables.saturation_temperature_K(outlet.pressure_bar / 10) - 273.15
+    assert outlet.temperature == pytest.approx(t_sat, abs=1e-7)
     delta_h = stream_enthalpy_kW(outlet)-stream_enthalpy_kW(feed)
     assert turbine.duty < 0
     assert delta_h == pytest.approx(turbine.duty-turbine._q_mechanical_loss_kW,
