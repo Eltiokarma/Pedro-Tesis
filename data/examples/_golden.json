@@ -148,7 +148,7 @@
   "hash_temperature": "de6b26005300ec2c",
   "hash_vapor_fraction": "8d025d1e2b1efb5d",
   "mass_errors": 0,
-  "max_energy_imbalance": 720.106501,
+  "max_energy_imbalance": 599.53876,
   "max_mass_imbalance": 0.0,
   "n_blocks": 2,
   "n_streams": 3,
@@ -397,7 +397,7 @@
   "sum_abs_pressure_bar": 6.712,
   "sum_abs_temperature": 450.0,
   "sum_abs_vapor_fraction": 0.0,
-  "sum_duty": 57.246372
+  "sum_duty": 57.152191
  },
  "dist_eth_az": {
   "ISBL": 1529757.2,
@@ -448,7 +448,7 @@
   "hash_temperature": "2003c722c5539600",
   "hash_vapor_fraction": "85420e67c05ec209",
   "mass_errors": 0,
-  "max_energy_imbalance": 1951.034308,
+  "max_energy_imbalance": 1951.480421,
   "max_mass_imbalance": 0.0,
   "n_blocks": 3,
   "n_streams": 6,
@@ -720,12 +720,12 @@
   "sum_duty": 9.350703
  },
  "industrial": {
-  "ISBL": 244101548.95,
+  "ISBL": 244101768.95,
   "energy_errors": 0,
   "hash_composition": "601d7c304ce96c66",
-  "hash_mass_flow": "d7d696693e760946",
+  "hash_mass_flow": "c6cdb7fd72e9c020",
   "hash_pressure_bar": "0522bc3ed96da737",
-  "hash_temperature": "b20a27ac30ec7848",
+  "hash_temperature": "99660ffe0c6fdf9a",
   "hash_vapor_fraction": "1978eb3770dba615",
   "mass_errors": 0,
   "max_energy_imbalance": 6062.641872,
@@ -733,11 +733,11 @@
   "n_blocks": 30,
   "n_streams": 35,
   "overall_status": "ok",
-  "sum_abs_mass_flow": 16925668.491146,
+  "sum_abs_mass_flow": 16934897.54638,
   "sum_abs_pressure_bar": 1093.578,
-  "sum_abs_temperature": 2853.664441,
+  "sum_abs_temperature": 2854.347933,
   "sum_abs_vapor_fraction": 2.0,
-  "sum_duty": -3824.66317
+  "sum_duty": -3824.485019
  },
  "ldpe": {
   "ISBL": 4361120.48,
@@ -777,7 +777,7 @@
   "sum_abs_pressure_bar": 215.781,
   "sum_abs_temperature": 1221.0,
   "sum_abs_vapor_fraction": 0.0,
-  "sum_duty": 473.717536
+  "sum_duty": 473.202293
  },
  "letdown": {
   "ISBL": 33356.69,
@@ -845,19 +845,19 @@
   "hash_composition": "016ed1fd1532eae9",
   "hash_mass_flow": "c4b8a1df032c2844",
   "hash_pressure_bar": "68276d042fbdd894",
-  "hash_temperature": "18c5c4b8ead42356",
-  "hash_vapor_fraction": "ee30792d42586e46",
+  "hash_temperature": "5bd533bb35451e76",
+  "hash_vapor_fraction": "aee87dfcd3638022",
   "mass_errors": 0,
-  "max_energy_imbalance": 0.121719,
+  "max_energy_imbalance": 0.110574,
   "max_mass_imbalance": 0.0,
   "n_blocks": 4,
   "n_streams": 5,
   "overall_status": "ok",
   "sum_abs_mass_flow": 500.0,
   "sum_abs_pressure_bar": 121.213,
-  "sum_abs_temperature": 420.767923,
-  "sum_abs_vapor_fraction": 0.868439,
-  "sum_duty": 0.279216
+  "sum_abs_temperature": 420.807548,
+  "sum_abs_vapor_fraction": 0.800996,
+  "sum_duty": 0.268071
  },
  "parallel": {
   "ISBL": 1398423.58,
@@ -957,7 +957,7 @@
   "sum_abs_pressure_bar": 7.091,
   "sum_abs_temperature": 390.0,
   "sum_abs_vapor_fraction": 0.0,
-  "sum_duty": 54.418491
+  "sum_duty": 54.282655
  },
  "potato_chips": {
   "ISBL": 720950.11,
@@ -968,7 +968,7 @@
   "hash_temperature": "c625a54573789869",
   "hash_vapor_fraction": "12f678475691b9b8",
   "mass_errors": 0,
-  "max_energy_imbalance": 5.324993,
+  "max_energy_imbalance": 5.481595,
   "max_mass_imbalance": 0.0,
   "n_blocks": 3,
   "n_streams": 5,
@@ -997,7 +997,7 @@
   "sum_abs_pressure_bar": 46.708,
   "sum_abs_temperature": 1764.186094,
   "sum_abs_vapor_fraction": 1.0,
-  "sum_duty": 11.836948
+  "sum_duty": 11.636201
  },
  "rankine": {
   "ISBL": 7039875.0,
@@ -1005,19 +1005,19 @@
   "hash_composition": "016ed1fd1532eae9",
   "hash_mass_flow": "c4b8a1df032c2844",
   "hash_pressure_bar": "68276d042fbdd894",
-  "hash_temperature": "76c863567963f1ad",
-  "hash_vapor_fraction": "7fbb5008f217ff9c",
+  "hash_temperature": "803ed0b7c3a3ca34",
+  "hash_vapor_fraction": "cc7f9e4496510f61",
   "mass_errors": 0,
-  "max_energy_imbalance": 0.1423,
+  "max_energy_imbalance": 0.139618,
   "max_mass_imbalance": 0.0,
   "n_blocks": 4,
   "n_streams": 5,
   "overall_status": "ok",
   "sum_abs_mass_flow": 500.0,
   "sum_abs_pressure_bar": 121.213,
-  "sum_abs_temperature": 590.767923,
-  "sum_abs_vapor_fraction": 0.959419,
-  "sum_duty": 0.299797
+  "sum_abs_temperature": 590.807548,
+  "sum_abs_vapor_fraction": 0.932396,
+  "sum_duty": 0.297115
  },
  "reformer_whb": {
   "ISBL": 21515967.35,
@@ -1077,7 +1077,7 @@
   "sum_abs_pressure_bar": 7.291,
   "sum_abs_temperature": 342.408096,
   "sum_abs_vapor_fraction": 0.0,
-  "sum_duty": 56.017222
+  "sum_duty": 55.764164
  },
  "sidedraw": {
   "ISBL": 36578.39,
@@ -1117,7 +1117,7 @@
   "sum_abs_pressure_bar": 226.013,
   "sum_abs_temperature": 2272.651726,
   "sum_abs_vapor_fraction": 1.0,
-  "sum_duty": -30.480352
+  "sum_duty": -20.970836
  },
  "soap": {
   "ISBL": 2125566.57,
@@ -1160,24 +1160,24 @@
   "sum_duty": -1058.93354
  },
  "steam_turbine": {
-  "ISBL": 1859622.99,
+  "ISBL": 1856654.29,
   "energy_errors": 0,
   "hash_composition": "09825fec8d857615",
   "hash_mass_flow": "f9379f2663c89c42",
   "hash_pressure_bar": "6c08920d68cb3829",
-  "hash_temperature": "0e15b785d27d858f",
+  "hash_temperature": "42d78a7e408c2b3a",
   "hash_vapor_fraction": "c7a21b16b80fff6e",
   "mass_errors": 0,
-  "max_energy_imbalance": 33.613612,
+  "max_energy_imbalance": 33.49278,
   "max_mass_imbalance": 0.0,
   "n_blocks": 1,
   "n_streams": 2,
   "overall_status": "ok",
   "sum_abs_mass_flow": 100000.0,
   "sum_abs_pressure_bar": 44.0,
-  "sum_abs_temperature": 588.34635,
+  "sum_abs_temperature": 567.605053,
   "sum_abs_vapor_fraction": 2.0,
-  "sum_duty": -638.658632
+  "sum_duty": -636.362811
  },
  "sugar": {
   "ISBL": 53814262.08,
@@ -1197,7 +1197,7 @@
   "sum_abs_pressure_bar": 14.752,
   "sum_abs_temperature": 1345.0,
   "sum_abs_vapor_fraction": 0.0,
-  "sum_duty": 44729.09232
+  "sum_duty": 44527.182443
  },
  "sulfuric": {
   "ISBL": 979147.16,
@@ -1237,7 +1237,7 @@
   "sum_abs_pressure_bar": 1950.18625,
   "sum_abs_temperature": 18648.975083,
   "sum_abs_vapor_fraction": 4.861,
-  "sum_duty": 6195.205824
+  "sum_duty": 6235.624528
  },
  "urea": {
   "ISBL": 6311900.12,
@@ -1257,7 +1257,7 @@
   "sum_abs_pressure_bar": 1093.784124,
   "sum_abs_temperature": 1703.302596,
   "sum_abs_vapor_fraction": 4.0,
-  "sum_duty": 28.683777
+  "sum_duty": 28.568839
  },
  "water_treat": {
   "ISBL": 5344011.21,

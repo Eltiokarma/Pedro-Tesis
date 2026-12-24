@@ -42,3 +42,9 @@ resultado · qué quedó pendiente.
   4 honestos, 2 a D3.1 (bug de Underwood que también mueve `ethylene_crk`),
   `centrifuge` a D4 y `boiler_ft` a A2; barrido 64/64 con 8 `warning` ·
   pendiente: D3.1 a D3.4.
+- 2026-12-15 · A2.1 y A2.2 (IF97 en el solver) · PR #162 · el vapor de
+  agua pura (≤ 1 ppm de otras especies) usa IF97 con H_REF = 104,838 kJ/kg;
+  turbina y compresor de vapor por IF97; 16/64 goldens movidos, todos con
+  vapor de agua pura, justificados en `docs/A2_IF97_SOLVER.md`; barrido
+  físico 64/64 con los mismos 10 warnings · pendiente: A2.3–A2.6 y revisar
+  ejemplos con vapor bajo su saturación.
