@@ -65,3 +65,9 @@ resultado · qué quedó pendiente.
   los números del CSV con 1,5e-9 de tolerancia y el texto exacto; reproduce
   el fallo del CI de #161 (…653 frente a …654) y deja de fallar ·
   pendiente: nada.
+- 2026-12-24 · A3.1 · PR #169 · Trampa de vapor (`Steam trap`): descarga
+  revaporizada con la h del solver (Σṁh a 1e-12), vapor retenido y fallada
+  abierta con Napier (C = 0,60 del DOE, diámetro supuesto); título frente
+  a IF97 puro 0,068 % de h_fg; 20 tests; gates 64/64, 8 `warning` ·
+  pendiente: verificar la página del DOE contra el PDF, decidir si la fuga
+  tira vapor del cabezal (§8).
