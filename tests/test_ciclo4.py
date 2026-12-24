@@ -289,6 +289,8 @@ def test_cobertura_catalogo_con_excepciones_explicitas():
     # del lazo de vapor (A4), no se agrega a ejemplos existentes.
     sin_ejemplo_declarados = _INTERNOS_COLUMNA | {"Compressor — axial",
                                                   "Sight glass — flow"}
+    # A3.1: la trampa de vapor también entra recién en el ejemplo A4.
+    sin_ejemplo_declarados |= {"Steam trap"}
     assert sin_uso == sin_ejemplo_declarados, (
         f"eq_types sin ejemplo fuera de la excepción: "
         f"{sorted(sin_uso - sin_ejemplo_declarados)}; "

@@ -276,6 +276,16 @@ SIGHT_GLASS_PORTS = {
     "salida":         ("right",  0.50),
 }
 
+# A3.1 — trampa de vapor (modelo en steam_trap.py): entra condensado (y
+# el vapor que llegue) por la izquierda, descarga al retorno por la
+# derecha y el vapor retenido sigue en el sistema de vapor por arriba
+# (opcional: trampa de pierna de drenaje de un cabezal).
+STEAM_TRAP_PORTS = {
+    "entrada":        ("left",   0.56),
+    "descarga":       ("right",  0.56),
+    "vapor":          ("top",    0.50),
+}
+
 # Boiler de vapor (caldera) — recibe agua + combustible, produce
 # vapor a varios niveles + tiene blowdown y chimenea.
 BOILER_PORTS = {
@@ -498,6 +508,8 @@ EQUIPMENT_PORTS = {
     "Valve — control globe":         VALVE_PORTS,
     "Valve — relief":                PSV_PORTS,
     "Sight glass — flow":            SIGHT_GLASS_PORTS,
+    # A3.1 — trampa de vapor
+    "Steam trap":                    STEAM_TRAP_PORTS,
     "Valve — 3-way":                 SPLITTER_PORTS,  # 1 in, 2 out
 
     # Utilities (planta de servicios)
@@ -588,6 +600,9 @@ ISA_PREFIX = {
     "Valve — relief":                "PSV",
     # ISA 5.1, tabla 1: F (flujo) + G (vidrio, dispositivo de visión).
     "Sight glass — flow":            "FG",
+    # A3.1 — trampa de vapor: ST (steam trap), tag usual en P&ID de vapor
+    # (ISA 5.1 no le asigna letra propia; es un accesorio de línea).
+    "Steam trap":                    "ST",
     "Valve — 3-way":                 "FV",
 
     # Utilities — caldera B-101, torre CT-101
@@ -768,6 +783,8 @@ LABOR_CLASSIFICATION = {
     "Packing — structured":         "excluded",
     # Accesorio de línea, no equipo con operador (A3.8).
     "Sight glass — flow":           "excluded",
+    # A3.1 — accesorio de línea, no equipo con operador.
+    "Steam trap":                   "excluded",
 }
 
 # default para los que no estén en el dict arriba: non-particulate

@@ -615,6 +615,9 @@ _ACTIVE_SCC_BLOCK_IDS: set = set()
 def _has_material_producer(fs, stream):
     """A unit-operation result cannot be redefined by downstream closure."""
     source = fs.blocks.get(stream.src)
+    import steam_trap as _trap  # A3.1: la trampa fija sus salidas
+    if source is not None and _trap.is_trap(source):
+        return True
     return bool(source and (getattr(source, "reactions", None) or getattr(source, "custom_reactions", None) or any(
         getattr(source, flag, False) for flag in
         ("cooling_tower_active", "lumped_yield_active", "component_recovery_active", "flash_active", "column_active",
@@ -640,6 +643,7 @@ def _solve_mass_iteration(fs):
     de solve(), si no los valores viejos persisten."""
     propagated = []
     import safety_valve as _sv
+    import steam_trap as _trap  # A3.1
     # HX de 4 puertos (2-in/2-out, lados que NO se mezclan): la propagación de
     # masa debe ser PORT-AWARE (cada lado conserva su propia masa), si no, con
     # ambos lados vivos quedan 2 salidas desconocidas y la regla de bloque no
@@ -758,6 +762,14 @@ def _solve_mass_iteration(fs):
                     if abs(s_out.mass_flow - val) > 1e-9:
                         s_out.mass_flow = max(0.0, val)
                         propagated.append((s_out.name, s_out.mass_flow))
+            continue
+
+        # ── A3.1 trampa de vapor: el reparto descarga/vapor retenido y el
+        # estado de la descarga los fija steam_trap (misma regla que
+        # solve_steam_traps), no el balance genérico.
+        if _trap.is_trap(b):
+            if _trap.apply_trap(b, fs):
+                propagated.extend((s.name, s.mass_flow) for s in outs)
             continue
 
         # S2-B (refinado §3): un tear activo NO puede deducirse en su bloque
@@ -1567,6 +1579,16 @@ def _solve_energy_iteration(fs, tol_T=0.5, skipped=None):
     for b in fs.blocks.values():
         if getattr(b, "cooling_tower_active", False):
             continue  # Moist-air/evaporation energy balance owns these outlets.
+        # A3.1: la trampa fija T, fase y título de sus salidas con la misma
+        # función de entalpía (steam_trap.apply_trap); re-evaluarla aquí
+        # sigue los cambios de T de su entrada dentro del lazo térmico.
+        import steam_trap as _trap
+        if _trap.is_trap(b):
+            if _trap.apply_trap(b, fs):
+                propagated.extend(
+                    (s.name, s.temperature) for s in fs.streams.values()
+                    if s.src == b.id)
+            continue
 
         ins  = [s for s in fs.streams.values() if s.dst == b.id and getattr(s, "stream_kind", "mass") == "mass"
                 and not getattr(s, "auto_aux", False)]
@@ -3573,6 +3595,11 @@ def solve_pressure_propagation(fs):
             # P_in disponible?  Necesita TODOS los inputs con P resuelta
             ins_with_p = [s for s in ins if s.pressure_bar > 0]
             if len(ins_with_p) != len(ins):
+                continue
+            # A3.1: la P de las salidas de una trampa la fija su modelo
+            # (contrapresión declarada; vapor retenido a la P de entrada).
+            import steam_trap as _trap
+            if _trap.is_trap(b):
                 continue
             # ΔP del bloque
             dp_block = getattr(b, "delta_p_bar", 0.0)
@@ -5998,6 +6025,10 @@ def solve(fs, max_iter=MAX_ITER):
             # PSV (A3.7): sus mensajes se reportan una sola vez, tras el
             # solver hidráulico, cuando la P de entrada ya es la final.
             solve_safety_valves(fs)
+            # A3.1 trampas de vapor: mensajes una sola vez, tras el
+            # solver hidráulico (la descarga depende de P de entrada).
+            import steam_trap as _trap
+            _trap.solve_steam_traps(fs)
             for _ in range(3):
                 if not _solve_mass_iteration(fs):
                     break
@@ -6143,6 +6174,10 @@ def solve(fs, max_iter=MAX_ITER):
             result.energy_balance_errors.append(m)
         elif m.startswith("⚠"):
             result.energy_warnings.append(m)
+    # A3.1: la trampa depende de la P de su entrada (igual que la PSV).
+    # Sus mensajes se reportan tras el lazo térmico (T de entrada final).
+    import steam_trap as _trap
+    _trap.solve_steam_traps(fs)
 
     # Couple thermal propagation and demand-driven utility mass. A steam
     # demand evaluated before the feed temperature settles is only a guess.
@@ -6182,6 +6217,12 @@ def solve(fs, max_iter=MAX_ITER):
     skipped_temp = []
     _solve_energy_iteration(fs, tol_T=1e-5, skipped=skipped_temp)
     result.propagated_temp = total_propagated_temp
+    # A3.1: mensajes de las trampas con el estado final.
+    for m in _trap.solve_steam_traps(fs):
+        if m.startswith(("✗", "❌")):
+            result.energy_balance_errors.append(m)
+        elif m.startswith("⚠"):
+            result.energy_warnings.append(m)
     # auto-propagar composiciones para bloques no-reactivos
     auto_propagate_compositions(fs)
     # numerar streams topológicamente (para display en pills)
