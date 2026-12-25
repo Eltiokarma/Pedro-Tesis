@@ -159,7 +159,7 @@ resultado · qué quedó pendiente.
   detectado en los 5 (criterio original ×10 con `met: false` en EnergyPlus);
   sin omc el script informa «omitido» · pendiente: v2/v3, gravedad, reactor,
   ejemplo MSL con componentes y trabajo de CI con omc.
-- 2026-12-25 · D1.3 (avance, sigue abierta) · PR #NNN · H^R de
+- 2026-12-25 · D1.3 (avance, sigue abierta) · PR #203 · H^R de
   Peng-Robinson frente a datos publicados de NIST WebBook en 9 fluidos
   (comparación, no reproducción): criterio fijado antes de calcular, 10 % de
   H^R, cumplido en 4 (n-butano +3,2 %, propano +4,2 %, amoníaco +3,5 %,

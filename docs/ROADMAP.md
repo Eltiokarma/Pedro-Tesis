@@ -446,7 +446,7 @@ que los propios documentos dejaron escritos:
   - [ ] D1.3 Reproducir un caso publicado de H^R (Smith-Van Ness-Abbott o
     Poling-Prausnitz-O'Connell con página, o NIST WebBook si la red lo
     permite).
-    *Avance 2026-12-25 (PR #NNN): comparado con datos publicados de NIST
+    *Avance 2026-12-25 (PR #203): comparado con datos publicados de NIST
     WebBook en 9 fluidos. El criterio fijado antes de calcular (10 % de
     H^R) se cumple en 4 y no en 5 (metanol, CH₄, CO₂, N₂, H₂); el absoluto
     (0,10·RT), en los 9. No es reproducción de PR: falta un H^R publicado
