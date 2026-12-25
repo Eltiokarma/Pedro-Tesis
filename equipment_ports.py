@@ -1186,10 +1186,69 @@ COOLING_TOWER_EQ_TYPES = (
     "Cooling tower — natural draft",
 )
 
+# Acercamiento mínimo entre el servicio y el proceso para elegir un nivel
+# factible [K].  SUPUESTOS, sin fuente verificada en el repo:
+#  · calentamiento con vapor: 10 K, la heurística habitual de approach
+#    mínimo para fluidos (Turton, tabla de heurísticas de intercambiadores;
+#    citada de memoria, sin página).  El comentario anterior prometía 20 °C
+#    pero los umbrales 120/200/260 °C no lo cumplían.
+#  · agua de enfriamiento: 5 K sobre su suministro de 30 °C en el extremo
+#    frío (una salida de proceso a 35 °C sigue con CW; a 30 °C o menos, no).
+MIN_APPROACH_K = 10.0
+MIN_APPROACH_CW_K = 5.0
 
-def autoselect_heat_source(eq_type, duty_kw, T_avg):
+STEAM_HEATING_LEVELS = ("steam_LP", "steam_MP", "steam_HP")
+
+
+def utility_service_temperature(util_key):
+    """T del lado servicio que limita la factibilidad [°C]: T_sat IF97 a la
+    presión declarada para el vapor de calefacción; T de suministro (borde
+    bajo de T_range) para el agua de enfriamiento y el refrigerante; None
+    si no aplica."""
+    util = UTILITIES.get(util_key) or {}
+    if util_key in STEAM_HEATING_LEVELS:
+        import steam_utilities as su
+        p = su.utility_pressure_bar_a(util)
+        if p is not None:
+            return su.saturation_temperature_C(p)
+    if util.get("type") == "cooling":
+        return float(util["T_range"][0])
+    return None
+
+
+def process_temperature_range(fs, block):
+    """(T_min, T_max) de las SALIDAS de proceso del bloque [°C]: la T que
+    el servicio tiene que alcanzar (la entrada fría de un mezclador o de un
+    absorbedor no limita).  Sin auxiliares ni corrientes de servicio o
+    ambiente; si el bloque no tiene salidas de proceso, sobre todas sus
+    corrientes de proceso; (None, None) si no tiene ninguna."""
+    def _proc(s):
+        return (not getattr(s, "auto_aux", False)
+                and (s.role or "") not in ("utility", "ambient")
+                and s.temperature is not None)
+    ts = [s.temperature for s in fs.streams.values()
+          if s.src == block.id and _proc(s)]
+    if not ts:
+        ts = [s.temperature for s in fs.streams.values()
+              if (s.src == block.id or s.dst == block.id) and _proc(s)]
+    if not ts:
+        return None, None
+    return min(ts), max(ts)
+
+
+def autoselect_heat_source(eq_type, duty_kw, T_avg, T_min=None, T_max=None):
     """Elige la utility apropiada para un bloque dado su tipo,
-    duty (kW) y temperatura promedio del proceso (°C).
+    duty (kW) y temperaturas del proceso (°C).
+
+    Calentamiento: el nivel de vapor más bajo cuya T_sat IF97 supera la T
+    MÁXIMA de salida del proceso en ``MIN_APPROACH_K``; si ninguno
+    alcanza, fuel_gas.  Enfriamiento: agua de enfriamiento si la T MÍNIMA
+    de salida del proceso queda ``MIN_APPROACH_CW_K`` sobre su suministro;
+    si no, refrigeración.  Sin ``T_min``/``T_max`` se usa ``T_avg`` (bloque sin
+    corrientes).  Antes se comparaba T_avg con 120/200/260 °C, sobre las
+    T_sat de 159/188/252 °C, y CW con T_avg > 30 °C aunque la salida
+    quedara bajo el suministro (docs/A2_IF97_SOLVER.md, «Servicio
+    factible»).
 
     Returns:
         clave de UTILITIES o '' si duty=0 (adiabático).
@@ -1210,14 +1269,13 @@ def autoselect_heat_source(eq_type, duty_kw, T_avg):
         # «Hornos de proceso: combustible».
         return "fuel_gas"
     if duty_kw > 0:
-        # heating: elegir steam según T del proceso (con ΔT mínimo
-        # de 20°C entre utility y proceso)
-        if T_avg < 120:
-            return "steam_LP"
-        if T_avg < 200:
-            return "steam_MP"
-        if T_avg < 260:
-            return "steam_HP"
+        # heating: el nivel de vapor más bajo que calienta la salida del
+        # proceso con el acercamiento mínimo; si no alcanza, combustible.
+        T_need = (T_max if T_max is not None else T_avg) + MIN_APPROACH_K
+        for key in STEAM_HEATING_LEVELS:
+            T_sat = utility_service_temperature(key)
+            if T_sat is not None and T_sat >= T_need:
+                return key
         return "fuel_gas"
 
     # duty_kw < 0  → cooling
@@ -1239,22 +1297,32 @@ def autoselect_heat_source(eq_type, duty_kw, T_avg):
             return "bfw_to_steam_LP"
     # Resto de coolers: agua o refrigerante (la advertencia de "alta T,
     # debería ser WHB" la emite size_heat_exchanger en sus diagnostics).
-    if T_avg > 30:      # frontera = T de suministro de CW (30 °C típico)
+    # CW solo si la salida del proceso queda sobre su suministro (30 °C)
+    # con el acercamiento mínimo; si no, refrigeración (no hay servicio de
+    # agua helada en UTILITIES y no se agregan precios).
+    T_low = T_min if T_min is not None else T_avg
+    if T_low >= utility_service_temperature("cooling_water") + MIN_APPROACH_CW_K:
         return "cooling_water"
     return "refrigeration"
 
 
-def resolve_heat_source(b, T_avg):
+def resolve_heat_source(b, T_avg, fs=None):
     """Resuelve la utility de un bloque respetando heat_source_locked.
 
     · heat_source_locked=True → devuelve b.heat_source LITERAL (incluso
       vacío) — el user forzó la utility, no se auto-selecciona.
-    · si no, usa b.heat_source si está seteado, o autoselect.
+    · si no, usa b.heat_source si está seteado, o autoselect.  Con ``fs``
+      la autoselección mira la T mínima y máxima del proceso (factibilidad);
+      sin él, solo ``T_avg``.
     """
     if getattr(b, "heat_source_locked", False):
         return getattr(b, "heat_source", "") or ""
-    return (getattr(b, "heat_source", "") or
-            autoselect_heat_source(b.eq_type, b.duty, T_avg))
+    if getattr(b, "heat_source", ""):
+        return b.heat_source
+    T_min = T_max = None
+    if fs is not None:
+        T_min, T_max = process_temperature_range(fs, b)
+    return autoselect_heat_source(b.eq_type, b.duty, T_avg, T_min, T_max)
 
 
 def utility_consumption(util_key, duty_kw_abs):

@@ -204,7 +204,11 @@ def test_lazo_vapor_cierra_con_h_del_solver():
     hid = fs.new_id()
     hx = fm.Block(id=hid, name="E-101", eq_type="Heat exch. — kettle reboiler",
                   S=50.0)
-    hx.duty = 1000.0
+    # 600 kW: el etanol sale a ~115 °C, bajo la T_sat del vapor LP menos el
+    # acercamiento (con 1000 kW salía a 152 °C y la elección por
+    # factibilidad le da vapor MP; docs/A2_IF97_SOLVER.md, «Servicio
+    # factible»).
+    hx.duty = 600.0
     hx.duty_locked = True
     fs.blocks[hid] = hx
     kw = dict(mass_flow=100000, phase="liquid", composition={"ethanol": 1.0},
@@ -231,7 +235,7 @@ def test_lazo_vapor_cierra_con_h_del_solver():
     m = sup.mass_flow * TM_TO_KG / SEC_PER_YEAR
     dh = se._specific_stream_enthalpy(sup) - se._specific_stream_enthalpy(ret)
     eff = ep.UTILITIES["steam_LP"]["efficiency"]
-    assert m * dh == pytest.approx(1000.0 / eff, rel=1e-9)   # cierra exacto
+    assert m * dh == pytest.approx(600.0 / eff, rel=1e-9)    # cierra exacto
     assert dh == pytest.approx(_hfg_if97(p), rel=TOL_E)
 
     import inspector_evidence as ev

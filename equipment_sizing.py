@@ -252,7 +252,7 @@ def _rigorous_lmtd_simple(fs, block, diag):
     T_pin, T_pout = proc_in[0].temperature, proc_out[0].temperature
     duty = float(block.duty or 0.0)
     T_avg = (T_pin + T_pout) / 2.0
-    util_key = ep.resolve_heat_source(block, T_avg)
+    util_key = ep.resolve_heat_source(block, T_avg, fs)
     if not util_key or util_key not in ep.UTILITIES:
         return None
     util = ep.UTILITIES[util_key]
@@ -388,6 +388,18 @@ def size_heat_exchanger(block, fs):
     except Exception as e:               # nunca romper el sizing por esto
         diag["warnings"].append(f"cálculo riguroso falló ({e!r})")
         rig = None
+
+    if (rig is None and not (dT_user is not None and dT_user > 0)
+            and any("cruce térmico" in w for w in diag["warnings"])):
+        # Cruce térmico entre el proceso y su servicio: ΔT_lm indefinido.
+        # Antes se caía a la tabla (ΔT_lm = 40 K inventado) y el estado
+        # quedaba ok; ahora no se dimensiona y el solver lo avisa en
+        # hx_warnings (_check_heat_exchangers).
+        diag["warnings"].append(
+            "cruce térmico con el servicio: no se dimensiona el área "
+            "(ΔT_lm indefinido; elegir otro servicio o fijar dtlm_override)")
+        diag["data_source"] = "thermal_cross"
+        return None, diag
 
     if rig is not None:
         U, dT, F = rig
@@ -826,7 +838,7 @@ def size_boiler_steam(block, fs) -> Optional[float]:
         return None
     T_avg = block_avg_temperature_safe(fs, block)
     try:
-        util_key = ep.resolve_heat_source(block, T_avg)
+        util_key = ep.resolve_heat_source(block, T_avg, fs)
     except Exception:
         util_key = ""
     if (util_key == "fuel_gas" and block.eq_type in ep.BOILER_EQ_TYPES
@@ -904,7 +916,7 @@ def size_whb(block, fs) -> Optional[float]:
     _, _, proc_in, proc_out = _process_streams(fs, block)
     proc_T = [s.temperature for s in (proc_in + proc_out)]
     T_avg = (sum(proc_T) / len(proc_T)) if proc_T else 200.0
-    heat_src = ep.resolve_heat_source(block, T_avg)
+    heat_src = ep.resolve_heat_source(block, T_avg, fs)
     util = ep.UTILITIES.get(heat_src)
     if not util or util.get("type") != "generation":
         return None

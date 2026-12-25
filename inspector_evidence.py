@@ -2539,7 +2539,7 @@ def utility_aux_text(block, fs) -> Optional[str]:
         T_avg = sum(proc_T)/len(proc_T) if proc_T else 25.0
         util_key = ""
         try:
-            util_key = _ep.resolve_heat_source(block, T_avg) or ""
+            util_key = _ep.resolve_heat_source(block, T_avg, fs) or ""
         except Exception:
             pass
         util = _ep.UTILITIES.get(util_key, {})
@@ -4704,7 +4704,7 @@ def utility_aux_metrics(block, fs) -> Optional[dict]:
         T_avg = sum(proc_T)/len(proc_T) if proc_T else 25.0
         util_key = ""
         try:
-            util_key = _ep.resolve_heat_source(block, T_avg) or ""
+            util_key = _ep.resolve_heat_source(block, T_avg, fs) or ""
         except Exception:
             pass
         util = _ep.UTILITIES.get(util_key, {})

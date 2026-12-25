@@ -700,7 +700,7 @@ def compute_utilities_from_duties(fs):
             summary.append((b.name, "(closed loop)", "—", 0.0, 0.0))
             continue
         T_avg = block_avg_temperature(fs, b.id)
-        util_key = ep.resolve_heat_source(b, T_avg)
+        util_key = ep.resolve_heat_source(b, T_avg, fs)
         if (not util_key and b.eq_type in ep.COOLING_TOWER_EQ_TYPES
                 and not getattr(b, "heat_source_locked", False)):
             # La torre suministra el agua de enfriamiento: sin cobro propio.
@@ -811,7 +811,7 @@ def aggregate_utility_demand(fs):
             continue
         T_avg = block_avg_temperature(fs, b.id)
         util_key = b.heat_source or _ep.autoselect_heat_source(
-            b.eq_type, b.duty, T_avg
+            b.eq_type, b.duty, T_avg, *_ep.process_temperature_range(fs, b)
         )
         if not util_key:
             continue

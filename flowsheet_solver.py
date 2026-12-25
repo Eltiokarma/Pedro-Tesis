@@ -1157,6 +1157,20 @@ def _check_heat_exchangers(fs):
             _, wf = hxr.f_correction_factor(R, P)
             if wf:
                 warnings_list.append(f"{b.name}: {wf}")
+        elif b.duty:
+            # HX con servicio: el mismo cálculo de ΔT_lm que el
+            # dimensionamiento (proceso contra la T del servicio).  Antes
+            # solo se auditaban los intercambios proceso-proceso y un cruce
+            # con el servicio quedaba en ok con ΔT_lm de tabla.
+            try:
+                import equipment_sizing as _es
+                _d = {"warnings": []}
+                _es._rigorous_lmtd_simple(fs, b, _d)
+            except Exception:
+                _d = {"warnings": []}
+            for w in _d["warnings"]:
+                if "cruce térmico" in w:
+                    warnings_list.append(f"{b.name} (servicio): {w}")
 
     # incorporar warnings acumulados durante el solve (dedupe)
     for w in (getattr(fs, "_solver_warnings", []) or []):
@@ -1280,7 +1294,7 @@ def size_utility_streams(fs):
                   and (s.role or "") not in ("utility", "ambient")]
         T_avg = sum(proc_T) / len(proc_T) if proc_T else 25.0
         try:
-            util_key = ep.resolve_heat_source(b, T_avg)
+            util_key = ep.resolve_heat_source(b, T_avg, fs)
         except Exception:
             util_key = None
         if not util_key:
