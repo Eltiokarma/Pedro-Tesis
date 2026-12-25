@@ -8267,7 +8267,10 @@ class FlowsheetMainWindow(QMainWindow):
 
         def _on_save():
             self._mark_dirty()
-            is_floating = (stream.src == -1 or stream.dst == -1)
+            # extremo sin bloque: 0 = frontera de planta (alimentación,
+            # producto), -1 = flotante.  Misma convención `<= 0` que el
+            # solver; no hay conexión entre equipos que validar.
+            is_floating = (stream.src <= 0 or stream.dst <= 0)
             if not is_floating:
                 sev, msg = fval.validate_connection(
                     self.fs, stream.src, stream.dst,
