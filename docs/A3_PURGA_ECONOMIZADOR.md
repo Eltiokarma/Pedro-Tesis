@@ -240,3 +240,98 @@ cotejó contra tablas independientes (no es parte de A3.6).
   código de A3.5 (el bloque es un intercambiador de tubo y coraza con la
   T de la chimenea fijada), «después» con el economizador:
   `docs/capturas/a3_6_{lienzo,paleta,glifos,inspector,inspector_especial}_{antes,despues}_{claro,oscuro}.png`.
+
+## Propuesta (pendiente de Karma): rocío del extremo frío según el combustible
+
+Rama `claude/zealous-johnson-qqt4r9-econ-rocio`. **Propuesta para que
+Karma decida; no se adopta sin su aprobación.**
+
+### Problema
+
+Con `econ_acid_dew_C` = 120 °C por defecto y el BFW del desaireador a
+~105 °C, el aviso del extremo frío («el agua entra bajo el límite de rocío
+ácido») salta **siempre**, también para gas natural sin azufre, donde lo
+único que condensa es el agua del gas, a ~55–60 °C.
+
+### Qué cambia
+
+Datos nuevos del bloque («Modo especial»):
+
+| Campo                     | Unidad | Default | Significado |
+|---------------------------|--------|---------|-------------|
+| `econ_fuel`               | —      | `""`    | `""` no declarado, `gas_natural`, `fuel_oil`, `carbon` |
+| `econ_fuel_sulfur_pct`    | % masa | 0       | azufre del combustible (fuel oil, carbón) |
+| `econ_so3_conversion_pct` | %      | 2       | SO₂ → SO₃ en la caldera, **supuesto** |
+| `econ_acid_dew_C`         | °C     | **0** (antes 120) | límite fijo; 0 = según el combustible |
+
+Regla (`economizer.dew_limit`):
+
+1. `econ_acid_dew_C` > 0: manda el valor del usuario («declarado»).
+2. Combustible no declarado: **120 °C, el valor conservador de siempre**,
+   con un aviso que dice que es supuesto (estado «Rocío supuesto» en la
+   tarjeta).
+3. Gas natural (o fuel oil/carbón sin % S): **rocío del agua**,
+   T_sat IF97 a p_H2O = y_H2O·P, con y_H2O desde la composición en masa
+   del gas y las M de `thermo_db` (límite analítico).
+4. Fuel oil o carbón con azufre: **rocío del H₂SO₄ por Verhoff-Banchero**
+   con p_H2O del gas y p_SO3 = y_SO3·P. El SO₃ sale, en este orden, del
+   SO₃ de la composición del gas, del SO₂ de la composición × conversión,
+   o del azufre del combustible de la caldera de origen (la corriente del
+   puerto `combustible` del bloque que manda el gas: S → SO₂ completo,
+   × conversión). Si no hay cómo estimarlo: 150 °C, supuesto, con aviso.
+   El límite nunca baja del rocío del agua.
+
+Verhoff y Banchero (1974), presiones en mmHg y T en K:
+
+    1000/T = 2,276 − 0,0294·ln p_H2O − 0,0858·ln p_SO3
+             + 0,0062·ln p_H2O·ln p_SO3
+
+F. H. Verhoff y J. T. Banchero, «Predicting dew points of flue gases»,
+*Chem. Eng. Prog.* 70(8), 71–72 (1974). **Fuente no verificada en esta
+sesión:** la red no alcanza el original ni las copias (ogj.com, dtic.mil,
+iapws.org, atlantis-press.com, unipd.it rechazados); los coeficientes y
+las unidades (mmHg) vienen de fuentes secundarias vistas en un buscador,
+que además discrepan en el volumen (70 u 78). Tampoco se cotejó un punto
+publicado: el de la prueba (10 % H₂O, 10 ppm SO₃ → 137,30 °C) es un
+cálculo a mano de la misma ecuación. La literatura posterior indica que
+Verhoff-Banchero sobrestima el rocío con más de ~15 % vol de agua.
+
+### Verificación (`tests/test_econ_rocio.py`)
+
+Gas tipo de A3.6 (72 % N₂, 15 % CO₂, 11 % H₂O, 2 % O₂ en masa; 1,05 bar a;
+11 t/h), BFW a 105 °C; combustible de la caldera 700 kg/h (números
+elegidos).
+
+| Caso | Clase | Resultado |
+|---|---|---|
+| Gas natural: y_H2O = 0,170, p_H2O = 0,179 bar → T_sat IF97 | límite analítico | 57,7 °C; sin aviso del extremo frío |
+| Sin combustible declarado | supuesto (conservador) | 120 °C + aviso «SUPUESTO»; avisa el extremo frío como antes |
+| Fuel oil 1 % S (SO₃ = 11,1 ppm con 2 % de conversión) | caso de prueba (Verhoff-Banchero, sin punto publicado) | 144,4 °C |
+| Fuel oil 3 % S (33,2 ppm) / carbón 2 % S (22,1 ppm) | caso de prueba | 155,3 / 151,2 °C |
+| Verhoff-Banchero a 76 mmHg H₂O y 0,0076 mmHg SO₃ | comparación con cálculo a mano | 137,30 °C |
+| Con azufre y sin SO₃ estimable | supuesto | 150 °C + aviso |
+
+### Ejemplos
+
+**Ningún ejemplo usa el economizador** (es de A4): no se mueve ningún
+golden. Un flowsheet guardado con A3.6 (PR #184) trae
+`econ_acid_dew_C` = 120 y queda como «declarado» (mismo comportamiento que
+hoy).
+
+### Alternativas consideradas
+
+- Bajar el default fijo a ~60 °C: sería no conservador para fuel oil.
+- Calcular el SO₃ por equilibrio SO₂/SO₃: la conversión real depende del
+  exceso de aire, la temperatura y el vanadio de la ceniza; un supuesto
+  editable es más honesto.
+- Otras correlaciones (Okkes 1987, ZareNezhad 2009, Haase-Borgmann): no se
+  pudo leer ninguna con página en esta sesión; Verhoff-Banchero es la
+  clásica que pidió Karma.
+
+### Capturas
+
+Inspector del economizador de A3.6 con gas natural declarado, «antes»
+(código de `main`: límite fijo de 120 °C y aviso del extremo frío) y
+«después» (rocío del agua 58 °C, sin aviso):
+`docs/capturas/econ_rocio_{inspector,inspector_especial}_{antes,despues}_{claro,oscuro}.png`
+(`tools/capturas_a3_vapor.py econ_rocio …`).
