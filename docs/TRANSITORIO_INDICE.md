@@ -32,7 +32,10 @@ validación experimental.
 | 15 | [Redes con presiones nodales](REDES_CON_PRESION.md) (C5a) | #178 | `dynamic_pressure_network.py`, `dynamic_pressure_network_examples.py`, `dynamic_pressure_network_cli.py` | `gate_dynamic_pressure_network.py` | `test_dynamic_pressure_network*.py` |
 | 16 | [Recipiente con cambio de fase](CAMBIO_DE_FASE.md) (C5b) | #181 | `dynamic_phase_vessel.py`, `dynamic_phase_vessel_examples.py`, `dynamic_phase_vessel_cli.py` | `gate_dynamic_phase_vessel.py` | `test_dynamic_phase_vessel*.py` |
 | 17 | [Red de presiones con recipientes bifásicos](CAMBIO_DE_FASE.md#acople-a-la-red-de-presiones-c5c) (C5c) | #185 | `dynamic_phase_network.py` (`dynamic-pressure-network/v2`), `dynamic_phase_network_examples.py` | `gate_dynamic_phase_network.py` | `test_dynamic_phase_network*.py` |
-| 18 | [Reactor con red de reacciones y camisa dinámica](REACTOR_TRANSITORIO.md#red-de-reacciones-y-camisa-dinámica-dynamic-reactorv2) (C4b) | #214 | `dynamic_reactor_v2.py` (`dynamic-reactor/v2`, sobre `dynamic_reactor.py` sin cambios), `dynamic_reactor_v2_examples.py`, datos en `data/reactor_examples_v2/` | `gate_dynamic_reactor_v2.py` | `test_dynamic_reactor_v2.py` |
+| 18 | [Revisión independiente, parte 1](REVISION_TRANSITORIO_C7.md#parte-1-c7a) (C7a) | #210 | arreglos en `dynamic_pfd_network.py` y `dynamic_pilot_network.py`; el resto, sin cambios | — (gates del lienzo y del piloto sin cambios) | `test_revision_transitorio_c7a.py` |
+| 19 | [Comparación contra OpenModelica ampliada](COMPARACION_OPENMODELICA.md#c6b-presiones-nodales-reactor-gravedad-y-recipiente-bifásico) (C6b) | #211 | `comparacion_simuladores/openmodelica/{Presion,Reactor,Gravedad,Recipiente}*.mo`, `tools/comparar_openmodelica_c6b.py` (sobre presiones v1, reactor, gravedad y recipiente sin cambios) | el propio script (omite sin `omc`; el recipiente necesita la MSL) | `test_comparacion_openmodelica_c6b.py` |
+| 20 | [Revisión independiente, parte 2](REVISION_TRANSITORIO_C7.md#parte-2-c7b-reactor-gravedad-presiones-cambio-de-fase-calibración-e-instrumentación) (C7b) | #213 | arreglos en `dynamic_pressure_network.py`, `dynamic_phase_network.py`, `dynamic_reactor.py` | — (gates de presiones, red bifásica y reactor sin cambios numéricos) | `test_revision_transitorio_c7b.py` |
+| 21 | [Reactor con red de reacciones y camisa dinámica](REACTOR_TRANSITORIO.md#red-de-reacciones-y-camisa-dinámica-dynamic-reactorv2) (C4b) | #214 | `dynamic_reactor_v2.py` (`dynamic-reactor/v2`, sobre `dynamic_reactor.py` sin cambios), `dynamic_reactor_v2_examples.py`, datos en `data/reactor_examples_v2/` | `gate_dynamic_reactor_v2.py` | `test_dynamic_reactor_v2.py` |
 
 La auditoría física industrial (#151) corrigió balances del motor
 **estacionario**; no es parte del transitorio, pero es la base de la que este
@@ -46,7 +49,7 @@ d=$(mktemp -d)
 for g in pilot calibration instrumentation thermal_loop network heat_exchanger \
          network_components reactor gravity_network pilot_network \
          heat_exchanger_single_blow network_multifluid heat_exchanger_two_stream \
-         pressure_network pfd_network phase_vessel phase_network; do
+         pressure_network pfd_network phase_vessel phase_network reactor_v2; do
   python gate_dynamic_$g.py --out "$d/$g.json" || echo "FALLA $g"
 done
 ```
@@ -81,5 +84,5 @@ Actualizado el 2026-12-24, después de C5c (#185).
   sistema de seguridad.
 - **Instrumentación:** sin ruido, tiempo muerto puro, stiction ni fallas.
 - **Calibración:** admite v1/v2 del tanque y, desde #159, `dynamic-tank/v3`
-  (C1); el diálogo Qt todavía bloquea v3. Los datos incluidos son
+  (C1); el diálogo Qt también desde C1b. Los datos incluidos son
   sintéticos.
