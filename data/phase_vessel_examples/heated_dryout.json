@@ -1,0 +1,43 @@
+{
+  "schema_version": "dynamic-phase-vessel/v1",
+  "case_id": "vessel_heated_dryout",
+  "title": "Recipiente cerrado calentado hasta secarse (v > v_c)",
+  "provenance": {
+    "classification": "analytical_limit",
+    "source": "Caso propio; referencia cerrada con IAPWS-IF97 (steam_tables.py).",
+    "notes": "Sin flujos ni metal; U = U0 + Q t exacta y el secado ocurre cuando v_g(T) = v."
+  },
+  "vessel": {
+    "volume_m3": 1.0,
+    "metal_mass_kg": 0.0,
+    "metal_cp_J_kg_K": 0.0,
+    "level_area_m2": 1.0
+  },
+  "initial": {
+    "regime": "two_phase",
+    "pressure_Pa": 1000000.0,
+    "liquid_volume_m3": 0.031959773982357276
+  },
+  "inputs": {
+    "feed_mass_flow_kg_s": 0.0,
+    "feed_temperature_K": 300.0,
+    "feed_pressure_Pa": 10000000.0,
+    "steam_mass_flow_kg_s": 0.0,
+    "drain_mass_flow_kg_s": 0.0,
+    "heat_W": 100000.0
+  },
+  "simulation": {
+    "duration_s": 1200.0,
+    "output_interval_s": 25.0,
+    "max_step_s": 25.0,
+    "rtol": 1e-10,
+    "atol_kg": 1e-08,
+    "atol_J": 0.01,
+    "method": "BDF",
+    "min_pressure_Pa": 10000.0,
+    "max_pressure_Pa": 30000000.0,
+    "min_liquid_volume_m3": 0.0,
+    "max_liquid_volume_m3": 1.0
+  },
+  "events": []
+}
