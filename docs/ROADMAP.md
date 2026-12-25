@@ -54,7 +54,7 @@
   sobre #170, #183, #186, #187, #188, #189, #191 y #193 juntos: 66/66 y
   7 en `warning` (ethanol, haber_rec, rxn_flash_col, talara, soap, glass,
   boiler_ft).*
-  *Actualización 2026-12-25 (D3.2, PR #NNN): 66/66 y 13 en `warning`; el
+  *Actualización 2026-12-25 (D3.2, PR #197): 66/66 y 13 en `warning`; el
   detector de fase imposible sube a `warning` y pasan a ese estado
   `smr_eq`, `industrial`, `hno3`, `sidedraw`, `nested_recycle` y
   `double_effect` (fases imposibles pendientes, D3.6 y D3.7); los demás
@@ -480,7 +480,7 @@ que los propios documentos dejaron escritos:
     `ethylene_crk` (R_min 1,14 en vez de 3,12). Mueve esos tres goldens, y
     con el reflujo corregido hay que revisar el cierre de energía de la
     columna. Fenske y Underwood reciben fracciones másicas como molares.
-  - [x] ✅ 2026-12-25 (PR #NNN) D3.2 `feed_effluent` y `hen`: el efluente se
+  - [x] ✅ 2026-12-25 (PR #197) D3.2 `feed_effluent` y `hen`: el efluente se
     declaraba líquido por encima de su presión de vapor (tolueno a 250 °C:
     16,8 bar contra 5 bar). Detector `phase_saturation` (PR #187) y, con
     aprobación de Karma, corrección ejemplo por ejemplo y detector en
@@ -615,7 +615,7 @@ Siguen abiertas:
   ejemplos), y `equipment_sizing._mw_avg_kg_per_mol` también omite. ¿Se
   completan con `components.py` y se buscan densidades con fuente para los
   sólidos? Movería goldens y ΔP.
-- Fase imposible, lo que quedó de D3.2 (2026-12-25, PR #NNN; detalle en
+- Fase imposible, lo que quedó de D3.2 (2026-12-25, PR #197; detalle en
   `docs/D3_EJEMPLOS_WARNING.md`):
   - **Separadores (D3.6).** En `haber_rec` (V-101), `industrial` (V-201) y
     `hno3` (V-201) el gas que sale del separador está declarado con más
