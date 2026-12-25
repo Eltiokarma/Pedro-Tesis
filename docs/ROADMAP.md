@@ -429,6 +429,14 @@ que los propios documentos dejaron escritos:
   (límite un fluido + pared) con convergencia espacial y temporal
   (`docs/INTERCAMBIADOR_SOPLO_UNICO.md`). El caso de dos corrientes sigue
   pendiente.
+  *Avance 2026-12-24:* dos corrientes y pared activas contra la solución
+  continua por Laplace (Talbot y Euler), en contracorriente y cocorriente y
+  con escalón en cualquiera de las entradas
+  (`docs/INTERCAMBIADOR_DOS_CORRIENTES.md`, PR #174). Orden espacial
+  0,994–0,996, Richardson ≤ 1,8·10⁻⁵, BDF/Radau ≤ 3·10⁻⁶ K. La formulación es
+  la de Romie (1984), pero los parámetros son propios (`analytical_limit`): no
+  cierra C2. Falta leer la fuente (la red de la sesión no lo permitió) y
+  comparar con sus valores tabulados.
 - [x] ✅ 2026-12-24 C3 Adaptador PFD estacionario → red transitoria: el editor
   deduce inventarios y condiciones iniciales del lienzo con supuestos
   declarados (`docs/PFD_A_RED_TRANSITORIA.md`) (PR #173). Fuera de C3 queda
@@ -452,8 +460,15 @@ que los propios documentos dejaron escritos:
 - [ ] C5 Presión dinámica, determinación de caudales y cambio de fase
   (prerrequisito de A9).
   *Avance 2026-12-15:* caudales determinados por nivel hidrostático
-  (`docs/REDES_POR_GRAVEDAD.md`, cuádruple tanque de Johansson). Presiones
-  nodales y cambio de fase siguen pendientes.
+  (`docs/REDES_POR_GRAVEDAD.md`, cuádruple tanque de Johansson). El cambio
+  de fase sigue pendiente.
+  - [x] ✅ 2026-12-24 C5a Presiones nodales con caudales determinados por la
+    hidráulica: `dynamic-pressure-network/v1` (`docs/REDES_CON_PRESION.md`),
+    DAE de índice 1 reducida por gradiente global, tanques con gas fijo o
+    colchón cerrado, tuberías, válvulas Kv, bombas con curva y retención,
+    diagnóstico sub/sobredeterminado; gate 10/10 con referencias cerradas,
+    Hardy Cross, `solve_circuit`, Kron + `expm` y linealización (PR #178).
+    Falta cotejar una red mallada publicada; sin inercia del fluido.
 - [x] ✅ 2026-12-24 C6 Comparación **ejecutada** contra otro simulador (OpenModelica o
   DWSIM instalados), no solo leer su código. OpenModelica 1.28.0-dev.beta.2
   (IDA y DASSL) contra nuestro BDF en cinco casos (`dynamic-network/v1` y

@@ -169,4 +169,21 @@ resultado · qué quedó pendiente.
   rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
   lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
   intercambiador de dos corrientes como componente distribuido (hoy agrupado).
+- 2026-12-24 · C2 (avance) · PR #174 · intercambiador de dos corrientes con
+  pared dominante contra su solución continua por Laplace (Talbot/Euler):
+  3 casos (contracorriente equilibrado y desequilibrado con escalón frío,
+  cocorriente), orden L1 0,994–0,996 con N = 16–128, Richardson 64/128
+  ≤ 1,8e-5, BDF/Radau y expm ≤ 3e-6 K, energía 5e-15; gate 16/16, salida 0;
+  `dynamic_heat_exchanger.py` sin cambios · pendiente: es `analytical_limit`
+  (parámetros propios); para cerrar C2 hay que cotejar Romie 1984 u otra
+  fuente con la misma formulación y comparar con sus valores tabulados.
+- 2026-12-24 · C5a (presiones nodales) · PR #178 · `dynamic-pressure-network/v1`:
+  cargas de unión y caudales algebraicos (gradiente global), tanques con gas
+  fijo o colchón cerrado, bombas con curva y retención, válvulas Kv,
+  diagnóstico sub/sobredeterminado; gate 10/10 (vaciado presurizado 7e-12,
+  Hardy Cross 2e-14, `solve_circuit` 6e-16, Kron + `expm` 7e-10, cociente de
+  linealización 4,0; desbalance de uniones ≤ 2e-19 m³/s); hallazgo: la
+  jacobiana por diferencias con arranque en caliente rompía la conservación
+  (1,4 % con BDF rtol 1e-6), corregido con memoria por nivel · pendiente:
+  cambio de fase (C5b), red mallada publicada, inercia del fluido.
 - 2026-12-25 · A8 `sugar` con lazo de vapor real · PR #PRNUM · rama `claude/zealous-johnson-qqt4r9-a8-sugar` (depende de #196 y #198) · ejemplo nuevo `lazo_vapor_azucar` (golden de `sugar` intacto): caldera a gas (supuesto, sin bagazo con balance), escape 2,513 bar a, cuádruple efecto con vahos a la calandria siguiente, sangría de vahos 1 a R-101 y tacho, flash del primer efecto a los vahos, trampas + mirillas, DA con makeup automático; los factores de EV-101…103 (fsolve en `tools/a8_lazo_azucar.py`, producto igual al de `sugar`) cierran el acople y los productos salen idénticos; `ok` sin advertencias; makeup 3 471,8 kg/h = purga 1 351,3 + venteo 1,8 + no retornado 1 252,1 + revaporizado 866,6; vapor vivo 25 910 contra 72 905 kg/h sin integrar (−64,5 %), economía 2,22; el inspector ya no marca error de balance en usuarios de vapor por entalpía; gates 67/67 · pendiente: modo de evaporador por calor, bagazo y cogeneración (Karma), `beer` y `double_effect`.
