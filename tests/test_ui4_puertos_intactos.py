@@ -96,3 +96,17 @@ def test_conexion_atipica_intacta_no_pregunta(ventana, monkeypatch):
     escribir(p._fields["temperature"], "40")
     p._do_save()
     assert w.fs.streams[s.id].temperature == 40.0
+
+
+def test_un_extremo_que_no_existe_sigue_dando_error(ventana, monkeypatch):
+    """Lo que se deja pasar es la conexión intacta, no una que se rompió."""
+    w = ventana
+    w.action_load_example("methanol")
+    s = next(s for s in w.fs.streams.values() if s.src > 0 and s.dst > 0)
+    errores = []
+    monkeypatch.setattr(QMessageBox, "critical", staticmethod(
+        lambda *a, **k: errores.append(a[2])))
+    w.edit_stream(s)
+    s.dst = 99999
+    w._stream_inspector_dock.panel._do_save()
+    assert len(errores) == 1
