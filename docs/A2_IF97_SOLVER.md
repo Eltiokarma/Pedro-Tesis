@@ -594,7 +594,7 @@ PR. Se corrige con el patrón de #194 (`heat_source_locked: true`,
 
 | Ejemplo | Horno | Fila en opex_extras | Fila automática que se quita |
 |---|---|---|---|
-| ethane_pfr | F-101 | «Gas natural (F-101 horno)», 200 t × 180 | 36,9 t/año × 300 sin HI |
+| ethane_pfr | F-101 | «Gas natural (F-101 horno)», 200 t × 180 | 37,0 t/año × 300 sin HI |
 | ethylene_crk | F-101 | «Gas natural (horno F-101)», 240 t × 180 | 25,7 t/año × 300 sin HI |
 | glass | F-GLASS horno de fusión | «Gas natural (horno)», 180 t × 180 | 92,7 t/año × 300 sin HI |
 | cement | FH-101 | «Combustible horno (coque + biomasa)», 120 t × 160 | 17,3 t/año × 300 sin HI |
@@ -620,33 +620,33 @@ solo con la bomba P-101.
 
 ### Antes y después (servicios PFD-util, USD/año)
 
-Base: rama de #194. Total = suma de las filas «PFD-util» de
+Base: `origin/main` del 2026-12-25 fusionado con #194 (después: esta rama, ya fusionada con ese main). Total = suma de las filas «PFD-util» de
 `compute_utilities_from_duties` (las de calefacción y enfriamiento con
 HI×0,40; las de exportación restan). `opex_extras` no cambia. Ningún otro
-ejemplo de los 65 cambia de filas.
+ejemplo de los 66 cambia de filas.
 
 | Ejemplo | Bloque | Antes | Después | Total antes → después |
 |---|---|---|---|---|
 | bypass | F-101 | `steam_LP` 9 594,1 t/año, 191 882 sin HI | `fuel_gas` 447,5 t/año, 134 252 sin HI | 77 843 → 54 791 |
 | feed_effluent | F-101 | `steam_HP` 7 484,6 t/año, 209 568 | `fuel_gas` 286,2 t/año, 85 866 | 84 640 → 35 159 |
-| haber_rec | F-101 | `steam_HP` 3 917,6 t/año, 109 692 | `fuel_gas` 149,8 t/año, 44 944 | 121 979 → 96 080 |
+| haber_rec | F-101 | `steam_HP` 4 313,2 t/año, 120 770 | `fuel_gas` 164,9 t/año, 49 483 | 128 247 → 99 732 |
 | hen | F-101 | `steam_HP` 6 741,2 t/año, 188 753 | `fuel_gas` 257,8 t/año, 77 337 | 76 708 → 32 142 |
-| talara | F-HTN | `steam_HP` 39 083,7 t/año, 1 094 342 | `fuel_gas` 1 494,6 t/año, 448 381 | 9 811 911 → 8 149 347 |
+| talara | F-HTN | `steam_HP` 39 083,7 t/año, 1 094 342 | `fuel_gas` 1 494,6 t/año, 448 381 | 9 804 205 → 8 141 642 |
 | talara | F-HTF | `steam_HP` 17 358,2 t/año, 486 031 | `fuel_gas` 663,8 t/año, 199 140 | (mismo total) |
 | talara | F-101 | `steam_HP` 195 040,2 t/año, 5 461 125 | `fuel_gas` 7 458,6 t/año, 2 237 569 | (mismo total) |
-| ethane_pfr | F-101 | `fuel_gas` 36,9 t/año (doble) | en opex_extras | 43 663 → 39 233 |
-| ethylene_crk | F-101 | `fuel_gas` 25,7 t/año (doble) | en opex_extras | 51 996 → 48 911 |
-| cement | FH-101 | `fuel_gas` 17,3 t/año (doble) | en opex_extras | 11 167 → 9 092 |
+| ethane_pfr | F-101 | `fuel_gas` 37,0 t/año (doble) | en opex_extras | 43 656 → 39 219 |
+| ethylene_crk | F-101 | `fuel_gas` 25,7 t/año (doble) | en opex_extras | 51 914 → 48 828 |
+| cement | FH-101 | `fuel_gas` 17,3 t/año (doble) | en opex_extras | 12 138 → 10 063 |
 | glass | F-GLASS | `fuel_gas` 92,7 t/año (doble) | en opex_extras | 25 338 → 14 213 |
 | cooling | CT-101 | `cooling_water` 1 013 886,6 t/año, 304 166 | sin servicio | 129 720 → 8 053 |
 
 Los consumos por bloque son sin HI (`utility_consumption`): para el horno,
 Q·3 600·8 760 / (50 000·0,85) / 1 000 t/año. En el panel económico de
-talara (capturas): CUT 67,59 → 65,93 M USD/año, NPV −720,8 → −709,6 M USD,
+talara (capturas): CUT 67,60 → 65,94 M USD/año, NPV −720,9 → −709,7 M USD,
 ROI −129,3 → −127,2 %; sigue «No viable». En talara queda una fila de
-vapor HP de 675,1 t/año (HI×0,40) de bloques que no son hornos.
+vapor HP de 673,1 t/año (HI×0,40) de bloques que no son hornos.
 
-**Goldens:** ninguno se mueve (`gate_examples.py` 65/65 idénticos). El OPEX
+**Goldens:** ninguno se mueve (`gate_examples.py` 66/66 idénticos). El OPEX
 no está en `_golden.json`, el S de un horno es su duty y los cuatro JSON
 bloqueados solo cambian `heat_source_locked`. Ningún ejemplo cambia de
 estado.

@@ -618,7 +618,7 @@ Siguen abiertas:
 - Hornos de proceso y torre de enfriamiento (2026-12-25, rama
   `claude/zealous-johnson-qqt4r9-hornos-combustible`, sobre #194): todo
   equipo de fuego directo paga `fuel_gas` (talara F-101 deja de pagar
-  195 040 t/año de vapor HP; servicios de talara 9,81 → 8,15 M USD/año),
+  195 040 t/año de vapor HP; servicios de talara 9,80 → 8,14 M USD/año),
   cuatro hornos que ya declaraban su combustible en `opex_extras` dejan de
   pagarlo dos veces (ethane_pfr, ethylene_crk, glass, cement) y la torre
   CT-101 de `cooling` deja de pagar su propia agua. Goldens sin cambio.
