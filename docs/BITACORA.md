@@ -159,4 +159,20 @@ resultado · qué quedó pendiente.
   detectado en los 5 (criterio original ×10 con `met: false` en EnergyPlus);
   sin omc el script informa «omitido» · pendiente: v2/v3, gravedad, reactor,
   ejemplo MSL con componentes y trabajo de CI con omc.
+- 2026-12-24 · C3 (C3b adaptador del lienzo + C3c editor v3) · PR #173 · rama
+  `claude/zen-pasteur-83xy9y-c3` · `dynamic_pfd_network.py` traduce el lienzo
+  resuelto a `dynamic-network/v3` con procedencia por valor; `hydraulic`,
+  `pasteurizer` y un caso tolueno/agua arrancan en estacionario (deriva 0 K) y
+  un escalón coincide con una exponencial matricial (≤ 3,3e-6 K); 10/10
+  rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
+  lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
+  intercambiador de dos corrientes como componente distribuido (hoy agrupado).
+- 2026-12-24 · C2 (avance) · PR #174 · intercambiador de dos corrientes con
+  pared dominante contra su solución continua por Laplace (Talbot/Euler):
+  3 casos (contracorriente equilibrado y desequilibrado con escalón frío,
+  cocorriente), orden L1 0,994–0,996 con N = 16–128, Richardson 64/128
+  ≤ 1,8e-5, BDF/Radau y expm ≤ 3e-6 K, energía 5e-15; gate 16/16, salida 0;
+  `dynamic_heat_exchanger.py` sin cambios · pendiente: es `analytical_limit`
+  (parámetros propios); para cerrar C2 hay que cotejar Romie 1984 u otra
+  fuente con la misma formulación y comparar con sus valores tabulados.
 - 2026-12-25 · D5 Gases permanentes como líquido (auditoría del solver H1 y B2) · PR #N · rama `claude/zealous-johnson-qqt4r9-gases-como-liquido` · `phase=''` se infiere con `_infer_phase_from_TP` (o Peng-Robinson) y avisa `[W-FASE-VACIA]` si no puede (9 corrientes de 5 ejemplos); especie sobre su Tc en un líquido = gas ideal disuelto, con empalme 0,98·Tc–Tc (supuesto); no condensables enteros al vapor en bifásicas; T_sat del agua por IF97; WHB de `hda_full` −71,8 → −5448,5 kW (vapor MP 961 → 72 959 t/a) y V-101 −5241,8 → +98,4 kW; 10 goldens movidos sin cambio de estado (tabla en `docs/H1_GASES_COMO_LIQUIDO.md`); 38 pruebas nuevas · pendiente: rotular las corrientes sin fase y calor de disolución (Karma), `methanol` S-4-hot NRTL contra PR.

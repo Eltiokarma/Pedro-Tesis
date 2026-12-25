@@ -111,6 +111,10 @@ masa por fluido con inventarios variables; y la CLI.
 
 - Cp y densidad constantes por fluido. No hay Cp(T), mezcla de fluidos distintos,
   presión ni determinación de caudales.
-- El editor Qt de redes trabaja solo con v1/v2; v3 se usa por API y CLI. Abrir un
-  caso v3 en el editor no está soportado: falla con un mensaje poco claro (`'fluid'`).
-- El adaptador del lienzo PFD (C3) todavía no existe; v3 es su formato de destino.
+- Desde el 24 de diciembre de 2026 el editor Qt de redes carga, edita, valida y
+  simula casos v3: pestaña «Fluidos» (Cp y densidad por fluido), columna de fluido
+  en tanques, alimentaciones y lados de intercambiador, contactos térmicos
+  editables y los dos ejemplos de este documento en la lista de ejemplos. Agregar
+  un fluido a un caso v1/v2 lo convierte en v3 con su fluido común como primero.
+- El [adaptador del lienzo PFD](PFD_A_RED_TRANSITORIA.md) (C3) produce v3: un
+  fluido por circuito hidráulico, con su procedencia.
