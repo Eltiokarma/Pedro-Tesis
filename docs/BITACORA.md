@@ -203,3 +203,4 @@ resultado · qué quedó pendiente.
   1,4e-14, conservación ≤ 9e-16); v1 de la red y del recipiente sin cambios;
   C5 cerrado · pendiente: lazo de vapor (A9), flujo crítico del vapor, flash
   en las líneas, cotejo de Åström y Bell, «swell», región 3.
+- 2026-12-25 · D6 Factor de presión de recipientes, torres y reactores · PR #PRNUM · la Forma 2 de Turton (ec. A.2, de memoria y sin página) por fin se usa: D sale del volumen (torres con la H de `size_tower`; recipientes y reactores con L/D = 3, supuesto), sobre ≈ 326 barg se marca fuera de rango (`ldpe` R-101); `ammonia` V-101 F_P 1,49 → 43,3; 29 ISBL movidos (40 equipos sobre 10 barg en 13 ejemplos; `hda` +31 %, `methanol` +117 %, `ammonia` +361 %, `ldpe` +834 %), ningún estado cambia; la ficha del inspector muestra F_P y D (capturas `fp_*`); suite 2509 passed, 4 skipped, salida 0; gates 66/66 · pendiente: Karma decide reactores (F_P de recipiente o F_BM fijo), LDPE a 2000 bar y L/D = 3 (§8).
