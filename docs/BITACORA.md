@@ -203,3 +203,11 @@ resultado · qué quedó pendiente.
   rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
   lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
   intercambiador de dos corrientes como componente distribuido (hoy agrupado).
+- 2026-12-25 · C7b (revisión del código transitorio, parte 2) · PR #N · rama
+  `claude/zen-pasteur-83xy9y-c7b` · Cuatro hallazgos reproducidos con prueba que
+  falla en la base y arreglados: bomba parada contada como ley de carga (caso
+  aceptado que perdía 1e-3 m³/s), isla sin referencia con tuberías en q = 0
+  (auditoría de energía 2,4e-2 → 5e-16), signo de `energy_flow_W` bajo
+  273,15 K y entradas de `steady_states` del reactor sin validar. Gates de
+  presiones, red bifásica y reactor sin cambios numéricos · pendiente: dos
+  puntos no confirmados (`docs/REVISION_TRANSITORIO_C7.md`).

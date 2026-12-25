@@ -32,6 +32,7 @@ validación experimental.
 | 15 | [Red de presiones con recipientes bifásicos](CAMBIO_DE_FASE.md#acople-a-la-red-de-presiones-c5c) (C5c) | #185 | `dynamic_phase_network.py` (`dynamic-pressure-network/v2`), `dynamic_phase_network_examples.py` | `gate_dynamic_phase_network.py` | `test_dynamic_phase_network*.py` |
 | 16 | [Dos corrientes con pared dominante](INTERCAMBIADOR_DOS_CORRIENTES.md) (C2, avance) | #174 | `dynamic_heat_exchanger_two_stream.py` (sobre `dynamic_heat_exchanger.py` sin cambios), datos en `data/two_stream_examples/` | `gate_dynamic_heat_exchanger_two_stream.py` | `test_dynamic_heat_exchanger_two_stream*.py` |
 | 17 | [Comparación contra OpenModelica](COMPARACION_OPENMODELICA.md) (C6) | #172 | `comparacion_simuladores/openmodelica/*.mo`, `tools/comparar_openmodelica.py` (sobre las redes v1 y el intercambiador sin cambios) | el propio script (omite sin `omc`) | `test_comparacion_openmodelica.py` |
+| 18 | [Revisión independiente, parte 2](REVISION_TRANSITORIO_C7.md) (C7b) | #N | arreglos en `dynamic_pressure_network.py`, `dynamic_phase_network.py`, `dynamic_reactor.py` | — (gates de presiones, red bifásica y reactor sin cambios numéricos) | `test_revision_transitorio_c7b.py` |
 
 La auditoría física industrial (#151) corrigió balances del motor
 **estacionario**; no es parte del transitorio, pero es la base de la que este

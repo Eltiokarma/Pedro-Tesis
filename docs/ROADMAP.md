@@ -466,6 +466,17 @@ que los propios documentos dejaron escritos:
   3,7e-5 K nominal y 1,2e-7 K con tolerancias estrictas
   (`docs/COMPARACION_OPENMODELICA.md`). Falta: v2/v3, gravedad, reactor y el
   ejemplo MSL con componentes de biblioteca. PR #172.
+- [ ] C7 Revisión independiente del código transitorio
+  (`docs/REVISION_TRANSITORIO_C7.md`): leer el código sin fiarse de docs ni
+  gates, reproducir cada hallazgo con una prueba que falle en la base y
+  arreglarlo en un commit propio.
+  - [x] ✅ 2026-12-25 C7b Parte 2 (reactor, gravedad, presiones v1/v2, cambio
+    de fase, calibración, instrumentación, mediciones, estudio y sus CLI):
+    cuatro hallazgos reproducidos y arreglados (bomba parada que el
+    diagnóstico contaba como unión, isla sin referencia con tuberías en
+    q = 0, signo de `energy_flow_W` bajo 273,15 K, entradas de
+    `steady_states` sin validar), dos no confirmados; gates sin cambios
+    numéricos (PR #N).
 
 ## 6. Frente D — Límites del motor estacionario
 
