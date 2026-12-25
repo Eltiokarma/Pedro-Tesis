@@ -525,6 +525,13 @@ que los propios documentos dejaron escritos:
     se marca «parcial» y dice cuál y qué fracción quedó fuera. S-slurry:
     M = 20,54 g/mol, Cp = 3,681 kJ/(kg·K) (el del solver); ρ y μ, parciales
     (sin dato para la caliza, 15 %). Ningún golden se mueve.
+- [ ] **D5** Corregir por causa los hallazgos de la auditoría de los 66 ejemplos
+  (`docs/auditoria_ejemplos_2026-12/README.md`: 166 confirmados, 35 sin
+  confirmar). Orden sugerido: consumibles que no llegan al costo, pérdida del
+  motor descontada dos veces, calor de columnas y flashes sin servicio;
+  después las corrientes sin fase y los datos de cada ejemplo. En 27
+  hallazgos hay que abrir antes la fuente del valor esperado. Mueve goldens.
+  *Requiere: Karma.*
 
 ## 7. Visión (no es plan todavía)
 
