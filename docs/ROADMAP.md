@@ -501,8 +501,13 @@ que los propios documentos dejaron escritos:
   η∞ = 0,90). Sale `ok`; T de salida 450,5 K contra 452,5 K. El solver ya
   no parte al axial en etapas interenfriadas. Detalle en
   `docs/D2_COMPRESOR_AXIAL.md`. Barrido 65/65 con 7 `warning`.
-  - [ ] D2.1 Cp de gas del argón en `thermo_db` (5/2·R, Shomate de NIST con
-    A = 20,786 y el resto en 0), para que el aire del ejemplo lleve Ar.
+  - [x] ✅ 2026-12-25 (PR #227) D2.1 Cp de gas del argón en `thermo_db`
+    (5/2·R, Shomate de NIST con A = 20,786 y el resto en 0), para que el
+    aire del ejemplo lleve Ar. Aire de `axial_compressor` con Ar 0,934 %
+    molar (U.S. Standard Atmosphere 1976); solo se movieron claves de ese
+    golden (eje 3489,70 → 3477,77 kW, T de salida +0,52 K; ISBL y estado
+    sin cambio). NIST citado de memoria: el WebBook no fue accesible desde
+    la sesión. Ver `docs/D2_COMPRESOR_AXIAL.md`.
   - [ ] D2.2 El axial pide 3489 kW y la correlación de Turton vale hasta
     3000 kW: el sizer recorta S sin avisar y el ISBL queda subestimado.
     Avisar el recorte (o usar una correlación que cubra el rango).

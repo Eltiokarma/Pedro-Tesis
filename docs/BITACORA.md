@@ -203,3 +203,4 @@ resultado · qué quedó pendiente.
   1,4e-14, conservación ≤ 9e-16); v1 de la red y del recipiente sin cambios;
   C5 cerrado · pendiente: lazo de vapor (A9), flujo crítico del vapor, flash
   en las líneas, cotejo de Åström y Bell, «swell», región 3.
+- 2026-12-25 · D2.1 Cp de gas del argón · PR #227 · rama `claude/zealous-johnson-qqt4r9-d2-1-argon` · `thermo_db` gana Cp_gas del Ar = 20,786 J/(mol·K) (A de la Shomate de NIST, Chase 1998; 5/2·R), citado de memoria porque webbook.nist.gov no está en la red de la sesión; el aire de `axial_compressor` lleva Ar 0,934 % molar (N₂ 0,7556, O₂ 0,2315, Ar 0,0129 en masa); solo se movieron 5 claves de `axial_compressor` (eje 3489,70 → 3477,77 kW, T de salida +0,52 K, ISBL y estado sin cambio); suite en 10 grupos 2572 passed, 4 skipped, salida 0 (el proceso único murió por memoria, 137); gates 66/66, 66/66, 41/41 · pendiente: cotejar los coeficientes con la página del WebBook; el CO₂ del aire sigue sumado al N₂.
