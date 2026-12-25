@@ -90,7 +90,9 @@ def test_area_y_costo_de_los_interenfriadores():
     finally:
         b._q_intercool_kW = q
     assert con - sin == pytest.approx(cost["CBM"], rel=1e-9)
-    assert any(r["Tag"] == "K-101-IC" and r["N° units"] == 3 for r in rows)
+    k101 = next(r for r in rows if r["Tag"] == "K-101")
+    assert k101["Intercoolers N°"] == 3
+    assert k101["Intercoolers CBM USD (2024)"] == pytest.approx(cost["CBM"])
 
 
 def test_interenfriador_chico_se_costea_en_el_area_minima():

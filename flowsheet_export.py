@@ -236,9 +236,9 @@ def collect_equipment_rows(fs, year_target=2024):
                 fracs = getattr(b, "splitter_fractions", None) or []
                 if fracs:
                     row["Splitter fracs"] = ",".join(f"{f:.3f}" for f in fracs)
-        rows.append(row)
         # Interenfriadores del compresor (equipo no dibujado; mismo costo
-        # que capex.compute_fci).
+        # que capex.compute_fci).  Van como columnas de la fila del
+        # compresor, al final, para no romper el «una fila por bloque».
         try:
             import capex as _cx
             ic = _cx.intercooler_cost(fs, b, year_target,
@@ -246,19 +246,11 @@ def collect_equipment_rows(fs, year_target=2024):
         except Exception:
             ic = None
         if ic is not None:
-            ic_spec = eq.EQUIPMENT_DATA.get(ic["eq_type"], {})
-            rows.append({
-                "Tag":        f"{b.name}-IC",
-                "Type":       ic["eq_type"],
-                "Category":   ic["categoria"],
-                "Size S":     float(ic["area_cost_m2"]),
-                "Unit":       ic_spec.get("S_unit", ""),
-                "N° units":   int(ic["n"]),
-                "Material":   material,
-                f"Cp USD ({year_target})":  ic["Cp"],
-                f"CBM USD ({year_target})": ic["CBM"],
-                "Material (origen)": f"del compresor {b.name}",
-            })
+            row["Intercoolers N°"] = int(ic["n"])
+            row["Intercooler area m2"] = float(ic["area_m2"])
+            row["Intercooler type"] = ic["eq_type"]
+            row[f"Intercoolers CBM USD ({year_target})"] = ic["CBM"]
+        rows.append(row)
     return rows
 
 

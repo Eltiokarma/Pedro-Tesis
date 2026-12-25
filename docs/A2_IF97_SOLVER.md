@@ -758,7 +758,8 @@ CAPEX. Ahora `equipment_sizing.intercooler_units` los describe (n = etapas
 − 1, cada uno con Q/n), `compute_utilities_from_duties` cobra su agua
 (fila «K-101 (interenfriadores ×3)»), `aggregate_utility_demand` la suma a
 la demanda de la torre y `capex.intercooler_cost` los costea (en
-`compute_fci` y como fila «K-101-IC» de `collect_equipment_rows`).
+`compute_fci` y como columnas «Intercoolers …» al final de la fila del
+compresor en `collect_equipment_rows`, que sigue con una fila por bloque).
 
 Supuestos (sin fuente verificada en el repo):
 
