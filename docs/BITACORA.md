@@ -167,4 +167,12 @@ resultado · qué quedó pendiente.
   rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
   lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
   intercambiador de dos corrientes como componente distribuido (hoy agrupado).
+- 2026-12-24 · C2 (avance) · PR #174 · intercambiador de dos corrientes con
+  pared dominante contra su solución continua por Laplace (Talbot/Euler):
+  3 casos (contracorriente equilibrado y desequilibrado con escalón frío,
+  cocorriente), orden L1 0,994–0,996 con N = 16–128, Richardson 64/128
+  ≤ 1,8e-5, BDF/Radau y expm ≤ 3e-6 K, energía 5e-15; gate 16/16, salida 0;
+  `dynamic_heat_exchanger.py` sin cambios · pendiente: es `analytical_limit`
+  (parámetros propios); para cerrar C2 hay que cotejar Romie 1984 u otra
+  fuente con la misma formulación y comparar con sus valores tabulados.
 - 2026-12-25 · Diseños D3.6 y A2.3 en el repo (solo documentación) · PR #212 · rama `claude/zealous-johnson-qqt4r9-disenos-d36-a23` · `docs/DISENO_D3_6.md` y `docs/DISENO_A2_3.md` con sus scripts de medición en `tools/diseno/` y los JSON de A2.3 en `outputs/diseno_a2_3_*.json`; preguntas D3.6 (detector D-b, hno3 N1, smr_eq 300 °C, boiler_ft B, haber_rec, separador de industrial) y A2.3 (E1 + R1 + P2, 20 goldens, 3 condiciones) en la §8 del roadmap; nada marcado ✅.
