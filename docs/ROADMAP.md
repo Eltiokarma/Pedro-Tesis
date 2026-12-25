@@ -383,7 +383,7 @@ Después de la tarea 0.1 (están en `docs/AUDITORIA_UI_3.md` de la rama
   elegibles (PR #164).
 - [x] ✅ 2026-12-25 B9 Auditoría UI 4 (documento): `docs/AUDITORIA_UI_4.md`, 32
   hallazgos reproducidos (5 críticos, 9 altos, 11 medios, 7 bajos) con
-  capturas `docs/capturas/ui4_*`; no corrige código (PR #NNN).
+  capturas `docs/capturas/ui4_*`; no corrige código (PR #204).
 
 ## 5. Frente C — Solver transitorio (continuidad del trabajo de Codex)
 
