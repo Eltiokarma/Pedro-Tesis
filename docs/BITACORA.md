@@ -167,3 +167,11 @@ resultado · qué quedó pendiente.
   rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
   lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
   intercambiador de dos corrientes como componente distribuido (hoy agrupado).
+- 2026-12-25 · D4.4 T de salida de separadores mecánicos y secadores · PR #N ·
+  rama `claude/zealous-johnson-qqt4r9-t-salida-separadores` · las
+  alimentaciones de frontera conservan su T declarada y filtros, centrífugas,
+  decantadores y ciclones sacan sus salidas a la T de la entrada (secador con
+  duty: T común por balance; sin duty, aviso); `cyclone` cierra energía en
+  CY-101 (antes −73 kW, −54 %); 5 goldens movidos, todos `ok`; capturas
+  `docs/capturas/t_salida_*` · pendiente: evaporador y torre de `sidedraw`
+  (D3.7), modelo de energía del secador y ΔP del soplador de `cyclone` (§8).
