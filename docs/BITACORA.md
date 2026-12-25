@@ -126,3 +126,10 @@ resultado · qué quedó pendiente.
   fallado. La suite pasó de 2135 pruebas (15-12) a ~2370 y el CI de #184 ya
   rozaba el límite (~14,7 min el job). Plazo de la suite 15 → 25 min y del job
   25 → 40 min; el plazo externo se conserva para atrapar cuelgues de Qt.
+- 2026-12-24 · D3.3 Cp con fuente para `quicklime` y `sodium_oleate` · PR #170 ·
+  CaO con el Shomate de NIST (298 a 3200 K), oleato estimado por Laštovka y
+  otros (2008) con incertidumbre declarada; fuera de rango, Cp del límite y
+  aviso; `cement` pasa a `ok` y `soap` sigue en `warning` por decisión de
+  Karma, con un aviso de Cp estimado que sale de la marca `data_quality`
+  del dato (quedan 7 `warning`), golden solo de esas dos claves ·
+  pendiente: Karma decide si `limestone` y `soap` avisan (D3.5).

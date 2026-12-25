@@ -42,6 +42,10 @@
   `centrifuge` pasó a `ok` (`docs/D4_CENTRIFUGA.md`). Actualización
   2026-12-24 (D2, PR #179): 65/65, con el nuevo `axial_compressor` en `ok`
   y los mismos 7 `warning`.*
+  *Actualización 2026-12-24 (D3.3, PR #170): quedan 6 en `warning`;
+  `cement` pasa a `ok` con Cp con fuente; `soap` sigue en `warning`
+  porque su Cp es estimado (decisión de Karma;
+  `docs/D3_3_CP_SOLIDOS.md`).*
 - No existía un roadmap ni un documento de visión. Lo más cercano es
   `docs/CONCEPTO_FICHA_SIMULABLE.md`, que se declara a sí mismo «concepto,
   no plan».
@@ -410,13 +414,22 @@ que los propios documentos dejaron escritos:
   - [ ] D3.2 `feed_effluent` y `hen`: el efluente se declara líquido por
     encima de su presión de vapor (tolueno a 250 °C: 16,4 bar contra 5 bar).
     Corregir la presión o la fase, y agregar un detector de fase imposible.
-  - [ ] D3.3 Cp con fuente para `quicklime` (Shomate de NIST para CaO) y
-    `sodium_oleate`. Decidir si `limestone` y `soap` (hoy `info`) deben
-    avisar igual que `quicklime`.
+  - [x] ✅ 2026-12-24 (PR #170) D3.3 Cp con fuente para `quicklime`
+    (Shomate de NIST para CaO, 298 a 3200 K) y `sodium_oleate` (estimado
+    por Laštovka y otros 2008, 0 a 100 °C, probablemente bajo en 10 a
+    25 %). Fuera de rango: Cp del límite y aviso `property_range`.
+    `cement` pasa a `ok`; `soap` sigue en `warning` con un aviso de Cp
+    estimado, que depende de la marca `data_quality` del dato (decisión
+    de Karma). Ver `docs/D3_3_CP_SOLIDOS.md`.
   - [x] ✅ 2026-12-24 (PR #166) D3.4 (interfaz, Frente B) Informe del solver: `_n_warn` no cuenta
     `hx_warnings` ni `consistency_warnings`, así que muestra «Convergió con
     advertencias» con 0 advertencias. Listarlas, y que el aviso `model_scope`
-    no diga «cracking» en hornos que no lo son.
+    no diga «cracking» en hornos que no lo son. Queda pendiente, visto en
+    D3.3: en tema oscuro el cuerpo del informe se ve gris claro (scroll
+    transparente sin paleta global; capturas `d3_3_*_informe_dark_*`).
+  - [ ] D3.5 Decidir si `limestone` y `soap` (hoy `info`) deben avisar
+    igual que lo hacía `quicklime` (pregunta en la sección 8).
+    *Requiere: Karma.*
 - [x] ✅ 2026-12-24 (PR #167) **D4** Centrífuga: `S-slurry` sin entalpía
   resoluble. El ejemplo escribía el CaCO₃ como `'calcium carbonate'`, que no
   resuelve; ahora usa `limestone`, su nombre canónico, y sale `ok`. Una
@@ -475,6 +488,10 @@ Siguen abiertas:
 - Lazo de vapor: ¿cuál fue la conversación donde se vio cómo tenían que
   entrar las mirillas al proceso? Pegarla aquí cuando se tenga (sirve para
   ubicarlas en A4).
+- D3.5: `limestone` (CaCO₃, Cp 0,840 kJ/kg·K constante y sin fuente) y
+  `soap` están en `material_pseudo_allowed` y solo dan `info`. ¿Deben
+  avisar (`warning`) como lo hacía `quicklime` antes de tener fuente, o
+  basta el `info`? D3.3 no lo cambió (`docs/D3_3_CP_SOLIDOS.md`).
 
 - PSV (A6.1): ¿se habilitan en la red de las sesiones los manuales de
   fabricantes (emerson.com, spiraxsarco.com) o se consigue una copia de
