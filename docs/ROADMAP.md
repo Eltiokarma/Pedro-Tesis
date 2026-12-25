@@ -790,7 +790,7 @@ Siguen abiertas:
     retorno objetivo 95 %; trampa fallada de 1/16 in en la línea
     principal; 10 m desnudos por cabezal. ¿Hay valores de la planta o del
     mercado que reemplacen alguno?
-  - **% de retorno.** Se define sobre el vapor generado (76,3 % en el
+  - **% de retorno.** Se define sobre el vapor generado (75,2 % en el
     lácteo). ¿Sirve esa definición, o se prefiere sobre el condensado
     recogido (80 %)?
 
