@@ -1,0 +1,175 @@
+{
+  "schema_version": "dynamic-pressure-network/v1",
+  "case_id": "looped-network-two-reservoirs",
+  "title": "Red mallada con dos embalses (tipo Hardy Cross)",
+  "provenance": {
+    "classification": "analytical_limit",
+    "source": "Ecuaciones de malla resueltas por Hardy Cross (Cross, 1936) implementado aparte; red y coeficientes propios.",
+    "notes": "Caso propio con la forma de los ejemplos de libro: dos embalses, cinco uniones, dos mallas y un pseudo-lazo entre embalses; ley de Hazen-Williams dH = k q^1,852 con k propios y demandas fijas. No se transcribió ningún ejemplo publicado: los valores son propios y la referencia es la iteración de malla, no la solución nodal."
+  },
+  "fluid": {
+    "cp_J_kg_K": 4180.0,
+    "density_kg_m3": 1000.0
+  },
+  "gravity_m_s2": 9.81,
+  "tanks": [],
+  "junctions": [
+    {
+      "id": "A",
+      "elevation_m": 20.0
+    },
+    {
+      "id": "B",
+      "elevation_m": 20.0
+    },
+    {
+      "id": "C",
+      "elevation_m": 15.0
+    },
+    {
+      "id": "D",
+      "elevation_m": 15.0
+    },
+    {
+      "id": "E",
+      "elevation_m": 10.0
+    }
+  ],
+  "boundaries": [
+    {
+      "id": "R1",
+      "elevation_m": 60.0,
+      "pressure_Pa": 101325.0,
+      "temperature_K": 293.15,
+      "tracer_mass_fraction": 0.0
+    },
+    {
+      "id": "R2",
+      "elevation_m": 55.0,
+      "pressure_Pa": 101325.0,
+      "temperature_K": 293.15,
+      "tracer_mass_fraction": 0.0
+    },
+    {
+      "id": "Consumers",
+      "elevation_m": 0.0,
+      "pressure_Pa": 101325.0,
+      "temperature_K": 293.15,
+      "tracer_mass_fraction": 0.0
+    }
+  ],
+  "elements": [
+    {
+      "id": "PR1A",
+      "kind": "pipe",
+      "source": "R1",
+      "target": "A",
+      "quadratic_coefficient_s2_m5": 150.0,
+      "linear_coefficient_s_m2": 0.0,
+      "exponent": 1.852
+    },
+    {
+      "id": "PAB",
+      "kind": "pipe",
+      "source": "A",
+      "target": "B",
+      "quadratic_coefficient_s2_m5": 400.0,
+      "linear_coefficient_s_m2": 0.0,
+      "exponent": 1.852
+    },
+    {
+      "id": "PAC",
+      "kind": "pipe",
+      "source": "A",
+      "target": "C",
+      "quadratic_coefficient_s2_m5": 600.0,
+      "linear_coefficient_s_m2": 0.0,
+      "exponent": 1.852
+    },
+    {
+      "id": "PBD",
+      "kind": "pipe",
+      "source": "B",
+      "target": "D",
+      "quadratic_coefficient_s2_m5": 500.0,
+      "linear_coefficient_s_m2": 0.0,
+      "exponent": 1.852
+    },
+    {
+      "id": "PCD",
+      "kind": "pipe",
+      "source": "C",
+      "target": "D",
+      "quadratic_coefficient_s2_m5": 300.0,
+      "linear_coefficient_s_m2": 0.0,
+      "exponent": 1.852
+    },
+    {
+      "id": "PCE",
+      "kind": "pipe",
+      "source": "C",
+      "target": "E",
+      "quadratic_coefficient_s2_m5": 700.0,
+      "linear_coefficient_s_m2": 0.0,
+      "exponent": 1.852
+    },
+    {
+      "id": "PDE",
+      "kind": "pipe",
+      "source": "D",
+      "target": "E",
+      "quadratic_coefficient_s2_m5": 450.0,
+      "linear_coefficient_s_m2": 0.0,
+      "exponent": 1.852
+    },
+    {
+      "id": "PR2B",
+      "kind": "pipe",
+      "source": "R2",
+      "target": "B",
+      "quadratic_coefficient_s2_m5": 250.0,
+      "linear_coefficient_s_m2": 0.0,
+      "exponent": 1.852
+    },
+    {
+      "id": "demandB",
+      "kind": "flow_source",
+      "source": "B",
+      "target": "Consumers",
+      "volumetric_flow_m3_s": 0.05
+    },
+    {
+      "id": "demandC",
+      "kind": "flow_source",
+      "source": "C",
+      "target": "Consumers",
+      "volumetric_flow_m3_s": 0.08
+    },
+    {
+      "id": "demandD",
+      "kind": "flow_source",
+      "source": "D",
+      "target": "Consumers",
+      "volumetric_flow_m3_s": 0.06
+    },
+    {
+      "id": "demandE",
+      "kind": "flow_source",
+      "source": "E",
+      "target": "Consumers",
+      "volumetric_flow_m3_s": 0.07
+    }
+  ],
+  "simulation": {
+    "duration_s": 10.0,
+    "output_interval_s": 1.0,
+    "max_step_s": 1.0,
+    "rtol": 1e-08,
+    "atol": 1e-10,
+    "method": "BDF",
+    "min_temperature_K": 273.16,
+    "max_temperature_K": 373.0,
+    "min_pressure_Pa": 5000.0
+  },
+  "events": []
+}
