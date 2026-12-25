@@ -563,7 +563,7 @@ que los propios documentos dejaron escritos:
     V-201) y vapor de alimentación bajo su saturación (`smr_eq` S-vapor;
     `boiler_ft` sigue en A2). Arreglarlos cambia balances de masa o
     temperaturas de diseño. *Requiere: Karma.*
-    *Avance 2026-12-25 (opción D-b del diseño D3.6):* el detector ya no
+    *Avance 2026-12-25 (PR #222, opción D-b del diseño D3.6):* el detector ya no
     contradice a un flash del solver: la salida vapor de un flash activo, y
     lo que sigue aguas abajo con su misma composición, se compara contra el
     cociente y·P/Psat del propio flash y no contra 1. `industrial` deja de
