@@ -203,3 +203,4 @@ resultado · qué quedó pendiente.
   1,4e-14, conservación ≤ 9e-16); v1 de la red y del recipiente sin cambios;
   C5 cerrado · pendiente: lazo de vapor (A9), flujo crítico del vapor, flash
   en las líneas, cotejo de Åström y Bell, «swell», región 3.
+- 2026-12-25 · Formato regla 7: «(PR #N)» en las tareas hechas · PR #199 · rama `claude/zealous-johnson-qqt4r9-roadmap-a26` · A2.6 lleva «(PR #189)» delante del código como D1–D4; 0.1, 0.4, A1, C1, el adaptador de C3, C3a y C4 llevan «(PR #159)» (rama `claude/practical-allen-sbj0cz`, buscado con `gh api`); 0.2 no tuvo PR (commit directo `0f69daa` en `main`) y queda dicho en su texto; `tests/test_tablero.py` 8 passed, salida 0 · pendiente: nada.
