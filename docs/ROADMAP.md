@@ -493,6 +493,20 @@ Siguen abiertas:
   talara)?, la torre de enfriamiento de `cooling` que paga su propia
   agua, y si la integración térmica (×0,40) debe rebajar el combustible
   de una caldera. Ver `docs/A2_IF97_SOLVER.md`, «Cobro de vapor».
+- Hornos de proceso y torre de enfriamiento (2026-12-25, rama
+  `claude/zealous-johnson-qqt4r9-hornos-combustible`, sobre #194): todo
+  equipo de fuego directo paga `fuel_gas` (talara F-101 deja de pagar
+  195 040 t/año de vapor HP; servicios de talara 9,81 → 8,15 M USD/año),
+  cuatro hornos que ya declaraban su combustible en `opex_extras` dejan de
+  pagarlo dos veces (ethane_pfr, ethylene_crk, glass, cement) y la torre
+  CT-101 de `cooling` deja de pagar su propia agua. Goldens sin cambio.
+  Quedan para decidir: ¿el ×0,40 de integración térmica se aplica al
+  combustible de calderas, de hornos o de ninguno (sin fuente en el
+  repo)?; en cement, ¿«Combustible horno» es de FH-101 o del calcinador
+  R-101?; ¿se separa el rendimiento de horno del de caldera (hoy η 0,85
+  único, supuesto)?; ¿a la torre sola se le cobra ventilador y
+  reposición? Ver `docs/A2_IF97_SOLVER.md`, «Hornos de proceso:
+  combustible».
 - PSV (A6.1): ¿se habilitan en la red de las sesiones los manuales de
   fabricantes (emerson.com, spiraxsarco.com) o se consigue una copia de
   API 520 Parte I? Hoy la ecuación, la tabla K_SH y el ejemplo verificado
