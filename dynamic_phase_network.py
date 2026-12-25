@@ -346,8 +346,11 @@ def _head_law(element):
 
 
 def _open_head_law(element):
+    # A closed valve and a stopped pump (always blocked, w = 0) do not join their end nodes.
     if element["kind"] == "valve":
         return element["opening"] > 0
+    if element["kind"] == "pump":
+        return element["speed_fraction"] > 0
     return _head_law(element)
 
 
@@ -421,7 +424,8 @@ def specification_report(config, *, validated=False):
             net = _net_prescribed(state, island)
             if abs(net) > 0:
                 raise SpecificationError(
-                    f"Sobredeterminado en t = {time:g} s: con las válvulas cerradas, los caudales impuestos "
+                    f"Sobredeterminado en t = {time:g} s: con las válvulas cerradas y las bombas paradas, "
+                    f"los caudales impuestos "
                     f"en {sorted(island)} no tienen salida (neto {net:.6g} kg/s).")
             isolated.append({"state": label, "time_s": time, "nodes": sorted(island)})
     n_elements = len(c["elements"])
@@ -584,12 +588,19 @@ def _solve_fixed_density(case, fixed, elevation, pressures, flows, blocked, volu
             else:
                 free.append(e)
         free_ids = {x["id"] for x in free}
-        determined = set()
+        determined, gauges, solved = set(), set(), set()
         for island in _islands(case, lambda e: e["id"] in free_ids):
             if island & set(fixed):
                 determined |= island
-        unknown = [j for j in junction_ids if j in determined]
-        loose = [e for e in free if e["source"] not in determined and e["target"] not in determined]
+                solved |= island
+            elif any(x["source"] in island for x in free):
+                # Island without a pressure reference: its elements still carry the
+                # flows its balances impose. One junction holds its previous pressure
+                # as a gauge (its balance is checked below); the island stays undetermined.
+                gauges.add(next(j for j in junction_ids if j in island))
+                solved |= island
+        unknown = [j for j in junction_ids if j in solved and j not in gauges]
+        loose = [e for e in free if e["source"] not in solved and e["target"] not in solved]
         for e in loose:
             if e["kind"] == "pump":
                 return False, iterations, "Bomba en un lazo sin referencia de presión.", flows, determined
@@ -689,6 +700,18 @@ def _solve_fixed_density(case, fixed, elevation, pressures, flows, blocked, volu
         converged = False
     else:
         message = "Conjunto activo de válvulas de retención sin convergencia"
+    if converged:
+        # Junctions without a pressure reference cannot absorb a net mass flow.
+        balance = {j: 0.0 for j in set(junction_ids) - determined}
+        for e in elements:
+            for end, sign in (("source", -1.0), ("target", 1.0)):
+                if e[end] in balance:
+                    balance[e[end]] += sign * flows.get(e["id"], 0.0)
+        scale = max([1e-300, *map(abs, flows.values())])
+        unbalanced = sorted(j for j, value in balance.items() if abs(value) > 1e-11 * scale)
+        if unbalanced:
+            converged = False
+            message = f"Caudales sin salida en uniones sin referencia de presión {unbalanced}"
     return converged, iterations, message, flows, determined
 
 
@@ -698,7 +721,9 @@ def solve_network(case, states, guess=None, boundary_props=None):
     Outer fixed point on the upwind element densities (exact after the flow
     directions settle when no junction mixes different fluids); inner Newton
     at fixed densities. Junctions not joined to a reference through flowing
-    elements keep their previous pressure and are reported as undetermined.
+    elements are reported as undetermined; one per island keeps its previous
+    pressure as a gauge and the island's elements carry the flows its balances
+    impose (a nonzero net flow there is reported as not converged).
     """
     fixed = fixed_nodes(case, states, boundary_props)
     elevation = {j["id"]: j["elevation_m"] for j in case["junctions"]}
