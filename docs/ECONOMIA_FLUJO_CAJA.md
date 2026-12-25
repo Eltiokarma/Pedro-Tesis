@@ -1,4 +1,4 @@
-# Flujo de caja de Turton: COM_d sin depreciación (D5)
+# Flujo de caja de Turton: COM_d sin depreciación (D7)
 
 Rama `claude/zealous-johnson-qqt4r9-flujo-caja`. Origen: hallazgo 1 de la
 auditoría 3 del solver (2026-12-25).

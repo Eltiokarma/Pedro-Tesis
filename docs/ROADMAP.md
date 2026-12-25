@@ -566,7 +566,7 @@ que los propios documentos dejaron escritos:
     se marca «parcial» y dice cuál y qué fracción quedó fuera. S-slurry:
     M = 20,54 g/mol, Cp = 3,681 kJ/(kg·K) (el del solver); ρ y μ, parciales
     (sin dato para la caliza, 15 %). Ningún golden se mueve.
-- [x] ✅ 2026-12-25 (PR #230) **D5** Flujo de caja de Turton: el código deducía COM_d + (α −
+- [x] ✅ 2026-12-25 (PR #230) **D7** Flujo de caja de Turton: el código deducía COM_d + (α −
   2α_d)·FCI y dejaba 0,025·FCI de costo fijo en efectivo en lugar de los
   0,180·FCI de COM_d (que no incluye la depreciación). Ahora hay una sola
   definición, CF = (R − COM_d − d)(1 − t) + d
@@ -575,11 +575,11 @@ que los propios documentos dejaron escritos:
   ejemplos: `methanol` pasa de NPV 10,58 a 4,75 M y los viables bajan de 7
   a 6 (`bread` pasa a inviable). Ningún golden se mueve. Detalle en
   `docs/ECONOMIA_FLUJO_CAJA.md`.
-  - [ ] D5.1 Factor de integración térmica 0,4 por defecto, sin fuente
+  - [ ] D7.1 Factor de integración térmica 0,4 por defecto, sin fuente
     (pregunta en la sección 8). *Requiere: Karma.*
-  - [ ] D5.2 Año y valor del CEPCI 2024–2026 y su rótulo (sección 8).
+  - [ ] D7.2 Año y valor del CEPCI 2024–2026 y su rótulo (sección 8).
     *Requiere: Karma.*
-  - [ ] D5.3 Precio del agua de enfriamiento (4,8 USD/GJ frente a
+  - [ ] D7.3 Precio del agua de enfriamiento (4,8 USD/GJ frente a
     ~0,4 en Turton) y de la refrigeración (sección 8). *Requiere: Karma.*
 
 ## 7. Visión (no es plan todavía)
@@ -686,7 +686,7 @@ Siguen abiertas:
   fases, o válvulas de fuelle balanceado (K_b del fabricante)? Hoy solo
   vapor de agua con K_b = 1.
 
-- Economía (D5, 2026-12-25; mediciones en `docs/ECONOMIA_FLUJO_CAJA.md`
+- Economía (D7, 2026-12-25; mediciones en `docs/ECONOMIA_FLUJO_CAJA.md`
   §8, no se cambió nada):
   - **Integración térmica.** El factor 0,4 por defecto recorta el 60 % de
     todos los servicios térmicos, también el combustible de los hornos.
