@@ -441,6 +441,148 @@ class _StreamSidebar(QFrame):
 #  HELPERS COMUNES PARA SECCIONES
 # ════════════════════════════════════════════════════════
 
+# ════════════════════════════════════════════════════════
+#  D4.3 — propiedades de mezcla con la fuente del solver, sin omitir a nadie
+# ════════════════════════════════════════════════════════
+# El inspector calculaba M, ρ y Cp solo con thermo_db y saltaba en silencio
+# lo que no estaba ahí (en `centrifuge`, la caliza de S-slurry: M = 18,02
+# en vez de 20,54 g/mol).  Estas funciones resuelven cada componente con la
+# misma cadena que usa el solver y devuelven, además del valor, la lista de
+# componentes sin dato y su fracción másica, para que la fila lo diga.
+#
+# Cada resultado es un dict:
+#   value    — propiedad de la mezcla sobre la masa CON dato (None si nada)
+#   missing  — [(componente, fracción másica normalizada)] sin dato
+#   sources  — {componente: fuente} de los que sí tienen dato
+# Si `missing` no está vacío el valor es PARCIAL y la UI lo marca.
+
+
+def _mix_normalized(comp: Dict[str, float]) -> Dict[str, float]:
+    tot = sum(w for w in comp.values() if w and w > 0)
+    if tot <= 0:
+        return {}
+    return {c: w / tot for c, w in comp.items() if w and w > 0}
+
+
+def mix_molar_mass(comp: Dict[str, float]) -> dict:
+    """M de la mezcla, base másica: M = Σwᵢ / Σ(wᵢ/Mᵢ).
+
+    Mᵢ: thermo_db (incluye el overlay de estimados y los pseudo) y, si no
+    está ahí, components.py — la misma cadena de componentes que usa el
+    solver para Cp y entalpía (stream_enthalpy._canonical_caloric_name)."""
+    import thermo_db as _td
+    w_n = _mix_normalized(comp)
+    missing, sources = [], {}
+    for c, w in w_n.items():
+        mw, src = _td.molar_mass(c)
+        if mw is None:
+            missing.append((c, w)); continue
+        sources[c] = src
+    # El valor, de la función única del solver (misma cadena de Mᵢ; omite
+    # lo que no tiene M, igual que aquí): docs/MASA_MOLAR_SOLIDOS.md §7.
+    value = _td.mixture_molar_mass(w_n, "inspector de corrientes")
+    return {"value": value, "missing": missing, "sources": sources}
+
+
+def mix_liquid_density(comp: Dict[str, float], T_C: float) -> dict:
+    """ρ del líquido por volúmenes aditivos, 1/ρ = Σ wᵢ/ρᵢ, con ρᵢ de
+    thermo_db (Spencer-Danner-Rackett, capa 7).  components.py no trae
+    densidades: lo que no tiene ρᵢ queda en `missing` (la hidráulica,
+    pressure_drop._density_kg_m3, lo omite o le supone 800 kg/m³)."""
+    import thermo_db as _td
+    w_n = _mix_normalized(comp)
+    inv = cov = 0.0
+    missing, sources = [], {}
+    for c, w in w_n.items():
+        co = _td.get(c)
+        rho = None
+        if co is not None:
+            try:
+                rho = co.density_kg_m3(T_C)
+            except Exception:
+                rho = None
+        if rho is None or not rho > 0:
+            missing.append((c, w)); continue
+        inv += w / rho; cov += w; sources[c] = "thermo_db"
+    return {"value": cov / inv if inv > 0 else None,
+            "missing": missing, "sources": sources}
+
+
+def mix_cp(stream, comp: Dict[str, float], T_C: float) -> dict:
+    """Cp de la mezcla con el resolvedor del solver
+    (stream_enthalpy._resolve_cp): por componente, thermo_db → components.py
+    → Cp manual de la corriente.  Con todos resueltos el valor es el mismo
+    que usa el solver; si falta alguno, el del solver es None y aquí se da
+    el de la masa con dato, marcado como parcial."""
+    import copy as _copy
+    import math as _math
+    import thermo_db as _td
+    import components as _cm
+    import stream_enthalpy as _se
+    w_n = _mix_normalized(comp)
+    acc = cov = 0.0
+    missing, sources = [], {}
+    phase = (getattr(stream, "phase", "") or "liquid").lower()
+    phases = (("gas",) if phase in ("gas", "vapor") else
+              ("liquid", "gas") if phase in ("two_phase", "2ph", "mixed")
+              else ("liquid",))
+    manual = getattr(stream, "cp", 0.0) or 0.0
+    for c, w in w_n.items():
+        probe = _copy.copy(stream)
+        probe.composition = {c: 1.0}
+        probe.main_component = c
+        try:
+            cp = _se._resolve_cp(probe, T_C)
+        except Exception:
+            cp = None
+        if cp is None or not _math.isfinite(cp) or cp <= 0:
+            missing.append((c, w)); continue
+        acc += w * cp; cov += w
+        # Fuente: el primer eslabón de la cadena que resuelve (mismo
+        # criterio de rango 0,1–50 kJ/(kg·K) que _resolve_cp).
+        def _ok(x):
+            return x is not None and _math.isfinite(x) and 0.1 <= x <= 50
+        if all(_ok(_td.cp_kJ_kg_K(c, T_C, ph)) for ph in phases):
+            sources[c] = "thermo_db"
+        elif _cm.get(c) is not None:
+            sources[c] = "components.py"
+        elif manual > 0:
+            sources[c] = "Cp manual"
+        else:
+            sources[c] = "thermo_db"
+    return {"value": acc / cov if cov > 0 else None,
+            "missing": missing, "sources": sources}
+
+
+def mix_liquid_viscosity_coverage(comp: Dict[str, float], T_C: float) -> dict:
+    """Qué componentes tienen μ líquida (capa 8 de thermo_db).  El valor lo
+    sigue dando pressure_drop._viscosity_Pa_s (Arrhenius renormalizado
+    sobre los que tienen dato; si ninguno tiene, su heurística de 1 cP)."""
+    import thermo_db as _td
+    missing, sources = [], {}
+    for c, w in _mix_normalized(comp).items():
+        try:
+            mu = _td.viscosity_Pa_s(c, T_C)
+        except Exception:
+            mu = None
+        if mu is None or not mu > 0:
+            missing.append((c, w))
+        else:
+            sources[c] = "thermo_db"
+    return {"value": None, "missing": missing, "sources": sources}
+
+
+def describe_missing(missing, what: str = "dato") -> str:
+    """«sin ρ: limestone (15.0 % en masa)» — componentes y fracción másica
+    que quedaron fuera del valor."""
+    from tokens import fmt_pct
+    if not missing:
+        return ""
+    partes = ", ".join(f"{c} ({fmt_pct(100.0 * w)} en masa)"
+                       for c, w in missing)
+    return f"sin {what}: {partes}"
+
+
 def _section_header(title: str, sub: str = "", help_text: str = "") -> QVBoxLayout:
     wrap = QVBoxLayout(); wrap.setContentsMargins(0,0,0,0); wrap.setSpacing(4)
     hd = QHBoxLayout(); hd.setContentsMargins(0,0,0,0); hd.setSpacing(8)
@@ -1302,10 +1444,16 @@ class StreamInspectorPanel(QWidget):
 
         ND = ("n/d", "[sin datos en Capa 2]")
 
-        def _row(label, value, unit="", nd_note="", src=None):
-            r = QFrame(); rl = QHBoxLayout(r)
-            rl.setContentsMargins(0, ROW_PAD // 2, 0, ROW_PAD // 2)
+        def _row(label, value, unit="", nd_note="", src=None, gap=None,
+                 val_tip="", gap_what="dato"):
+            """gap = [(componente, fracción)] sin dato (D4.3): la fila lo
+            dice debajo del valor y la etiqueta de fuente pasa a «parcial»."""
+            r = QFrame(); rv = QVBoxLayout(r)
+            rv.setContentsMargins(0, ROW_PAD // 2, 0, ROW_PAD // 2)
+            rv.setSpacing(2)
+            rl = QHBoxLayout(); rl.setContentsMargins(0, 0, 0, 0)
             rl.setSpacing(12)
+            rv.addLayout(rl)
             k = QLabel(label); k.setFont(qfont(FONT_HINT))
             k.setStyleSheet(f"color:{TOK['ink_mute']};"); k.setMinimumWidth(150)
             rl.addWidget(k)
@@ -1317,50 +1465,82 @@ class StreamInspectorPanel(QWidget):
                 v = QLabel(f"{value}{(' ' + unit) if unit else ''}")
                 v.setFont(qfont(FONT_VALUE))
                 v.setStyleSheet(f"color:{TOK['ink']};")
+                if val_tip:
+                    v.setToolTip(val_tip)
             rl.addWidget(v, 1)
-            if src is not None and value is not None:
+            if (src is not None and value is not None) or (gap and value is not None):
                 # Fuente del número (A2.5): etiqueta corta + referencia
-                # completa en el tooltip.
-                tag, tip = src
-                f = QLabel(tag); f.setFont(qfont(FONT_HINT))
-                f.setStyleSheet(f"color:{TOK['ink_soft']};")
+                # completa en el tooltip.  Valor parcial (D4.3): «parcial»
+                # en ámbar, con la misma referencia.
+                tag, tip = src if src is not None else ("", val_tip)
+                f = QLabel("parcial" if gap else tag)
+                f.setFont(qfont(FONT_HINT))
+                f.setStyleSheet(f"color:{TOK['amber' if gap else 'ink_soft']};")
                 f.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
                 f.setToolTip(tip)
                 f.setObjectName("prop_source")
                 rl.addWidget(f)
+            if gap:
+                g = QLabel(describe_missing(gap, gap_what)
+                           + ("" if value is None else
+                              " · valor calculado con el resto"))
+                g.setWordWrap(True)
+                g.setFont(qfont(FONT_HINT))
+                g.setStyleSheet(f"color:{TOK['amber']}; border:0;")
+                g.setContentsMargins(150 + 12, 0, 0, 0)
+                g.setObjectName("prop_gap")
+                rv.addWidget(g)
             r.setStyleSheet(f"QFrame {{ border-bottom:1px solid {TOK['line_soft']}; }}")
             l.addWidget(r)
 
-        # ── M de la mezcla (base composición MÁSICA): M = Σwᵢ/Σ(wᵢ/Mᵢ) ──
-        # Misma función que el solver (thermo_db.mixture_molar_mass, Mᵢ por
-        # thermo_db → components.py): la caliza o la sílice ya cuentan.
-        mw_mix = None
-        missing = []
-        try:
-            import thermo_db as _td
-            missing = [c for c, w in comp.items()
-                       if w and w > 0 and _td.molar_mass(c)[0] is None]
-            mw_mix = _td.mixture_molar_mass(comp, "inspector de corrientes")
-        except Exception:
-            mw_mix = None
+        # ── Propiedades de mezcla (D4.3): cada componente con la fuente del
+        #    solver; lo que no tiene dato se lista en la fila, nunca se omite
+        #    en silencio.  M = Σwᵢ / Σ(wᵢ/Mᵢ), base másica.
+        def _safe(fn, *a):
+            try:
+                return fn(*a)
+            except Exception:
+                return {"value": None, "missing": [], "sources": {}}
+
+        def _src_tip(res, base):
+            por = {}
+            for c, f in res["sources"].items():
+                por.setdefault(f, []).append(c)
+            partes = [f"{f}: {', '.join(cs)}" for f, cs in por.items()]
+            tip = base + (" · " + "; ".join(partes) if partes else "")
+            if res["missing"]:
+                tip += (" · " + describe_missing(res["missing"])
+                        + ". El valor se calcula con el resto de la masa.")
+            return tip
+
+        mres = _safe(mix_molar_mass, comp)
+        mw_mix = mres["value"]
+        m_gap = mres["missing"]
 
         # Flujo másico
         _row("Flujo másico", f"{s.mass_flow:,.0f}", "t/a")
         _row("", f"{mdot_kg_s:.4f}", "kg/s")
         # Flujo molar + M de mezcla
+        m_note = describe_missing(m_gap, "M") if m_gap else ""
         if mw_mix and mdot_kg_s > 0:
             nmol_kmol_h = mdot_kg_s * 3600.0 / mw_mix   # kmol/h
-            _row("Flujo molar", f"{nmol_kmol_h:,.2f}", "kmol/h")
-            _row("M de la mezcla", f"{mw_mix:.2f}", "g/mol")
+            m_tip = _src_tip(mres, "M = Σwᵢ / Σ(wᵢ/Mᵢ)")
+            _row("Flujo molar", f"{nmol_kmol_h:,.2f}", "kmol/h",
+                 gap=m_gap, gap_what="M", val_tip=m_tip)
+            _row("M de la mezcla", f"{mw_mix:.2f}", "g/mol",
+                 gap=m_gap, gap_what="M", val_tip=m_tip)
         else:
-            _row("Flujo molar", None, nd_note=f"sin MW para: {', '.join(missing) or '—'}")
-            _row("M de la mezcla", None, nd_note=f"sin MW para: {', '.join(missing) or '—'}")
+            _row("Flujo molar", None, nd_note=m_note or ND[1], gap=m_gap, gap_what="M")
+            _row("M de la mezcla", None, nd_note=m_note or ND[1], gap=m_gap, gap_what="M")
 
         # Densidad, viscosidad, caudal volumétrico.
-        # GAS: _density_kg_m3 → thermo_db.ideal_gas_density, la misma del
-        #   solver: ρ = P·M/(R·T) con la M media del gas (Σwᵢ/Σ(wᵢ/Mᵢ) de
-        #   las especies volátiles) y el polvo como masa sin presión parcial.
-        # LÍQUIDO: _density_kg_m3 (método volume-additive, correcto).
+        # GAS: thermo_db.ideal_gas_density, la misma del dimensionamiento y
+        #   del ΔP: ρ = P·M/(R·T) con la M del gas (Σwᵢ/Σ(wᵢ/Mᵢ) de las
+        #   especies volátiles) y el polvo como masa sin presión parcial
+        #   (docs/MASA_MOLAR_SOLIDOS.md §7).  Antes el polvo contaba como gas.
+        # LÍQUIDO: volúmenes aditivos con la ρᵢ de thermo_db (D4.3: los que
+        #   no tienen ρᵢ se listan; pressure_drop los omite o les supone
+        #   800 kg/m³, y eso no se muestra como dato).
         # AGUA PURA (A2.5, ≤ 1 ppm de otras especies, una fase): ρ y Cp por
         #   IAPWS-IF97 y μ por IAPWS 2008.  Solo visualización: el solver y
         #   la hidráulica siguen con el modelo.
@@ -1372,6 +1552,8 @@ class StreamInspectorPanel(QWidget):
                 comp, getattr(s, "main_component", ""), T_C, p_stream, phase)
         except Exception:
             water = None
+        is_gas = phase in ("gas", "vapor")
+        rho_gap = mu_gap = cp_gap = []
         if water is not None:
             src_if97 = ("IF97", "IAPWS-IF97 (R7-97, 2012), región "
                         f"{water['region']} · steam_tables.py"
@@ -1379,43 +1561,65 @@ class StreamInspectorPanel(QWidget):
             src_rho, src_cp = src_if97, src_if97
             src_mu = ("IAPWS 2008", "IAPWS R12-08 (viscosidad, 2008), μ̄2 = 1 "
                       "con la ρ de IF97 · water_transport.py")
+            rho, visc, cp = water["rho"], water["mu"], water["cp"]
         else:
-            src_rho = ("modelo", "gas ideal con la M del gas (el polvo, "
-                       "si lo hay, como masa sin presión parcial)"
-                       if phase in ("gas", "vapor") else
-                       "volumen aditivo de los componentes (pressure_drop)")
-            src_mu = ("modelo", "correlación de mezcla (pressure_drop)")
-            src_cp = ("modelo", "Cp de la mezcla ponderado por masa (thermo_db)")
-        rho = visc = None
-        if water is not None:
-            rho, visc = water["rho"], water["mu"]
-        else:
+            rho = visc = None
+            if is_gas:
+                rho_gap = m_gap
+                if mw_mix:
+                    try:
+                        import thermo_db as _td
+                        rho = _td.ideal_gas_density(comp, T_K, P_bar * 1e5,
+                                                    "inspector de corrientes")
+                    except Exception:
+                        rho = None
+                src_rho = ("modelo", _src_tip(mres, "gas ideal con la M del "
+                                              "gas; el polvo, si lo hay, como "
+                                              "masa sin presión parcial"))
+            else:
+                rres = _safe(mix_liquid_density, comp, T_C)
+                rho, rho_gap = rres["value"], rres["missing"]
+                src_rho = ("modelo", _src_tip(
+                    rres, "volumen aditivo, 1/ρ = Σ wᵢ/ρᵢ (Rackett, thermo_db)"))
             try:
                 import pressure_drop as _pd
-                rho = _pd._density_kg_m3(comp, T_K, phase, P_bar * 1e5)
                 visc = _pd._viscosity_Pa_s(comp, T_K, phase)
             except Exception:
-                rho = visc = None
-        _row("Densidad ρ", f"{rho:.3f}" if rho else None, "kg/m³", src=src_rho)
-        _row("Viscosidad μ", f"{visc:.3e}" if visc else None, "Pa·s", src=src_mu)
+                visc = None
+            if is_gas:
+                src_mu = ("modelo", "valor típico de gas, 1,8·10⁻⁵ Pa·s "
+                          "(pressure_drop); no depende de la composición")
+            else:
+                vres = _safe(mix_liquid_viscosity_coverage, comp, T_C)
+                if vres["sources"]:
+                    mu_gap = vres["missing"]
+                    src_mu = ("modelo", _src_tip(
+                        vres, "Arrhenius, ln μ = Σ wᵢ ln μᵢ (capa 8, pressure_drop)"))
+                else:
+                    src_mu = ("supuesto", "ningún componente tiene μ en la "
+                              "capa 8: 1 cP a 25 °C corregido por T "
+                              "(heurística de pressure_drop)")
+            cres = _safe(mix_cp, s, comp, T_C)
+            cp, cp_gap = cres["value"], cres["missing"]
+            src_cp = ("modelo", _src_tip(
+                cres, "Cp ponderado por masa con el resolvedor del solver "
+                      "(stream_enthalpy: thermo_db → components.py → Cp manual)"))
+        _row("Densidad ρ", f"{rho:.3f}" if rho else None, "kg/m³", src=src_rho,
+             gap=rho_gap, gap_what="ρ",
+             nd_note=describe_missing(rho_gap, "ρ") if rho_gap else "")
+        _row("Viscosidad μ", f"{visc:.3e}" if visc else None, "Pa·s", src=src_mu,
+             gap=mu_gap, gap_what="μ")
         if rho and rho > 0 and mdot_kg_s > 0:
             q_m3_h = mdot_kg_s / rho * 3600.0
             _row("Caudal volumétrico", f"{q_m3_h:,.2f}", "m³/h",
-                 src=(src_rho[0], "ṁ / ρ, con la ρ de arriba"))
+                 src=(src_rho[0], "ṁ / ρ, con la ρ de arriba"), gap=rho_gap, gap_what="ρ")
         else:
             _row("Caudal volumétrico", None)
 
         # Cp y entalpía específica
-        cp = None
-        if water is not None:
-            cp = water["cp"]
-        else:
-            try:
-                import thermo_db as _td
-                cp = _td.cp_mix_kJ_kg_K(comp, T_C, phase)
-            except Exception:
-                cp = None
-        _row("Cp de la mezcla", f"{cp:.3f}" if cp else None, "kJ/kg·K", src=src_cp)
+        _row("Cp de la mezcla", f"{cp:.3f}" if cp else None, "kJ/kg·K", src=src_cp,
+             gap=cp_gap, gap_what="Cp",
+             nd_note=describe_missing(cp_gap, "Cp") if cp_gap else "")
         try:
             import stream_enthalpy as _se
             # Con la presión de la corriente: el vapor de agua pura usa IF97,
@@ -1431,8 +1635,12 @@ class StreamInspectorPanel(QWidget):
                 elif phase in ("two_phase", "2ph", "mixed"):
                     h_src = ("IF97 + modelo", "vapor por IAPWS-IF97, líquido "
                              "por Cp del modelo (A2.1; A2.3 pendiente)")
+            # Sin Cp para algún componente el solver tampoco tiene h (D4.3):
+            # la fila dice cuál falta en vez de un «n/d» mudo.
+            h_gap = cp_gap if h is None else []
             _row("h específica", f"{h:.1f}" if h is not None else None, "kJ/kg",
-                 src=h_src)
+                 src=h_src, gap=h_gap, gap_what="Cp",
+                 nd_note=describe_missing(h_gap, "Cp") if h_gap else "")
         except Exception:
             _row("h específica", None)
 

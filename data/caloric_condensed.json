@@ -33,5 +33,85 @@
       3000
     ],
     "source": "Butland and Maddison 1973, as compiled by NIST SRD69, https://webbook.nist.gov/cgi/cbook.cgi?ID=C7782425&Mask=2"
+  },
+  "quicklime": {
+    "equation": "Cp[kJ/kg/K]=sum(coefficient*T[K]^exponent); NIST Shomate Cp[J/mol/K]=A+B*t+C*t^2+D*t^3+E/t^2 (t=T/1000) rewritten exactly in powers of T and divided by MW=56.08 (catalog MW, as in components.py; NIST gives 56.0774)",
+    "phase": "solid CaO (lime); no phase transition below 3200 K",
+    "powers": [
+      [
+        0,
+        0.8907637303851641
+      ],
+      [
+        1,
+        8.715970042796005e-05
+      ],
+      [
+        2,
+        -6.27774607703281e-09
+      ],
+      [
+        3,
+        8.235912981455064e-13
+      ],
+      [
+        -2,
+        -14712.856633380885
+      ]
+    ],
+    "range_K": [
+      298,
+      3200
+    ],
+    "shomate_J_mol_K": {
+      "A": 49.95403,
+      "B": 4.887916,
+      "C": -0.352056,
+      "D": 0.046187,
+      "E": -0.825097
+    },
+    "out_of_range": "Cp held at the range limit; the consistency audit warns (property_range)",
+    "source": "Chase 1998 (NIST-JANAF), Shomate fit as published by NIST Chemistry WebBook SRD69, https://webbook.nist.gov/cgi/cbook.cgi?ID=C1305788&Mask=2"
+  },
+  "sodium_oleate": {
+    "equation": "Cp[kJ/kg/K]=sum(coefficient*T[K]^exponent); Lastovka-Shaw solid Cp = 3(A1a+A2a^2)aR*E(theta/T)+(C1+C2a)aT+(D1+D2a)aT^2 with the Einstein function E(x)=x^2 e^x/(e^x-1)^2 expanded as 1-x^2/12+x^4/240-x^6/6048 (relative truncation < 1e-6 above 250 K); a=54 atoms/304.44 g/mol",
+    "phase": "anhydrous crystalline sodium oleate (C18H33NaO2)",
+    "powers": [
+      [
+        0,
+        0.25403137758659694
+      ],
+      [
+        -2,
+        -488.2427519758267
+      ],
+      [
+        -4,
+        563035.1347655865
+      ],
+      [
+        -6,
+        -515305340.60243404
+      ],
+      [
+        1,
+        0.003920324161029301
+      ],
+      [
+        2,
+        5.645652074950959e-07
+      ]
+    ],
+    "range_K": [
+      273.15,
+      373.15
+    ],
+    "method": "estimated: Lastovka-Fulem-Becerra-Shaw (2008) similarity-variable correlation for organic solids; no measured Cp found",
+    "data_quality": "estimated",
+    "data_quality_warning": "Cp estimado, sin dato medido: correlación de Laštovka et al. (2008), por contribución de los átomos de la molécula (variable de similitud); el sodio está fuera de su set de entrenamiento y el valor es probablemente bajo en 10–25 %.",
+    "similarity_variable_mol_g": 0.17737485218762317,
+    "uncertainty": "Na is outside the training set (C,H,N,O,S). Against CRC Handbook solid Cp at 298.15 K the same method gives -7% (sodium acetate) and -10% to -24% (C12-C18 fatty acids): treat as likely low by 10-25%",
+    "out_of_range": "Cp held at the range limit; the consistency audit warns (property_range)",
+    "source": "Lastovka V., Fulem M., Becerra M., Shaw J.M., Fluid Phase Equilibria 268 (2008) 134-141, doi:10.1016/j.fluid.2008.03.018 (coefficients); Part I: Lastovka V., Sallamie N., Shaw J.M., Fluid Phase Equilibria 268 (2008) 51-60"
   }
 }

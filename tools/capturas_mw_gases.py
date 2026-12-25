@@ -4,20 +4,17 @@ tools/capturas_mw_gases.py — capturas offscreen del inspector de
 corrientes para la M media de mezclas con sólidos (docs/MASA_MOLAR_SOLIDOS.md §7).
 
 Renderiza con Qt en offscreen (QT_QPA_PLATFORM=offscreen, widget.grab())
-la sección «Propiedades» del inspector para dos corrientes:
-  · gas de combustión con 2 % en masa de sílice (la S-fluegas de
-    `cyclone`): la sílice ya cuenta en la M de la mezcla (antes faltaba,
-    no está en thermo_db) y la ρ es la de gas ideal SIN el polvo, más el
-    polvo como masa que viaja con el gas;
-  · suspensión de caliza al 15 % en agua (S-slurry de `centrifuge`): la
-    caliza entra en la M y en el flujo molar.
+la sección «Propiedades» del inspector para un gas de combustión con 2 %
+en masa de sílice (como la S-fluegas de `cyclone`): la ρ es la de gas
+ideal SIN el polvo, más el polvo como masa que viaja con el gas (antes el
+polvo contaba como un gas de 60 g/mol).
 El mismo guion corre sobre la base (antes) y sobre la rama (después).
 
 USO (un proceso por tema, para que los QSS nazcan con el tema activo):
     QT_QPA_PLATFORM=offscreen python tools/capturas_mw_gases.py antes claro
     QT_QPA_PLATFORM=offscreen python tools/capturas_mw_gases.py despues oscuro
 
-Salida: docs/capturas/mw_gases_inspector_{polvo,caliza}_<etapa>_<tema>.png
+Salida: docs/capturas/mw_gases_inspector_polvo_<etapa>_<tema>.png
 """
 import os
 import sys
@@ -63,7 +60,7 @@ def main(etapa, tema):
     from stream_inspector import StreamInspectorPanel
     os.makedirs(OUT, exist_ok=True)
     fs = _flowsheet()
-    for nombre, sid in (("polvo", 10), ("caliza", 11)):
+    for nombre, sid in (("polvo", 10),):
         panel = StreamInspectorPanel()
         panel.load_stream(fs.streams[sid], fs)
         panel.resize(900, 760)

@@ -325,6 +325,7 @@ def trap_state(block, fs) -> Optional[Dict]:
                 f"el equipo o la trampa sobra")
     h_liq_in = H_liq / m_liq if m_liq > 0 else None
     w_napier_kgh = napier_loss_kg_h(p_in, d_mm, coef) if failed else 0.0
+    base["demanda"] = leak_demand(block, fs) is not None
     m_vap_kgh = m_vap / KGH_TO_TMA
     if failed:
         if d_mm <= 0:
@@ -398,6 +399,119 @@ def _set(s, attr, value, locked):
     return True
 
 
+# ──────────────────────────────────────────────────────────────────────
+# Propuesta (pendiente de Karma): la fuga de una trampa fallada abierta
+# como DEMANDA de vapor aguas arriba
+# ──────────────────────────────────────────────────────────────────────
+def _is_vapor_inlet(s) -> bool:
+    import stream_enthalpy as se
+    if (s.phase or "").lower() not in ("vapor", "gas"):
+        return False
+    return se.pure_water_fraction(s.composition, s.main_component) is not None
+
+
+def leak_demand(block, fs):
+    """(entrada, caudal [t/a]) si la fuga de Napier debe tirarse del
+    cabezal aguas arriba; None si no aplica.
+
+    Aplica cuando la trampa está fallada abierta con orificio y C
+    declarados, tiene UNA entrada de vapor de agua pura (fase vapor) cuyo
+    caudal no fijó el usuario, y no tiene salida «vapor» (si la tiene, el
+    vapor que llega sigue en el sistema: no es la pierna de drenaje de un
+    cabezal).  Entonces el caudal de la entrada es la pérdida de Napier,
+    W, igual que el desaireador fija su vapor de calentamiento.  Con la
+    entrada fijada por el usuario, líquida o de dos fases se sigue como
+    antes (la pérdida es min(W, vapor que llega) y se advierte)."""
+    from flowsheet_solver import _is_mass_locked
+    if not is_trap(block) or not getattr(block, "trap_failed_open", False):
+        return None
+    d_mm = float(getattr(block, "trap_orifice_mm", 0.0) or 0.0)
+    coef = float(getattr(block, "trap_discharge_coef", 0.0) or 0.0)
+    if d_mm <= 0 or coef <= 0:
+        return None
+    ins, desc, vap = identify_streams(fs, block)
+    if len(ins) != 1 or vap is not None or desc is None:
+        return None
+    s = ins[0]
+    if _is_mass_locked(s) or not _is_vapor_inlet(s):
+        return None
+    p_in = float(s.pressure_bar or 0.0)
+    if p_in <= 0 or saturation_T_C(p_in) is None:
+        return None
+    return s, napier_loss_kg_h(p_in, d_mm, coef) * KGH_TO_TMA
+
+
+def propagate_leak_upstream(fs, stream, max_steps=20):
+    """Lleva aguas arriba el caudal de ``stream`` (la fuga ya escrita).
+
+    Como ``steam_station.propagate_demand_upstream`` cruza bloques de paso
+    1-entrada/1-salida (válvulas, PRV, mirillas…) y, además, un cabezal
+    (bloque sin modelo propio con varias salidas, todas resueltas, y UNA
+    entrada libre): esa entrada pasa a Σsalidas − Σotras entradas.  Se
+    detiene en un caudal fijado por el usuario, en un bloque con modelo
+    propio o en una salida sin resolver.  Si TODAS las entradas del cabezal están fijadas, la fuga
+    se descuenta de su única otra salida libre (el usuario aguas abajo
+    recibe menos vapor).  Devuelve [(nombre, caudal)] de lo que cambió."""
+    from flowsheet_solver import _is_mass_locked, _has_material_producer
+    changed = []
+    cur = stream
+    for _ in range(max_steps):
+        src = fs.blocks.get(cur.src)
+        if src is None:
+            break
+        ins = _mass_streams(fs, src, outgoing=False)
+        outs = _mass_streams(fs, src, outgoing=True)
+        if not ins or _has_material_producer(fs, cur):
+            break
+        free = [s for s in ins if not _is_mass_locked(s)]
+        if not free and len(outs) > 1:
+            # cabezal con su vapor fijado: la fuga sale de la otra salida
+            # libre (si hay exactamente una), Σin − Σotras salidas
+            libres = [o for o in outs
+                      if o is not cur and not _is_mass_locked(o)]
+            if len(libres) == 1:
+                o = libres[0]
+                new = (sum(x.mass_flow for x in ins)
+                       - sum(x.mass_flow for x in outs if x is not o))
+                if new >= 0 and abs(o.mass_flow - new) > 1e-9:
+                    o.mass_flow = new
+                    changed.append((o.name, new))
+            break
+        if len(free) != 1:
+            break
+        up = free[0]
+        if len(ins) == 1 and len(outs) == 1:
+            new = cur.mass_flow
+        else:
+            if any(float(o.mass_flow or 0.0) <= 0.0
+                   and not _is_mass_locked(o) for o in outs):
+                break          # salida sin resolver: lo cierra el solver
+            new = (sum(o.mass_flow for o in outs)
+                   - sum(s.mass_flow for s in ins if s is not up))
+            if new < 0:
+                break
+        if abs(up.mass_flow - new) > 1e-9:
+            up.mass_flow = new
+            changed.append((up.name, new))
+        cur = up
+    return changed
+
+
+def apply_leak_demand(block, fs) -> List[tuple]:
+    """Escribe la fuga como caudal de la entrada y la propaga aguas
+    arriba.  Devuelve lo que cambió (para la propagación de masa)."""
+    dem = leak_demand(block, fs)
+    if dem is None:
+        return []
+    s, val = dem
+    changed = []
+    if abs(float(s.mass_flow or 0.0) - val) > 1e-9:
+        s.mass_flow = val
+        changed.append((s.name, val))
+    changed += propagate_leak_upstream(fs, s)
+    return changed
+
+
 def apply_trap(block, fs, st=None) -> bool:
     """Escribe las salidas de la trampa según ``trap_state``.
 
@@ -449,6 +563,7 @@ def solve_steam_traps(fs) -> List[str]:
     for b in fs.blocks.values():
         if not is_trap(b):
             continue
+        apply_leak_demand(b, fs)       # propuesta: fuga como demanda
         st = trap_state(b, fs)
         if st is None:
             continue
@@ -459,10 +574,13 @@ def solve_steam_traps(fs) -> List[str]:
                     f"VF {d['beta']:.3f}" if d["phase"] == "two_phase"
                     else d["phase"])
             estado = "FALLADA ABIERTA" if st["fallada"] else "normal"
+            dem = (" (fuga tomada como demanda del cabezal aguas arriba)"
+                   if st.get("demanda") else "")
             msgs.append(
                 f"✓ Trampa {b.name}: {estado}, descarga "
                 f"{st['m_desc_kgh']:,.0f} kg/h a {st['P_back']:.2f} bar a "
-                f"({fase}); vapor perdido {st['perdida_kgh']:,.1f} kg/h")
+                f"({fase}); vapor perdido {st['perdida_kgh']:,.1f} kg/h"
+                f"{dem}")
         for aviso in st["avisos"]:
             msgs.append(f"⚠ Trampa {b.name}: {aviso}")
     return msgs

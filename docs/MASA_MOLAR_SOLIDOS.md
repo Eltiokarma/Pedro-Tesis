@@ -245,7 +245,7 @@ Se buscó todo promedio de M (`+= w * mw`, `.mw *`, `mw_avg`, `mw_mix`,
 | `pressure_drop.stream_pressure_drop`, ΔP compresible | Σwᵢ·Mᵢ, polvo incluido | M efectiva = ρ·R·T/P, la de la ρ de arriba |
 | `components.mw_mix` (sin uso en el repo) | Σwᵢ·Mᵢ | delega en `mixture_molar_mass` |
 | `compressor_thermo.mixture_molecular_weight` (compresores y expansores, `_compressible_props`) | ya era Σwᵢ/Σ(wᵢ/Mᵢ), con su propia lectura de M | delega en `mixture_molar_mass(strict=True)`; mismo resultado, todas las especies cuentan (ver abajo) |
-| `stream_inspector` (M de la mezcla, flujo molar, ρ) | ya era Σwᵢ/Σ(wᵢ/Mᵢ), pero leía M solo de `thermo_db` (omitía caliza, sílice…) y la ρ de gas contaba el polvo como gas | `mixture_molar_mass` para la M y el flujo molar; `_density_kg_m3` para la ρ |
+| `stream_inspector.mix_molar_mass` y la ρ de gas del inspector | ya era Σwᵢ/Σ(wᵢ/Mᵢ) con thermo_db → components.py (D4.3, PR #186), con su propio bucle; la ρ de gas usaba esa M, polvo incluido | el valor sale de `mixture_molar_mass` y las fuentes de `thermo_db.molar_mass`; la ρ de gas, de `ideal_gas_density` |
 | `mccabe_thiele` (`MW_v`) | x_D·M_LK + (1 − x_D)·M_HK con x_D **molar** | ya correcto; no se tocó |
 | conversiones masa↔mol del solver (`_mass_to_mol`, flash, columnas), `cooling_tower`, `reactions_db` | wᵢ/Mᵢ por especie, no un promedio | sin cambio |
 
@@ -302,8 +302,9 @@ compresión es otra pregunta (§8).
 
 ### Ejemplos que se mueven
 
-Se regeneró `_golden.json` con `export_examples.py`. Solo cambia la clave
-`ISBL`, en 8 ejemplos; ningún `overall_status`, `sum_duty` ni hash se mueve
+Se regeneró `_golden.json` con `export_examples.py` y se comparó con el
+golden de la base (este PR #195 unido con `main` del 2026-12-25, con #186
+a #193). Solo cambia la clave `ISBL`, en 8 ejemplos; ningún `overall_status`, `sum_duty` ni hash se mueve
 (ningún ejemplo tiene tuberías de gas con `is_pipe`, así que el ΔP
 compresible no cambia ningún golden).
 
@@ -314,9 +315,9 @@ compresible no cambia ningún golden).
 | cw_loop | 630 335,57 | 630 358,30 | +0,004 % |
 | cyclone | 830 598,01 | 830 745,01 | +0,02 % |
 | hno3 | 10 637 955,30 | 10 640 630,93 | +0,03 % |
-| industrial | 244 101 768,95 | 244 108 325,77 | +0,003 % |
+| industrial | 244 101 849,71 | 244 108 406,53 | +0,003 % |
 | nested_recycle | 3 762 378,35 | 3 893 875,50 | +3,5 % |
-| talara | 50 957 046,24 | 53 865 636,21 | **+5,7 %** |
+| talara | 50 934 365,74 | 53 842 955,71 | **+5,7 %** |
 
 Equipos cuyo tamaño cambia (S del dimensionamiento, misma corriente de
 entrada; M en g/mol):
@@ -346,15 +347,15 @@ del gas (30,95); con la M correcta (30,01) es 0,979.
 
 ### Inspector de corrientes (capturas)
 
-`tools/capturas_mw_gases.py`, antes y después, tema claro y oscuro:
-
-- gas con 2 % de sílice (como la S-fluegas de `cyclone`): M de la mezcla
-  30,01 → 30,32 g/mol (la sílice faltaba), ρ 0,798 → 0,815 kg/m³, caudal
-  7 150,68 → 7 007,67 m³/h (el polvo ya no cuenta como gas);
-  `docs/capturas/mw_gases_inspector_polvo_{antes,despues}_{claro,oscuro}.png`;
-- suspensión de caliza al 15 % en agua: M 18,02 → 20,54 g/mol y flujo molar
-  126,73 → 111,15 kmol/h (la caliza no estaba en `thermo_db` y se omitía);
-  la ρ no cambia; `docs/capturas/mw_gases_inspector_caliza_*.png`.
+`tools/capturas_mw_gases.py`, antes (`main` con D4.3) y después, tema
+claro y oscuro, con un gas con 2 % en masa de sílice como la S-fluegas de
+`cyclone` (N₂ 0,80; CO₂ 0,18; 185 °C; 1,013 bar; 50 000 t/a): la M de la
+mezcla (30,32 g/mol, sílice incluida) y el flujo molar no cambian; la ρ
+pasa de 0,806 a 0,815 kg/m³ y el caudal de 7 079,11 a 7 007,67 m³/h
+(−1,0 %), porque los moles de sílice ya no cuentan como moles de gas que
+ocupan volumen. Capturas:
+`docs/capturas/mw_gases_inspector_polvo_{antes,despues}_{claro,oscuro}.png`.
+Una corriente sin polvo no cambia.
 
 ### Pruebas
 
