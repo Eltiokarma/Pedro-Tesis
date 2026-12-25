@@ -159,3 +159,9 @@ resultado · qué quedó pendiente.
   detectado en los 5 (criterio original ×10 con `met: false` en EnergyPlus);
   sin omc el script informa «omitido» · pendiente: v2/v3, gravedad, reactor,
   ejemplo MSL con componentes y trabajo de CI con omc.
+- 2026-12-25 · B9 Auditoría UI 4 (documento) · PR #NNN · rama
+  `claude/keen-keller-9sos5i-ui` · `docs/AUDITORIA_UI_4.md`: 32 hallazgos
+  reproducidos sobre la aplicación real en offscreen (5 críticos, 9 altos, 11
+  medios, 7 bajos), con 10 capturas; sin cambios de código · pendiente: decidir
+  qué hallazgos pasan a tareas; confirmar UI4-09 en un escritorio real; lo no
+  recorrido está en §9 del documento.
