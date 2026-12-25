@@ -3,7 +3,7 @@
 Ejemplo `lazo_vapor_lacteo` (`data/examples/lazo_vapor_lacteo.json`, en el
 menú dentro de «Alimentaria y bioproceso»). Es el lazo de vapor completo que
 alimenta a los seis usuarios de calor de `leche_gloria`: cuatro
-intercambiadores y, desde el PR de evaporadores (§9), los dos evaporadores
+intercambiadores y, desde el PR #196 (§9), los dos evaporadores
 EV-101 y EV-102. Vapor y condensado cierran entre sí: caldera con purga y
 economizador, cabezales HP, MP y LP, usuarios, trampas con mirillas, tanque
 flash, retorno, desaireador con makeup, bomba de alimentación y vuelta a la
@@ -316,7 +316,7 @@ en `tests/test_a4_evaporador.py`. Ningún golden existente se movió (gate
    corriente sin resolver o un bloque sin cerrar, lo reportan los chequeos
    de siempre.
 
-4. **Ramal de cabezal pasivo** (PR de evaporadores, §9). SP-105 reparte
+4. **Ramal de cabezal pasivo** (PR #196, §9). SP-105 reparte
    el LP entre los dos evaporadores y la PSV-103. Sus salidas son todas
    demandas por entalpía o caudales fijados, y su entrada quedaba con el
    valor de la primera pasada (la iteración de masa solo llena ceros): el
