@@ -167,5 +167,13 @@ resultado · qué quedó pendiente.
   rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
   lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
   intercambiador de dos corrientes como componente distribuido (hoy agrupado).
+- 2026-12-24 · C2 (avance) · PR #174 · intercambiador de dos corrientes con
+  pared dominante contra su solución continua por Laplace (Talbot/Euler):
+  3 casos (contracorriente equilibrado y desequilibrado con escalón frío,
+  cocorriente), orden L1 0,994–0,996 con N = 16–128, Richardson 64/128
+  ≤ 1,8e-5, BDF/Radau y expm ≤ 3e-6 K, energía 5e-15; gate 16/16, salida 0;
+  `dynamic_heat_exchanger.py` sin cambios · pendiente: es `analytical_limit`
+  (parámetros propios); para cerrar C2 hay que cotejar Romie 1984 u otra
+  fuente con la misma formulación y comparar con sus valores tabulados.
 - 2026-12-25 · D3.2 Fase imposible: corrección de ejemplos y detector en `warning` · PR #197 · rama `claude/zealous-johnson-qqt4r9-d3-2-ejemplos` · con aprobación de Karma: presión (`feed_effluent` P-101 a 21 bar, `hen` a 41 bar), fase o presión de columna (`hda` S-2 líquido y T-101 a 1 atm; `hda_full` S-9 vapor y tope de T-102 a 1 atm) y bifásicas con reparto que satura el vapor según IF97 (`reformer_whb`, `talara`, `quimpac`, `hno3` A11); `phase_saturation` pasa a `warning` sin tocar el margen del 5 %; 9 goldens movidos y 5 solo de estado; barrido 66/66 con 13 `warning` · pendiente: separadores con gas sobresaturado y vapor bajo saturación (D3.6: `haber_rec`, `industrial`, `hno3` A9b, `smr_eq`, `boiler_ft`) y T calculadas por el solver (D3.7: `sidedraw`, `nested_recycle`, `double_effect`).
 - 2026-12-25 · D3.6 opción D-b: `phase_saturation` no contradice a un flash del solver · PR #N · rama `claude/zealous-johnson-qqt4r9-d3-6-detector` · `solve_flashes` anota el vapor que deja en equilibrio (método, T, P, composición) y el detector lo usa como referencia (y·P/Psat ≤ 1,05·máx(1, cociente del flash)) en la salida vapor y aguas abajo con la misma composición; `industrial` pierde 4 falsos positivos (S-V201-vapor, S-purge, S-rec-cold, S-recycle) y sigue en `warning` por S-2/S-3; barrido 13 → 13 ejemplos en `warning`, 20 → 16 corrientes; ningún golden cambia; el flash de S2-C (PR, no NRTL) vuelve a `ok`; sin umbrales nuevos.
