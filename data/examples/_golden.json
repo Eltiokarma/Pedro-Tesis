@@ -122,8 +122,8 @@
  "biodiesel": {
   "ISBL": 948101.0,
   "energy_errors": 0,
-  "hash_composition": "f7ebe79b68975e34",
-  "hash_mass_flow": "0378c55962660adc",
+  "hash_composition": "db8d0058558722c5",
+  "hash_mass_flow": "eeb170b57f7e184b",
   "hash_pressure_bar": "342946ea535c7d33",
   "hash_temperature": "149774eba927b9d3",
   "hash_vapor_fraction": "d3ed92f73001bee9",
@@ -133,11 +133,11 @@
   "n_blocks": 5,
   "n_streams": 8,
   "overall_status": "ok",
-  "sum_abs_mass_flow": 5542.68651,
+  "sum_abs_mass_flow": 5552.185852,
   "sum_abs_pressure_bar": 8.104,
   "sum_abs_temperature": 330.0,
   "sum_abs_vapor_fraction": 0.0,
-  "sum_duty": 4.223858
+  "sum_duty": 4.217421
  },
  "blower": {
   "ISBL": 19211.36,
@@ -1182,8 +1182,8 @@
  "solvent_rec": {
   "ISBL": 1230604.84,
   "energy_errors": 0,
-  "hash_composition": "3b60ec21f920fcde",
-  "hash_mass_flow": "aca79fd343b04e6e",
+  "hash_composition": "92d4d82bb94d74bc",
+  "hash_mass_flow": "7d900ce35c5e4f9a",
   "hash_pressure_bar": "d5767cef0d26df23",
   "hash_temperature": "abeb1fbda0235324",
   "hash_vapor_fraction": "c88ad5914eddc69b",
