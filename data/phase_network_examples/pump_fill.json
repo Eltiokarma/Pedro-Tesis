@@ -1,0 +1,64 @@
+{
+  "schema_version": "dynamic-pressure-network/v2",
+  "case_id": "network_pump_fill",
+  "title": "Recipiente cerrado llenado por bomba hasta que desaparece el vapor",
+  "provenance": {
+    "classification": "analytical_limit",
+    "source": "Caso propio; referencia independiente con IAPWS-IF97 (steam_tables.py) y las leyes de elemento.",
+    "notes": "El agua fría condensa vapor al mezclarse; el líquido llena el recipiente (evento vapor_disappears), la presión del líquido comprimido sube y la corrida para en la presión máxima declarada, bajo el cierre de la bomba."
+  },
+  "gravity_m_s2": 9.80665,
+  "vessels": [
+    {
+      "id": "drum",
+      "volume_m3": 1.0,
+      "metal_mass_kg": 50.0,
+      "metal_cp_J_kg_K": 500.0,
+      "level_area_m2": 1.0,
+      "bottom_elevation_m": 0.0,
+      "heat_W": 0.0,
+      "initial": {
+        "regime": "two_phase",
+        "pressure_Pa": 1000000.0,
+        "liquid_volume_m3": 0.8
+      },
+      "min_pressure_Pa": 10000.0,
+      "max_pressure_Pa": 2000000.0,
+      "min_liquid_volume_m3": 0.0,
+      "max_liquid_volume_m3": 1.0
+    }
+  ],
+  "junctions": [],
+  "boundaries": [
+    {
+      "id": "feedwater",
+      "phase": "liquid",
+      "elevation_m": 0.0,
+      "pressure_Pa": 500000.0,
+      "temperature_K": 300.0
+    }
+  ],
+  "elements": [
+    {
+      "id": "feed_pump",
+      "kind": "pump",
+      "source": "feedwater",
+      "target": "drum.bottom",
+      "shutoff_head_m": 200.0,
+      "curve_coefficient_s2_m5": 30000000.0,
+      "speed_fraction": 1.0,
+      "max_flow_m3_s": 1.0
+    }
+  ],
+  "simulation": {
+    "duration_s": 400.0,
+    "output_interval_s": 5.0,
+    "max_step_s": 5.0,
+    "rtol": 1e-10,
+    "atol_kg": 1e-08,
+    "atol_J": 0.01,
+    "method": "BDF",
+    "min_junction_pressure_Pa": 1000.0
+  },
+  "events": []
+}
