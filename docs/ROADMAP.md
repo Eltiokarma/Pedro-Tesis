@@ -468,7 +468,7 @@ que los propios documentos dejaron escritos:
     K_v 62,700 frente a 62,7), x → 0 recupera la ley Kv, crítico
     independiente de p₂, γ contra otra identidad (6e-9), venteo crítico de un
     domo contra cuadratura (2,2e-9), válvulas en serie con unión, BDF/Radau
-    (PR #N). Prerrequisito de A9. Sin F_P, F_R ni Fanno en tuberías.
+    (PR #215). Prerrequisito de A9. Sin F_P, F_R ni Fanno en tuberías.
 - [x] ✅ 2026-12-24 C6 Comparación **ejecutada** contra otro simulador (OpenModelica o
   DWSIM instalados), no solo leer su código. OpenModelica 1.28.0-dev.beta.2
   (IDA y DASSL) contra nuestro BDF en cinco casos (`dynamic-network/v1` y
