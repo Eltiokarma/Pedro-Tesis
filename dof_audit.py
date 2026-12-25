@@ -108,6 +108,32 @@ def _recycle_stream_ids(fs: Flowsheet) -> Set[int]:
     return out
 
 
+def _is_flash_tank(b) -> bool:
+    """Tanque flash de condensado (A3.2): flash_tank.py reparte vapor y
+    líquido por entalpía a la presión del tanque."""
+    try:
+        import flash_tank as _ft
+        return _ft.is_flash_tank(b)
+    except Exception:
+        return False
+
+
+def _declared_service_pairs(fs: Flowsheet) -> Dict[int, Set[int]]:
+    """{block.id: ids del par de servicio dimensionado por entalpía}."""
+    out: Dict[int, Set[int]] = {}
+    try:
+        import flowsheet_solver as _fsv
+        for bid in _fsv._four_port_hx_ids(fs):
+            ins = [s for s in fs.streams.values() if s.dst == bid]
+            outs = [s for s in fs.streams.values() if s.src == bid]
+            for ui, uo in _fsv._pair_hx_streams(ins, outs):
+                if _fsv._is_declared_hx_utility_pair(ui, uo):
+                    out.setdefault(bid, set()).update((ui.id, uo.id))
+    except Exception:
+        return {}
+    return out
+
+
 def _determinable_masses(fs: Flowsheet,
                          torn: Set[int] = None) -> Set[int]:
     """Devuelve set de stream.id cuya mass_flow se puede determinar
@@ -127,6 +153,7 @@ def _determinable_masses(fs: Flowsheet,
     det: Set[int] = {s.id for s in fs.streams.values()
                        if getattr(s, "mass_flow_locked", False)}
     det |= set(torn or ())
+    pairs = _declared_service_pairs(fs)
 
     # Iterar hasta convergencia
     for _ in range(50):   # límite defensivo
@@ -137,6 +164,27 @@ def _determinable_masses(fs: Flowsheet,
             all_streams = ins + outs
             if not all_streams:
                 continue
+
+            # ── Servicio declarado (A2.6/A4/A8): el par de servicio de un
+            # intercambiador o de un evaporador calentado por vapor
+            # (role utility, T fijadas en los dos extremos, caudal libre)
+            # lo fija el balance de entalpía (size_declared_hx_utilities)
+            # en cuanto se conoce el lado de proceso.  El evaporador
+            # calentado separa su lado de proceso por puerto: sus salidas
+            # de proceso salen del factor de concentración.
+            if b.id in pairs:
+                par = pairs[b.id]
+                proc_in = [s for s in ins if s.id not in par]
+                proc_out = [s for s in outs if s.id not in par]
+                if proc_in and all(s.id in det for s in proc_in):
+                    if getattr(b, "evaporator_active", False):
+                        for s in proc_out:
+                            if s.id not in det:
+                                det.add(s.id); changed = True
+                    if all(s.id in det for s in proc_out):
+                        for sid in par:
+                            if sid not in det:
+                                det.add(sid); changed = True
 
             # ── Caso splitter_active: con N fracciones e input determinable.
             # Las fracciones pueden venir keyed por salida (split_fraction,
@@ -178,7 +226,8 @@ def _determinable_masses(fs: Flowsheet,
                     or getattr(b, "dryer_active", False)
                     or getattr(b, "crystallizer_active", False)
                     or getattr(b, "evaporator_active", False)
-                    or getattr(b, "cyclone_active", False)):
+                    or getattr(b, "cyclone_active", False)
+                    or _is_flash_tank(b)):
                 if ins and all(s.id in det for s in ins):
                     for s in outs:
                         if s.id not in det:

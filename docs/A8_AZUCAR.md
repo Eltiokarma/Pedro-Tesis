@@ -378,6 +378,23 @@ los 67 ejemplos, 39 tarjetas pasan de error a «cierra» (en
 `pineapple` y `bread`) y ninguna pasa de «cierra» a error. Capturas
 `a8_sugar_inspector_ev102_{antes,despues}_*.png`.
 
+### Auditoría de grados de libertad
+
+`dof_audit` (el «sudoku» que pide `tests/test_dof_audit_sudoku.py` en todos
+los ejemplos) veía 28 grados de libertad en el ejemplo nuevo. No sabía dos
+cosas que el solver sí hace:
+
+1. El par de servicio declarado de un intercambiador o de un evaporador
+   calentado lo fija el balance de entalpía, una vez conocido el lado de
+   proceso. En `lazo_vapor_lacteo` eso no se notaba porque esos pares están
+   dentro del lazo de vapor y cuentan como reciclo. Aquí los vahos vienen
+   del proceso.
+2. El tanque flash de condensado reparte vapor y líquido por entalpía,
+   como un flash.
+
+Con las dos reglas, el ejemplo queda exactamente determinado (0, 0, 0). Los
+otros 66 ejemplos siguen igual (el test pasa en los 67).
+
 ## 9. Pruebas
 
 - `tests/test_a8_lazo_azucar.py`, 9 tests:
@@ -393,6 +410,8 @@ los 67 ejemplos, 39 tarjetas pasan de error a «cierra» (en
   - un cambio no proporcional (jugo a 45 °C) sale en `error`, no se tapa;
   - los factores guardados cierran los residuos del script;
   - el inspector muestra «cierra» en EV-101…104 y R-101 (§8).
+- `tests/test_dof_audit_sudoku.py`: el ejemplo nuevo queda exactamente
+  determinado.
 - Gates:
   - `gate_examples.py` y `gate_examples.py --registry`: 67/67;
   - `gate_physical_examples.py`, `gate_component_balance.py` y
