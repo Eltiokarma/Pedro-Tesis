@@ -159,7 +159,7 @@ resultado · qué quedó pendiente.
   detectado en los 5 (criterio original ×10 con `met: false` en EnergyPlus);
   sin omc el script informa «omitido» · pendiente: v2/v3, gravedad, reactor,
   ejemplo MSL con componentes y trabajo de CI con omc.
-- 2026-12-25 · A6.2 Validador del lazo de vapor · PR #999 · rama
+- 2026-12-25 · A6.2 Validador del lazo de vapor · PR #219 · rama
   `claude/zealous-johnson-qqt4r9-a6-2-validador` · `steam_loop_audit.py` en
   el auditor (categoría `steam_safety`, warning, tarjeta propia en el
   informe): PSV en el mismo lado de presión de cada PRV (reemplaza el gancho

@@ -337,7 +337,7 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
     1 103 mm², orificio K. El estándar no se leyó: ecuación, tabla y
     ejemplo vienen de su transcripción en fluids 1.3.1. Ver
     `docs/A6_PSV_AREA_API520.md`.
-  - [x] ✅ 2026-12-25 (PR #999) A6.2 Advertencias del validador: PRV sin PSV aguas abajo, trampa
+  - [x] ✅ 2026-12-25 (PR #219) A6.2 Advertencias del validador: PRV sin PSV aguas abajo, trampa
     ausente en un punto bajo o al final de un cabezal (riesgo de golpe de
     ariete), flash sin venteo, retorno contra contrapresión excesiva.
     Espera al ejemplo del lazo: sin él no hay contra qué probarlas.
