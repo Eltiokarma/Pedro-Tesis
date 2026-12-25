@@ -1593,6 +1593,11 @@ def _propagate_T_compressor_isentropic(b, fs, propagated=None, skipped=None,
         out.pressure_bar = pout
     b._n_stages = res["n_stages"]
     b._q_intercool_kW = res["Q_intercool_kW"]
+    # Interenfriadores: el gas sale de cada etapa a la T de descarga (igual
+    # en todas: misma razón y misma T de succión) y vuelve a la de succión.
+    # Lo usan el cobro de servicio y el costeo de los interenfriadores.
+    b._t_intercool_hot_C = res["T_out_C"]
+    b._t_intercool_cold_C = feed.temperature
     b._q_mechanical_loss_kW = res["Q_mechanical_loss_kW"]
     b._gas_work_kW = res["W_gas_kW"]
     if not _is_duty_locked(b):

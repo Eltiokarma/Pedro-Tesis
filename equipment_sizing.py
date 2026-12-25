@@ -340,6 +340,52 @@ def _rigorous_lmtd_simple(fs, block, diag):
     return U, lmtd, 1.0
 
 
+# ── Interenfriadores de compresores multietapa ─────────────────────────
+# El solver enfría el gas entre etapas hasta la T de succión
+# (compressor_thermo, Q_intercool) pero antes ese calor no se cobraba ni
+# se costeaba (docs/A2_IF97_SOLVER.md, «Interenfriadores»).
+INTERCOOLER_EQ_TYPE = "Heat exch. — floating head"
+INTERCOOLER_UTILITY = "cooling_water"
+
+
+def intercooler_units(fs, block):
+    """Interenfriadores de un compresor multietapa, o None si no tiene.
+
+    Devuelve dict(n, Q_kW (total), Q_each_kW, T_hot_in_C, T_hot_out_C,
+    utility, U, dTlm, area_m2 (de cada uno; None si cruza), warning).
+
+    SUPUESTOS (sin fuente verificada en el repo):
+      · servicio: agua de enfriamiento, como es habitual en
+        interenfriadores; el solver enfría hasta la T de succión, que en
+        los ejemplos es 25 °C, bajo el suministro de 30 °C;
+      · para el área, el gas sale a max(T_succión, 30 + 5 K) (el mismo
+        acercamiento ``MIN_APPROACH_CW_K`` de la elección de servicio) y el
+        agua sube 15 K como en ``_rigorous_lmtd_simple``;
+      · U de gas sensible contra líquido (``u_typical_by_service``)."""
+    import equipment_ports as ep
+    import heat_exchanger_rigorous as hxr
+    q = float(getattr(block, "_q_intercool_kW", 0.0) or 0.0)
+    n = int(getattr(block, "_n_stages", 1) or 1) - 1
+    T_hi = getattr(block, "_t_intercool_hot_C", None)
+    T_suc = getattr(block, "_t_intercool_cold_C", None)
+    if q <= 0 or n < 1 or T_hi is None or T_suc is None:
+        return None
+    t_lo, t_hi_u = ep.UTILITIES[INTERCOOLER_UTILITY]["T_range"]
+    T_ci, T_co = t_lo, min(t_lo + 15.0, t_hi_u)
+    T_ho = max(float(T_suc), t_lo + ep.MIN_APPROACH_CW_K)
+    out = dict(n=n, Q_kW=q, Q_each_kW=q / n, T_hot_in_C=float(T_hi),
+               T_hot_out_C=T_ho, utility=INTERCOOLER_UTILITY,
+               U=None, dTlm=None, area_m2=None, warning="")
+    lmtd, w = hxr.compute_lmtd_real(float(T_hi), T_ho, T_ci, T_co)
+    if lmtd is None or lmtd <= 0:
+        out["warning"] = w or "ΔT_lm no positivo"
+        return out
+    U = hxr.u_typical_by_service("gas", "liquid")
+    out.update(U=U, dTlm=lmtd,
+               area_m2=max(out["Q_each_kW"] * 1000.0 / (U * lmtd), 0.5))
+    return out
+
+
 def size_heat_exchanger(block, fs):
     """A = |Q| / (U · F · ΔT_lm).  Q de block.duty [kW], devuelve
     (A_m², diagnostics).
