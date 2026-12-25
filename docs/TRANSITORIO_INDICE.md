@@ -30,6 +30,7 @@ validación experimental.
 | 13 | [Comparación contra OpenModelica](COMPARACION_OPENMODELICA.md) (C6) | #172 | `comparacion_simuladores/openmodelica/*.mo`, `tools/comparar_openmodelica.py` (sobre las redes v1 y el intercambiador sin cambios) | el propio script (omite sin `omc`) | `test_comparacion_openmodelica.py` |
 | 14 | [Dos corrientes con pared dominante](INTERCAMBIADOR_DOS_CORRIENTES.md) (C2, avance) | #174 | `dynamic_heat_exchanger_two_stream.py` (sobre `dynamic_heat_exchanger.py` sin cambios), datos en `data/two_stream_examples/` | `gate_dynamic_heat_exchanger_two_stream.py` | `test_dynamic_heat_exchanger_two_stream*.py` |
 | 15 | [Redes con presiones nodales](REDES_CON_PRESION.md) (C5a) | #178 | `dynamic_pressure_network.py`, `dynamic_pressure_network_examples.py`, `dynamic_pressure_network_cli.py` | `gate_dynamic_pressure_network.py` | `test_dynamic_pressure_network*.py` |
+| 16 | [Recipiente con cambio de fase](CAMBIO_DE_FASE.md) (C5b) | #181 | `dynamic_phase_vessel.py`, `dynamic_phase_vessel_examples.py`, `dynamic_phase_vessel_cli.py` | `gate_dynamic_phase_vessel.py` | `test_dynamic_phase_vessel*.py` |
 
 La auditoría física industrial (#151) corrigió balances del motor
 **estacionario**; no es parte del transitorio, pero es la base de la que este
@@ -43,7 +44,7 @@ d=$(mktemp -d)
 for g in pilot calibration instrumentation thermal_loop network heat_exchanger \
          network_components reactor gravity_network pilot_network \
          heat_exchanger_single_blow network_multifluid heat_exchanger_two_stream \
-         pressure_network pfd_network; do
+         pressure_network pfd_network phase_vessel; do
   python gate_dynamic_$g.py --out "$d/$g.json" || echo "FALLA $g"
 done
 ```
@@ -61,10 +62,12 @@ Actualizado el 2026-12-15, después de #159.
 - **Reactor:** hecho para una reacción en líquido con camisa de temperatura
   prescrita (hito 8, C4). Multirreacción, fase gas y camisa dinámica quedan
   fuera.
-- **Cambio de fase** (C5). Los caudales ya dependen del nivel (hito 9) y de
-  presiones nodales con bombas, válvulas y colchones de gas (hito 13), pero no
-  hay cambio de fase ni inercia del fluido. Es prerrequisito del transitorio
-  del lazo de vapor (A9).
+- **Recipiente bifásico dentro de una red** (C5). Hay presiones nodales con
+  bombas, válvulas y colchones de gas (hito 13) y un recipiente de agua con
+  cambio de fase y presión dinámica (hito 14), pero todavía no se acoplan: los
+  caudales del recipiente se prescriben. Tampoco hay «swell» del nivel, región
+  3 de IF97 ni inercia del fluido. Es prerrequisito del transitorio del lazo de
+  vapor (A9).
 - **Caso publicado completo** del intercambiador de dos corrientes (C2):
   hoy hay adaptaciones, límites analíticos y el soplo único de un fluido
   más pared (hito 11).

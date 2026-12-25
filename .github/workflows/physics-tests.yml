@@ -78,6 +78,7 @@ jobs:
           python gate_steam_tables.py --out ci-artifacts/steam-tables.json 2>&1 | tee ci-artifacts/steam-tables.log
           python gate_dynamic_heat_exchanger_two_stream.py --out ci-artifacts/dynamic-heat-exchanger-two-stream.json 2>&1 | tee ci-artifacts/dynamic-heat-exchanger-two-stream.log
           python gate_dynamic_pressure_network.py --out ci-artifacts/dynamic-pressure-network.json 2>&1 | tee ci-artifacts/dynamic-pressure-network.log
+          python gate_dynamic_phase_vessel.py --out ci-artifacts/dynamic-phase-vessel.json 2>&1 | tee ci-artifacts/dynamic-phase-vessel.log
 
       - name: Run critical regression checks
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}

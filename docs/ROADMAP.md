@@ -431,8 +431,11 @@ que los propios documentos dejaron escritos:
 - [ ] C5 Presión dinámica, determinación de caudales y cambio de fase
   (prerrequisito de A9).
   *Avance 2026-12-15:* caudales determinados por nivel hidrostático
-  (`docs/REDES_POR_GRAVEDAD.md`, cuádruple tanque de Johansson). El cambio
-  de fase sigue pendiente.
+  (`docs/REDES_POR_GRAVEDAD.md`, cuádruple tanque de Johansson).
+  *Avance 2026-12-24:* presiones nodales (C5a) y cambio de fase en un
+  recipiente (C5b). Falta acoplar el recipiente bifásico a la red de
+  presiones (caudales fijados por la presión del domo) y cotejar el domo de
+  Åström y Bell con la fuente; por eso C5 sigue abierto.
   - [x] ✅ 2026-12-24 C5a Presiones nodales con caudales determinados por la
     hidráulica: `dynamic-pressure-network/v1` (`docs/REDES_CON_PRESION.md`),
     DAE de índice 1 reducida por gradiente global, tanques con gas fijo o
@@ -440,6 +443,14 @@ que los propios documentos dejaron escritos:
     diagnóstico sub/sobredeterminado; gate 10/10 con referencias cerradas,
     Hardy Cross, `solve_circuit`, Kron + `expm` y linealización (PR #178).
     Falta cotejar una red mallada publicada; sin inercia del fluido.
+  - [x] ✅ 2026-12-24 C5b Cambio de fase líquido-vapor del agua con presión
+    dinámica: `dynamic-phase-vessel/v1` (`docs/CAMBIO_DE_FASE.md`),
+    recipiente rígido en equilibrio con IAPWS-IF97 (`steam_tables.py` sin
+    cambios), estados (M, U), eventos de fase explícitos (secado,
+    desaparición y aparición de vapor, condensación); gate 9/9 con formas
+    cerradas, venteo integrado en T, ecuaciones (V_w, p) de Åström y Bell
+    (adaptación documentada; transcrito, cotejo pendiente) y BDF/Radau
+    (PR #181). Sin «swell», región 3 ni acople a la red de presiones.
 - [x] ✅ 2026-12-24 C6 Comparación **ejecutada** contra otro simulador (OpenModelica o
   DWSIM instalados), no solo leer su código. OpenModelica 1.28.0-dev.beta.2
   (IDA y DASSL) contra nuestro BDF en cinco casos (`dynamic-network/v1` y
