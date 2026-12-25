@@ -164,3 +164,11 @@ resultado · qué quedó pendiente.
   más serio: el inspector rechaza editar 245 de 785 corrientes (alimentaciones
   y productos) y guardar sin cambios altera puertos en 238 · pendiente: B9 a
   B13; no se probó en Windows ni con lector de pantalla.
+- 2026-12-24 · C3 (C3b adaptador del lienzo + C3c editor v3) · PR #173 · rama
+  `claude/zen-pasteur-83xy9y-c3` · `dynamic_pfd_network.py` traduce el lienzo
+  resuelto a `dynamic-network/v3` con procedencia por valor; `hydraulic`,
+  `pasteurizer` y un caso tolueno/agua arrancan en estacionario (deriva 0 K) y
+  un escalón coincide con una exponencial matricial (≤ 3,3e-6 K); 10/10
+  rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
+  lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
+  intercambiador de dos corrientes como componente distribuido (hoy agrupado).
