@@ -647,6 +647,11 @@ que los propios documentos dejaron escritos:
     se marca «parcial» y dice cuál y qué fracción quedó fuera. S-slurry:
     M = 20,54 g/mol, Cp = 3,681 kJ/(kg·K) (el del solver); ρ y μ, parciales
     (sin dato para la caliza, 15 %). Ningún golden se mueve.
+- [x] ✅ 2026-12-25 (PR #244) **D5** Auditoría de los 66 ejemplos
+  (documento): balances, fases, T, P, servicios y costos. Une #206 y #208:
+  167 hallazgos reproducidos en `main` (49 altos, 87 medios, 31 bajos; 4 ya
+  corregidos) y 73 dudas. No corrige nada; qué hallazgos pasan a tareas lo
+  decide Karma. Ver `docs/auditoria_ejemplos_2026-12/README.md`.
 
 ## 7. Visión (no es plan todavía)
 
