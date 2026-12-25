@@ -408,10 +408,6 @@ que los propios documentos dejaron escritos:
   la de Romie (1984), pero los parámetros son propios (`analytical_limit`): no
   cierra C2. Falta leer la fuente (la red de la sesión no lo permitió) y
   comparar con sus valores tabulados.
-- [ ] C3 Adaptador PFD estacionario → red transitoria: hoy el editor no deduce
-  inventarios ni condiciones iniciales del lienzo (pendiente en
-  `REDES_TRANSITORIAS.md`, `REDES_CON_INTERCAMBIADOR.md` e
-  `INTERCAMBIADOR_TRANSITORIO.md`).
 - [x] ✅ 2026-12-24 C3 Adaptador PFD estacionario → red transitoria: el editor
   deduce inventarios y condiciones iniciales del lienzo con supuestos
   declarados (`docs/PFD_A_RED_TRANSITORIA.md`) (PR #173). Fuera de C3 queda
@@ -463,13 +459,6 @@ que los propios documentos dejaron escritos:
     recipiente aislado de C5b (1,4e-10), estacionario algebraico de un domo
     con bomba (2e-14), tanque flash y BDF/Radau (PR #185). La v1 de la red y
     el recipiente no cambian. Sin flujo crítico ni flash en las líneas.
-- [ ] C6 Comparación **ejecutada** contra otro simulador (OpenModelica o
-  DWSIM instalados), no solo leer su código.
-- [ ] C5 Presión dinámica, determinación de caudales y cambio de fase
-  (prerrequisito de A9).
-  *Avance 2026-12-15:* caudales determinados por nivel hidrostático
-  (`docs/REDES_POR_GRAVEDAD.md`, cuádruple tanque de Johansson). Presiones
-  nodales y cambio de fase siguen pendientes.
 - [x] ✅ 2026-12-24 C6 Comparación **ejecutada** contra otro simulador (OpenModelica o
   DWSIM instalados), no solo leer su código. OpenModelica 1.28.0-dev.beta.2
   (IDA y DASSL) contra nuestro BDF en cinco casos (`dynamic-network/v1` y
