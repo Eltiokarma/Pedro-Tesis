@@ -219,3 +219,4 @@ resultado · qué quedó pendiente.
   `tracking_time_s` ignorado sin declarar en v3. Los núcleos de red,
   intercambiador, tanque e hidráulica, sin hallazgos; 4 puntos no confirmados ·
   gates y goldens sin cambios · pendiente: C7b.
+- 2026-12-25 · B16 Lo escrito sobrevive al cambio de sección · PR #238 · rama `claude/keen-keller-9sos5i-ui-secciones` · el inspector de bloque guarda lo escrito como pendiente, sin tocar el modelo, hasta «Guardar»; prueba `tests/test_ui4_cambio_de_seccion.py` (falla en `main`, pasa aquí)
