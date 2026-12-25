@@ -140,7 +140,7 @@
   "sum_duty": 4.223858
  },
  "blower": {
-  "ISBL": 19211.36,
+  "ISBL": 19217.18,
   "energy_errors": 0,
   "hash_composition": "d8fc02a31de84648",
   "hash_mass_flow": "235d1dc9d87a5f19",
@@ -280,7 +280,7 @@
   "sum_duty": 0.231102
  },
  "chloralkali_hcl": {
-  "ISBL": 6692230.47,
+  "ISBL": 6700764.99,
   "energy_errors": 0,
   "hash_composition": "405d45e7262a17c1",
   "hash_mass_flow": "628524f5595112b4",
@@ -320,7 +320,7 @@
   "sum_duty": -2015.690592
  },
  "cw_loop": {
-  "ISBL": 630335.57,
+  "ISBL": 630358.3,
   "energy_errors": 0,
   "hash_composition": "863844dbe0216de7",
   "hash_mass_flow": "87c33d9c2d34252d",
@@ -360,7 +360,7 @@
   "sum_duty": -2076.883081
  },
  "cyclone": {
-  "ISBL": 830598.01,
+  "ISBL": 830745.01,
   "energy_errors": 0,
   "hash_composition": "c6ca074e8ecf0764",
   "hash_mass_flow": "0e20ae52f6da785a",
@@ -700,7 +700,7 @@
   "sum_duty": 348.879619
  },
  "hno3": {
-  "ISBL": 10637955.3,
+  "ISBL": 10640630.93,
   "energy_errors": 0,
   "hash_composition": "5de72e239a3e6d56",
   "hash_mass_flow": "e29b06e16eecb8f8",
@@ -740,7 +740,7 @@
   "sum_duty": 9.350703
  },
  "industrial": {
-  "ISBL": 244101768.95,
+  "ISBL": 244108325.77,
   "energy_errors": 0,
   "hash_composition": "601d7c304ce96c66",
   "hash_mass_flow": "c6cdb7fd72e9c020",
@@ -840,7 +840,7 @@
   "sum_duty": -509.726205
  },
  "nested_recycle": {
-  "ISBL": 3762378.35,
+  "ISBL": 3893875.5,
   "energy_errors": 0,
   "hash_composition": "b0b0d2076b90280b",
   "hash_mass_flow": "718fa81043002ff3",
@@ -1240,7 +1240,7 @@
   "sum_duty": -105.502627
  },
  "talara": {
-  "ISBL": 50957046.24,
+  "ISBL": 53865636.21,
   "energy_errors": 0,
   "hash_composition": "6d4d11c4f7360586",
   "hash_mass_flow": "3d6d4491b36f7b38",

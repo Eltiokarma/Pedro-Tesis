@@ -434,6 +434,16 @@ que los propios documentos dejaron escritos:
     y Cp solo con `thermo_db` y salta sin avisar los componentes que solo
     están en `components.py` (en `centrifuge`: M = 18,02 en vez de 20,54
     g/mol).
+    *Avance 2026-12-25 (PR #PRNUM): M y flujo molar con
+    `thermo_db.mixture_molar_mass` (cadena thermo_db → components.py) y ρ
+    con `_density_kg_m3`; queda el Cp.*
+  - [x] ✅ 2026-12-25 (PR #PRNUM) D4.4 M media de mezclas con fracciones
+    másicas: la ρ de gas del dimensionamiento, del ΔP de tuberías y del ΔP
+    compresible usaba Σwᵢ·Mᵢ; ahora M = Σwᵢ/Σ(wᵢ/Mᵢ) en una sola función
+    (`thermo_db.mixture_molar_mass`) y el polvo (Tb ≥ 1000 °C o sólido con
+    ρ de condensado) no cuenta en el gas ideal. H₂/CH₄ 50/50 en masa: 9,03
+    → 3,58 g/mol. Solo se mueve el ISBL de 8 ejemplos (talara +5,7 %,
+    nested_recycle +3,5 %). Detalle en `docs/MASA_MOLAR_SOLIDOS.md` §7.
 
 ## 7. Visión (no es plan todavía)
 
@@ -490,6 +500,13 @@ Siguen abiertas:
   fuente, o con aviso si no hay dato. `leche_gloria` pasa de ok a warning
   y se mueven goldens de 10 ejemplos; detalle en
   `docs/MASA_MOLAR_SOLIDOS.md`.*
+- M media de gases (D4.4, PR #PRNUM, 2026-12-25): el compresor
+  (`compressor_thermo`) sigue aplicando R/M con la M de la corriente
+  entera, polvo incluido (`CP-101` de `cyclone`, 2 % de sílice). ¿Se separa
+  el polvo del trabajo de compresión? Y `C-syngas-enfriado` de talara está
+  declarada gas a 40 °C y 20 bar con 31 % en masa de agua, que debería
+  estar casi toda condensada; con la M correcta su recipiente crece ×2,5.
+  ¿Se corrige la fase? Ver `docs/MASA_MOLAR_SOLIDOS.md` §7.
 - Lazo de vapor: ¿cuál fue la conversación donde se vio cómo tenían que
   entrar las mirillas al proceso? Pegarla aquí cuando se tenga (sirve para
   ubicarlas en A4).

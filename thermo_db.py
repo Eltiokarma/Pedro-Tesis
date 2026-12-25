@@ -664,6 +664,124 @@ def mw_g_mol(name: str, context: str = "") -> Optional[float]:
     return mw
 
 
+# ════════════════════════════════════════════════════════
+#  M media de una mezcla y ρ de gas ideal (docs/MASA_MOLAR_SOLIDOS.md §7)
+# ════════════════════════════════════════════════════════
+# Las composiciones del simulador son fracciones MÁSICAS wᵢ.  La masa molar
+# media es la masa total sobre los moles totales:
+#     M = Σwᵢ / Σ(wᵢ/Mᵢ)        (= Σyᵢ·Mᵢ con fracciones molares yᵢ)
+# Antes, la ρ de gas y el ΔP de tuberías y el dimensionamiento usaban
+# Σwᵢ·Mᵢ, que sobreestima M en cuanto las Mᵢ difieren (H₂/CH₄ 50/50 en masa:
+# 9,02 g/mol en vez de 3,55).  Esta es la ÚNICA función que la calcula.
+#
+# Fase gas: una especie que no se vaporiza a las condiciones de proceso
+# (polvo, sales, sólidos de alimentos) no ejerce presión parcial, así que
+# no aporta moles al gas ideal.  Criterio: temperatura normal de ebullición
+# (thermo_db si la tiene; si no, components.py) de al menos
+# NONVOLATILE_TB_C.  components.py marca con 99999 °C a lo que no hierve
+# (sílice, caliza, sólidos lácteos…); NaCl (1465 °C) y NaOH (1388 °C)
+# también quedan fuera.  Además, toda especie sin Tc en thermo_db que tenga
+# ρ de condensado en data/condensed_density.json (azúcares: components.py
+# les pone como «Tb» 146–186 °C, que es su fusión; se descomponen sin
+# hervir).  Una especie sin Tb en ninguna base se trata como volátil (no
+# cambia nada respecto de antes).
+NONVOLATILE_TB_C = 1000.0
+
+
+def normal_boiling_point_C(name: str) -> Optional[float]:
+    """Tb a 1 atm (°C): thermo_db si la tiene (> 0 o con Tc), si no
+    components.py.  None si ninguna base la tiene."""
+    co = get(name)
+    if co is not None and (co.tb_c or co.tc_c is not None):
+        return float(co.tb_c)
+    leg = _legacy_component(name)
+    tb = getattr(leg, "tb_c", None) if leg is not None else None
+    return float(tb) if tb is not None else None
+
+
+def is_nonvolatile(name: str) -> bool:
+    """True si la especie no cuenta en la fase gas ideal: Tb ≥ 1000 °C, o
+    sin Tc en thermo_db y con entrada en data/condensed_density.json."""
+    tb = normal_boiling_point_C(name)
+    if tb is not None and tb >= NONVOLATILE_TB_C:
+        return True
+    co = get(name)
+    if co is not None and co.tc_c is not None:
+        return False
+    tbl = _condensed_density_table()
+    leg = _legacy_component(name)
+    keys = {name, getattr(co, "name", None), getattr(leg, "name", None),
+            name.lower().replace("-", "_").replace(" ", "_")}
+    return any(k and k in tbl for k in keys)
+
+
+def mixture_molar_mass(composition: Dict[str, float], context: str = "",
+                       *, gas_phase: bool = False,
+                       strict: bool = False) -> Optional[float]:
+    """M media (g/mol) de una composición en fracciones MÁSICAS:
+    M = Σwᵢ / Σ(wᵢ/Mᵢ), con Mᵢ por la cadena thermo_db → components.py.
+
+    gas_phase: excluye las especies no volátiles (``is_nonvolatile``) y da
+        la M del gas solo (renormalizado).
+    strict: si a alguna especie le falta M devuelve None (sin M no hay
+        promedio).  Si no, la especie se omite y queda registrada como
+        hueco [W-PROP] (``mw_g_mol``).
+    None también si no queda ninguna especie con M."""
+    moles = 0.0
+    mass = 0.0
+    for c, w in (composition or {}).items():
+        if not w or w <= 0:
+            continue
+        if gas_phase and is_nonvolatile(c):
+            continue
+        mw = mw_g_mol(c, context)
+        if mw is None:
+            if strict:
+                return None
+            continue
+        moles += w / mw
+        mass += w
+    if moles <= 0 or mass <= 0:
+        return None
+    return mass / moles
+
+
+def ideal_gas_density(composition: Dict[str, float], T_K: float,
+                      P_Pa: float, context: str = "") -> Optional[float]:
+    """ρ (kg/m³) de una corriente gaseosa, con polvo si lo lleva.
+
+    El gas (especies volátiles) es gas ideal: ρ_g = P·M_g/(R·T), con M_g de
+    ``mixture_molar_mass(gas_phase=True)``.  Las especies no volátiles
+    viajan con el gas como masa sin presión parcial (modelo homogéneo):
+        1/ρ = w_g/ρ_g + Σ w_s/ρ_s
+    con ρ_s de ``condensed_density``.  Si un sólido no tiene ρ_s se
+    desprecia su volumen (con ρ_s ≥ 1000 kg/m³ y ρ_g ~ 1 kg/m³, el error
+    relativo es menor que w_s·ρ_g/ρ_s, del orden de 1e-5).  Así ṁ/ρ es el
+    caudal real: el del gas más el del polvo.
+    None si no hay gas con M o si T o P no son positivas."""
+    if not (T_K and T_K > 0 and P_Pa and P_Pa > 0):
+        return None
+    m_g = mixture_molar_mass(composition, context, gas_phase=True)
+    if m_g is None:
+        return None
+    w_gas = 0.0
+    v_solid = 0.0
+    for c, w in (composition or {}).items():
+        if not w or w <= 0:
+            continue
+        if is_nonvolatile(c):
+            rho_s, _src = condensed_density(c, T_K - 273.15)
+            if rho_s:
+                v_solid += w / rho_s
+        else:
+            w_gas += w
+    total = sum(w for w in (composition or {}).values() if w and w > 0)
+    if w_gas <= 0 or total <= 0:
+        return None
+    rho_g = P_Pa * m_g * 1e-3 / (8.314 * T_K)
+    return total / (w_gas / rho_g + v_solid)
+
+
 _CONDENSED_DENSITY_PATH = Path(__file__).parent / "data" / "condensed_density.json"
 _CONDENSED_DENSITY: Optional[Dict[str, dict]] = None
 

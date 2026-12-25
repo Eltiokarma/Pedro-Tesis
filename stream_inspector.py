@@ -1331,19 +1331,16 @@ class StreamInspectorPanel(QWidget):
             r.setStyleSheet(f"QFrame {{ border-bottom:1px solid {TOK['line_soft']}; }}")
             l.addWidget(r)
 
-        # ── MW de la mezcla (base composición MÁSICA): M = 1/Σ(wᵢ/MWᵢ) ──
+        # ── M de la mezcla (base composición MÁSICA): M = Σwᵢ/Σ(wᵢ/Mᵢ) ──
+        # Misma función que el solver (thermo_db.mixture_molar_mass, Mᵢ por
+        # thermo_db → components.py): la caliza o la sílice ya cuentan.
         mw_mix = None
         missing = []
         try:
             import thermo_db as _td
-            inv = 0.0; wtot = 0.0
-            for c, w in comp.items():
-                co = _td.get(c)
-                if co is None or not getattr(co, "mw", 0) or co.mw <= 0:
-                    missing.append(c); continue
-                inv += w / co.mw; wtot += w
-            if inv > 0 and wtot > 0:
-                mw_mix = wtot / inv          # g/mol
+            missing = [c for c, w in comp.items()
+                       if w and w > 0 and _td.molar_mass(c)[0] is None]
+            mw_mix = _td.mixture_molar_mass(comp, "inspector de corrientes")
         except Exception:
             mw_mix = None
 
@@ -1360,10 +1357,9 @@ class StreamInspectorPanel(QWidget):
             _row("M de la mezcla", None, nd_note=f"sin MW para: {', '.join(missing) or '—'}")
 
         # Densidad, viscosidad, caudal volumétrico.
-        # GAS: ρ = P·M/(R·T) con la M REAL de la mezcla (mw_mix), coherente con
-        #   el flujo molar de arriba.  (No usamos _density_kg_m3 para gas: usa
-        #   una M ponderada por masa que sobreestima ρ en mezclas ricas en H2;
-        #   no lo tocamos — es función del solver hidráulico.)
+        # GAS: _density_kg_m3 → thermo_db.ideal_gas_density, la misma del
+        #   solver: ρ = P·M/(R·T) con la M media del gas (Σwᵢ/Σ(wᵢ/Mᵢ) de
+        #   las especies volátiles) y el polvo como masa sin presión parcial.
         # LÍQUIDO: _density_kg_m3 (método volume-additive, correcto).
         # AGUA PURA (A2.5, ≤ 1 ppm de otras especies, una fase): ρ y Cp por
         #   IAPWS-IF97 y μ por IAPWS 2008.  Solo visualización: el solver y
@@ -1384,7 +1380,8 @@ class StreamInspectorPanel(QWidget):
             src_mu = ("IAPWS 2008", "IAPWS R12-08 (viscosidad, 2008), μ̄2 = 1 "
                       "con la ρ de IF97 · water_transport.py")
         else:
-            src_rho = ("modelo", "gas ideal con la M de la mezcla"
+            src_rho = ("modelo", "gas ideal con la M del gas (el polvo, "
+                       "si lo hay, como masa sin presión parcial)"
                        if phase in ("gas", "vapor") else
                        "volumen aditivo de los componentes (pressure_drop)")
             src_mu = ("modelo", "correlación de mezcla (pressure_drop)")
@@ -1395,10 +1392,7 @@ class StreamInspectorPanel(QWidget):
         else:
             try:
                 import pressure_drop as _pd
-                if phase in ("gas", "vapor") and mw_mix:
-                    rho = P_bar * 1e5 * (mw_mix * 1e-3) / (8.314 * T_K)
-                else:
-                    rho = _pd._density_kg_m3(comp, T_K, phase, P_bar * 1e5)
+                rho = _pd._density_kg_m3(comp, T_K, phase, P_bar * 1e5)
                 visc = _pd._viscosity_Pa_s(comp, T_K, phase)
             except Exception:
                 rho = visc = None

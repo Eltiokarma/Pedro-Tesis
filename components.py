@@ -23,7 +23,7 @@ API:
   cp_kJ_kg_K(name, T_C, phase)       → Cp del componente puro
   cp_mix_kJ_kg_K(comp_dict, T_C, phase)  → Cp ponderado por w
   delta_h_vap_mix(comp_dict)         → ΔH_vap ponderado por w
-  mw_mix(comp_dict)                  → MW promedio ponderado por w
+  mw_mix(comp_dict)                  → M media, Σw/Σ(w/M) (thermo_db)
   list_names()                       → lista de keys ordenadas (para combos UI)
 """
 
@@ -622,16 +622,15 @@ def delta_h_vap_mix(comp_dict: Dict[str, float]) -> float:
 
 
 def mw_mix(comp_dict: Dict[str, float]) -> float:
-    """MW promedio ponderado por fracción másica.
-    Para gases ideales: 1/MW_mix = Σ w_i/MW_i  (regla de Kay).
-    Acá usamos promedio simple ponderado (suficiente para screening)."""
+    """M media (g/mol) desde fracciones másicas: 1/M = Σ wᵢ/Mᵢ.
+
+    Delega en thermo_db.mixture_molar_mass (la única implementación; Mᵢ
+    por thermo_db → components.py).  Antes era Σ wᵢ·Mᵢ, que sobreestima M
+    (docs/MASA_MOLAR_SOLIDOS.md §7).  0.0 si no hay datos."""
     if not comp_dict:
         return 0.0
-    return sum(
-        w * COMPONENTS[name].mw
-        for name, w in comp_dict.items()
-        if name in COMPONENTS and w > 0
-    )
+    import thermo_db as _td
+    return _td.mixture_molar_mass(comp_dict, "components.mw_mix") or 0.0
 
 
 def tb_dominant(comp_dict: Dict[str, float]) -> float:

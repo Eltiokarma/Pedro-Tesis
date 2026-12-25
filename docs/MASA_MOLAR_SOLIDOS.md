@@ -178,13 +178,8 @@ pero ya no en silencio. El ISBL no cambia. El estado sigue en `warning`.
 
 ## 6. Lo que queda para Karma
 
-- **Promedio de M con fracciones másicas.** `_mw_avg_kg_per_mol`, la ρ de
-  gas de `_density_kg_m3` y el ΔP compresible promedian M como Σwᵢ·Mᵢ con
-  wᵢ **másicas**. El M medio correcto en base másica es 1/Σ(wᵢ/Mᵢ). No se
-  cambió porque movería el ISBL y los ΔP de todos los ejemplos con gases
-  mezclados, que no tienen nada que ver con esta pregunta. Además, en una
-  corriente de gas con polvo el sólido no debería entrar en la ρ de gas
-  ideal.
+- ~~**Promedio de M con fracciones másicas.**~~ Corregido después, en su
+  propio PR: ver §7.
 - **S-mid de leche_gloria**: ver §4.
 - `_reaction_all_species_have_mw` (`flowsheet_solver.py`) y los balances
   atómicos de `reactions_db.py` siguen leyendo M solo de `thermo_db`.
@@ -205,3 +200,182 @@ pero ya no en silencio. El ISBL no cambia. El estado sigue en `warning`.
   fracción **molar** mayor que 0,99. Con sólidos pesados las dos bases no
   coinciden. Unificarlas silenciaría el aviso, y eso no se hizo.
 - **Verificar las páginas** de CRC y de Choi y Okos (§5).
+
+## 7. M media de mezclas con fracciones másicas, y el polvo fuera del gas
+
+PR aparte, sobre el anterior (rama
+`claude/zealous-johnson-qqt4r9-mw-media-gases`). Era el primer pendiente
+del §6.
+
+### El error
+
+Las composiciones del simulador son fracciones **másicas** wᵢ. La masa
+molar media de una mezcla es su masa entre sus moles:
+
+    M = Σwᵢ / Σ(wᵢ/Mᵢ)   (= Σyᵢ·Mᵢ con fracciones molares yᵢ)
+
+La ρ de gas del dimensionamiento, la del ΔP de tuberías y el ΔP
+compresible usaban **Σwᵢ·Mᵢ**, es decir, trataban las fracciones másicas
+como si fueran molares. El error es cero para un gas puro, pequeño si las Mᵢ
+se parecen y enorme si no:
+
+| Mezcla (fracciones másicas) | M de antes, Σwᵢ·Mᵢ | M correcta | Error de antes |
+|---|---|---|---|
+| H₂/CH₄ 50/50 | 9,028 | 3,582 | +152 % |
+| Aire húmedo saturado a 40 °C y 1 atm (w_agua = 0,0466) | 28,459 | 28,172 | +1,0 % |
+| Gas de síntesis de talara, `C-syngas-seco` (CO₂ 0,806; H₂ 0,150; CH₄ 0,033; CO 0,011) | 36,60 | 10,51 | +248 % |
+| Gas agrio de talara, `Gas-agrio-R-HTN` (H₂S 0,805; H₂ 0,195) | 27,82 | 8,30 | +235 % |
+
+Mᵢ de `thermo_db` (H₂ 2,016; CH₄ 16,04; aire 28,97; agua 18,015). El aire
+húmedo: p_sat(40 °C) = 7,384 kPa por IAPWS-IF97 (`steam_tables.py`), y =
+0,07288, w = y·M_agua/M. Con el promedio de antes la ρ de gas sale
+proporcionalmente más alta y el caudal volumétrico más bajo: un recipiente,
+una válvula o un ciclón que se dimensiona por caudal queda chico.
+
+### Sitios (grep amplio del repo)
+
+Se buscó todo promedio de M (`+= w * mw`, `.mw *`, `mw_avg`, `mw_mix`,
+`MW_v`…) en los `.py` de la raíz.
+
+| Sitio | Qué hacía | Ahora |
+|---|---|---|
+| `equipment_sizing._mw_avg_kg_per_mol` | Σwᵢ·Mᵢ, polvo incluido | M del gas, `thermo_db.mixture_molar_mass(gas_phase=True)` |
+| `equipment_sizing._rho_estimate` (gas) y la ρ_V de `size_tower` | P·M/(R·T) con la M de arriba | `thermo_db.ideal_gas_density` |
+| `pressure_drop._density_kg_m3`, rama gas | Σwᵢ·Mᵢ, polvo incluido | `thermo_db.ideal_gas_density` |
+| `pressure_drop.stream_pressure_drop`, ΔP compresible | Σwᵢ·Mᵢ, polvo incluido | M efectiva = ρ·R·T/P, la de la ρ de arriba |
+| `components.mw_mix` (sin uso en el repo) | Σwᵢ·Mᵢ | delega en `mixture_molar_mass` |
+| `compressor_thermo.mixture_molecular_weight` (compresores y expansores, `_compressible_props`) | ya era Σwᵢ/Σ(wᵢ/Mᵢ), con su propia lectura de M | delega en `mixture_molar_mass(strict=True)`; mismo resultado, todas las especies cuentan (ver abajo) |
+| `stream_inspector` (M de la mezcla, flujo molar, ρ) | ya era Σwᵢ/Σ(wᵢ/Mᵢ), pero leía M solo de `thermo_db` (omitía caliza, sílice…) y la ρ de gas contaba el polvo como gas | `mixture_molar_mass` para la M y el flujo molar; `_density_kg_m3` para la ρ |
+| `mccabe_thiele` (`MW_v`) | x_D·M_LK + (1 − x_D)·M_HK con x_D **molar** | ya correcto; no se tocó |
+| conversiones masa↔mol del solver (`_mass_to_mol`, flash, columnas), `cooling_tower`, `reactions_db` | wᵢ/Mᵢ por especie, no un promedio | sin cambio |
+
+`tests/test_mw_media_gases.py::test_no_queda_promedio_aritmetico_de_m_en_el_codigo`
+vigila que no vuelva un `+= w * mw`.
+
+### Una sola función
+
+`thermo_db.mixture_molar_mass(composición, contexto, gas_phase=False,
+strict=False)` → g/mol, con Mᵢ por la cadena del §3 (thermo_db →
+components.py → hueco [W-PROP]). `strict=True` devuelve None si falta una
+Mᵢ (lo que ya hacía el compresor); si no, la especie se omite y queda
+registrada.
+
+`thermo_db.ideal_gas_density(composición, T, P)` → kg/m³ de una corriente
+gaseosa, con polvo si lo lleva:
+
+- el gas (especies volátiles) es gas ideal: ρ_g = P·M_g/(R·T), con M_g de
+  `mixture_molar_mass(gas_phase=True)`;
+- el polvo viaja con el gas como masa sin presión parcial (modelo
+  homogéneo): 1/ρ = w_g/ρ_g + Σ w_s/ρ_s, con ρ_s de `condensed_density`
+  (§5). Si un sólido no tiene ρ_s se desprecia su volumen: con ρ_s de al
+  menos 1000 kg/m³ y ρ_g del orden de 1 kg/m³, el error relativo es menor
+  que w_s·ρ_g/ρ_s, del orden de 1e-5.
+
+Así ṁ/ρ es el caudal real, el del gas más el del polvo. Antes, en el ciclón
+con 2 % de sílice, el polvo contaba como un gas de 60 g/mol.
+
+### Criterio para sacar una especie de la fase gas
+
+`thermo_db.is_nonvolatile(nombre)` es verdadero si:
+
+1. su temperatura normal de ebullición (la de `thermo_db` si la tiene; si
+   no, la de `components.py`) es de al menos 1000 °C
+   (`NONVOLATILE_TB_C`). `components.py` marca con 99999 °C a lo que no
+   hierve (sílice, caliza, cal, sólidos lácteos, almidón, biomasa,
+   polietileno…); NaCl (1465 °C) y NaOH (1388 °C) también quedan fuera. A
+   las temperaturas de proceso del simulador su presión de vapor es
+   despreciable; o
+2. no tiene Tc en `thermo_db` y sí tiene ρ de condensado en
+   `data/condensed_density.json`: sacarosa, glucosa y lactosa.
+   `components.py` les pone como «Tb» 146–186 °C, que es su fusión; se
+   descomponen sin hervir.
+
+Una especie sin Tb en ninguna base se trata como volátil, como antes. Los
+pseudocomponentes de petróleo (crudo, Tb 280 °C en `components.py`) son
+volátiles: la `S-3` de `cdu` es crudo vaporizado.
+
+El compresor no aplica el criterio: su modelo (`compressor_thermo`) aplica
+R/M y el Cp a todo el caudal másico, y ahí se dejó la M de la corriente
+entera, como antes. El único compresor de los ejemplos con polvo es el
+`CP-101` de `cyclone` (2 % de sílice); separar el polvo del trabajo de
+compresión es otra pregunta (§8).
+
+### Ejemplos que se mueven
+
+Se regeneró `_golden.json` con `export_examples.py`. Solo cambia la clave
+`ISBL`, en 8 ejemplos; ningún `overall_status`, `sum_duty` ni hash se mueve
+(ningún ejemplo tiene tuberías de gas con `is_pipe`, así que el ΔP
+compresible no cambia ningún golden).
+
+| Ejemplo | ISBL antes | ISBL después | Δ |
+|---|---|---|---|
+| blower | 19 211,36 | 19 217,18 | +0,03 % |
+| chloralkali_hcl | 6 692 230,47 | 6 700 764,99 | +0,13 % |
+| cw_loop | 630 335,57 | 630 358,30 | +0,004 % |
+| cyclone | 830 598,01 | 830 745,01 | +0,02 % |
+| hno3 | 10 637 955,30 | 10 640 630,93 | +0,03 % |
+| industrial | 244 101 768,95 | 244 108 325,77 | +0,003 % |
+| nested_recycle | 3 762 378,35 | 3 893 875,50 | +3,5 % |
+| talara | 50 957 046,24 | 53 865 636,21 | **+5,7 %** |
+
+Equipos cuyo tamaño cambia (S del dimensionamiento, misma corriente de
+entrada; M en g/mol):
+
+| Ejemplo | Equipo | Corriente | M antes → M gas | S antes → después |
+|---|---|---|---|---|
+| blower | FN-101 (ventilador) | S-air (N₂/O₂) | 28,85 → 28,76 | 3,2277 → 3,2372 (+0,3 %) |
+| cw_loop | FN-101 (ventilador axial) | S-air (1 % agua) | 28,83 → 28,67 | 5,3835 → 5,4125 (+0,5 %) |
+| chloralkali_hcl | VLV-Cl2 | S-Cl2-rxn (Cl₂ 0,956; agua) | 68,59 → 62,81 | 6,918 → 7,554 (+9,2 %) |
+| chloralkali_hcl | VLV-H2 | S-H2-rxn (H₂ 0,897; agua) | 3,67 → 2,22 | 5,669 → 9,373 (+65 %) |
+| chloralkali_hcl | R-202-ABS | S-HCl-gas | 35,56 → 33,95 | 0,7777 → 0,8147 (+4,8 %) |
+| cyclone | CY-101 | S-fg-c (N₂/CO₂ + 2 % sílice) | 31,53 → 30,01 (sin sílice) | 0,9513 → 0,9794 (+3,0 %) |
+| hno3 | R-401 | A11-NOx-ox (N₂, NO₂, agua) | 30,95 → 29,50 | 2,828 → 2,967 (+4,9 %) |
+| industrial | PCV-203 | S-purge (CO, CH₄, H₂, metanol) | 21,01 → 8,20 | 2,917 → 7,474 (+156 %) |
+| nested_recycle | V-102 | S-vap (metanol 0,779; agua) | 28,93 → 27,33 | 435,65 → 461,25 (+5,9 %) |
+| talara | V-GAS-R-HTN / HTD / HTF (válvulas) | gas agrio H₂S/H₂ | 27,8–29,6 → 8,3–10,5 | ×3,4 / ×2,8 / ×3,2 |
+| talara | V-SYNGAS-AGUA | C-syngas-enfriado | 30,79 → 12,08 | 177,3 → 451,9 (×2,5) |
+| talara | PSA-H2 | C-syngas-seco | 36,60 → 10,51 | 102,5 → 357,1 (×3,5) |
+
+En talara los recipientes de gas de síntesis y las válvulas de gas agrio
+llevan mucho H₂ en moles (el 15 % en masa de H₂ del gas seco es el 78 % en
+moles), así que con el promedio de antes su caudal salía 2,5 a 3,5 veces
+más chico. En el ciclón, el caudal de diseño pasa a ser el del gas solo:
+0,98·ṁ·R·T/(P·M_g), más el volumen del polvo (despreciable). El §4 decía
+que el caudal «físico» era 0,950 m³/s, pero se calculó con la M aritmética
+del gas (30,95); con la M correcta (30,01) es 0,979.
+
+### Inspector de corrientes (capturas)
+
+`tools/capturas_mw_gases.py`, antes y después, tema claro y oscuro:
+
+- gas con 2 % de sílice (como la S-fluegas de `cyclone`): M de la mezcla
+  30,01 → 30,32 g/mol (la sílice faltaba), ρ 0,798 → 0,815 kg/m³, caudal
+  7 150,68 → 7 007,67 m³/h (el polvo ya no cuenta como gas);
+  `docs/capturas/mw_gases_inspector_polvo_{antes,despues}_{claro,oscuro}.png`;
+- suspensión de caliza al 15 % en agua: M 18,02 → 20,54 g/mol y flujo molar
+  126,73 → 111,15 kmol/h (la caliza no estaba en `thermo_db` y se omitía);
+  la ρ no cambia; `docs/capturas/mw_gases_inspector_caliza_*.png`.
+
+### Pruebas
+
+`tests/test_mw_media_gases.py`: H₂/CH₄ 50/50 en masa contra el cálculo a
+mano (3,5818 g/mol; Σwᵢ·Mᵢ daba 9,028), igualdad con Σyᵢ·Mᵢ, ρ de gas en
+la hidráulica, en el dimensionamiento y en la velocidad del ΔP compresible;
+sílice y caliza excluidas del gas (con y sin ρ de sólido); el compresor y
+`components.mw_mix` usan la misma función; y la guarda contra el promedio
+aritmético. En `tests/test_masa_molar_solidos.py` la prueba de la M de
+dimensionamiento con sílice pasa a esperar la M del aire (antes esperaba
+el promedio aritmético con la sílice).
+
+### Lo que queda para Karma (§8 del ROADMAP)
+
+- **Compresor con polvo.** `compressor_thermo` sigue usando la M de la
+  corriente entera (sílice incluida) en R/M. ¿Se separa el polvo del
+  trabajo de compresión? Movería el `CP-101` de `cyclone`.
+- **Agua líquida en corrientes declaradas gas.** `C-syngas-enfriado` de
+  talara está a 40 °C y 20 bar con 31 % en masa de agua, declarada gas; el
+  agua debería estar casi toda condensada. Con la M correcta su recipiente
+  crece ×2,5. No se tocó la fase.
+- `mccabe_thiele` promedia la ρ líquida con fracciones molares
+  (x_D·ρ_LK + (1 − x_D)·ρ_HK); lo correcto es 1/Σ(wᵢ/ρᵢ). No es M y no
+  se tocó.

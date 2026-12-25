@@ -61,15 +61,18 @@ def test_aviso_cuando_no_hay_m_en_ninguna_base():
     assert avisos[0].startswith("[W-PROP]") and nombre in avisos[0]
 
 
-def test_m_media_de_dimensionamiento_incluye_solidos():
+def test_m_media_de_dimensionamiento_excluye_solidos_del_gas():
     class _S:
         composition = {"air": 0.95, "silica": 0.05}
         main_component = "air"
     m = equipment_sizing._mw_avg_kg_per_mol(_S())
     mw_air = thermo_db.mw_g_mol("air")
-    # La sílice (60,08, components.py) ya no se omite.
-    assert m == pytest.approx((0.95 * mw_air + 0.05 * 60.08) * 1e-3,
-                              rel=1e-12)
+    # La sílice tiene M (60,08, components.py), pero no se vaporiza: no
+    # aporta moles al gas ideal y la M del gas es la del aire
+    # (docs/MASA_MOLAR_SOLIDOS.md §7; antes, promedio aritmético con ella).
+    assert thermo_db.mw_g_mol("silica") == 60.08
+    assert m == pytest.approx(mw_air * 1e-3, rel=1e-12)
+    assert thermo_db.property_gaps() == []
 
 
 def test_solve_reinicia_huecos_y_ejemplo_sin_w_prop():
