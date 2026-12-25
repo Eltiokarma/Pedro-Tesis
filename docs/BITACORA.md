@@ -140,3 +140,4 @@ resultado · qué quedó pendiente.
   «parcial» diciendo qué falta (15 % en masa). Corriente sin faltantes,
   idéntica. Pendiente para Karma (§8): el solver usa M = 1 g/mol y la
   hidráulica 800 kg/m³ supuestos para especies sin dato.
+- 2026-12-24 · D3.2 (detector) · PR #187 · el auditor marca fase imposible (`phase_saturation`, `info`): líquido bajo p_burbuja o vapor sobre p_rocío con Antoine en rango o Peng-Robinson y margen 5 %; 34 corrientes en 15 ejemplos (`feed_effluent` tolueno 250 °C: 16,8 frente a 5,0 bar), 28 coinciden con `_infer_phase_from_TP` y ninguna lo contradice; ningún ejemplo, estado ni golden cambió · pendiente: Karma decide `warning` o `info` y cómo corregir los ejemplos (sección 8).
