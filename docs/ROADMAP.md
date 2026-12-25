@@ -59,6 +59,10 @@
   `smr_eq`, `industrial`, `hno3`, `sidedraw`, `nested_recycle` y
   `double_effect` (fases imposibles pendientes, D3.6 y D3.7); los demás
   ejemplos marcados se corrigieron (`docs/D3_EJEMPLOS_WARNING.md`).*
+  *Actualización 2026-12-25 (#195 y #197 juntos): 66/66 y 14 en
+  `warning`; a los 13 de arriba se suma `leche_gloria`, que pasa a
+  `warning` por las especies sin M con fuente (PR #195,
+  `docs/MASA_MOLAR_SOLIDOS.md`).*
 - No existía un roadmap ni un documento de visión. Lo más cercano es
   `docs/CONCEPTO_FICHA_SIMULABLE.md`, que se declara a sí mismo «concepto,
   no plan».
@@ -423,8 +427,13 @@ que los propios documentos dejaron escritos:
   *Avance 2026-12-15:* caudales determinados por nivel hidrostático
   (`docs/REDES_POR_GRAVEDAD.md`, cuádruple tanque de Johansson). Presiones
   nodales y cambio de fase siguen pendientes.
-- [ ] C6 Comparación **ejecutada** contra otro simulador (OpenModelica o
-  DWSIM instalados), no solo leer su código.
+- [x] ✅ 2026-12-24 C6 Comparación **ejecutada** contra otro simulador (OpenModelica o
+  DWSIM instalados), no solo leer su código. OpenModelica 1.28.0-dev.beta.2
+  (IDA y DASSL) contra nuestro BDF en cinco casos (`dynamic-network/v1` y
+  `dynamic-heat-exchanger/v1`) con modelos Modelica escritos a mano: máx.
+  3,7e-5 K nominal y 1,2e-7 K con tolerancias estrictas
+  (`docs/COMPARACION_OPENMODELICA.md`). Falta: v2/v3, gravedad, reactor y el
+  ejemplo MSL con componentes de biblioteca. PR #172.
 
 ## 6. Frente D — Límites del motor estacionario
 
@@ -615,6 +624,12 @@ Siguen abiertas:
   ejemplos), y `equipment_sizing._mw_avg_kg_per_mol` también omite. ¿Se
   completan con `components.py` y se buscan densidades con fuente para los
   sólidos? Movería goldens y ΔP.
+  *Propuesta en PR #195 (2026-12-24, sin mergear; Karma aprobó
+  corregirlo): una sola cadena de M, thermo_db → components.py → aviso
+  [W-PROP], y la ρ de los sólidos desde `data/condensed_density.json` con
+  fuente, o con aviso si no hay dato. `leche_gloria` pasa de ok a warning
+  y se mueven goldens de 10 ejemplos; detalle en
+  `docs/MASA_MOLAR_SOLIDOS.md`.*
 - Fase imposible, lo que quedó de D3.2 (2026-12-25, PR #197; detalle en
   `docs/D3_EJEMPLOS_WARNING.md`):
   - **Separadores (D3.6).** En `haber_rec` (V-101), `industrial` (V-201) y
@@ -658,6 +673,17 @@ Siguen abiertas:
     espera al frente de costos fuera de rango?
   - **Vapor de `leche_gloria`.** Su `opex_extras` dice 15 000 t/año de
     vapor; este lazo da 1 168 t/año sin los evaporadores. ¿Se concilia?
+- Cobro de vapor de las calderas (aprobado corregirlo, 2026-12-24):
+  propuesta en PR #194, sin mergear. A una caldera ya no se le cobra el
+  vapor que produce: paga `fuel_gas` (boiler_ft: OPEX de servicios
+  1,01 → 0,54 M USD/año), o nada si su combustible ya está en
+  `opex_extras` (rankine, industrial; bloqueo de servicio en sus JSON) o
+  si no quema (GV-101 de nuclear). Ningún golden se mueve. Quedan para
+  decidir: ¿se cobra `fuel_gas` a todos los hornos de proceso que hoy
+  pagan vapor por su T media (bypass, feed_effluent, haber_rec, hen,
+  talara)?, la torre de enfriamiento de `cooling` que paga su propia
+  agua, y si la integración térmica (×0,40) debe rebajar el combustible
+  de una caldera. Ver `docs/A2_IF97_SOLVER.md`, «Cobro de vapor».
 - PSV (A6.1): ¿se habilitan en la red de las sesiones los manuales de
   fabricantes (emerson.com, spiraxsarco.com) o se consigue una copia de
   API 520 Parte I? Hoy la ecuación, la tabla K_SH y el ejemplo verificado
