@@ -203,7 +203,7 @@ resultado · qué quedó pendiente.
   rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
   lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
   intercambiador de dos corrientes como componente distribuido (hoy agrupado).
-- 2026-12-25 · C1b (diálogo Qt de calibración con v3) · PR #N · rama
+- 2026-12-25 · C1b (diálogo Qt de calibración con v3) · PR #209 · rama
   `claude/zen-pasteur-83xy9y-c1b` · el piloto ya no bloquea «Calibrar con
   ensayos…» con el circuito cerrado y el diálogo carga, ajusta y exporta
   estudios `dynamic-tank/v3` (demostración v3, alcance del circuito, etiquetas

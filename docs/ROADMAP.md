@@ -398,7 +398,7 @@ que los propios documentos dejaron escritos:
     estudio, etiquetas en español y rechazos propios de v3 explicados con el
     detalle técnico original; ajuste real en el hilo del diálogo
     (40,12 W/K; 0,9015) y caso v3 exportado. Gate de calibración idéntico.
-    Capturas `docs/capturas/C1b_*` (PR #N).
+    Capturas `docs/capturas/C1b_*` (PR #209).
 - [ ] C2 Cerrar el hito del intercambiador: reproducir **un caso publicado
   completo** (mismas ecuaciones, propiedades, inicialización y
   perturbaciones), no una adaptación.
