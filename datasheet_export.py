@@ -151,6 +151,12 @@ def datasheet_rows(spec: dict) -> List[Fila]:
             f"USD {_num(cos.get('Cp_target'), 0)}")
         add("Costos (bare module)", "CBM", f"USD {_num(cos.get('CBM'), 0)}",
             f"FBM {_num(cos.get('FBM'))} · FP {_num(cos.get('FP'))}")
+        if cos.get("D_m"):
+            add("Costos (bare module)", "D para FP", f"{_num(cos['D_m'])} m",
+                cos.get("D_origen", ""))
+        if cos.get("FP_fuera_rango"):
+            add("Costos (bare module)", "FP", "FUERA DE RANGO",
+                "presión sobre la Forma 2 de Turton: FP subestimado")
         if cos.get("source"):
             add("Costos (bare module)", "Correlación",
                 f"{cos.get('correlacion', '')} · {cos['source']}")

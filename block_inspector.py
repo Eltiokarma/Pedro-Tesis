@@ -3090,6 +3090,14 @@ class BlockInspectorPanel(QWidget):
             self._ficha_row(l, "CBM",
                             f"${cos.get('CBM', 0):,.0f} · "
                             f"FBM {cos.get('FBM', 0):g}")
+            if cos.get("D_m"):
+                # Recipientes, torres y reactores: Forma 2 del FP de
+                # Turton con el diámetro usado y su origen (supuesto L/D
+                # o altura de la torre).
+                self._ficha_row(l, "FP presión",
+                                f"{cos.get('FP', 1.0):g} · D "
+                                f"{cos['D_m']:.2f} m · "
+                                f"{cos.get('D_origen', '')}", mute=True)
             if cos.get("source"):
                 self._ficha_row(l, "Correlación",
                                 f"{cos.get('correlacion', '')} · "
@@ -3685,7 +3693,8 @@ class BlockInspectorPanel(QWidget):
     def _compute_cbm(b) -> float:
         try:
             d = eq.bare_module_cost(b.eq_type, float(b.S),
-                                    P_op_bar=float(getattr(b, "P_op_bar", 1.0) or 1.0))
+                                    P_op_bar=float(getattr(b, "P_op_bar", 1.0) or 1.0),
+                                    block=b)
             return float(d.get("CBM", 0.0) or 0.0)
         except Exception:
             return 0.0

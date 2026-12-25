@@ -662,8 +662,9 @@ def suggested_material(composition_dicts, p_op_bar=1.0, eq_type=None):
 #     FP_vessel = max(1.0,
 #         [ (P+1)·D / (2·(850 − 0.6·(P+1))) + 0.00315 ] / 0.0063 )
 #
-# con P en barg y D en m.  Fallback: si D no disponible, usar
-# Forma 1 con coeficientes genéricos de la Tabla A.2.
+# con P en barg y D en m.  bare_module_cost estima D desde el volumen
+# (vessel_diameter_m) cuando no se declara; la Forma 1 con coeficientes de
+# intercambiadores queda solo para un recipiente sin volumen (S no en m³).
 
 # Coeficientes (C1, C2, C3) y rango de validez (P_min, P_max barg)
 # del Apéndice A.2 de Turton 5ª edición.  Si un equipo no figura en
@@ -687,26 +688,81 @@ FP_COEFFS_BY_CAT = {
 }
 
 
-def _fp_vessel_pressure(P_barg, D_m):
-    """FP para recipiente a presión según Turton 5ª Ec. 7.7
-    (Forma 2).  Cita: Tabla A.2 "Pressure vessel (horizontal/
-    vertical)" forma cilíndrica con cabezas elipsoidales.
+# Constantes de la Forma 2 (Turton, Apéndice A, ec. A.2; citada de memoria,
+# sin página verificada: ver docs/FP_RECIPIENTES.md).  La ecuación es el
+# espesor de pared de ASME VIII-1 (UG-27, cilindro bajo presión interna)
+#     t = P·D / (2·S·E − 1,2·P) + CA
+# dividido por el espesor mínimo t_min, con S = 944 bar (acero al carbono),
+# E = 0,9, CA = 0,00315 m y t_min = 0,0063 m:  2·S·E = 1699 ≈ 2·850.
+FP_VESSEL_SE_BAR = 850.0
+FP_VESSEL_CA_M = 0.00315
+FP_VESSEL_TMIN_M = 0.0063
+# UG-27 vale para pared delgada: P ≤ 0,385·S·E (= 327 bar con S·E = 850).
+# Por encima la Forma 2 queda fuera de rango: se evalúa en el límite y el
+# resultado lo marca (FP subestimado).  Supuesto documentado, ASME de memoria.
+FP_VESSEL_P_MAX_BARG = 0.385 * FP_VESSEL_SE_BAR - 1.0     # ≈ 326 barg
+# Recipientes sin diámetro declarado: D desde el volumen con L/D = 3, el
+# óptimo de las heurísticas de tambores de Turton (cap. 11, tabla de
+# heurísticas para recipientes: L/D óptimo 3, rango 2,5–5; de memoria, sin
+# página verificada).  Supuesto.
+VESSEL_L_OVER_D_DEFAULT = 3.0
+TOWER_EQ_TYPES = ("Tower (column shell)",)
+
+
+def _fp_vessel_detail(P_barg, D_m):
+    """Forma 2 de Turton con su marca de rango: (FP, fuera_rango).
 
         FP_vessel = max(1, [ (P+1)·D/(2·(850−0.6·(P+1))) + 0.00315 ]
                             / 0.0063 )
 
-    P en barg, D en m.  Para P ≤ −0.5 barg (vacío) el modelo no
-    aplica; devuelve 1.25 (factor de vacío típico).
-    """
-    if P_barg < -0.5:
-        return 1.25      # factor de vacío típico (Turton §7.4)
+    P en barg, D en m.  FP = 1 equivale a la pared mínima t_min.
+    Vacío (P < −0,5 barg): 1,25, el valor de Turton para recipientes al
+    vacío.  Sobre FP_VESSEL_P_MAX_BARG se evalúa en ese límite y se
+    devuelve fuera_rango=True."""
     p = float(P_barg)
+    if p < -0.5:
+        return 1.25, False
+    fuera = False
+    if p > FP_VESSEL_P_MAX_BARG:
+        p, fuera = FP_VESSEL_P_MAX_BARG, True
     d = max(float(D_m), 0.3)    # mínimo 0.3 m mecánicamente razonable
-    denom = 2.0 * (850.0 - 0.6 * (p + 1.0))
-    if denom <= 0:
-        return None      # presión fuera de rango físico (>1400 barg)
-    fp = ((p + 1.0) * d / denom + 0.00315) / 0.0063
-    return max(1.0, fp)
+    denom = 2.0 * (FP_VESSEL_SE_BAR - 0.6 * (p + 1.0))
+    fp = ((p + 1.0) * d / denom + FP_VESSEL_CA_M) / FP_VESSEL_TMIN_M
+    return max(1.0, fp), fuera
+
+
+def _fp_vessel_pressure(P_barg, D_m):
+    """FP de un recipiente a presión, Turton Apéndice A ec. A.2 (Forma 2).
+    Ver _fp_vessel_detail (esta devuelve solo el número)."""
+    return _fp_vessel_detail(P_barg, D_m)[0]
+
+
+def vessel_diameter_m(eq_nombre, S, block=None):
+    """Diámetro [m] de un recipiente, torre o reactor para la Forma 2.
+
+    Devuelve (D, origen).  S es el volumen [m³] del bloque.
+      · Torre (carcasa de columna): D = √(4V/(πH)), H de
+        equipment_sizing.tower_height_m (la misma altura de size_tower).
+      · Resto: D = (4V/(π·L/D))^(1/3) con L/D = 3 (supuesto, Turton cap. 11).
+    Devuelve (None, motivo) si S no es un volumen positivo."""
+    spec = EQUIPMENT_DATA.get(eq_nombre, {})
+    unit = spec.get("S_unit") or ""
+    try:
+        V = float(S)
+    except (TypeError, ValueError):
+        return None, "sin volumen"
+    if not unit.startswith("m³") or V <= 0:
+        return None, "sin volumen"
+    if eq_nombre in TOWER_EQ_TYPES:
+        try:
+            import equipment_sizing as _es
+            H = float(_es.tower_height_m(block))
+        except Exception:
+            H = 9.0
+        return math.sqrt(4.0 * V / (math.pi * H)), f"torre: V y H = {H:.1f} m"
+    ld = VESSEL_L_OVER_D_DEFAULT
+    return ((4.0 * V / (math.pi * ld)) ** (1.0 / 3.0),
+            f"V con L/D = {ld:g} (supuesto)")
 
 
 def _fp_log_quadratic(P_barg, cat):
@@ -759,9 +815,8 @@ def bare_module_factor(eq_nombre, P_op_bar=1.0, material="CS",
     P_barg = max(0.0, float(P_op_bar) - 1.01325)
     if cat in ("Vessels", "Towers", "Reactors"):
         if D_m is not None and D_m > 0:
-            fp = _fp_vessel_pressure(P_barg, D_m)
-            if fp is None:    # fuera de rango físico → fallback
-                fp = _fp_log_quadratic(P_barg, cat)
+            # Forma 2 con la presión manométrica real (el vacío vale 1,25).
+            fp = _fp_vessel_pressure(float(P_op_bar) - 1.01325, D_m)
         else:
             # Sin diámetro: aproximación log-cuadrática genérica con
             # los coeficientes de Heat exchangers (FP moderado).
@@ -774,8 +829,13 @@ def bare_module_factor(eq_nombre, P_op_bar=1.0, material="CS",
 
 
 def bare_module_cost(eq_nombre, S, P_op_bar=1.0, year_target=None,
-                       material="CS"):
+                       material="CS", D_m=None, block=None):
     """Costo del módulo desnudo (CBM) Turton = Cp · FBM.
+
+    Recipientes, torres y reactores usan la Forma 2 del factor de presión
+    (Turton ec. A.2), que necesita el diámetro: D_m si se da; si no, se
+    estima con vessel_diameter_m(eq_nombre, S, block).  El resultado lleva
+    D_m, D_origen y FP_fuera_rango (presión sobre el rango de la Forma 2).
 
     Returns:
         dict con Cp_target, FBM, FP, FM, FBM_CS_atm, CBM, ...
@@ -808,8 +868,20 @@ def bare_module_cost(eq_nombre, S, P_op_bar=1.0, year_target=None,
         pc["material"]   = material
         pc["install_method"] = "Hand (Sinnott §6.3.3)"
         return pc
+    fp_fuera = False
+    d_origen = ""
+    if spec.get("categoria") in ("Vessels", "Towers", "Reactors"):
+        if D_m is not None and D_m > 0:
+            d_origen = "declarado"
+        else:
+            D_m, d_origen = vessel_diameter_m(eq_nombre, S, block)
+        if D_m:
+            fp_fuera = _fp_vessel_detail(float(P_op_bar) - 1.01325, D_m)[1]
     fbm, fbm_cs, fp, fm = bare_module_factor(
-        eq_nombre, P_op_bar=P_op_bar, material=material)
+        eq_nombre, P_op_bar=P_op_bar, material=material, D_m=D_m)
+    pc["D_m"]            = D_m
+    pc["D_origen"]       = d_origen
+    pc["FP_fuera_rango"] = fp_fuera
     cbm = pc["Cp_target"] * fbm
     pc["FBM"]        = fbm
     pc["FBM_CS_atm"] = fbm_cs
