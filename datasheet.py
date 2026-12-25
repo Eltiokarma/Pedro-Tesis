@@ -523,7 +523,7 @@ def datasheet_spec(block, fs) -> dict:
         if s_val > 0 and block.eq_type in ec.EQUIPMENT_DATA:
             r = ec.bare_module_cost(block.eq_type, s_val,
                                     P_op_bar=p_bar or 1.0,
-                                    material=material)
+                                    material=material, block=block)
             costos = {"correlacion": spec.get("correlation", "turton"),
                       "source": spec.get("source", ""),
                       "Cp_target": round(r["Cp_target"], 0),
@@ -531,6 +531,12 @@ def datasheet_spec(block, fs) -> dict:
                       "FBM": round(r["FBM"], 3), "FP": round(r["FP"], 3),
                       "CBM": round(r["CBM"], 0),
                       "fuera_rango": bool(r["fuera_rango"])}
+            if r.get("D_m"):
+                # Forma 2 del FP (recipientes, torres, reactores): diámetro
+                # usado y de dónde salió.
+                costos["D_m"] = round(float(r["D_m"]), 3)
+                costos["D_origen"] = r.get("D_origen", "")
+                costos["FP_fuera_rango"] = bool(r.get("FP_fuera_rango"))
     except Exception:
         pass
 
@@ -540,6 +546,10 @@ def datasheet_spec(block, fs) -> dict:
     if costos.get("fuera_rango"):
         warnings.append(f"S={s_val:g} {s_unit} fuera del rango de la "
                         f"correlación — costo extrapolado.")
+    if costos.get("FP_fuera_rango"):
+        warnings.append("Presión sobre el rango de la Forma 2 del FP de "
+                        "Turton (pared delgada, ≈ 326 barg): FP evaluado "
+                        "en el límite, costo subestimado.")
     notas = {
         "warnings": warnings,
         "fuentes": [spec.get("source", "")] if spec.get("source") else [],

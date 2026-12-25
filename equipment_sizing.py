@@ -497,6 +497,49 @@ def size_turbine(block, fs) -> Optional[float]:
     return max(W, 70.0)     # piso = S_min de steam turbine (Turton)
 
 
+def _column_defaults() -> dict:
+    """Defaults canónicos de columna (econ_defaults.COLUMN_DEFAULTS)."""
+    try:
+        import econ_defaults as _ed
+        return _ed.get_column_defaults()
+    except Exception:
+        return {"K_souders_brown": 0.06, "tray_spacing_m": 0.6,
+                "column_head_height_m": 3.0, "tray_efficiency": 1.0,
+                "HETP_m": 0.5}
+
+
+def _column_param(block, key, defaults):
+    """Override del bloque si > 0; si no, el default canónico."""
+    v = getattr(block, key, None) if block is not None else None
+    return v if (v is not None and v > 0) else defaults[key]
+
+
+def tower_height_m(block=None) -> float:
+    """Altura de la carcasa de una columna [m] (la de size_tower).
+
+    Platos: H = N_teorico / eficiencia · espaciado + cabezal.
+    Empacada (packing_type 'random'/'structured'): H = N · HETP + cabezal.
+    N: del solver FUG (_column_N), declarado (column_N_stages) o 10.
+    Sin bloque usa los defaults (N = 10 → H = 9 m con 0,6 m y 3 m).
+    También la usa el factor de presión de Turton (Forma 2) para sacar el
+    diámetro de la torre desde su volumen: D = √(4V/(πH))."""
+    defaults = _column_defaults()
+    tray_space = _column_param(block, "tray_spacing_m", defaults)
+    head = _column_param(block, "column_head_height_m", defaults)
+    tray_eff = _column_param(block, "tray_efficiency", defaults)
+    HETP = _column_param(block, "HETP_m", defaults)
+    N_th = ((getattr(block, "_column_N", 0) or 0) if block is not None else 0) \
+        or ((getattr(block, "column_N_stages", 0) or 0) if block is not None else 0) \
+        or 10
+    packing_type = ((getattr(block, "packing_type", "") or "")
+                    if block is not None else "").lower()
+    if packing_type in ("random", "structured"):
+        # Empacada: HETP ya incorpora la eficiencia del relleno.
+        return N_th * HETP + head
+    # Platos: N_real = N_teorico / eff (eff < 1 → más platos reales).
+    return N_th / max(tray_eff, 1e-3) * tray_space + head
+
+
 def size_tower(block, fs) -> Optional[float]:
     """V = π·D²/4 · H para columnas de destilación.
 
@@ -520,37 +563,9 @@ def size_tower(block, fs) -> Optional[float]:
     etapa se calcula con HETP_m en lugar de tray_spacing_m, y
     N_real = N_teorico (no se aplica tray_efficiency).
     """
-    # Defaults canónicos centralizados
-    try:
-        import econ_defaults as _ed
-        defaults = _ed.get_column_defaults()
-    except Exception:
-        defaults = {"K_souders_brown": 0.06, "tray_spacing_m": 0.6,
-                     "column_head_height_m": 3.0, "tray_efficiency": 1.0,
-                     "HETP_m": 0.5}
-    def _pick(attr, key):
-        v = getattr(block, attr, None)
-        return v if (v is not None and v > 0) else defaults[key]
-    K_SB        = _pick("K_souders_brown",      "K_souders_brown")
-    tray_space  = _pick("tray_spacing_m",       "tray_spacing_m")
-    head        = _pick("column_head_height_m", "column_head_height_m")
-    tray_eff    = _pick("tray_efficiency",      "tray_efficiency")
-    HETP        = _pick("HETP_m",               "HETP_m")
-
-    # N teóricas: del solver FUG (column_N) o declarado por el user.
-    N_th = (getattr(block, "_column_N", 0)
-            or getattr(block, "column_N_stages", 0) or 10)
-    # Convertir a N reales según tipo de columna.
-    packing_type = (getattr(block, "packing_type", "") or "").lower()
-    if packing_type in ("random", "structured"):
-        # Empacada: H = N_teorico · HETP + head (tray_eff ignorada,
-        # HETP ya incorpora la eficiencia del relleno).
-        H = N_th * HETP + head
-    else:
-        # Platos: N_real = N_teorico / tray_eff (eff < 1 → más platos
-        # reales que teóricos para alcanzar la separación).
-        N_real = N_th / max(tray_eff, 1e-3)
-        H = N_real * tray_space + head
+    defaults = _column_defaults()
+    K_SB = _column_param(block, "K_souders_brown", defaults)
+    H = tower_height_m(block)
     # Vapor flow (preferir corriente declarada vapor/gas)
     vap = next((s for s in fs.streams.values()
                 if s.dst == block.id

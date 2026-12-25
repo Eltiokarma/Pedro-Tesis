@@ -110,6 +110,9 @@ def compute_fci(fs,
     # excepción de costeo).  Antes se tragaban en silencio y el ISBL se
     # desplomaba sin aviso; se exponen acá para que el caller los reporte.
     zero_cost_blocks: list = []
+    # Recipientes cuya presión supera el rango de la Forma 2 del FP de
+    # Turton (pared delgada): el FP se evaluó en el límite y está bajo.
+    fp_fuera_rango_blocks: list = []
     for b in fs.blocks.values():
         if getattr(b, "auto_aux", False):
             continue   # source/sink de utility/ambiente — no es equipo real
@@ -123,9 +126,13 @@ def compute_fci(fs,
         try:
             res = eq.bare_module_cost(b.eq_type, b.S, P_op_bar=p_op,
                                        year_target=year_target,
-                                       material=mat)
+                                       material=mat, block=b)
             cp_block  = res["Cp_target"] * b.n
             cbm_block = res["CBM"]       * b.n
+            if res.get("FP_fuera_rango"):
+                fp_fuera_rango_blocks.append(
+                    {"name": b.name, "eq_type": b.eq_type,
+                     "P_bar": float(p_op), "FP": float(res["FP"])})
         except Exception as e:
             cp_block = cbm_block = 0.0
             if not is_virtual:
@@ -177,6 +184,7 @@ def compute_fci(fs,
         "year_target":         year_target,
         "by_category":         by_cat,
         "zero_cost_blocks":    zero_cost_blocks,
+        "fp_fuera_rango_blocks": fp_fuera_rango_blocks,
         "isbl_override_used":  isbl_override_used,
         "params": {
             "contingency_frac":     contingency_frac,

@@ -566,6 +566,27 @@ que los propios documentos dejaron escritos:
     se marca «parcial» y dice cuál y qué fracción quedó fuera. S-slurry:
     M = 20,54 g/mol, Cp = 3,681 kJ/(kg·K) (el del solver); ρ y μ, parciales
     (sin dato para la caliza, 15 %). Ningún golden se mueve.
+- [x] ✅ 2026-12-25 (PR #220) **D6** Factor de presión de recipientes,
+  torres y reactores con la Forma 2 de Turton (ec. A.2, citada de memoria):
+  antes nunca se usaba (faltaba D) y todos caían a los coeficientes de
+  intercambiador recortados a 140 barg, con F_P ≤ 1,49 aun a 200 bar
+  (`ammonia` V-101: 1,49 → 43,3). D sale del volumen: en torres, con la H
+  de `size_tower` (ahora `tower_height_m`); en recipientes y reactores, con
+  L/D = 3 (supuesto, heurística de Turton cap. 11). Sobre ≈ 326 barg
+  (pared delgada) el F_P se evalúa en el límite y se marca (`ldpe` R-101).
+  29 ISBL movidos y ningún estado cambia: `hda` +31 %, `methanol` +117 %,
+  `ammonia` +361 %, `haber_rec` +818 %, `ldpe` +834 %; los reactores son
+  la mayor parte. La ficha del inspector muestra F_P, D y su origen.
+  Detalle en `docs/FP_RECIPIENTES.md`.
+  - [ ] D6.1 Confirmar con página la ec. A.2 y si Turton costea los
+    reactores con el F_P de recipiente o con un F_BM fijo; si es lo
+    segundo, sacar a los reactores de la Forma 2. *Requiere: Karma.*
+  - [ ] D6.2 Autoclave de LDPE a 2000 bar fuera del rango de la Forma 2:
+    elegir una correlación para equipos forjados de muy alta presión.
+    *Requiere: Karma.*
+  - [ ] D6.3 Guardar el diámetro de diseño en el bloque (hoy se estima
+    desde V; el PFR tubular con L/D = 3 no representa un haz de tubos) y
+    usar B1/B2 de recipiente horizontal para `Vessel — horizontal`.
 
 ## 7. Visión (no es plan todavía)
 
@@ -663,6 +684,16 @@ Siguen abiertas:
     espera al frente de costos fuera de rango?
   - **Vapor de `leche_gloria`.** Su `opex_extras` dice 15 000 t/año de
     vapor; este lazo da 1 168 t/año sin los evaporadores. ¿Se concilia?
+- Factor de presión de recipientes (D6, 2026-12-25, PR #220):
+  - **Reactores.** Hoy usan la Forma 2 de recipiente (el código ya los
+    ponía ahí y así se pidió). Explican la mayor parte del aumento de ISBL
+    en `ammonia` (+361 %; +88 % si no se tocan), `haber_rec`, `methanol`,
+    `acetic` y `urea`. ¿Se dejan así o se costean con un F_BM fijo de
+    reactor? Antes conviene confirmar con el libro qué hace Turton.
+  - **LDPE a 2000 bar.** Fuera del rango de la Forma 2: F_P evaluado en
+    ≈ 326 barg y marcado. ¿Con qué correlación se costea?
+  - **L/D = 3** para recipientes y reactores sin diámetro (heurística de
+    Turton, de memoria). ¿Se acepta o se declara D por ejemplo?
 - PSV (A6.1): ¿se habilitan en la red de las sesiones los manuales de
   fabricantes (emerson.com, spiraxsarco.com) o se consigue una copia de
   API 520 Parte I? Hoy la ecuación, la tabla K_SH y el ejemplo verificado

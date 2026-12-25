@@ -292,7 +292,11 @@ def _economics(fs, econ_inputs):
                   "isbl_usd": cd.get("sum_cbm"),
                   # bloques cuyo costo salió 0 (S sin dimensionar / eq_type
                   # sin correlación): antes desplomaban el ISBL en silencio.
-                  "zero_cost_blocks": cd.get("zero_cost_blocks", [])},
+                  "zero_cost_blocks": cd.get("zero_cost_blocks", []),
+                  # presión sobre el rango de la Forma 2 del FP (Turton):
+                  # FP evaluado en el límite, costo subestimado.
+                  "fp_fuera_rango_blocks":
+                      cd.get("fp_fuera_rango_blocks", [])},
         "com": {"COM_d_usd_yr": com.get("COM_d"),
                 "COM_usd_yr": com.get("COM"),
                 "depreciation_SL_usd_yr": com.get("Depreciation_SL"),
