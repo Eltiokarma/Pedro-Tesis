@@ -476,7 +476,7 @@ que los propios documentos dejaron escritos:
     diagnóstico contaba como unión, isla sin referencia con tuberías en
     q = 0, signo de `energy_flow_W` bajo 273,15 K, entradas de
     `steady_states` sin validar), dos no confirmados; gates sin cambios
-    numéricos (PR #N).
+    numéricos (PR #213).
 
 ## 6. Frente D — Límites del motor estacionario
 
