@@ -378,6 +378,17 @@ los 67 ejemplos, 39 tarjetas pasan de error a «cierra» (en
 `pineapple` y `bread`) y ninguna pasa de «cierra» a error. Capturas
 `a8_sugar_inspector_ev102_{antes,despues}_*.png`.
 
+### PSV sin caudal
+
+Las PSV de los cabezales cuelgan de una rama sin caudal (la válvula
+protege, no alivia). `safety_valve.psv_state` devuelve None sin caudal de
+entrada, así que el inspector no mostraba nada. Además, la matriz del
+Frente 1 (`tests/test_evidencia_tipos_mudos.py`) toma las primeras cinco
+instancias de cada tipo y con las PSV de este ejemplo «Valve — relief»
+quedaba mudo. Ahora `psv_text`/`psv_metrics` muestran la válvula cerrada:
+presión de la rama frente al ajuste, capacidad declarada y descarga 0.
+Capturas `a8_sugar_inspector_psv102_{antes,despues}_*.png`.
+
 ### Auditoría de grados de libertad
 
 `dof_audit` (el «sudoku» que pide `tests/test_dof_audit_sudoku.py` en todos
@@ -418,6 +429,6 @@ otros 66 ejemplos siguen igual (el test pasa en los 67).
     `gate_steam_tables.py`.
 - Capturas en `docs/capturas/a8_sugar_*.png`, en claro y oscuro: lienzo de
   `sugar` (antes) y de `lazo_vapor_azucar` (después), informe del solver,
-  inspector de EV-102 antes y después del ajuste del §8 e inspector de
-  DA-101. Las arma `tools/capturas_a8.py`. El
+  inspector de EV-102 y de PSV-102 antes y después de los ajustes del §8
+  e inspector de DA-101. Las arma `tools/capturas_a8.py`. El
   lienzo se toma del `QGraphicsView`, suelto, a 2000×1250, como en A4.

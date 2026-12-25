@@ -1431,6 +1431,24 @@ def _psv_sizing_warnings(st, dim) -> list:
     return out
 
 
+def _psv_standby(block, fs):
+    """PSV activa sin caudal de entrada (rama de protección de un cabezal
+    que no alivia): presión de la rama, ajuste y capacidad, sin descarga.
+    psv_state devuelve None en ese caso porque no hay operación que
+    calcular; el inspector igual muestra que la válvula está cerrada."""
+    import safety_valve as _sv
+    ins, _paso, vent = _sv.identify_streams(fs, block)
+    if not ins:
+        return None
+    if sum(float(s.mass_flow or 0.0) for s in ins) > 0:
+        return None
+    p_in = max(float(s.pressure_bar or 0.0) for s in ins)
+    p_set = float(block.psv_set_pressure_bar)
+    cap = float(getattr(block, "psv_capacity_kg_h", 0.0) or 0.0)
+    return {"P_in": p_in, "P_set": p_set, "capacidad_kgh": cap,
+            "venteo": vent is not None}
+
+
 def psv_text(block, fs) -> Optional[str]:
     """Válvula de seguridad (A3.7): apertura frente a la presión de
     ajuste, descarga hasta la capacidad declarada.  Misma fuente que el
@@ -1446,7 +1464,21 @@ def psv_text(block, fs) -> Optional[str]:
                     "especial» para modelarla como PSV.")
         st = _sv.psv_state(block, fs)
         if st is None:
-            return None
+            sb = _psv_standby(block, fs)
+            if sb is None:
+                return None
+            return "\n".join([
+                "Estado:       cerrada (sin caudal: protege la rama)",
+                f"P rama:       {sb['P_in']:.2f} bar a  ·  ajuste "
+                f"{sb['P_set']:.2f} bar a ({sb['P_set'] - _sv.P_ATM_BAR:.2f} "
+                f"bar g)",
+                "Entra:        0 kg/h",
+                "Caudal a aliviar: 0 kg/h",
+                f"Capacidad:    {sb['capacidad_kgh']:,.0f} kg/h"
+                if sb["capacidad_kgh"] > 0 else "Capacidad:    no declarada",
+                "Descarga:     0 kg/h → venteo",
+                f"Fuente: {_PSV_FUENTE}",
+            ])
         estado = "ABIERTA (alivia)" if st["abierta"] else "cerrada"
         lines = [
             f"Estado:       {estado}",
@@ -1489,7 +1521,26 @@ def psv_metrics(block, fs) -> Optional[dict]:
                                  "Declararla en «Modo especial»."]}
         st = _sv.psv_state(block, fs)
         if st is None:
-            return None
+            sb = _psv_standby(block, fs)
+            if sb is None:
+                return None
+            return {"status": [{"text": "Cerrada", "kind": "accent"}],
+                    "metrics": [
+                        {"key": "P", "label": "P / ajuste",
+                         "value": f"{sb['P_in']:.2f} / {sb['P_set']:.2f}",
+                         "unit": "bar a", "state": "info",
+                         "sub": f"ajuste {sb['P_set'] - _sv.P_ATM_BAR:.2f} "
+                                f"bar g"},
+                        {"key": "cap", "label": "Capacidad",
+                         "value": (f"{sb['capacidad_kgh']:,.0f}"
+                                   if sb["capacidad_kgh"] > 0 else "—"),
+                         "unit": "kg/h", "state": "spec",
+                         "sub": "declarada (API 526)"},
+                        {"key": "desc", "label": "Descarga",
+                         "value": "0", "unit": "kg/h", "state": "auto",
+                         "sub": "sin caudal en la rama"},
+                    ],
+                    "figure": None, "warnings": []}
         status = [{"text": "Abierta — alivia" if st["abierta"]
                    else "Cerrada", "kind": "warn" if st["abierta"]
                    else "accent"}]

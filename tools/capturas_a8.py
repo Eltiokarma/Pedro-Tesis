@@ -27,7 +27,11 @@ if _ROOT not in sys.path:
 
 OUT = os.path.join(_ROOT, "docs", "capturas")
 INSPECTOR = (("EV-102", "inspector_ev102_despues", "diagnostico", 1000),
-             ("DA-101", "inspector_desaireador", "diagnostico", 1100))
+             ("DA-101", "inspector_desaireador", "diagnostico", 1100),
+             ("PSV-102", "inspector_psv102_despues", "diagnostico", 900))
+# «antes» de la PSV sin caudal: se toma con --psv-antes sobre el
+# inspector_evidence.py previo al ajuste (solo esa captura).
+PSV_ANTES = (("PSV-102", "inspector_psv102_antes", "diagnostico", 900),)
 
 
 def _lienzo(app, win, clave, archivo):
@@ -62,7 +66,7 @@ def _lienzo(app, win, clave, archivo):
     return result
 
 
-def main(tema, solo_lienzo=False):
+def main(tema, solo_lienzo=False, psv_antes=False):
     from PySide6.QtWidgets import QApplication
     app = QApplication.instance() or QApplication([])
     try:
@@ -87,6 +91,10 @@ def main(tema, solo_lienzo=False):
     if solo_lienzo:
         win.close()
         return
+    if psv_antes:
+        _inspectores(app, win, tema, PSV_ANTES)
+        win.close()
+        return
     dlg = solver_report._build_dialog(solver_report.build_report(result),
                                       result.summary())
     dlg.resize(680, 760)
@@ -95,7 +103,13 @@ def main(tema, solo_lienzo=False):
         app.processEvents()
     dlg.grab().save(os.path.join(OUT, f"a8_sugar_informe_{tema}.png"))
     dlg.close()
-    for nombre, archivo, seccion, alto in INSPECTOR:
+    _inspectores(app, win, tema, INSPECTOR)
+    win.close()
+
+
+def _inspectores(app, win, tema, lista):
+    from block_inspector import BlockInspectorPanel
+    for nombre, archivo, seccion, alto in lista:
         b = next(x for x in win.fs.blocks.values() if x.name == nombre)
         panel = BlockInspectorPanel()
         panel.load_block(b, win.fs, lambda: None)
@@ -106,8 +120,8 @@ def main(tema, solo_lienzo=False):
         app.processEvents()
         panel.grab().save(os.path.join(OUT, f"a8_sugar_{archivo}_{tema}.png"))
         panel.close()
-    win.close()
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], solo_lienzo="--lienzo" in sys.argv)
+    main(sys.argv[1], solo_lienzo="--lienzo" in sys.argv,
+         psv_antes="--psv-antes" in sys.argv)
