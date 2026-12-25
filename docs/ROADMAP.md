@@ -566,7 +566,7 @@ que los propios documentos dejaron escritos:
     se marca «parcial» y dice cuál y qué fracción quedó fuera. S-slurry:
     M = 20,54 g/mol, Cp = 3,681 kJ/(kg·K) (el del solver); ρ y μ, parciales
     (sin dato para la caliza, 15 %). Ningún golden se mueve.
-- [x] ✅ 2026-12-25 (PR #N1) **D11** OPEX doble entre `opex_extras` y los
+- [x] ✅ 2026-12-25 (PR #234) **D11** OPEX doble entre `opex_extras` y los
   servicios que el solver calcula desde los duties (auditoría 3, hallazgo
   5). Criterio: un servicio con su consumidor dibujado lo cobra el duty; un
   extra que declara `"utility"` y repite ese servicio se omite con aviso
@@ -676,7 +676,7 @@ Siguen abiertas:
     espera al frente de costos fuera de rango?
   - **Vapor de `leche_gloria`.** Su `opex_extras` dice 15 000 t/año de
     vapor; este lazo da 1 168 t/año sin los evaporadores. ¿Se concilia?
-- OPEX doble (D11, 2026-12-25, PR #N1): quedan extras que el nombre señala
+- OPEX doble (D11, 2026-12-25, PR #234): quedan extras que el nombre señala
   como posible doble cobro y que cubren más de lo dibujado (tabla en
   `docs/D11_OPEX_DOBLE.md`). `talara`: vapor de cogeneración 66 M USD/año
   frente a 3,4 M que el solver cobra a sus consumidores dibujados; `desal`:
