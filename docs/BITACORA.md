@@ -193,6 +193,16 @@ resultado · qué quedó pendiente.
   Gibbs y Clapeyron miden la consistencia interna de IF97 (5e-6, 1,4e-4), que
   el modelo no usa · pendiente: acoplar el recipiente a la red de presiones,
   cotejar Åström y Bell con la fuente, «swell», región 3.
+- 2026-12-24 · C5c (recipiente bifásico en la red de presiones) · PR #185 ·
+  `dynamic-pressure-network/v2` (`dynamic_phase_network.py`): recipientes de
+  C5b como referencias de presión con puertos de domo (vapor) y fondo
+  (líquido), leyes de v1 por unidad de peso del fluido donante, índice 1 con
+  punto fijo de densidades aguas arriba; gate 8/8 (venteo por tubería 2,4e-10
+  y por válvula Kv 6,4e-11 contra cuadratura, recipiente aislado 1,4e-10,
+  estacionario de domo con bomba 2e-14, tanque flash con leyes recalculadas
+  1,4e-14, conservación ≤ 9e-16); v1 de la red y del recipiente sin cambios;
+  C5 cerrado · pendiente: lazo de vapor (A9), flujo crítico del vapor, flash
+  en las líneas, cotejo de Åström y Bell, «swell», región 3.
 - 2026-12-24 · Cobro de vapor de calderas · PR #194 · rama `claude/zealous-johnson-qqt4r9-cobro-vapor` · a las calderas ya no se les cobra el vapor que generan (boiler_ft paga fuel gas: CUT 1,01 → 0,54 M USD/año; rankine, industrial F-301 y nuclear GV-101 sin cobro de vapor, su calor ya va en opex_extras); goldens sin cambio · pendiente (Karma): hornos de proceso cobrados con vapor, torre de `cooling`, HI sobre combustible.
 - 2026-12-24 · Masa molar y densidad de sólidos (§8, propuesta) · PR #195 · rama `claude/zealous-johnson-qqt4r9-masa-molar` · M por una sola cadena (thermo_db → components.py → aviso [W-PROP], nunca M = 1) y ρ de sólidos desde `data/condensed_density.json` con fuente, o con aviso si no hay dato; `leche_gloria` pasa de ok a warning (S-mid a +0,10 K de la saturación), cyclone ISBL −0,011 %, sum_duty de 8 ejemplos; sin dato de ρ queda el supuesto 800 kg/m³, ahora con aviso (crudo de talara) · pendiente para Karma: ρ del crudo de talara, eximición de saturación (másica) frente a inferencia (molar), M media aritmética con fracciones másicas, verificar las páginas de las fuentes (`docs/MASA_MOLAR_SOLIDOS.md`).
 - 2026-12-25 · D3.2 Fase imposible: corrección de ejemplos y detector en `warning` · PR #197 · rama `claude/zealous-johnson-qqt4r9-d3-2-ejemplos` · con aprobación de Karma: presión (`feed_effluent` P-101 a 21 bar, `hen` a 41 bar), fase o presión de columna (`hda` S-2 líquido y T-101 a 1 atm; `hda_full` S-9 vapor y tope de T-102 a 1 atm) y bifásicas con reparto que satura el vapor según IF97 (`reformer_whb`, `talara`, `quimpac`, `hno3` A11); `phase_saturation` pasa a `warning` sin tocar el margen del 5 %; 9 goldens movidos y 5 solo de estado; barrido 66/66 con 13 `warning` · pendiente: separadores con gas sobresaturado y vapor bajo saturación (D3.6: `haber_rec`, `industrial`, `hno3` A9b, `smr_eq`, `boiler_ft`) y T calculadas por el solver (D3.7: `sidedraw`, `nested_recycle`, `double_effect`).

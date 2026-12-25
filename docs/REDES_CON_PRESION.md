@@ -8,6 +8,11 @@ cada descarga dependía solo del nivel del tanque donante. Es un módulo autóno
 no modifica `dynamic_network.py`, `dynamic_gravity_network.py` ni
 `dynamic_hydraulics.py`, y no se carga en el editor Qt.
 
+La v2 del esquema (`dynamic-pressure-network/v2`, C5c) vive en otro módulo,
+`dynamic_phase_network.py`: usa estas mismas leyes de elemento por unidad de
+peso del fluido donante y agrega recipientes bifásicos de agua con IF97
+(ver [CAMBIO_DE_FASE.md](CAMBIO_DE_FASE.md#acople-a-la-red-de-presiones-c5c)).
+
 Toda la evidencia es **verificación teórica sintética**
 (`synthetic_theoretical_verification`). No hay validación experimental ni se ha
 ejecutado otro simulador para compararlo.
@@ -149,7 +154,11 @@ interrupción.
 * Líquido incompresible; sin cavitación, NPSH ni vaporización: la presión mínima
   es un límite terminal, no un modelo.
 * Tanques de sección constante con puerto en el fondo; gas ideal politrópico sin
-  intercambio de masa con el líquido; sin cambio de fase (pendiente C5b).
+  intercambio de masa con el líquido; sin cambio de fase. Los recipientes de
+  agua con cambio de fase entran en la red `dynamic-pressure-network/v2`
+  (C5c, `dynamic_phase_network.py`), descrita en
+  [CAMBIO_DE_FASE.md](CAMBIO_DE_FASE.md#acople-a-la-red-de-presiones-c5c); la
+  v1 no cambia.
 * Bombas con curva cuadrática de un solo parámetro, sin potencia en el balance
   térmico ni inercia del rotor; válvulas sin dinámica de actuador.
 * Adiabático, un solo líquido con ρ y Cp constantes; mezcla perfecta.
