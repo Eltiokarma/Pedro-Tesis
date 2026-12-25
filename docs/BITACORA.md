@@ -244,3 +244,12 @@ resultado · qué quedó pendiente.
   273,15 K y entradas de `steady_states` del reactor sin validar. Gates de
   presiones, red bifásica y reactor sin cambios numéricos · pendiente: dos
   puntos no confirmados (`docs/REVISION_TRANSITORIO_C7.md`).
+- 2026-12-25 · C4b (red de reacciones y camisa dinámica) · PR #214 ·
+  `dynamic-reactor/v2` (`dynamic_reactor_v2.py`): N especies con fórmula, R
+  reacciones con ν, órdenes, Arrhenius y ΔH propios, camisa prescrita o con
+  inventario; v1 y su gate sin cambios; gate 8/8, salida 0 (v1 a 2,9e-10 K;
+  camisa despreciable → v1 con UA_eff con cocientes 2,00 y Richardson
+  5,9e-6 K; elementos ≤ 9e-15; Bateman 4e-10; Van de Vusse de Klatt y Engell
+  a 0,009 K del nominal publicado; expm 4,00; BDF/Radau 1,1e-7 K); un
+  criterio revisado con `met: false` · pendiente: cotejar Klatt y Engell,
+  CLI/lienzo para v2, gas, equilibrio químico.

@@ -486,6 +486,18 @@ que los propios documentos dejaron escritos:
   `dynamic-reactor/v1` (`docs/REACTOR_TRANSITORIO.md`), 7/7 tras revisar tres
   criterios de la especificación original (registrados con `met: false`).
   Multirreacción, gas y camisa dinámica quedan fuera.
+  - [x] ✅ 2026-12-25 C4b Red de reacciones y camisa dinámica:
+    `dynamic-reactor/v2` (`dynamic_reactor_v2.py`, `docs/REACTOR_TRANSITORIO.md`),
+    matriz estequiométrica con Arrhenius y ΔH por reacción, fórmulas por
+    especie (se rechaza una reacción que no conserve elementos) y camisa con
+    inventario, caudal y calor directo; v1 sin cambios (gate idéntico). Gate
+    8/8 (`gate_dynamic_reactor_v2.py`): v1 reproducido a 2,9e-10 K; camisa de
+    inventario despreciable → v1 con UA_eff, orden 1 (cocientes 2,00);
+    elementos ≤ 9e-15; Bateman y paralelas ≤ 2,3e-8; Van de Vusse de Klatt y
+    Engell (adaptación documentada; transcrito, cotejo pendiente) con el
+    nominal publicado dentro de su redondeo; expm (cociente 4,00); energía
+    5,7e-13 K; BDF/Radau 1,1e-7 K. Un criterio revisado con `met: false`.
+    Falta: CLI y lienzo para v2, gas, equilibrio químico y cotejo de la fuente. PR #214.
 - [x] ✅ 2026-12-24 C5 Presión dinámica, determinación de caudales y cambio de fase
   (prerrequisito de A9): caudales por nivel (`docs/REDES_POR_GRAVEDAD.md`,
   cuádruple tanque de Johansson, 2026-12-15),
