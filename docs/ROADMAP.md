@@ -630,6 +630,12 @@ Siguen abiertas:
   ejemplos), y `equipment_sizing._mw_avg_kg_per_mol` también omite. ¿Se
   completan con `components.py` y se buscan densidades con fuente para los
   sólidos? Movería goldens y ΔP.
+  *Propuesta en PR #195 (2026-12-24, sin mergear; Karma aprobó
+  corregirlo): una sola cadena de M, thermo_db → components.py → aviso
+  [W-PROP], y la ρ de los sólidos desde `data/condensed_density.json` con
+  fuente, o con aviso si no hay dato. `leche_gloria` pasa de ok a warning
+  y se mueven goldens de 10 ejemplos; detalle en
+  `docs/MASA_MOLAR_SOLIDOS.md`.*
 - Fase imposible (D3.2, 2026-12-24): el detector `phase_saturation` marca
   34 corrientes de 15 ejemplos con la fase declarada contra su presión de
   saturación (tabla en `docs/D3_EJEMPLOS_WARNING.md`). (a) ¿Debe ser

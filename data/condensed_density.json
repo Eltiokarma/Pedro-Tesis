@@ -1,0 +1,51 @@
+{
+  "_doc": "Densidad del componente condensado puro (kg/m3) para especies sin densidad en thermo_db. rho(T) = a + b*T, T en °C. La usa thermo_db.condensed_density en la regla de volúmenes aditivos de pressure_drop._density_kg_m3. Estado: 'dato con fuente, página por verificar' = valor de un manual citado de memoria por el agente que lo agregó; no se pudo abrir el original en ese PR, así que se trata como supuesto hasta que alguien verifique tabla y página. Ver docs/MASA_MOLAR_SOLIDOS.md §5.",
+  "limestone": {
+    "a": 2710.0, "b": 0.0,
+    "phase": "sólido (calcita, CaCO3)",
+    "source": "CRC Handbook of Chemistry and Physics, sección 4, «Physical Constants of Inorganic Compounds», carbonato de calcio (calcita): 2,71 g/cm3",
+    "status": "dato con fuente, página por verificar"
+  },
+  "sodium_chloride": {
+    "a": 2170.0, "b": 0.0,
+    "phase": "sólido (halita, NaCl)",
+    "source": "CRC Handbook of Chemistry and Physics, sección 4, «Physical Constants of Inorganic Compounds», cloruro de sodio: 2,17 g/cm3",
+    "status": "dato con fuente, página por verificar"
+  },
+  "sucrose": {
+    "a": 1599.1, "b": -0.31046,
+    "phase": "carbohidrato (correlación de componente de alimentos)",
+    "source": "Choi, Y. y Okos, M. R. (1986), «Effects of temperature and composition on the thermal properties of foods», en Food Engineering and Process Applications, vol. 1, Elsevier, pp. 93-101: carbohidrato, rho = 1599,1 - 0,31046 T",
+    "status": "dato con fuente, página por verificar"
+  },
+  "glucose": {
+    "a": 1599.1, "b": -0.31046,
+    "phase": "carbohidrato (correlación de componente de alimentos)",
+    "source": "Choi y Okos (1986), pp. 93-101: carbohidrato, rho = 1599,1 - 0,31046 T",
+    "status": "dato con fuente, página por verificar"
+  },
+  "lactose": {
+    "a": 1599.1, "b": -0.31046,
+    "phase": "carbohidrato (correlación de componente de alimentos)",
+    "source": "Choi y Okos (1986), pp. 93-101: carbohidrato, rho = 1599,1 - 0,31046 T",
+    "status": "dato con fuente, página por verificar"
+  },
+  "milk_fat": {
+    "a": 925.59, "b": -0.41757,
+    "phase": "grasa (correlación de componente de alimentos)",
+    "source": "Choi y Okos (1986), pp. 93-101: grasa, rho = 925,59 - 0,41757 T",
+    "status": "dato con fuente, página por verificar"
+  },
+  "milk_protein": {
+    "a": 1329.9, "b": -0.5184,
+    "phase": "proteína (correlación de componente de alimentos)",
+    "source": "Choi y Okos (1986), pp. 93-101: proteína, rho = 1329,9 - 0,5184 T",
+    "status": "dato con fuente, página por verificar"
+  },
+  "milk_ash": {
+    "a": 2423.8, "b": -0.28063,
+    "phase": "cenizas (correlación de componente de alimentos)",
+    "source": "Choi y Okos (1986), pp. 93-101: cenizas, rho = 2423,8 - 0,28063 T",
+    "status": "dato con fuente, página por verificar"
+  }
+}

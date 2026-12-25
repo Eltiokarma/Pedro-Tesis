@@ -619,6 +619,128 @@ def list_names() -> List[str]:
     return sorted(_ensure_loaded().keys())
 
 
+# ════════════════════════════════════════════════════════
+#  Masa molar con respaldo en components.py (ROADMAP §8, visto en D4.3)
+# ════════════════════════════════════════════════════════
+# Antes cada sitio del solver leía M solo de esta base y, si el componente
+# no estaba (caliza, NaCl, almidón, sólidos lácteos…: viven solo en
+# components.py), usaba M = 1 g/mol sin avisar.  Ahora hay UNA cadena:
+#   1. thermo_db (incluye el overlay de estimados y los pseudo),
+#   2. components.py (el catálogo que ya usa el solver para Cp/entalpía),
+#   3. si ninguna tiene M: None + registro en _PROPERTY_GAPS.  El llamador
+#      decide qué hacer (omitir el componente, saltar un cálculo), y
+#      flowsheet_solver.solve() vuelca el registro como aviso [W-PROP] en
+#      awareness_warnings.  Nunca un M = 1 silencioso.
+# Las fuentes de cada M de components.py están en docs/MASA_MOLAR_SOLIDOS.md.
+
+# (propiedad, componente) → dónde se pidió.  Se vacía al empezar cada solve.
+_PROPERTY_GAPS: Dict[Tuple[str, str], str] = {}
+
+
+def _legacy_component(name: str):
+    try:
+        import components as _cm
+    except ImportError:
+        return None
+    leg = _cm.get(name)
+    if leg is None:
+        norm = name.lower().replace("-", "_").replace(" ", "_")
+        if norm != name:
+            leg = _cm.get(norm)
+    return leg
+
+
+def molar_mass(name: str) -> Tuple[Optional[float], Optional[str]]:
+    """(M en g/mol, fuente) del componente puro.
+
+    Fuente: ``"thermo_db"`` o ``"components.py"``.  Devuelve (None, None)
+    si ninguna base tiene un M positivo; NO registra el hueco (para eso,
+    ``mw_g_mol``)."""
+    co = get(name)
+    mw = getattr(co, "mw", None) if co is not None else None
+    if mw is not None and mw > 0:
+        return float(mw), "thermo_db"
+    leg = _legacy_component(name)
+    if leg is not None and getattr(leg, "mw", 0) and leg.mw > 0:
+        return float(leg.mw), "components.py"
+    return None, None
+
+
+def mw_g_mol(name: str, context: str = "") -> Optional[float]:
+    """M (g/mol) por la cadena thermo_db → components.py.  Si no hay dato,
+    registra el hueco (``report_property_gap``) y devuelve None: el
+    llamador NO debe sustituirlo por 1.0."""
+    mw, _src = molar_mass(name)
+    if mw is None:
+        report_property_gap("M", name, context)
+    return mw
+
+
+_CONDENSED_DENSITY_PATH = Path(__file__).parent / "data" / "condensed_density.json"
+_CONDENSED_DENSITY: Optional[Dict[str, dict]] = None
+
+
+def _condensed_density_table() -> Dict[str, dict]:
+    global _CONDENSED_DENSITY
+    if _CONDENSED_DENSITY is None:
+        try:
+            raw = json.loads(_CONDENSED_DENSITY_PATH.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            raw = {}
+        _CONDENSED_DENSITY = {k: v for k, v in raw.items()
+                              if not k.startswith("_") and isinstance(v, dict)}
+    return _CONDENSED_DENSITY
+
+
+def condensed_density(name: str, T_C: float) -> Tuple[Optional[float], Optional[str]]:
+    """(ρ en kg/m³, fuente) del componente condensado puro a T (°C).
+
+    1. thermo_db: líquido saturado por Spencer-Danner-Rackett
+       (``ComponentThermo.density_kg_m3``);
+    2. data/condensed_density.json: sólidos y componentes de alimentos sin
+       Tc/Pc (caliza, NaCl, azúcares, sólidos lácteos), ρ = a + b·T con su
+       fuente en el archivo;
+    3. (None, None): sin dato.  NO registra el hueco; el llamador decide.
+    Antes la hidráulica omitía (2) o les suponía 800 kg/m³ en silencio."""
+    co = get(name)
+    if co is not None:
+        try:
+            rho = co.density_kg_m3(T_C)
+        except Exception:
+            rho = None
+        if rho is not None and math.isfinite(rho) and rho > 0:
+            return float(rho), "thermo_db"
+    tbl = _condensed_density_table()
+    entry = tbl.get(name)
+    if entry is None:
+        canon = co.name if co is not None else None
+        leg = _legacy_component(name)
+        for key in (canon, getattr(leg, "name", None),
+                    name.lower().replace("-", "_").replace(" ", "_")):
+            if key and key in tbl:
+                entry = tbl[key]
+                break
+    if entry is not None:
+        rho = float(entry.get("a", 0.0)) + float(entry.get("b", 0.0)) * T_C
+        if math.isfinite(rho) and rho > 0:
+            return rho, "condensed_density.json"
+    return None, None
+
+
+def report_property_gap(prop: str, name: str, context: str = "") -> None:
+    """Anota que a `name` le falta la propiedad `prop` (p.ej. "M", "ρ")."""
+    _PROPERTY_GAPS.setdefault((prop, str(name)), context)
+
+
+def reset_property_gaps() -> None:
+    _PROPERTY_GAPS.clear()
+
+
+def property_gaps() -> List[Tuple[str, str, str]]:
+    """[(propiedad, componente, contexto)] ordenado, sin vaciar."""
+    return sorted((p, n, c) for (p, n), c in _PROPERTY_GAPS.items())
+
+
 def cp_kJ_kg_K(name: str, T_C: float, phase: str = "liquid") -> Optional[float]:
     """Cp del componente puro a T (°C) en kJ/(kg·K)."""
     c = get(name)
