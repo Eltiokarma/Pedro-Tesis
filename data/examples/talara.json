@@ -10096,7 +10096,7 @@
    "mass_flow_locked": false,
    "mass_flow_origin": "",
    "name": "C-syngas-enfriado",
-   "phase": "gas",
+   "phase": "two_phase",
    "phase_locked": true,
    "phase_origin": "user",
    "pipe_K_local": 0.0,
@@ -10123,8 +10123,15 @@
    "temperature": 40.0,
    "temperature_locked": true,
    "temperature_origin": "user",
-   "vapor_fraction": 0.0,
-   "waypoints": []
+   "vapor_fraction": 0.6914,
+   "waypoints": [],
+   "component_vapor_fractions": {
+    "water": 0.0139,
+    "methane": 1.0,
+    "co": 1.0,
+    "hydrogen": 1.0,
+    "co2": 1.0
+   }
   },
   "247": {
    "active_reactions": [],
