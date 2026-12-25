@@ -20,6 +20,7 @@ _PARENT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _PARENT not in sys.path:
     sys.path.insert(0, _PARENT)
 
+import econ_defaults
 import equipment_ports as ep
 import examples_registry as reg
 import flowsheet_export as fx
@@ -152,3 +153,32 @@ def test_horno_con_servicio_fijado_por_el_usuario_se_respeta():
     # combustible declarado aparte (opex_extras): bloqueo con "" → sin fila
     fs, _ = _horno(heat_source="", heat_source_locked=True)
     assert "F-1" not in _summ(fs)
+
+
+# Hornos cuyo combustible ya está en opex_extras: quedan con
+# heat_source_locked y "" (patrón de #194) para no cobrarlo dos veces.
+HORNOS_CON_COMBUSTIBLE_DECLARADO = [
+    ("ethane_pfr", "F-101", "Gas natural (F-101 horno)"),
+    ("ethylene_crk", "F-101", "Gas natural (horno F-101)"),
+    ("glass", "F-GLASS horno de fusión", "Gas natural (horno)"),
+    ("cement", "FH-101", "Combustible horno (coque + biomasa)"),
+]
+
+
+@pytest.mark.parametrize("clave,horno,extra", HORNOS_CON_COMBUSTIBLE_DECLARADO)
+def test_horno_con_combustible_en_opex_extras_no_se_cobra_doble(clave, horno,
+                                                                extra):
+    fs, rows, summ = _resuelto(clave)
+    b = next(b for b in fs.blocks.values() if b.name == horno)
+    assert b.duty > 0
+    assert b.heat_source_locked and b.heat_source == ""
+    assert horno not in summ
+    assert any(ex["name"] == extra for ex in fs.opex_extras)
+    # la fila automática de fuel gas, si queda, es solo de otros bloques
+    fuel = sum(s[3] for s in summ.values() if s[1] == "fuel_gas")
+    fila = [r for r in rows if r["name"].startswith("Fuel gas")]
+    hi = econ_defaults.get_heat_integration_factor()
+    if fuel:
+        assert fila[0]["flowrate"] == pytest.approx(fuel * hi)
+    else:
+        assert not fila
