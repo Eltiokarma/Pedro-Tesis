@@ -248,8 +248,10 @@ con fluidos distintos en cada lado.
 El componente está conectado mediante
 [`dynamic-network/v2`](REDES_CON_INTERCAMBIADOR.md), con editor de conexiones en
 el menú Simulación, API y CLI. La red exige un fluido común y conserva las
-propiedades propias de la pared. El adaptador automático del lienzo PFD
-estacionario sigue pendiente. No resuelve
+propiedades propias de la pared. El [adaptador del lienzo PFD
+estacionario](PFD_A_RED_TRANSITORIA.md) existe desde el 24 de diciembre de 2026,
+pero traduce un intercambiador de dos corrientes como modelo agrupado (dos
+inventarios y un UA deducido), no como este componente distribuido. No resuelve
 presiones, inversión de flujo, propiedades dependientes del estado, cambio de
 fase, sensores ni control. El siguiente cierre del hito requiere seleccionar y
 reproducir un caso publicado completo, con las mismas ecuaciones, propiedades,
