@@ -236,6 +236,20 @@ def collect_equipment_rows(fs, year_target=2024):
                 fracs = getattr(b, "splitter_fractions", None) or []
                 if fracs:
                     row["Splitter fracs"] = ",".join(f"{f:.3f}" for f in fracs)
+        # Interenfriadores del compresor (equipo no dibujado; mismo costo
+        # que capex.compute_fci).  Van como columnas de la fila del
+        # compresor, al final, para no romper el «una fila por bloque».
+        try:
+            import capex as _cx
+            ic = _cx.intercooler_cost(fs, b, year_target,
+                                      _eff_p(fs, b), material)
+        except Exception:
+            ic = None
+        if ic is not None:
+            row["Intercoolers N°"] = int(ic["n"])
+            row["Intercooler area m2"] = float(ic["area_m2"])
+            row["Intercooler type"] = ic["eq_type"]
+            row[f"Intercoolers CBM USD ({year_target})"] = ic["CBM"]
         rows.append(row)
     return rows
 
@@ -700,7 +714,13 @@ def compute_utilities_from_duties(fs):
             summary.append((b.name, "(closed loop)", "—", 0.0, 0.0))
             continue
         T_avg = block_avg_temperature(fs, b.id)
-        util_key = ep.resolve_heat_source(b, T_avg)
+        util_key = ep.resolve_heat_source(b, T_avg, fs)
+        if (not util_key and b.eq_type in ep.COOLING_TOWER_EQ_TYPES
+                and not getattr(b, "heat_source_locked", False)):
+            # La torre suministra el agua de enfriamiento: sin cobro propio.
+            summary.append((b.name, "(suministra agua de enfriamiento)",
+                            "—", 0.0, 0.0))
+            continue
         if not util_key or util_key not in ep.UTILITIES:
             continue
         # Un bloque que GENERA vapor no consume el vapor que produce: con
@@ -730,6 +750,23 @@ def compute_utilities_from_duties(fs):
             )
         else:
             agg[util_key] = (consumption, cost)
+
+    # Interenfriadores de compresores multietapa: el solver rechaza su calor
+    # (Q_intercool) pero antes no se cobraba.  Servicio: agua de
+    # enfriamiento (supuesto, ver equipment_sizing.intercooler_units).
+    import equipment_sizing as _es
+    for b in fs.blocks.values():
+        ic = _es.intercooler_units(fs, b)
+        if ic is None:
+            continue
+        util_key = ic["utility"]
+        util = ep.UTILITIES[util_key]
+        consumption = ep.utility_consumption(util_key, ic["Q_kW"])
+        cost = consumption * util["price"]
+        summary.append((f"{b.name} (interenfriadores ×{ic['n']})", util_key,
+                        util["units"], consumption, cost))
+        c0, k0 = agg.get(util_key, (0.0, 0.0))
+        agg[util_key] = (c0 + consumption, k0 + cost)
 
     # Heat integration factor — en una planta real, ~50 % del calor
     # se recupera vía cross-exchange (Pinch).  Aplicamos al consumption
@@ -805,7 +842,7 @@ def aggregate_utility_demand(fs):
             continue
         T_avg = block_avg_temperature(fs, b.id)
         util_key = b.heat_source or _ep.autoselect_heat_source(
-            b.eq_type, b.duty, T_avg
+            b.eq_type, b.duty, T_avg, *_ep.process_temperature_range(fs, b)
         )
         if not util_key:
             continue
@@ -815,6 +852,12 @@ def aggregate_utility_demand(fs):
             if not util_key:
                 continue
         agg[util_key] = agg.get(util_key, 0.0) + abs(b.duty)
+    # calor de los interenfriadores de compresores (agua de enfriamiento)
+    import equipment_sizing as _es
+    for b in fs.blocks.values():
+        ic = _es.intercooler_units(fs, b)
+        if ic is not None:
+            agg[ic["utility"]] = agg.get(ic["utility"], 0.0) + ic["Q_kW"]
     return agg
 
 

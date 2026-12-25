@@ -554,3 +554,326 @@ ISBL de las calderas no cambia (el S sale de sus corrientes).
   aunque el gas se enfría de 494 a 200 °C, y recibe crédito de vapor con
   duty positivo. Es del signo del duty, no del cobro.
 
+
+## Hornos de proceso: combustible (2026-12-25)
+
+PR #232, sobre #194 (pregunta de su «Lo que queda para Karma»). Pruebas
+en `tests/test_hornos_combustible.py`; capturas
+`docs/capturas/hornos_opex_*`, hechas con `tools/capturas_hornos.py`
+(panel económico de talara, pane OPEX). Tres commits separables: hornos,
+doble cobro previo de combustible, torre de enfriamiento.
+
+### Hornos: causa y cambio
+
+La misma regla por T media de `autoselect_heat_source` que le cobraba
+vapor a las calderas se lo cobraba a los hornos de proceso cuya T media
+queda bajo 260 °C (calientan un proceso frío). Desde este PR
+`FIRED_EQ_TYPES` (calderas de #194 y «Fired heater — reformer» y
+«— non-reformer») con duty > 0 devuelve `fuel_gas` a cualquier T. Es el
+mismo servicio que ya declara la corriente auxiliar «combustible» de esos
+equipos (`equipment_auxiliaries._furnace`, `_boiler`). El catálogo
+(`equipment_costs.EQUIPMENT_DATA`, 67 tipos) no tiene otros equipos de fuego
+directo. «Dryer — drum» (sugar DR-101, `steam_LP`) no se tocó: un secador de
+tambor suele calentarse con vapor y el tipo no dice si es de fuego directo.
+Los reactores que pasan de 260 °C ya pagaban `fuel_gas` por T, como antes.
+
+Precio, LHV y rendimiento: los de `UTILITIES["fuel_gas"]` (300 USD/t,
+50 000 kJ/kg, η 0,85). El repo no distingue el rendimiento de una caldera
+del de un horno: hay un único η 0,85 comentado «horno típico ~85%», sin
+fuente en el repo. **Supuesto.** Ningún precio nuevo. El servicio fijado
+por el usuario (`heat_source` o `heat_source_locked`) se respeta
+(`resolve_heat_source`, sin cambio).
+
+Doble cobro: ninguno de los siete hornos que pagaban vapor declara
+combustible en `opex_extras` (talara declara «Vapor proceso (cogen 606
+t/h)» y «Energía eléctrica (cogen + red)», que no son el combustible de
+sus hornos). Al revisar, cuatro hornos que ya pagaban `fuel_gas` por su T
+**sí** lo declaraban además en `opex_extras`: un doble cobro previo a este
+PR. Se corrige con el patrón de #194 (`heat_source_locked: true`,
+`heat_source: ""`; se conserva la fila de `opex_extras`), en commit aparte:
+
+| Ejemplo | Horno | Fila en opex_extras | Fila automática que se quita |
+|---|---|---|---|
+| ethane_pfr | F-101 | «Gas natural (F-101 horno)», 200 t × 180 | 37,0 t/año × 300 sin HI |
+| ethylene_crk | F-101 | «Gas natural (horno F-101)», 240 t × 180 | 25,7 t/año × 300 sin HI |
+| glass | F-GLASS horno de fusión | «Gas natural (horno)», 180 t × 180 | 92,7 t/año × 300 sin HI |
+| cement | FH-101 | «Combustible horno (coque + biomasa)», 120 t × 160 | 17,3 t/año × 300 sin HI |
+
+En cement la fila dice «horno» y FH-101 es el único horno; el calcinador
+R-101 (reactor encamisado, 900 °C) sigue pagando `fuel_gas` por su T.
+Si esa fila era del calcinador y no de FH-101, el bloqueo va en R-101:
+queda como pregunta.
+
+**Decisión de Karma (2026-12-25): gana D11 (#234).** En ethane_pfr,
+ethylene_crk y glass se revierte el bloqueo: el horno vuelve a pagar
+`fuel_gas` desde su duty, como el resto, y la fila de `opex_extras` la
+quita #234. Mientras #234 no entre a `main`, esos tres ejemplos siguen con
+doble cobro (la fila automática más la de `opex_extras`); se resuelve al
+mergear #234. cement conserva el bloqueo porque su pregunta sigue abierta.
+En la tabla de abajo, las filas de ethane_pfr, ethylene_crk y glass
+muestran lo que hacía el commit `e917d08` antes de la decisión.
+
+### Torre de enfriamiento (commit aparte)
+
+La torre CT-101 de `cooling` (duty −2 025,5 kW, T media 36,5 °C) caía en
+la rama de enfriamiento y pagaba agua de enfriamiento por su propio duty.
+Ahora `COOLING_TOWER_EQ_TYPES` con duty < 0 no tiene servicio automático
+y el resumen la muestra como «(suministra agua de enfriamiento)», costo 0.
+`aggregate_utility_demand` ya la excluía (categoría «Utilities»). Lo que
+cuesta operar la torre (ventiladores, reposición, químicos) está dentro
+del precio del agua de enfriamiento que pagan sus consumidores (así arma
+Turton el costo del agua de enfriamiento en su capítulo de servicios;
+citado de memoria, sin página verificada); en el
+ejemplo no hay consumidores dibujados, así que su OPEX de servicios queda
+solo con la bomba P-101.
+
+### Antes y después (servicios PFD-util, USD/año)
+
+Base: `origin/main` del 2026-12-25 fusionado con #194 (después: esta rama, ya fusionada con ese main). Total = suma de las filas «PFD-util» de
+`compute_utilities_from_duties` (las de calefacción y enfriamiento con
+HI×0,40; las de exportación restan). `opex_extras` no cambia. Ningún otro
+ejemplo de los 66 cambia de filas.
+
+| Ejemplo | Bloque | Antes | Después | Total antes → después |
+|---|---|---|---|---|
+| bypass | F-101 | `steam_LP` 9 594,1 t/año, 191 882 sin HI | `fuel_gas` 447,5 t/año, 134 252 sin HI | 77 843 → 54 791 |
+| feed_effluent | F-101 | `steam_HP` 7 484,6 t/año, 209 568 | `fuel_gas` 286,2 t/año, 85 866 | 84 640 → 35 159 |
+| haber_rec | F-101 | `steam_HP` 4 313,2 t/año, 120 770 | `fuel_gas` 164,9 t/año, 49 483 | 128 247 → 99 732 |
+| hen | F-101 | `steam_HP` 6 741,2 t/año, 188 753 | `fuel_gas` 257,8 t/año, 77 337 | 76 708 → 32 142 |
+| talara | F-HTN | `steam_HP` 39 083,7 t/año, 1 094 342 | `fuel_gas` 1 494,6 t/año, 448 381 | 9 804 205 → 8 141 642 |
+| talara | F-HTF | `steam_HP` 17 358,2 t/año, 486 031 | `fuel_gas` 663,8 t/año, 199 140 | (mismo total) |
+| talara | F-101 | `steam_HP` 195 040,2 t/año, 5 461 125 | `fuel_gas` 7 458,6 t/año, 2 237 569 | (mismo total) |
+| ethane_pfr | F-101 | `fuel_gas` 37,0 t/año (doble) | en opex_extras | 43 656 → 39 219 |
+| ethylene_crk | F-101 | `fuel_gas` 25,7 t/año (doble) | en opex_extras | 51 914 → 48 828 |
+| cement | FH-101 | `fuel_gas` 17,3 t/año (doble) | en opex_extras | 12 138 → 10 063 |
+| glass | F-GLASS | `fuel_gas` 92,7 t/año (doble) | en opex_extras | 25 338 → 14 213 |
+| cooling | CT-101 | `cooling_water` 1 013 886,6 t/año, 304 166 | sin servicio | 129 720 → 8 053 |
+
+Los consumos por bloque son sin HI (`utility_consumption`): para el horno,
+Q·3 600·8 760 / (50 000·0,85) / 1 000 t/año. En el panel económico de
+talara (capturas): CUT 67,60 → 65,94 M USD/año, NPV −720,9 → −709,7 M USD,
+ROI −129,3 → −127,2 %; sigue «No viable». En talara queda una fila de
+vapor HP de 673,1 t/año (HI×0,40) de bloques que no son hornos.
+
+**Goldens:** ninguno se mueve (`gate_examples.py` 66/66 idénticos). El OPEX
+no está en `_golden.json`, el S de un horno es su duty y los cuatro JSON
+bloqueados solo cambian `heat_source_locked`. Ningún ejemplo cambia de
+estado.
+
+### Lo que queda para Karma
+
+- **Integración térmica sobre el combustible**: el ×0,40 de
+  `econ_defaults.HEAT_INTEGRATION` se aplica a toda fila de tipo
+  «heating», también al `fuel_gas` de calderas y hornos. A favor de
+  aplicarlo: la integración (precalentar la carga del horno con el efluente)
+  sí reduce el duty de fuego. En contra: el duty del horno ya es el que
+  queda después de los intercambios dibujados, y una caldera no se
+  integra con el proceso. No encontré fuente en el repo para ninguna de
+  las dos; no se cambió. ¿Se excluye el combustible de calderas, de hornos,
+  o de ambos?
+- cement: ¿la fila «Combustible horno (coque + biomasa)» es de FH-101 o
+  del calcinador R-101?
+- Rendimiento de horno frente a caldera: hoy un único η 0,85 sin fuente.
+  ¿Se separa con una fuente (p. ej. API 560 para hornos de proceso) o se
+  deja como supuesto?
+- Torre de enfriamiento sola (ejemplo `cooling`): su costo de operación
+  no queda en ninguna parte porque no hay consumidores dibujados. ¿Se le
+  cobra ventilador y reposición aparte?
+
+## Servicio factible (2026-12-25)
+
+Mismo PR que «Hornos de proceso: combustible», commit aparte; lo encontró
+la auditoría 3 del solver (hallazgo 4). Pruebas en
+`tests/test_servicio_factible.py`.
+
+### Causa
+
+`autoselect_heat_source` elegía el vapor comparando la T **media** del
+proceso con 120, 200 y 260 °C. Las T_sat IF97 de los servicios a su
+presión declarada son 158,8 (LP, 5 barg), 187,9 (MP, 11 barg) y 251,8 °C
+(HP, 40 barg), así que un bloque podía recibir un vapor más frío que su
+salida: hno3 E-501 calienta gas de cola hasta 350 °C con vapor MP. El
+comentario del código prometía «ΔT mínimo de 20 °C», que los umbrales no
+cumplían. En enfriamiento, elegía agua de enfriamiento con T media
+> 30 °C aunque la salida quedara bajo su suministro de 30 °C
+(leche_gloria E-103 y pasteurizer E-102 enfrían leche a 4 °C con CW). El
+intercambiador se dimensionaba igual: ante el cruce, `size_heat_exchanger`
+caía a la tabla con ΔT_lm = 40 K, y `_check_heat_exchangers` solo auditaba
+los intercambios proceso-proceso, así que el estado quedaba `ok`.
+
+### Cambio
+
+- La elección mira las **salidas** de proceso del bloque
+  (`process_temperature_range`; la entrada fría de un mezclador o de un
+  absorbedor no limita).
+- Calentamiento: el vapor más bajo con T_sat ≥ T_salida máx. +
+  `MIN_APPROACH_K` (10 K); si ninguno alcanza, `fuel_gas`.
+- Enfriamiento: CW si T_salida mín. ≥ 30 °C + `MIN_APPROACH_CW_K` (5 K);
+  si no, refrigeración. No hay servicio de agua helada en `UTILITIES` y no
+  se agregaron precios.
+- Los dos acercamientos son **supuestos**: 10 K es la heurística habitual
+  de approach mínimo para fluidos (Turton, tabla de heurísticas de
+  intercambiadores, citada de memoria y sin página); 5 K para CW deja con
+  agua una salida a 35 °C y no una a 30 °C.
+- `resolve_heat_source` recibe `fs` en todos sus usos (cobro, demanda de
+  la torre, corrientes auxiliares, dimensionamiento, inspector), para que
+  el servicio cobrado y el dimensionado sean el mismo.
+- Un cruce térmico con el servicio ya no se dimensiona: `size_heat_exchanger`
+  devuelve `None` con `data_source = "thermal_cross"` y
+  `_check_heat_exchangers` lo agrega a `hx_warnings` («E-1 (servicio):
+  cruce térmico…»), lo que pasa el estado a `warning`. Con la elección
+  nueva ningún servicio automático cruza en los 66 ejemplos; el único
+  aviso nuevo es el WHB E-FLEXIGAS de talara (gas a 200 °C bajo la T_sat
+  del vapor HP que genera), que ya estaba en `warning`.
+- `steam_generator_utility` trata también `fuel_gas`: nuclear GV-101 saca
+  vapor a 280 °C, la factibilidad le da combustible y, como no quema, sigue
+  sin servicio (#194).
+
+Bloques que cambian de servicio (66 ejemplos comparados):
+
+| Ejemplo | Bloque | Salida | Antes | Ahora |
+|---|---|---|---|---|
+| hno3 | E-501 | 350 °C | `steam_MP` | `fuel_gas` |
+| ethylene_crk | E-101 | 400 °C | `steam_HP` | `fuel_gas` |
+| talara | R-HTF | 320 °C | `steam_HP` | `fuel_gas` |
+| ldpe | R-101 | 250 °C | `steam_HP` | `fuel_gas` |
+| hda | E-101 | 200 °C | `steam_MP` | `steam_HP` |
+| methanol | E-101 | 230 °C | `steam_MP` | `steam_HP` |
+| cdu | E-101 | 180 °C | `steam_LP` | `steam_HP` |
+| bread | H-101 | 220 °C | `steam_MP` | `steam_HP` |
+| urea | R-101 | 185 °C | `steam_LP` | `steam_HP` |
+| acetic | E-101 / T-101 | — | `steam_MP` / `steam_MP` | `steam_HP` / `steam_LP` |
+| leche_gloria | E-103 / E-105 | 4 / 12 °C | `cooling_water` | `refrigeration` |
+| pasteurizer | E-102 | 4 °C | `cooling_water` | `refrigeration` |
+| urea | E-CO2-1…4 | 25 °C | `cooling_water` | `refrigeration` |
+| ldpe | E-COMP-1/2 | 25 °C | `cooling_water` | `refrigeration` |
+| quimpac | E-301 / E-302 | 15 / 20 °C | `cooling_water` | `refrigeration` |
+| salt_crystal | R-101 | 21,9 °C | `cooling_water` | `refrigeration` |
+| ammonia | E-102 | 30 °C | `cooling_water` | `refrigeration` |
+| solvent_rec | E-102 (condensador) | 30 °C | `cooling_water` | `refrigeration` |
+
+acetic T-101 baja de MP a LP: su salida queda bajo 148,8 °C y la T media la
+ponía en MP.
+
+## Interenfriadores (2026-12-25)
+
+Mismo PR, commit aparte (auditoría 3, hallazgo 10). Pruebas en
+`tests/test_interenfriadores.py`.
+
+El solver comprime por etapas y enfría el gas entre ellas hasta la T de
+succión (`compressor_thermo`, `Q_intercool`); ese calor entraba en el
+balance del compresor pero no se cobraba ni los interenfriadores tenían
+CAPEX. Ahora `equipment_sizing.intercooler_units` los describe (n = etapas
+− 1, cada uno con Q/n), `compute_utilities_from_duties` cobra su agua
+(fila «K-101 (interenfriadores ×3)»), `aggregate_utility_demand` la suma a
+la demanda de la torre y `capex.intercooler_cost` los costea (en
+`compute_fci` y como columnas «Intercoolers …» al final de la fila del
+compresor en `collect_equipment_rows`, que sigue con una fila por bloque).
+
+Supuestos (sin fuente verificada en el repo):
+
+- Servicio: agua de enfriamiento. El solver enfría hasta la T de succión,
+  25 °C en casi todos los ejemplos, bajo el suministro de 30 °C: con la
+  regla de factibilidad sería refrigeración, que no es lo habitual en un
+  interenfriador. Queda como pregunta.
+- Área: gas de la T de descarga a max(T_succión, 35 °C) contra agua de
+  30 a 45 °C, U = 120 W/(m²·K) (gas sensible contra líquido,
+  `u_typical_by_service`).
+- Costo: «Heat exch. — floating head» con la presión y el material del
+  compresor; bajo S_min = 10 m² se costea en el mínimo (cota superior),
+  porque la cuadrática en log de Turton extrapolada hacia áreas chicas
+  sube el costo (smr_eq: 2,4 m² salía más caro que 38 m²).
+
+| Ejemplo | Compresor | Etapas − 1 | Q total kW | T descarga °C | Área c/u m² | CBM total USD |
+|---|---|---|---|---|---|---|
+| methanol | K-101 | 3 | 529,4 | 169,6 | 39,5 | 794 847 |
+| industrial | K-101 | 3 | 1 906,6 | 169,0 | 142,9 | 1 237 341 |
+| ammonia | K-101 | 3 | 594,5 | 209,3 | 36,2 | 861 395 |
+| gas_expander | K-101 | 1 | 571,5 | 171,4 | 126,7 | 187 758 |
+| hda_full | K-102 | 2 | 354,9 | 177,0 | 38,1 | 267 337 |
+| haber_rec | K-101 | 3 | 61,9 | 216,9 | 3,6 (→ 10) | 901 581 |
+| hda | K-101 | 2 | 62,7 | 167,5 | 7,1 (→ 10) | 274 561 |
+| smr_eq | K-101 | 2 | 16,0 | 129,7 | 2,4 (→ 10) | 274 561 |
+| talara | K-101, K-VAC, K-H2-BOOST | 2, 1, 1 | 79,1; 0,6; 96,5 | 122–221 | 12,5; 0,5; 21,8 | 645 961 |
+| hno3 | K-101, K-401 | 1, 1 | 42,4; 16,9 | 119; 192 | 13,8; 3,4 | 257 035 |
+| ldpe | K-101…K-103 | 1 c/u | 5,4; 7,2; 4,0 | 105–127 | < 10 | 456 995 |
+| quimpac | K-301 | 1 | 0,8 | 99,2 | 0,5 (→ 10, titanio) | 565 669 |
+| acetic | K-101 | 2 | 9,1 | 177,7 | 1,0 (→ 10) | 280 620 |
+| ethylene_crk | K-101 | 1 | 5,5 | 114,7 | 1,5 (→ 10) | 132 911 |
+| air_sep | K-101 | 1 | 3,7 | 138,8 | 1,0 (→ 10) | 131 448 |
+
+methanol: 264 988 t/año de agua sin HI (105 995 t con HI×0,40, 31 799
+USD/año), como estimó la auditoría.
+
+### Antes y después (servicios PFD-util, USD/año)
+
+Base: esta rama con los hornos ya a combustible (sobre main). Columnas:
+antes, con servicio factible, y con interenfriadores.
+
+| Ejemplo | Antes | Factible | + interenfriadores |
+|---|---|---|---|
+| hda | 227 496 | 238 558 | 242 323 |
+| methanol | 784 731 | 788 534 | 820 333 |
+| ammonia | 758 470 | 1 041 040 | 1 076 748 |
+| cdu | 629 851 | 728 015 | 728 015 |
+| smr_eq | 168 984 | 168 984 | 169 944 |
+| haber_rec | 99 732 | 99 732 | 103 451 |
+| hda_full | 1 847 500 | 1 847 500 | 1 868 816 |
+| industrial | 2 550 984 | 2 550 984 | 2 665 509 |
+| quimpac | 13 530 | 16 420 | 16 468 |
+| hno3 | 455 121 | 443 795 | 447 359 |
+| talara | 8 141 642 | 8 130 517 | 8 141 099 |
+| pasteurizer | 1 535 | 5 215 | 5 215 |
+| bread | 4 257 | 5 536 | 5 536 |
+| leche_gloria | 63 757 | 70 663 | 70 663 |
+| acetic | 23 671 | 24 198 | 24 746 |
+| ldpe | 37 596 | 40 618 | 41 618 |
+| urea | 29 270 | 45 281 | 45 281 |
+| ethylene_crk | 48 828 | 45 292 | 45 621 |
+| air_sep | 6 601 | 6 601 | 6 824 |
+| salt_crystal | 23 249 | 61 573 | 61 573 |
+| gas_expander | 1 383 828 | 1 383 828 | 1 418 160 |
+| solvent_rec | 114 301 | 555 217 | 555 217 |
+
+Capturas `docs/capturas/hornos_factible_{capex,opex}_{antes,despues}_*`
+(methanol: vapor HP en E-101, agua de los interenfriadores y su CAPEX):
+intercambiadores 4 → 7, ISBL 5,21 → 6,00 M USD, NPV 10,6 → 9,0 M USD,
+TIR 30,6 → 25,6 %; sigue «Viable».
+
+### Goldens
+
+Solo cambia `ISBL`, en 16 ejemplos; ningún estado, duty ni balance.
+Regenerado con `export_examples.py` sobre `main` con #194–#198 (hda, hda_full, hno3 y talara parten del ISBL de ese main).
+
+| Ejemplo | ISBL antes | ISBL después | Por qué |
+|---|---|---|---|
+| acetic | 2 926 337,82 | 3 206 957,80 | interenfriadores |
+| air_sep | 2 269 553,86 | 2 401 001,95 | interenfriadores |
+| ammonia | 7 381 938,38 | 8 243 333,13 | interenfriadores |
+| ethylene_crk | 6 481 020,91 | 6 613 931,59 | interenfriadores |
+| gas_expander | 4 176 845,51 | 4 364 603,48 | interenfriadores |
+| haber_rec | 13 483 209,59 | 14 384 790,88 | interenfriadores |
+| hda | 9 650 113,32 | 9 924 674,53 | interenfriadores |
+| hda_full | 28 833 101,45 | 29 100 438,72 | interenfriadores |
+| hno3 | 10 568 549,12 | 10 825 584,88 | interenfriadores |
+| industrial | 244 101 849,71 | 245 339 190,48 | interenfriadores |
+| ldpe | 4 361 120,48 | 4 818 114,47 | interenfriadores |
+| methanol | 5 206 941,66 | 6 001 788,92 | interenfriadores |
+| quimpac | 48 298 169,66 | 48 863 838,24 | interenfriadores |
+| smr_eq | 9 564 627,81 | 9 839 189,01 | interenfriadores |
+| solvent_rec | 1 230 604,84 | 1 195 777,97 | E-102 pasa a refrigerante (servicio factible) |
+| talara | 50 010 299,05 | 50 656 260,05 | interenfriadores |
+
+### Lo que queda para Karma
+
+- Acercamientos mínimos (10 K vapor, 5 K agua): supuestos; ¿se adopta una
+  fuente con página?
+- Un enfriador que baja de 500 a 30 °C (ammonia E-102) o un condensador a
+  30 °C (solvent_rec E-102) paga **todo** su duty como refrigeración,
+  aunque solo el tramo bajo 35 °C lo necesite. ¿Se parte el cobro (CW
+  hasta 35 °C y refrigeración el resto) o se pide al ejemplo dos equipos?
+- Agua helada: no existe en `UTILITIES`; leche_gloria y pasteurizer enfrían
+  a 4 °C con el refrigerante genérico (8 USD/t). ¿Se agrega un servicio de
+  agua helada con precio y fuente?
+- Interenfriadores: ¿agua de enfriamiento aunque el solver enfríe a 25 °C,
+  o se cambia el solver para enfriar a 35–40 °C entre etapas?

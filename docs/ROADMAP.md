@@ -622,6 +622,25 @@ que los propios documentos dejaron escritos:
     se marca «parcial» y dice cuál y qué fracción quedó fuera. S-slurry:
     M = 20,54 g/mol, Cp = 3,681 kJ/(kg·K) (el del solver); ρ y μ, parciales
     (sin dato para la caliza, 15 %). Ningún golden se mueve.
+- [x] ✅ 2026-12-25 (PR #232) **D13** Servicios del motor: cada equipo paga el
+  servicio que puede darle el calor. Detalle en `docs/A2_IF97_SOLVER.md`
+  («Hornos de proceso: combustible», «Servicio factible»,
+  «Interenfriadores»). Ningún estado cambia; el golden solo mueve el ISBL
+  de 16 ejemplos.
+  - [x] ✅ 2026-12-25 (PR #232) D13.1 Todo equipo de fuego directo paga `fuel_gas`
+    (antes, vapor por su T media: talara F-101, 195 040 t/año de vapor HP).
+  - [x] ✅ 2026-12-25 (PR #232) D13.2 Sin doble cobro de combustible en cement (su
+    combustible ya estaba en `opex_extras`). En ethane_pfr, ethylene_crk y
+    glass Karma decidió el choque a favor de D11 (#234): pagan desde el
+    duty y #234 quita la fila de `opex_extras`.
+  - [x] ✅ 2026-12-25 (PR #232) D13.3 La torre CT-101 de `cooling` no paga su propia
+    agua de enfriamiento.
+  - [x] ✅ 2026-12-25 (PR #232) D13.4 Servicio factible: vapor con T_sat sobre la
+    salida del proceso, agua de enfriamiento solo sobre su suministro; un
+    cruce con el servicio se avisa en vez de dimensionarse con ΔT_lm de
+    tabla. Acercamientos de 10 y 5 K supuestos (sección 8).
+  - [x] ✅ 2026-12-25 (PR #232) D13.5 Los interenfriadores de compresores se cobran
+    (agua) y se costean (methanol: ISBL 5,21 → 6,00 M USD).
 
 ## 7. Visión (no es plan todavía)
 
@@ -757,6 +776,34 @@ Siguen abiertas:
   talara)?, la torre de enfriamiento de `cooling` que paga su propia
   agua, y si la integración térmica (×0,40) debe rebajar el combustible
   de una caldera. Ver `docs/A2_IF97_SOLVER.md`, «Cobro de vapor».
+- Hornos de proceso y torre de enfriamiento (2026-12-25, PR #232, sobre
+  #194): todo
+  equipo de fuego directo paga `fuel_gas` (talara F-101 deja de pagar
+  195 040 t/año de vapor HP; servicios de talara 9,80 → 8,14 M USD/año),
+  cement deja de pagar dos veces su combustible (en ethane_pfr,
+  ethylene_crk y glass el choque con D11 se resolvió a favor de #234: el
+  horno paga desde el duty y #234 quita la fila de `opex_extras`) y la torre
+  CT-101 de `cooling` deja de pagar su propia agua. Goldens sin cambio.
+  Quedan para decidir: ¿el ×0,40 de integración térmica se aplica al
+  combustible de calderas, de hornos o de ninguno (sin fuente en el
+  repo)?; en cement, ¿«Combustible horno» es de FH-101 o del calcinador
+  R-101?; ¿se separa el rendimiento de horno del de caldera (hoy η 0,85
+  único, supuesto)?; ¿a la torre sola se le cobra ventilador y
+  reposición? Ver `docs/A2_IF97_SOLVER.md`, «Hornos de proceso:
+  combustible».
+- Servicio factible e interenfriadores (2026-12-25, misma rama; auditoría
+  3, hallazgos 4 y 10): el vapor se elige por su T_sat IF97 sobre la
+  salida del proceso y el agua de enfriamiento solo si la salida queda
+  sobre su suministro; un cruce con el servicio ya no se dimensiona con
+  ΔT_lm de tabla y se avisa; los interenfriadores de compresores se cobran
+  (agua) y se costean (ISBL de 15 ejemplos; methanol 5,21 → 6,00 M USD).
+  Quedan para decidir: ¿fuente para los acercamientos mínimos (10 K vapor,
+  5 K agua, supuestos)?; ¿se parte el cobro de un enfriador que baja de
+  500 a 30 °C (ammonia E-102) entre agua y refrigeración?; ¿se agrega
+  agua helada (hoy el refrigerante genérico enfría leche a 4 °C)?; ¿los
+  interenfriadores pagan agua aunque el solver enfríe a 25 °C, o el
+  solver enfría a 35–40 °C entre etapas? Ver `docs/A2_IF97_SOLVER.md`,
+  «Servicio factible» e «Interenfriadores».
 - PSV (A6.1): ¿se habilitan en la red de las sesiones los manuales de
   fabricantes (emerson.com, spiraxsarco.com) o se consigue una copia de
   API 520 Parte I? Hoy la ecuación, la tabla K_SH y el ejemplo verificado
