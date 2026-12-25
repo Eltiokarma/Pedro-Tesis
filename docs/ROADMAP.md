@@ -371,7 +371,7 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   dice que hoy no integra el vapor entre efectos), `beer` y `double_effect`.
   Un ejemplo por PR. *Requiere: A4.*
 
-  *Avance 2026-12-25:* `sugar` hecho en el PR #PRNUM (sin mergear; depende
+  *Avance 2026-12-25:* `sugar` hecho en el PR #229 (sin mergear; depende
   de #196 y #198). Ejemplo nuevo `lazo_vapor_azucar`, para no mover el
   golden de `sugar`. Caldera a gas (supuesto: `sugar` parte del jugo y no
   tiene bagazo con balance), escape a 1,5 bar g, cuádruple efecto con los
@@ -698,7 +698,7 @@ Siguen abiertas:
     vapor; este lazo da 1 168 t/año sin los evaporadores. ¿Se concilia?
     *Con los evaporadores (PR #196) son 7 116 t/año, el 47 %, y ya están
     todos los usuarios de calor de la planta.*
-- Lazo azucarero (A8, 2026-12-25, PR #PRNUM):
+- Lazo azucarero (A8, 2026-12-25, PR #229):
   - **Combustible.** La caldera quema gas natural (supuesto). Un ingenio
     real quema bagazo, pero `sugar` parte del jugo y su auditoría prohíbe
     inventar bagazo sin balance. ¿Se modela la molienda (caña → jugo +
