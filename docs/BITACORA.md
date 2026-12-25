@@ -228,3 +228,11 @@ resultado · qué quedó pendiente.
   (verdad sintética 40 W/K y 0,90); `gate_dynamic_calibration.py` idéntico;
   capturas `docs/capturas/C1b_*` · pendiente: nada propio de C1b; los datos
   siguen siendo sintéticos (caso límite analítico, sin validación experimental).
+- 2026-12-25 · C6b (comparación contra OpenModelica ampliada) · PR #211 ·
+  presiones nodales v1 (dos tanques; planta con bomba, válvulas, gas cerrado
+  y eventos), reactor (Seborg, lote adiabático, ciclo límite), gravedad
+  (cuádruple tanque, mezcla) y recipiente bifásico con IF97 de la MSL 4.1.0
+  (instalada desde la caché apt `omlibrary`); nueve casos pasan con IDA y
+  DASSL; cinco criterios revisados con el original en `met: false`; hallazgo:
+  `h_g` de la MSL no reproduce la tabla 15 de IF97 en la octava cifra (cotejo
+  pendiente). Evidencia `outputs/comparacion_openmodelica_c6b.json`.
