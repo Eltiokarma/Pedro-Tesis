@@ -4505,6 +4505,25 @@ dH_f_liq_298K = N/A
 - Tc: -122.29 °C, Pc: 48.98 bar
 - omega: 0.0
 
+### Capa 2a — Cp gas (DIPPR-100) [NIST]
+Equation: Cp_gas(T) = C1 + C2·T + C3·T² + C4·T³ + C5·T⁴   [J/(kmol·K)]
+Range: 298 to 6000 K
+C1 = 20786
+C2 = 0
+C3 = 0
+C4 = 0
+C5 = 0
+Source: NIST Chemistry WebBook SRD 69, argon, Gas phase heat capacity
+(Shomate equation), 298-6000 K: A = 20.78600 J/(mol·K); B, C, D and E
+are below 3e-7 in the table (their contribution is below 1e-5 J/(mol·K)
+over the whole range) and are taken as 0. Reference cited by the WebBook:
+Chase, M.W., Jr., NIST-JANAF Thermochemical Tables, Fourth Edition,
+J. Phys. Chem. Ref. Data, Monograph 9, 1998, 1-1951.
+https://webbook.nist.gov/cgi/cbook.cgi?ID=C7440371&Mask=1 (cited from
+memory on 2026-12-25: the WebBook was not reachable from the session).
+A = 20.786 is 5/2·R (monatomic ideal gas, no rotational or vibrational
+modes), so the same Cp holds below 298 K for the ideal gas. D2.1.
+
 ### Capa 2b — Cp líquido (DIPPR-100) [DIPPR]
 Equation: Cp_liq(T) = C1 + C2·T + C3·T² + C4·T³ + C5·T⁴   [J/(kmol·K)]
 Range: 250 to 151 K
