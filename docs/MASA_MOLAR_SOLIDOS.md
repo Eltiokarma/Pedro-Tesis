@@ -203,7 +203,7 @@ pero ya no en silencio. El ISBL no cambia. El estado sigue en `warning`.
 
 ## 7. M media de mezclas con fracciones másicas, y el polvo fuera del gas
 
-PR aparte, sobre el anterior (rama
+PR #205, sobre el anterior (rama
 `claude/zealous-johnson-qqt4r9-mw-media-gases`). Era el primer pendiente
 del §6.
 

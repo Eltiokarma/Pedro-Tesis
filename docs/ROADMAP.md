@@ -525,7 +525,7 @@ que los propios documentos dejaron escritos:
     se marca «parcial» y dice cuál y qué fracción quedó fuera. S-slurry:
     M = 20,54 g/mol, Cp = 3,681 kJ/(kg·K) (el del solver); ρ y μ, parciales
     (sin dato para la caliza, 15 %). Ningún golden se mueve.
-  - [x] ✅ 2026-12-25 (PR #PRNUM) D4.4 M media de mezclas con fracciones
+  - [x] ✅ 2026-12-25 (PR #205) D4.4 M media de mezclas con fracciones
     másicas: la ρ de gas del dimensionamiento, del ΔP de tuberías y del ΔP
     compresible usaba Σwᵢ·Mᵢ; ahora M = Σwᵢ/Σ(wᵢ/Mᵢ) en una sola función
     (`thermo_db.mixture_molar_mass`) y el polvo (Tb ≥ 1000 °C o sólido con
@@ -602,7 +602,7 @@ Siguen abiertas:
   fuente, o con aviso si no hay dato. `leche_gloria` pasa de ok a warning
   y se mueven goldens de 10 ejemplos; detalle en
   `docs/MASA_MOLAR_SOLIDOS.md`.*
-- M media de gases (D4.4, PR #PRNUM, 2026-12-25): el compresor
+- M media de gases (D4.4, PR #205, 2026-12-25): el compresor
   (`compressor_thermo`) sigue aplicando R/M con la M de la corriente
   entera, polvo incluido (`CP-101` de `cyclone`, 2 % de sílice). ¿Se separa
   el polvo del trabajo de compresión? Y `C-syngas-enfriado` de talara está
