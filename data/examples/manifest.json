@@ -163,6 +163,16 @@
    "archivo": "sugar.json"
   },
   {
+   "clave": "lazo_vapor_azucar",
+   "label": "Lazo de vapor del ingenio azucarero",
+   "categoria": "Plantas industriales completas",
+   "nombre": "Lazo de vapor — ingenio azucarero, múltiple efecto (A8)",
+   "capa": "100 — Cristalización (servicios: vapor y condensado)",
+   "codigo_pfd": "PFD-VAPOR-AZUCAR-001",
+   "builder": "",
+   "archivo": "lazo_vapor_azucar.json"
+  },
+  {
    "clave": "industrial",
    "label": "⭐ PLANTA INDUSTRIAL COMPLETA (MeOH + servicios + BOP)",
    "categoria": "Plantas industriales completas",
