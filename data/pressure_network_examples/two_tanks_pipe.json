@@ -1,0 +1,84 @@
+{
+  "schema_version": "dynamic-pressure-network/v1",
+  "case_id": "two-tanks-pipe",
+  "title": "Dos tanques unidos por dos tramos de tubería y una unión",
+  "provenance": {
+    "classification": "analytical_limit",
+    "source": "Igualación de cargas con dH = k q^2 + r q; solución cerrada t(q).",
+    "notes": "Caso límite propio: tanque presurizado (1,2 bar(a), 1,5 m2) y tanque atmosférico elevado (0,8 m2, fondo a 3 m) unidos por tramos k = 1e4 y 2e4 s2/m5, r = 200 y 300 s/m2."
+  },
+  "fluid": {
+    "cp_J_kg_K": 4180.0,
+    "density_kg_m3": 1000.0
+  },
+  "gravity_m_s2": 9.81,
+  "tanks": [
+    {
+      "id": "Low",
+      "area_m2": 1.5,
+      "bottom_elevation_m": 0.0,
+      "initial_level_m": 4.0,
+      "min_level_m": 0.2,
+      "max_level_m": 6.0,
+      "initial_temperature_K": 293.15,
+      "initial_tracer_mass_fraction": 0.0,
+      "gas": {
+        "kind": "fixed_pressure",
+        "pressure_Pa": 120000.0
+      }
+    },
+    {
+      "id": "High",
+      "area_m2": 0.8,
+      "bottom_elevation_m": 3.0,
+      "initial_level_m": 1.0,
+      "min_level_m": 0.2,
+      "max_level_m": 4.0,
+      "initial_temperature_K": 333.15,
+      "initial_tracer_mass_fraction": 1.0,
+      "gas": {
+        "kind": "fixed_pressure",
+        "pressure_Pa": 101325.0
+      }
+    }
+  ],
+  "junctions": [
+    {
+      "id": "Mid",
+      "elevation_m": 0.5
+    }
+  ],
+  "boundaries": [],
+  "elements": [
+    {
+      "id": "leg1",
+      "kind": "pipe",
+      "source": "Low",
+      "target": "Mid",
+      "quadratic_coefficient_s2_m5": 10000.0,
+      "linear_coefficient_s_m2": 200.0,
+      "exponent": 2.0
+    },
+    {
+      "id": "leg2",
+      "kind": "pipe",
+      "source": "Mid",
+      "target": "High",
+      "quadratic_coefficient_s2_m5": 20000.0,
+      "linear_coefficient_s_m2": 300.0,
+      "exponent": 2.0
+    }
+  ],
+  "simulation": {
+    "duration_s": 1500.0,
+    "output_interval_s": 10.0,
+    "max_step_s": 10.0,
+    "rtol": 1e-10,
+    "atol": 1e-10,
+    "method": "BDF",
+    "min_temperature_K": 273.16,
+    "max_temperature_K": 373.0,
+    "min_pressure_Pa": 5000.0
+  },
+  "events": []
+}

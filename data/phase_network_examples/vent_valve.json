@@ -1,0 +1,62 @@
+{
+  "schema_version": "dynamic-pressure-network/v2",
+  "case_id": "network_vent_kv_valve",
+  "title": "Domo venteado por una válvula Kv a un cabezal de vapor",
+  "provenance": {
+    "classification": "analytical_limit",
+    "source": "Caso propio; referencia independiente con IAPWS-IF97 (steam_tables.py) y las leyes de elemento.",
+    "notes": "Adiabático y sin metal; válvula Kv con la densidad del vapor saturado aguas arriba: w = (Kv/3600) sqrt(1000 rho_g dp / 1e5). Ley incompresible sin factor de expansión: caída relativa ≤ 0,084. Tiempo por cuadratura sobre la trayectoria dU = h_g dM. La ley en raíz cuadrada no es Lipschitz en dp = 0 (el cabezal se alcanza en tiempo finito): la corrida para en la presión mínima declarada, 50 kPa sobre el cabezal."
+  },
+  "gravity_m_s2": 9.80665,
+  "vessels": [
+    {
+      "id": "drum",
+      "volume_m3": 2.0,
+      "metal_mass_kg": 0.0,
+      "metal_cp_J_kg_K": 0.0,
+      "level_area_m2": 1.0,
+      "bottom_elevation_m": 0.0,
+      "heat_W": 0.0,
+      "initial": {
+        "regime": "two_phase",
+        "pressure_Pa": 6000000.0,
+        "liquid_volume_m3": 1.0
+      },
+      "min_pressure_Pa": 5550000.0,
+      "max_pressure_Pa": 30000000.0,
+      "min_liquid_volume_m3": 0.05,
+      "max_liquid_volume_m3": 1.95
+    }
+  ],
+  "junctions": [],
+  "boundaries": [
+    {
+      "id": "header",
+      "phase": "vapor",
+      "elevation_m": 2.0,
+      "pressure_Pa": 5500000.0,
+      "temperature_K": 600.0
+    }
+  ],
+  "elements": [
+    {
+      "id": "vent",
+      "kind": "valve",
+      "source": "drum.top",
+      "target": "header",
+      "kv_m3_h": 3.0,
+      "opening": 1.0
+    }
+  ],
+  "simulation": {
+    "duration_s": 150.0,
+    "output_interval_s": 5.0,
+    "max_step_s": 5.0,
+    "rtol": 1e-10,
+    "atol_kg": 1e-08,
+    "atol_J": 0.01,
+    "method": "BDF",
+    "min_junction_pressure_Pa": 1000.0
+  },
+  "events": []
+}
