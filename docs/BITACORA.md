@@ -236,3 +236,4 @@ resultado · qué quedó pendiente.
   DASSL; cinco criterios revisados con el original en `met: false`; hallazgo:
   `h_g` de la MSL no reproduce la tabla 15 de IF97 en la octava cifra (cotejo
   pendiente). Evidencia `outputs/comparacion_openmodelica_c6b.json`.
+- 2026-12-25 · B16 Lo escrito sobrevive al cambio de sección · PR #238 · rama `claude/keen-keller-9sos5i-ui-secciones` · el inspector de bloque guarda lo escrito como pendiente, sin tocar el modelo, hasta «Guardar»; prueba `tests/test_ui4_cambio_de_seccion.py` (falla en `main`, pasa aquí)

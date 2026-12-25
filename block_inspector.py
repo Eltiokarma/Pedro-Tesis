@@ -24,6 +24,7 @@ El dock se construye una sola vez y se reusa via show_for(block, fs, ...).
 
 from __future__ import annotations
 
+import copy
 from typing import Callable, Dict, List, Optional, Tuple
 
 from PySide6.QtCore import Qt, Signal, QSize, QEvent
@@ -1039,6 +1040,12 @@ class BlockInspectorPanel(QWidget):
         # (None = sin tocar).  Vive en el panel, no en el Block, para que
         # «Cancelar» lo descarte (auditoría UI 3 §4.1).
         self._equipo_pendiente: Optional[str] = None
+        # Resto de lo escrito y no guardado al cambiar de sección:
+        # {atributo del Block: valor}.  También vive en el panel, para que
+        # «Cancelar» lo descarte.  `_base_seccion` es lo que daría guardar
+        # la sección recién pintada, sin que el usuario toque nada.
+        self._pendientes: Dict[str, object] = {}
+        self._base_seccion: Optional[dict] = None
         # Suscribirse al bus de prefs para re-construir el panel al
         # cambiar tema/densidad/acento (Vista > Preferencias…).
         try:
@@ -1172,10 +1179,17 @@ class BlockInspectorPanel(QWidget):
         if self.block is None or self.fs is None:
             return
         active = self._sidebar.active() or "identidad"
+        self._registrar_seccion()
+        pendientes = self._pendientes
+        tag = self._header.tag()
         pendiente = self._equipo_pendiente
         self.load_block(self.block, self.fs, on_save=self._on_save)
         # cambiar de tema no es cancelar: la elección sin guardar sigue
         self._equipo_pendiente = pendiente
+        self._pendientes = pendientes
+        self._base_seccion = None      # lo recién pintado no son ediciones
+        if tag:
+            self._header._tag.setText(tag)
         # restaurar sección activa
         try:
             self._switch_section(active)
@@ -1194,6 +1208,8 @@ class BlockInspectorPanel(QWidget):
         self._reaction_rows.clear()
         self._predictor_rows.clear()
         self._equipo_pendiente = None
+        self._pendientes = {}
+        self._base_seccion = None
 
         eq_type = block.eq_type
         type_short = _type_short(eq_type)
@@ -1276,8 +1292,57 @@ class BlockInspectorPanel(QWidget):
             "mdot":  mdot_kg_s,
         }
 
+    # ─── Ediciones sin guardar ───────────────────────────
+    def _vista(self):
+        """Copia del Block con lo pendiente puesto: lo que muestra el panel."""
+        v = copy.deepcopy(self.block)
+        for attr, valor in self._pendientes.items():
+            setattr(v, attr, copy.deepcopy(valor))
+        return v
+
+    def _estado_seccion(self) -> dict:
+        """Atributos que quedarían si se guardara la sección a la vista."""
+        v = self._vista()
+        self._apply_to_block(v)
+        d = dict(vars(v))
+        # nombre y equipo comercial tienen su propio lugar (header, Ficha)
+        d.pop("name", None)
+        d.pop("equipo_comercial", None)
+        return d
+
+    def _registrar_seccion(self):
+        """Pasa a `_pendientes` lo que el usuario cambió en la sección.
+
+        Se compara contra `_base_seccion` y no contra el Block: así el
+        redondeo de lo pintado, o un duty que el solver recalculó mientras
+        tanto, no se confunden con una edición."""
+        base = self._base_seccion
+        if self.block is None or base is None:
+            return
+        for attr, valor in self._estado_seccion().items():
+            if valor != base.get(attr):
+                self._pendientes[attr] = valor
+        self._pendientes = {a: v for a, v in self._pendientes.items()
+                            if v != getattr(self.block, a, None)}
+        self._base_seccion = None
+
+    def hay_cambios_pendientes(self) -> bool:
+        """¿Hay algo escrito en el panel que «Guardar» todavía no aplicó?"""
+        if self.block is None:
+            return False
+        tag = self._header.tag()
+        if self._pendientes or (tag and tag != self.block.name):
+            return True
+        if (self._equipo_pendiente is not None and self._equipo_pendiente
+                != (getattr(self.block, "equipo_comercial", "") or "")):
+            return True
+        return (self._base_seccion is not None
+                and self._estado_seccion() != self._base_seccion)
+
     # ─── Construcción de secciones ───────────────────────
     def _switch_section(self, key: str):
+        # lo escrito en la sección que se va a destruir queda pendiente
+        self._registrar_seccion()
         # mantener sidebar y content en sync (caller puede ser programático)
         if self._sidebar.active() != key:
             self._sidebar._active = key
@@ -1349,9 +1414,9 @@ class BlockInspectorPanel(QWidget):
         # block.custom_reactions cuando se vuelve a entrar a Reactividad
         if hasattr(self, "_custom_rxns_data"):
             del self._custom_rxns_data
-        b = self.block
-        if b is None:
+        if self.block is None:
             return
+        b = self._vista()
         eq_type = b.eq_type
 
         builders = {
@@ -1372,6 +1437,7 @@ class BlockInspectorPanel(QWidget):
         if fn:
             sect = fn(b, eq_type)
             self._content_lay.insertWidget(self._content_lay.count() - 1, sect)
+        self._base_seccion = self._estado_seccion()
 
         # El link 'Opciones avanzadas…' y el BlockEditDialog que abría ya
         # no existen (auditoría UI 3 §3.1): todo campo editable del bloque
@@ -3695,6 +3761,8 @@ class BlockInspectorPanel(QWidget):
         if not self.block:
             return
         try:
+            for attr, valor in self._pendientes.items():
+                setattr(self.block, attr, valor)
             self._apply_to_block()
         except Exception as e:
             QMessageBox.critical(
@@ -3704,6 +3772,10 @@ class BlockInspectorPanel(QWidget):
             return
         if self._on_save:
             self._on_save()
+        # guardado: lo que queda a la vista es la nueva línea base
+        self._pendientes = {}
+        self._equipo_pendiente = None
+        self._base_seccion = self._estado_seccion()
         # invalida el view-model HX: S/duty pudieron cambiar tras el solver
         self._hx_vm_cache = None
         # refresca footer post-save (CBM puede haber cambiado por S, P_op)
@@ -3716,14 +3788,16 @@ class BlockInspectorPanel(QWidget):
             block_tag=self.block.name,
         )
 
-    def _apply_to_block(self):
-        """Persiste los valores actuales de los SpecField + extras al Block.
+    def _apply_to_block(self, b=None):
+        """Persiste los valores actuales de los SpecField + extras al Block
+        (o a `b`, una copia, para saber qué cambiaría sin tocarlo).
 
         Solo persistimos los campos que están EN el panel actualmente
         renderizado. Para los que no están renderizados, el valor del Block
         permanece intacto.
         """
-        b = self.block
+        if b is None:
+            b = self.block
         # Tag (siempre presente en el header)
         nt = self._header.tag()
         if nt:
@@ -4021,7 +4095,29 @@ class BlockInspectorDock(QDockWidget):
         self.setWidget(self.panel)
         self.hide()
 
+    def hay_cambios_pendientes(self) -> bool:
+        return not self.isHidden() and self.panel.hay_cambios_pendientes()
+
+    def _resolver_pendientes(self) -> bool:
+        """Antes de cargar otro bloque: False si el usuario se queda."""
+        nombre = self.panel.block.name
+        ans = QMessageBox.question(
+            self, "Cambios sin guardar",
+            f"Hay cambios sin guardar en {nombre}.\n¿Guardarlos?",
+            QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel,
+            QMessageBox.Save,
+        )
+        if ans == QMessageBox.Save:
+            self.panel._do_save()
+        return ans in (QMessageBox.Save, QMessageBox.Discard)
+
     def show_for(self, block, flowsheet, on_save=None):
+        if self.hay_cambios_pendientes():
+            if block is self.panel.block:
+                self.raise_()          # ya está abierto: no pisar lo escrito
+                return
+            if not self._resolver_pendientes():
+                return
         self.panel.load_block(block, flowsheet, on_save=on_save)
         self.show()
         self.raise_()
