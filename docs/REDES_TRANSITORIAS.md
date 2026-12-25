@@ -16,7 +16,9 @@ Es una primera implementación de **conexiones dinámicas con caudales impuestos
 Incluye API de Python, CLI, cuatro casos reproducibles, referencias independientes
 y comprobaciones en CI. Los módulos del tanque v1/v2/v3 mantienen su interfaz y
 su funcionamiento. Este formato nuevo no se carga en el editor gráfico existente
-ni convierte los flowsheets estacionarios en redes dinámicas.
+ni convierte los flowsheets estacionarios en redes dinámicas (desde el 24 de
+diciembre de 2026 eso lo hace, con supuestos declarados,
+[el adaptador del lienzo](PFD_A_RED_TRANSITORIA.md)).
 
 La etapa sigue siendo verificación teórica. Ningún resultado constituye validación
 experimental o una recomendación para controlar una instalación.
@@ -250,8 +252,9 @@ Avances del 15 de diciembre de 2026: el [adaptador del piloto v1/v3](PILOTO_EN_R
 compila casos de tanque a esta red; la [determinación de caudales por nivel
 hidrostático](REDES_POR_GRAVEDAD.md) es un modelo aparte; y
 [`dynamic-network/v3`](REDES_MULTIFLUIDO.md) admite circuitos de fluidos
-distintos acoplados por pared. Quedan pendientes el adaptador desde el lienzo PFD,
-el soporte v3 en el editor de redes, presiones nodales, uniones de volumen nulo,
+distintos acoplados por pared. El 24 de diciembre de 2026 se agregaron el
+[adaptador desde el lienzo PFD](PFD_A_RED_TRANSITORIA.md) y el soporte v3 en el
+editor de redes. Quedan pendientes presiones nodales, uniones de volumen nulo,
 propiedades variables y transporte distribuido.
 El siguiente modelo nuevo debe elegirse por una referencia completa y trazable,
 según [la ruta de verificación](VERIFICACION_SOLVER_TRANSITORIO.md). La validación
