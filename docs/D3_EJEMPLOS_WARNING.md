@@ -419,7 +419,7 @@ saturado al 1 %.
 | Ejemplo | Corrientes | Por qué no se corrigió | Qué haría falta |
 |---|---|---|---|
 | `haber_rec` (ya `warning` por D1) | S-gases, S-recycle (40 °C), S-mix (48,3 °C), a 200 bar | V-101 separa el NH₃ líquido, pero el gas que sale declarado lleva 49,6 % másico de NH₃: y·P = 66,7 bar contra una Psat de 15,6 bar. Subir la presión empeora el problema, y pasar el gas a bifásico diría que el separador no separa. | Cambiar el reparto de V-101 (o su temperatura), lo que mueve el reciclo y el balance de masa. Pregunta en la §8. |
-| `industrial` (ok → `warning`) | S-2, S-3 (agua); S-V201-vapor, S-purge, S-rec-cold, S-recycle (metanol) | El gas fresco, con 1,1 % de agua, se enfría a 40 °C y 80 bar sin separador de condensado, y V-201 deja 2,8 % de metanol en el gas. Se probó pasar solo S-2 a bifásica: M-101 «evapora» ese agua en S-3 y la baja de 40,4 a 35,2 °C, y S-3 pediría un reparto agua-metanol que viene del reciclo sobresaturado. | Un separador de condensado tras E-101 y el reparto de V-201. Pregunta en la §8. |
+| `industrial` (ok → `warning`) | S-2, S-3 (agua); S-V201-vapor, S-purge, S-rec-cold, S-recycle (metanol; **ya no avisan desde D3.6**, ver abajo) | El gas fresco, con 1,1 % de agua, se enfría a 40 °C y 80 bar sin separador de condensado, y V-201 deja 2,8 % de metanol en el gas. Se probó pasar solo S-2 a bifásica: M-101 «evapora» ese agua en S-3 y la baja de 40,4 a 35,2 °C, y S-3 pediría un reparto agua-metanol que viene del reciclo sobresaturado. | Un separador de condensado tras E-101 y el reparto de V-201. Pregunta en la §8. |
 | `hno3` (ok → `warning`) | A9b-gas-NOx | Es la salida gaseosa del separador V-201 y lleva 4 % de agua (y·P 0,277 bar contra 0,124 bar). Su alimentación A8 declara toda el agua líquida, pero V-201 manda al condensado solo 1031 de las 1590 unidades de agua. | El reparto de V-201. Pregunta en la §8. |
 | `smr_eq` (ok → `warning`) | S-mix | La causa es el vapor de alimentación S-vapor, a 200 °C y 25 bar con Tsat IF97 de 224 °C: vapor bajo su saturación, la misma decisión pendiente de Karma que `boiler_ft`. El detector no ve S-vapor porque no tiene composición, solo `main_component`; es un límite del detector, que no se cambió aquí. | La T del vapor de proceso (decisión de Karma). |
 | `boiler_ft` (ya `warning`) | S-bfw, S-steam | Decisión pendiente de Karma (A2), no se tocó. | — |
@@ -515,3 +515,77 @@ Tres pruebas que exigían `ok` ahora aceptan exactamente los avisos
   flash que activa S2-C deja el benceno del vapor un 10 % sobre su
   saturación (y·P 0,147 bar contra una Psat Antoine de 0,134 bar a 25 °C
   y 10 bar). No se tocó: queda anotado para quien revise S2-C.
+
+## D3.6 — El detector no contradice a un flash del solver (opción D-b)
+
+Diseño completo en `docs/DISENO_D3_6.md` (§0). Aquí se implementó solo la
+opción D-b; las demás (reparto de `hno3`, vapor de `smr_eq`, `boiler_ft`,
+flash de `haber_rec`, separador de condensado de `industrial`) siguen
+esperando la decisión de Karma en la §8 del roadmap.
+
+**Qué fallaba.** La cota del detector para vapores, y_i·P ≤ Psat_i, es
+Raoult modificado: supone vapor ideal y no cuenta el Poynting. A 80–200
+bar, con un gas rico en H₂, el cociente y_i·P/Psat_i en equilibrio (factor
+de realce) es mayor que 1 (Prausnitz, Lichtenthaler y de Azevedo,
+*Molecular Thermodynamics of Fluid-Phase Equilibria*, 3.ª ed., cap. 10;
+**de memoria**, sin página). V-201 de `industrial` es un flash
+Peng-Robinson (40 °C, 79 bar) y su gas sale con y·P/Psat del metanol de
+1,6, en equilibrio según el propio solver: un flash PR del gas a su T y P
+da V/F = 1,000. El detector lo marcaba en el gas y en sus tres destinos, y
+contradecía al solver, que es lo que su diseño dice evitar.
+
+**Qué cambia.**
+
+- `solve_flashes` anota en cada flash activo (rama `eos` y rama `nrtl`)
+  el vapor que dejó en equilibrio: método, T, P y composición másica
+  calculada (`b._flash_vapor_state`, solo diagnóstico).
+- El detector toma como referencia ese estado para la salida vapor del
+  flash y para las corrientes aguas abajo que conservan exactamente su
+  composición (divisor, compresor, válvula, intercambiador). Avisa solo si
+  y_i·P/Psat_i(T) > (1 + 5 %)·max(1, y_i·P_f/Psat_i(T_f)). En la salida
+  misma nunca avisa; aguas abajo avisa si la corriente quedó más cerca de
+  condensar que en el flash (más fría o más comprimida). No hay umbral
+  nuevo: es el mismo margen del 5 %. El motivo devuelto es
+  `equilibrio_flash:<método>`.
+- Una corriente con la composición fijada por el usuario, o que pasó por
+  un mezclador con otra alimentación, no conserva la del flash y se evalúa
+  con la cota ideal como antes.
+- En un flash NRTL el vapor sale por Raoult modificado con γ, así que
+  y_i·P = x_i·γ_i·Psat_i ≤ Psat_i y la cota ideal ya se cumplía: la
+  referencia no cambia nada ahí. Ningún vapor de flash NRTL aparecía en el
+  barrido.
+
+**Barrido de los 66 ejemplos** (solver de esta rama, antes y después):
+
+| | `ok` | `warning` | `error` | corrientes con `phase_saturation` |
+|---|---|---|---|---|
+| Antes | 53 | 13 | 0 | 20 |
+| Después | 53 | 13 | 0 | 16 |
+
+| Ejemplo | Antes | Después | Estado |
+|---|---|---|---|
+| `industrial` | S-2, S-3, S-V201-vapor, S-purge, S-rec-cold, S-recycle | S-2, S-3 | `warning` → `warning` |
+
+S-recycle está a 41,5 °C y 80 bar (salida del compresor de reciclo): la
+compresión de 79 a 80 bar sube y·P un 1,3 % y el calentamiento de 1,5 K
+sube la Psat del metanol más que eso (y·P/Psat 1,5 frente a 1,6 en el
+flash), así que queda más lejos de condensar que en V-201. S-2 y S-3 (agua
+del gas fresco, sin separador de condensado) siguen: esa sobresaturación
+es real, PR también condensa el 81 % del agua. `industrial` queda en
+`warning` solo por ellas.
+
+Ningún golden cambia: el detector entra en el golden solo por
+`overall_status`, y ningún estado cambió.
+
+**Hallazgo de D3.2 resuelto.** El flash que activa S2-C en
+`test_multitear_s2c` (H₂/benceno a 25 °C y 10 bar) es Peng-Robinson, no
+NRTL: el H₂ es supercrítico. El 10 % del benceno sobre su Psat ideal era el
+factor de realce del propio PR. Ese flowsheet sintético vuelve a `ok`, sin
+avisos.
+
+**Pruebas.** `tests/test_d3_6_flash_eos.py`: la salida del flash PR de
+S2-C y sus dos destinos no disparan (y sin la referencia la cota ideal sí
+los marcaría); la misma composición enfriada a 0 °C dispara; una corriente
+aguas abajo con otra composición no hereda la referencia y dispara;
+`industrial` avisa solo en S-2 y S-3. `test_multitear_s2c` vuelve a exigir
+`ok` sin avisos.

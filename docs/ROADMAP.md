@@ -517,6 +517,16 @@ que los propios documentos dejaron escritos:
     V-201) y vapor de alimentación bajo su saturación (`smr_eq` S-vapor;
     `boiler_ft` sigue en A2). Arreglarlos cambia balances de masa o
     temperaturas de diseño. *Requiere: Karma.*
+    *Avance 2026-12-25 (opción D-b del diseño D3.6):* el detector ya no
+    contradice a un flash del solver: la salida vapor de un flash activo, y
+    lo que sigue aguas abajo con su misma composición, se compara contra el
+    cociente y·P/Psat del propio flash y no contra 1. `industrial` deja de
+    avisar en S-V201-vapor, S-purge, S-rec-cold y S-recycle (factor de
+    realce de Peng-Robinson a 79 bar, no sobresaturación) y queda en
+    `warning` solo por S-2 y S-3. Barrido: 13 ejemplos en `warning` antes y
+    después; corrientes marcadas 20 → 16; ningún golden cambia. Detalle en
+    `docs/D3_EJEMPLOS_WARNING.md` (sección D3.6). Lo demás sigue esperando
+    a Karma (§8).
   - [ ] D3.7 Temperaturas que calcula el solver y dejan una fase imposible
     (ya avisan [W-T-OVERRIDE]): `sidedraw` (columna-splitter con duty fijo
     y sin condensador: 338–366 °C), `nested_recycle` (el mezclador no
@@ -622,7 +632,10 @@ Siguen abiertas:
     condensable del que admite a su T y P (NH₃ con y·P de 66,7 bar contra
     15,6 bar de Psat; metanol, 0,575 contra 0,354; agua, 0,277 contra
     0,124). ¿Se corrige el reparto de cada separador (mueve reciclos y
-    balances de masa) o se acepta el aviso como límite didáctico?
+    balances de masa) o se acepta el aviso como límite didáctico? En
+    `industrial` V-201 era un falso positivo (V-201 ya es un flash PR y su
+    gas está en equilibrio según el solver): lo quitó la opción D-b
+    (2026-12-25); quedan `haber_rec` y `hno3`.
   - **Gas fresco de `industrial`.** Sale de E-101 a 40 °C y 80 bar con
     1,1 % de agua y sin separador de condensado. ¿Se agrega el separador?
   - **Vapor bajo saturación en `smr_eq`.** S-vapor está a 200 °C y 25 bar,

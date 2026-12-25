@@ -371,6 +371,22 @@ def check_stream_phase(s):
 #   · Margen: se avisa solo si la discrepancia supera el 5 % en presión
 #     (SATURATION_PRESSURE_MARGIN), para no saltar por redondeo ni en
 #     corrientes saturadas.  Es un supuesto de este detector, no un dato.
+#   · Vapor que un flash del solver dejó en equilibrio (D3.6): la cota
+#     ideal supone vapor ideal y sin Poynting.  A 80–200 bar con un gas rico
+#     en H₂, Peng-Robinson da en equilibrio y_i·P/Psat_i > 1 (factor de
+#     realce), y el detector contradecía al flash del solver (industrial,
+#     V-201 a 79 bar: y·P/Psat del metanol 1,6 con V/F = 1,000 según PR).
+#     Para la salida vapor de un flash activo, y para las corrientes aguas
+#     abajo que conservan su composición (divisor, compresor, válvula,
+#     intercambiador), la referencia deja de ser 1 y pasa a ser el cociente
+#     del propio flash: se avisa solo si
+#         y_i·P/Psat_i(T) > (1 + margen)·max(1, y_i·P_f/Psat_i(T_f)),
+#     con T_f y P_f las del flash.  En la salida misma (T = T_f, P = P_f)
+#     nunca avisa; aguas abajo avisa si la corriente quedó más cerca de
+#     condensar que en el flash (más fría o más comprimida).  No hay umbral
+#     nuevo: es el mismo margen.  Una salida con la composición fijada por
+#     el usuario no conserva la del flash y se evalúa como cualquier otra.
+#     Ver docs/DISENO_D3_6.md (opción D-b).
 #
 # Severidad: 'warning' (D3.2, aprobado por Karma el 2026-12-25).  En el
 # PR #187 era 'info' mientras los ejemplos tenían fases imposibles; se
@@ -414,12 +430,18 @@ def _saturation_pressure_bar(name, T_C):
     return None, "sin_presion_de_vapor"
 
 
-def saturation_phase_check(s):
+def saturation_phase_check(s, flash_reference=None):
     """Chequeo D3.2 de UNA corriente.
 
     Devuelve (AuditFinding o None, motivo).  `motivo` dice por qué no hay
     hallazgo ('ok', 'sin_datos:<componente>:<razón>', 'sin_nrtl', …) o
-    'contradice' cuando lo hay; sirve para medir qué se evaluó."""
+    'contradice' cuando lo hay; sirve para medir qué se evaluó.
+
+    `flash_reference` (D3.6): dict {'method', 'block', 'T_C', 'P_bar'} del
+    flash del solver que dejó esta composición de vapor en equilibrio (lo
+    arma _flash_vapor_references).  Si la corriente supera la cota ideal
+    pero no el cociente y·P/Psat del propio flash, el motivo es
+    'equilibrio_flash:<método>'."""
     if s.mass_flow <= 0 or getattr(s, "stream_kind", "mass") != "mass":
         return None, "sin_flujo"
     declared = (s.phase or "").lower()
@@ -468,6 +490,13 @@ def saturation_phase_check(s):
                     p_dew_bar=p_dew, limiting_component=worst)
         if P <= (1.0 + SATURATION_PRESSURE_MARGIN) * p_dew:
             return None, "ok"
+        if flash_reference is not None:
+            ref = _flash_reference_ratios(flash_reference, names)
+            if ref is not None and all(
+                    x[c] * P / psat[c]
+                    <= (1.0 + SATURATION_PRESSURE_MARGIN) * max(1.0, x[c] * ref[c])
+                    for c in names):
+                return None, f"equilibrio_flash:{flash_reference['method']}"
         msg = (f"{s.name}: declarado phase='{s.phase}' a T={T_C:.1f}°C, "
                f"P={P:.2f}bar, pero p_rocio(T) <= {p_dew:.3g}bar: "
                f"y·P de '{worst}' ({x[worst] * P:.3g}bar) supera su Psat "
@@ -509,15 +538,69 @@ def saturation_phase_check(s):
                         target_name=s.name, message=msg, data=data), "contradice"
 
 
+def _flash_reference_ratios(ref, names):
+    """P_f/Psat_i(T_f) de cada condensable en el estado del flash de
+    referencia, o None si falta alguna Psat (entonces no hay exención)."""
+    out = {}
+    for c in names:
+        value, _ = _saturation_pressure_bar(c, ref["T_C"])
+        if value is None:
+            return None
+        out[c] = ref["P_bar"] / value
+    return out
+
+
+_FLASH_COMPOSITION_TOL = 1e-6
+
+
+def _same_composition(a, b):
+    a, b = a or {}, b or {}
+    return bool(a) and all(abs(a.get(k, 0.0) - b.get(k, 0.0)) <= _FLASH_COMPOSITION_TOL
+                           for k in set(a) | set(b))
+
+
+def _flash_vapor_references(fs):
+    """D3.6: {id de corriente: referencia del flash} para la salida vapor de
+    cada flash del solver y para las corrientes aguas abajo que conservan
+    su composición.  Solo se siguen corrientes cuya composición es la que
+    calculó el flash (anotada en b._flash_vapor_state por solve_flashes);
+    un mezclador con otra alimentación la cambia y corta el recorrido."""
+    refs = {}
+    for b in fs.blocks.values():
+        st = getattr(b, "_flash_vapor_state", None)
+        if not st or not getattr(b, "flash_active", False):
+            continue
+        y = st.get("composition") or {}
+        ref = {"method": st.get("method", "?"), "block": b.name,
+               "T_C": float(st["T_C"]), "P_bar": float(st["P_bar"])}
+        start = fs.streams.get(st.get("vapor_stream"))
+        if start is None or not _same_composition(start.composition, y):
+            continue
+        pending, seen = [start], set()
+        while pending:
+            s = pending.pop()
+            if s.id in seen:
+                continue
+            seen.add(s.id)
+            refs.setdefault(s.id, ref)
+            if s.dst is None or s.dst not in fs.blocks:
+                continue
+            for o in fs.streams.values():
+                if o.src == s.dst and _same_composition(o.composition, y):
+                    pending.append(o)
+    return refs
+
+
 def _audit_phase_saturation(fs, findings):
     """D3.2: fase declarada imposible frente a la presión de saturación.
     Omite las corrientes que el Detector 1 ya marcó como warning/error."""
     already = {f.target_name for f in findings
                if f.category == "phase" and f.severity in ("warning", "error")}
+    refs = _flash_vapor_references(fs)
     for s in fs.streams.values():
         if s.name in already:
             continue
-        finding, _ = saturation_phase_check(s)
+        finding, _ = saturation_phase_check(s, refs.get(s.id))
         if finding is not None:
             findings.append(finding)
 
