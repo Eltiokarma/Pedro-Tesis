@@ -1,8 +1,11 @@
-"""Ideal-gas compressor/expander calculation with the stream caloric model.
+"""Compressor/expander calculation with the stream caloric model.
 
 The reversible state solves integral(Cp(T)/T dT) = R_specific ln(P2/P1).
 Isentropic efficiency acts on enthalpy differences, not temperature ratios.
-This is an ideal-gas approximation; it is not a real-gas high-pressure EOS.
+Ideal gas unless the Peng-Robinson residual of the stream model applies
+(D1: vapor of any stream that is not pure water and has PR constants, at
+any pressure): then each stage adds S^R and H^R of PR
+(``_real_gas_machine``).
 Internal interstage cooling and motor/mechanical losses are explicit duties.
 """
 import copy
@@ -93,6 +96,9 @@ Hout-Hin = W_act-Q_intercool-Q_mechanical_loss for the complete machine.
                  math.log(max(1.2, max_ratio_per_stage)))) if ratio > 1 else 1)
     stage_ratio = ratio ** (1.0 / stages)
     r_specific = 8.314 / mw
+    if _residual_applies(probe, pin, pout):
+        return _real_gas_machine(feed, probe, pin, pout, tin, eta, eta_m,
+                                 stages, stage_ratio, mw)
 
     def entropy_residual(tout):
         def cp_over_t(t):
@@ -144,4 +150,119 @@ Hout-Hin = W_act-Q_intercool-Q_mechanical_loss for the complete machine.
         "head_kJ_kg": dh_s * stages, "eta_total": eta * eta_m,
         "phase": "gas", "vapor_fraction": 1.0,
         "model": "ideal gas; Cp(T) and enthalpy from stream property model",
+    }
+
+
+def _residual_applies(probe, *pressures):
+    """True si la entalpía residual de PR (D1) se aplica en alguna presión."""
+    from stream_enthalpy import vapor_residual
+    saved = probe.pressure_bar
+    try:
+        for p in pressures:
+            probe.pressure_bar = p
+            r = vapor_residual(probe)
+            if r is not None and r["status"] == "aplicado":
+                return True
+        return False
+    finally:
+        probe.pressure_bar = saved
+
+
+def _real_gas_machine(feed, probe, pin, pout, tin, eta, eta_m, stages,
+                      stage_ratio, mw):
+    """Compresor o expansor con propiedades residuales de Peng-Robinson (D1).
+
+    Mismo reparto en etapas e interenfriado a la T de entrada que el caso
+    de gas ideal, pero cada etapa se resuelve con la presión de cada
+    estado: el estado isentrópico cumple
+        integral(Cp_gi/T) − R·ln(p2/p1) + S^R(T2s, p2) − S^R(T1, p1) = 0
+    y las entalpías son las de la corriente (``stream_enthalpy``, con su
+    H^R). Con H^R las etapas ya no son iguales, así que el trabajo y el
+    calor de interenfriado se suman etapa por etapa; el cierre
+    H_sal − H_ent = W_gas − Q_interenfriado es exacto por construcción.
+    S^R y H^R se aplican enteros a toda presión, igual que en la corriente.
+    """
+    from stream_enthalpy import vapor_residual
+    compressing = pout >= pin
+    r_specific = 8.314 / mw
+    tin_c = tin - 273.15
+    mass = feed.mass_flow * TM_TO_KG / SEC_PER_YEAR
+
+    def state(T_C, p):
+        probe.temperature, probe.pressure_bar = T_C, p
+        h = stream_enthalpy_kW(probe)
+        r = vapor_residual(probe)
+        s_r = r["s_kJ_kgK"] if r is not None and r["status"] == "aplicado" else 0.0
+        return h, s_r
+
+    def ideal_entropy(t1, t2):
+        def cp_over_t(t):
+            cp = _resolve_cp(probe, t - 273.15)
+            if cp is None or not math.isfinite(cp) or cp <= r_specific:
+                raise ValueError("gas Cp unavailable or Cp <= R")
+            return cp / t
+        return quad(cp_over_t, t1, t2, epsabs=1e-9, epsrel=1e-9)[0]
+
+    try:
+        w_isen = w_gas = q_ic = 0.0
+        p_stage, t_stage = pin, tin
+        h_stage, sr_stage = state(tin_c, pin)
+        if h_stage is None:
+            return None
+        hin = h_stage
+        tout_c = ts = tin
+        for k in range(stages):
+            p_next = pin * stage_ratio ** (k + 1) if k < stages - 1 else pout
+
+            def residual(t2, p1=p_stage, p2=p_next, t1=t_stage, sr1=sr_stage):
+                _, sr2 = state(t2 - 273.15, p2)
+                return (ideal_entropy(t1, t2) - r_specific * math.log(p2 / p1)
+                        + sr2 - sr1)
+
+            if compressing:
+                upper = min(max(t_stage * 1.5, t_stage + 50), 2273.15)
+                while residual(upper) < 0 and upper < 2273.15:
+                    upper = min(2273.15, upper * 1.5)
+                ts = brentq(residual, t_stage, upper, xtol=1e-9)
+            else:
+                lower = max(1.0, t_stage / 2)
+                while residual(lower) > 0 and lower > 1.0:
+                    lower = max(1.0, lower / 2)
+                ts = brentq(residual, lower, t_stage, xtol=1e-9)
+            hs, _ = state(ts - 273.15, p_next)
+            if hs is None:
+                return None
+            dh_s = hs - h_stage
+            dh = dh_s / eta if compressing else eta * dh_s
+            probe.pressure_bar = p_next
+            tout_c = temperature_for_enthalpy(probe, h_stage + dh)
+            if tout_c is None:
+                return None
+            w_isen += dh_s
+            w_gas += dh
+            if k < stages - 1:
+                h_cooled, sr_cooled = state(tin_c, p_next)
+                if h_cooled is None:
+                    return None
+                q_ic += h_stage + dh - h_cooled
+                p_stage, t_stage, h_stage, sr_stage = p_next, tin, h_cooled, sr_cooled
+    except (ValueError, OverflowError):
+        return None
+    w_gas_kW = mass * w_gas
+    w_actual = w_gas_kW / eta_m if compressing else w_gas_kW * eta_m
+    probe.temperature, probe.pressure_bar = tin_c, pin
+    r_in = vapor_residual(probe)
+    z_in = r_in["Z"] if r_in is not None and r_in["status"] == "aplicado" else 1.0
+    return {
+        "ratio": pout / pin, "ratio_per_stage": stage_ratio,
+        "n_stages": stages, "n_stages_rec": stages,
+        "W_isen_kW": mass * w_isen, "W_gas_kW": w_gas_kW,
+        "W_act_kW": w_actual, "Q_intercool_kW": mass * q_ic,
+        "Q_mechanical_loss_kW": w_actual - w_gas_kW,
+        "T_out_K": tout_c + 273.15, "T_out_C": tout_c,
+        "T_isen_K": ts, "T_isen_C": ts - 273.15,
+        "Q_in_m3_h": mass * z_in * 8314 / mw * tin / (pin * 1e5) * 3600,
+        "head_kJ_kg": w_isen, "eta_total": eta * eta_m,
+        "phase": "gas", "vapor_fraction": 1.0,
+        "model": "real gas; ideal-gas Cp(T) plus Peng-Robinson residual H and S",
     }

@@ -126,6 +126,32 @@ resultado · qué quedó pendiente.
   fallado. La suite pasó de 2135 pruebas (15-12) a ~2370 y el CI de #184 ya
   rozaba el límite (~14,7 min el job). Plazo de la suite 15 → 25 min y del job
   25 → 40 min; el plazo externo se conserva para atrapar cuelgues de Qt.
+- 2026-12-24 · D3.3 Cp con fuente para `quicklime` y `sodium_oleate` · PR #170 ·
+  CaO con el Shomate de NIST (298 a 3200 K), oleato estimado por Laštovka y
+  otros (2008) con incertidumbre declarada; fuera de rango, Cp del límite y
+  aviso; `cement` pasa a `ok` y `soap` sigue en `warning` por decisión de
+  Karma, con un aviso de Cp estimado que sale de la marca `data_quality`
+  del dato (quedan 7 `warning`), golden solo de esas dos claves ·
+  pendiente: Karma decide si `limestone` y `soap` avisan (D3.5).
+- 2026-12-24 · D1 Entalpía residual · PR #183 · el vapor de mezclas suma H^R de Peng-Robinson a toda presión (Karma pidió quitar la rampa 5–10 bar; agua pura sigue por IF97) y el compresor usa S^R y H^R; verificado con la identidad de ln φ y CoolProp PR (≤ 1,4e-4) y con pasos de ±0,1 bar en 5 y 10 bar (W = v·Δp ± 0,1 %); 33 goldens movidos (15 nuevos a 1–5 bar, ≤ 0,9 % del duty por bloque; la torre de enfriamiento suma la residual del aire para seguir cerrando), `haber_rec` pasa a `warning` por el Joule-Thomson de la purga, 8 avisos `[W-EOS-RESIDUAL]` nuevos sin cambio de estado; barrido 65/65 con 8 `warning`; suite 2313 passed, 3 skipped, salida 0 · pendiente: D1.1 Z de PR en el inspector, D1.2 k_ij, D1.3 caso publicado, D1.4 datos de ejemplos, D1.5 constantes faltantes.
+- 2026-12-24 · D4.3 Inspector: M, ρ y Cp con la fuente del solver · PR #186 ·
+  S-slurry de `centrifuge` pasa de M = 18,02 a 20,54 g/mol y de Cp 3,555 a
+  3,681 kJ/(kg·K) (el del solver); ρ y μ, sin dato para la caliza, salen
+  «parcial» diciendo qué falta (15 % en masa). Corriente sin faltantes,
+  idéntica. Pendiente para Karma (§8): el solver usa M = 1 g/mol y la
+  hidráulica 800 kg/m³ supuestos para especies sin dato.
+- 2026-12-24 · D3.2 (detector) · PR #187 · el auditor marca fase imposible (`phase_saturation`, `info`): líquido bajo p_burbuja o vapor sobre p_rocío con Antoine en rango o Peng-Robinson y margen 5 %; 34 corrientes en 15 ejemplos (`feed_effluent` tolueno 250 °C: 16,8 frente a 5,0 bar), 28 coinciden con `_infer_phase_from_TP` y ninguna lo contradice; ningún ejemplo, estado ni golden cambió · pendiente: Karma decide `warning` o `info` y cómo corregir los ejemplos (sección 8).
+- 2026-12-24 · Propuesta rocío del economizador (A3.6, §8) · PR #188 · rama `claude/zealous-johnson-qqt4r9-econ-rocio` · el límite del extremo frío sale del combustible declarado (gas natural: rocío del agua IF97, 57,7 °C en el gas tipo; fuel oil/carbón con S: Verhoff-Banchero, 144–155 °C, sin página verificada; sin declarar: 120 °C con aviso de supuesto); ningún ejemplo usa economizador, goldens sin cambio; suite 2382 passed, 3 skipped, salida 0; gates 65/65 · pendiente: decisión de Karma y verificar Verhoff-Banchero con página.
+- 2026-12-24 · A2.6 Calderas y servicios de vapor con IF97 · PR #189 · 10
+  sitios con latente o T fija medidos y reemplazados por IF97 a la P declarada
+  del servicio (h del solver): consumo de vapor LP +5,43 %, MP +0,64 %, HP
+  −0,63 %; WHB HP −1,18 %; caldera de boiler_ft S −9,19 %; E-DESAL de talara
+  −16,6 % de área (vapor a T_sat). 3 ISBL movidos, ningún estado cambia; 17
+  pruebas nuevas contra IF97 puro. Queda: BFW saturado como supuesto de los
+  WHB, η 0,95/0,85 sin fuente, la caldera cobrada como consumidora de su
+  propio vapor (economía).
+- 2026-12-24 · Propuesta trampa fallada que saca vapor del cabezal (A3.1, §8) · PR #191 · rama `claude/zealous-johnson-qqt4r9-trampa-cabezal` · con entrada de vapor libre, la fuga de Napier es una demanda que se propaga aguas arriba por pasos 1-1 hasta el cabezal (o se descuenta del usuario si el vapor del cabezal está fijado); masa y energía cierran a 1e-9/1e-12; ningún ejemplo tiene trampas, goldens sin cambio; suite 2378 passed, 3 skipped, salida 0; gates 65/65 · pendiente: decisión de Karma, entradas de dos fases y trampas tras un usuario.
+- 2026-12-24 · A4 Lazo de vapor lácteo · PR #193 · ejemplo nuevo `lazo_vapor_lacteo` (caldera con purga y economizador, HP/MP/LP con PRV y DSH, E-107/E-102/E-101/E-104 de `leche_gloria`, trampas + mirillas, flash a LP, desaireador, 4 PSV) que sale `ok` sin advertencias; makeup 35,450 kg/h = purga 7,015 + venteos 3,025 + no retornado 25,409; tres ajustes del solver con test (mirilla bifásica, re-reparto de splitter activo, lazo de vapor exento de Wegstein); ningún golden existente se movió; barrido 66/66 con 7 `warning` · pendiente: evaporadores sin puertos de vapor, controles de presión y nivel declarados como caudales, costos en el mínimo de Turton (§8).
 - 2026-12-24 · C2 (avance) · PR #174 · intercambiador de dos corrientes con
   pared dominante contra su solución continua por Laplace (Talbot/Euler):
   3 casos (contracorriente equilibrado y desequilibrado con escalón frío,
