@@ -58,7 +58,12 @@ def test_recycle_converge_a_5000():
     assert res.overall_status == "warning"
     assert [w.split(":")[0] for w in res.energy_warnings] == [
         "V-102 → S-purge", "V-102 → S-recycle"]
-    assert not res.consistency_warnings and not res.hx_warnings
+    # D3.2: además, el gas de V-101 está declarado con más NH₃ del que
+    # admite a 40 °C y 200 bar (pendiente en D3.6, docs/D3_EJEMPLOS_WARNING.md).
+    assert sorted(w.split(":")[0] for w in res.consistency_warnings) == [
+        "[phase_saturation] S-gases", "[phase_saturation] S-mix",
+        "[phase_saturation] S-recycle"]
+    assert not res.hx_warnings
     assert res.mass_balance_errors == []
 
 

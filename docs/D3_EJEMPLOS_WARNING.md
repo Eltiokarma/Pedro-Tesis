@@ -504,3 +504,14 @@ D3.4 y no cambia aquí.
 
 En `tests/test_d1_residual_enthalpy.py`, `hda` ya no avisa
 [W-EOS-RESIDUAL] y el aviso vuelve si S-2 se rotula vapor otra vez.
+
+Tres pruebas que exigían `ok` ahora aceptan exactamente los avisos
+`phase_saturation` pendientes, con nombre de corriente:
+
+- `test_multitear_broyden` (`nested_recycle`: S-mix y S-rxout, D3.7).
+- `test_wegstein_vectorial` (`haber_rec`: S-gases, S-mix y S-recycle,
+  D3.6).
+- `test_multitear_s2c`, un flowsheet sintético. Hallazgo colateral: el
+  flash que activa S2-C deja el benceno del vapor un 10 % sobre su
+  saturación (y·P 0,147 bar contra una Psat Antoine de 0,134 bar a 25 °C
+  y 10 bar). No se tocó: queda anotado para quien revise S2-C.
