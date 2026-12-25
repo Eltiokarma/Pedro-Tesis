@@ -566,7 +566,7 @@ que los propios documentos dejaron escritos:
     se marca «parcial» y dice cuál y qué fracción quedó fuera. S-slurry:
     M = 20,54 g/mol, Cp = 3,681 kJ/(kg·K) (el del solver); ρ y μ, parciales
     (sin dato para la caliza, 15 %). Ningún golden se mueve.
-- [x] ✅ 2026-12-25 (PR #N) **D5** Gases permanentes calculados como
+- [x] ✅ 2026-12-25 (PR #226) **D5** Gases permanentes calculados como
   líquido (auditoría del solver, hallazgo H1 y B2). Una corriente sin fase
   se evalúa con la fase que infiere el solver (NRTL, o Peng-Robinson si
   NRTL no resuelve), nunca líquido mudo; si no se puede, aviso
