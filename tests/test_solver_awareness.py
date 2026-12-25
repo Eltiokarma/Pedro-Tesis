@@ -222,13 +222,21 @@ def test_split_lock_detector_sigue_vivo():
 
 
 def test_duty_s_talara_fhtn():
-    """Undersizing the actual solved heater must produce a cost-capacity warning."""
+    """Undersizing the actual solved heater must produce a cost-capacity warning.
+
+    Desde D5 (auditoría H1) el H₂ de la carga del hidrotratador de nafta es
+    gas y no «líquido»: F-HTN pide ≈2328 kW con S = 2000 kW declarado, así
+    que el aviso es honesto (redimensionar el ejemplo es decisión de Karma,
+    D5.3). F-HTF queda dentro de su S y no avisa; achicar su S lo dispara.
+    """
     fs, result = _solve('talara')
-    assert not any('F-HTN' in w for w in _lines(result, 'W-DUTY-S'))
-    b = next(x for x in fs.blocks.values() if x.name == 'F-HTN')
+    lines = _lines(result, 'W-DUTY-S')
+    assert any('F-HTN' in w for w in lines)
+    assert not any('F-HTF' in w for w in lines)
+    b = next(x for x in fs.blocks.values() if x.name == 'F-HTF')
     assert b.duty > 0
     b.S = abs(b.duty)*.5
-    assert any(w.startswith('[W-DUTY-S]') and 'F-HTN' in w
+    assert any(w.startswith('[W-DUTY-S]') and 'F-HTF' in w
                for w in fsv._compute_awareness_warnings(fs))
 
 

@@ -557,6 +557,9 @@ que los propios documentos dejaron escritos:
     *Requiere: Karma.*
   - [ ] D5.2 Calor de disolución de los gases disueltos (CO₂ en aminas en
     `gas_sweet`, NH₃ y CO₂ en `urea`), hoy despreciado. *Requiere: Karma.*
+  - [ ] D5.3 `talara` F-HTN: con el H₂ como gas pide 2328 kW y su S
+    declarado es 2000 kW (nuevo `[W-DUTY-S]`). Redimensionar el horno del
+    ejemplo. *Requiere: Karma.*
 
 ## 7. Visión (no es plan todavía)
 

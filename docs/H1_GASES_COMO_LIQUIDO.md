@@ -217,6 +217,16 @@ En todas el cálculo sigue como líquido (las especies sobre su Tc, como gas
 disuelto). Rotular la fase en los JSON es un cambio de datos de ejemplo
 (pregunta en la §8 del roadmap).
 
+### 3.4 Otros avisos que cambian (canal de conciencia física, sin cambio de estado)
+
+| ejemplo | aviso | por qué |
+|---|---|---|
+| `talara` | nuevo `[W-DUTY-S] F-HTN` | el horno del hidrotratador de nafta pide 2327,9 kW con S = 2000 kW declarado (antes 2014,2 kW, dentro del 2 % de tolerancia). Es honesto: el H₂ de la carga ya no es «líquido». Redimensionar el ejemplo es de Karma (D5.3). `tests/test_solver_awareness.py::test_duty_s_talara_fhtn` ahora exige el aviso en F-HTN y prueba el detector con F-HTF |
+| `talara` | nuevo `[W-ENERGY-BLOCK] P-101` | la bomba de crudo declara 18 kW y su salida queda a la misma T (ΔH = 0, problema anterior: T por defecto, hallazgo H3). Antes lo tapaba la escala: el crudo «valía» 358,2 kW a 25 °C por sus ligeros (Tc < 25 °C) calculados como líquido; ahora vale 0 |
+| `gas_sweet` | nuevo `[W-T-OVERRIDE] S-lean-warm` | la T calculada pasa de 88,4 a 91,8 °C (declarada 80 °C) |
+| `ethanol` | nuevo `[W-EOS-RESIDUAL] S-EtOH` | la corriente sin fase se infiere bifásica (β = 0,458) y la glucosa, sin Tc, queda en la parte vapor con la calidad de las condensables |
+| `cement` | se va `[W-EOS-RESIDUAL] S-calciner-out` | en la bifásica el CO₂ (sobre su Tc) va entero al vapor y la caliza queda en el sólido: ya no hay especie sin constantes en el vapor |
+
 ## 4. Limitaciones
 
 - **`methanol` S-4-hot.** NRTL pone el rocío de la mezcla (60 % metanol,
