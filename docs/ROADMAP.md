@@ -521,6 +521,10 @@ Siguen abiertas:
   balance si el flowsheet le manda ese vapor a la trampa (hoy se declara
   aguas arriba). ¿En A4/A5 la fuga debe tirar vapor vivo del cabezal
   automáticamente, como una demanda? *(2026-12-24, PR #169.)*
+  *Propuesta en PR #191, pendiente de Karma:* con entrada de vapor libre,
+  la fuga fija el caudal de la entrada y se propaga aguas arriba hasta el
+  cabezal (89 kg/h con 6 mm a 10 bar a en la prueba). Falta: entradas de
+  dos fases y trampas después de un usuario (intercambiador, camisa).
 - Entalpía residual (D1, `docs/D1_ENTALPIA_RESIDUAL.md` §8): ¿extenderla
   al líquido? ¿Incorporar k_ij de PR con fuente? (Activarla a cualquier
   presión ya lo decidió Karma el 2026-12-24: sí, sin rampa.)

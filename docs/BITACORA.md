@@ -150,3 +150,4 @@ resultado · qué quedó pendiente.
   pruebas nuevas contra IF97 puro. Queda: BFW saturado como supuesto de los
   WHB, η 0,95/0,85 sin fuente, la caldera cobrada como consumidora de su
   propio vapor (economía).
+- 2026-12-24 · Propuesta trampa fallada que saca vapor del cabezal (A3.1, §8) · PR #191 · rama `claude/zealous-johnson-qqt4r9-trampa-cabezal` · con entrada de vapor libre, la fuga de Napier es una demanda que se propaga aguas arriba por pasos 1-1 hasta el cabezal (o se descuenta del usuario si el vapor del cabezal está fijado); masa y energía cierran a 1e-9/1e-12; ningún ejemplo tiene trampas, goldens sin cambio; suite 2378 passed, 3 skipped, salida 0; gates 65/65 · pendiente: decisión de Karma, entradas de dos fases y trampas tras un usuario.
