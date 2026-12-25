@@ -122,13 +122,12 @@ def test_nested_recycle_converge_con_estado_consistente():
     import examples_registry as reg
     fs = reg.load_example("nested_recycle")
     res = F.solve(fs)
-    # D3.2: el único aviso es la fase imposible que deja la T calculada de
-    # S-mix y S-rxout (289 °C, líquido a 1 atm), pendiente en D3.7
-    # (docs/D3_EJEMPLOS_WARNING.md).  Nada de errores ni otros avisos.
-    assert res.overall_status == "warning", \
+    # D3.7: el mezclador resuelve la fase de su salida (S-mix bifásica a
+    # ~76 °C), así que ya no queda la fase imposible de D3.2.  Nada de
+    # errores ni avisos.
+    assert res.overall_status == "ok", \
         f"nested_recycle: estado inesperado {res.overall_status}"
-    assert sorted(w.split(":")[0] for w in res.consistency_warnings) == [
-        "[phase_saturation] S-mix", "[phase_saturation] S-rxout"]
+    assert res.consistency_warnings == []
     assert not res.energy_warnings and not res.hx_warnings
     assert res.mass_balance_errors == [], res.mass_balance_errors
     rs = res.recycle_solutions[0]

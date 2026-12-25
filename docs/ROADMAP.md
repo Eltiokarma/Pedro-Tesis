@@ -59,6 +59,9 @@
   `smr_eq`, `industrial`, `hno3`, `sidedraw`, `nested_recycle` y
   `double_effect` (fases imposibles pendientes, D3.6 y D3.7); los demás
   ejemplos marcados se corrigieron (`docs/D3_EJEMPLOS_WARNING.md`).*
+  *Actualización 2026-12-25 (D3.7, PR #NNN): 66/66 y 10 en `warning`;
+  `sidedraw`, `nested_recycle` y `double_effect` vuelven a `ok` (dos
+  arreglos de T en el solver y dos ejemplos corregidos).*
 - No existía un roadmap ni un documento de visión. Lo más cercano es
   `docs/CONCEPTO_FICHA_SIMULABLE.md`, que se declara a sí mismo «concepto,
   no plan».
@@ -517,13 +520,20 @@ que los propios documentos dejaron escritos:
     V-201) y vapor de alimentación bajo su saturación (`smr_eq` S-vapor;
     `boiler_ft` sigue en A2). Arreglarlos cambia balances de masa o
     temperaturas de diseño. *Requiere: Karma.*
-  - [ ] D3.7 Temperaturas que calcula el solver y dejan una fase imposible
-    (ya avisan [W-T-OVERRIDE]): `sidedraw` (columna-splitter con duty fijo
-    y sin condensador: 338–366 °C), `nested_recycle` (el mezclador no
-    resuelve la fase de su salida: el latente del reciclo vapor sube el
-    líquido a 289 °C) y `double_effect` (vapores de los efectos en 25 °C).
-    El arreglo va en el solver o en el diseño del ejemplo, no en un parche
-    de P o fase.
+  - [x] ✅ 2026-12-25 (PR #NNN) D3.7 Temperaturas que calcula el solver y
+    dejaban una fase imposible. Dos arreglos en el solver, cada uno con
+    prueba de caso mínimo. (1) Una salida única con fase libre resuelve su
+    fase desde la entalpía (líquido, bifásica o vapor), con el modelo de
+    `_infer_phase_from_TP`: en `nested_recycle`, S-mix pasa de líquido a
+    289 °C a bifásica a 76 °C. (2) El evaporador saca concentrado y vapor a
+    la ebullición del concentrado y el duty libre sale del balance; antes
+    quedaban en 25 °C. Ejemplos corregidos: `sidedraw` (alimentación
+    fijada a 70 °C, productos a su burbuja NRTL a 1,013 bar y duty neto
+    inferido, 77,8 kW en vez de los 2600 kW de rehervidor sin condensador)
+    y `double_effect` (alimentación a 60 °C, efectos a 1,013 bar, duties
+    inferidos de 1629 y 717 kW en vez de 3500 y 1700). Solo se mueven los
+    goldens de esos tres; barrido 66/66 con 10 `warning`. Detalle en
+    `docs/D3_EJEMPLOS_WARNING.md` (sección D3.7).
 - [x] ✅ 2026-12-24 (PR #167) **D4** Centrífuga: `S-slurry` sin entalpía
   resoluble. El ejemplo escribía el CaCO₃ como `'calcium carbonate'`, que no
   resuelve; ahora usa `limestone`, su nombre canónico, y sale `ok`. Una
@@ -629,9 +639,16 @@ Siguen abiertas:
     con Tsat de 224 °C. ¿Se sube su T (vapor sobrecalentado) junto con
     `boiler_ft`? De paso: el detector no evalúa corrientes sin composición
     que solo declaran `main_component` (S-vapor es una). ¿Se amplía?
-  - **T del solver (D3.7).** `sidedraw`, `nested_recycle` y
-    `double_effect`: ¿se arregla el modelo (columna-splitter, mezclador
-    con flash, evaporador) o se rediseña el ejemplo?
+  - **Después de D3.7 (2026-12-25, PR #NNN).** `double_effect` sigue sin
+    ser un doble efecto de verdad: cada efecto tiene su calor propio y los
+    dos vapores se ventean. ¿Se acopla (S-vap1 calienta EV-102 a menor
+    presión, con los puertos de vapor del PR #196)? Eso movería los duties
+    y las presiones del ejemplo. En `sidedraw`, el casco T-101 solo da el
+    duty neto (77,8 kW): ¿se modela como columna con rehervidor y
+    condensador para que aparezcan los dos duties? El evaporador usa la P
+    de su corriente de salida, no `P_op_bar`, porque `P_op_bar` vale 1,0
+    por omisión en todos los bloques. ¿Se agrega un «P_op declarada» que
+    fije la presión del evaporador?
 - Lazo de vapor: ¿cuál fue la conversación donde se vio cómo tenían que
   entrar las mirillas al proceso? Pegarla aquí cuando se tenga (sirve para
   ubicarlas en A4).

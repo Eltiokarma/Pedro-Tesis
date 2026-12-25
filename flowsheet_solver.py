@@ -530,6 +530,155 @@ def _infer_phase_from_TP(composition_mass: Dict[str, float],
     return ('two_phase', V_mass / tot)
 
 
+_BUBBLE_DEW_CACHE: Dict[tuple, Optional[Tuple[float, float]]] = {}
+
+
+def _bubble_dew_K(composition_mass: Dict[str, float], P_bar: float):
+    """(T_burbuja, T_rocío) en K con el mismo modelo que
+    ``_infer_phase_from_TP``: Antoine del componente dominante (fracción
+    molar > 0,99) o NRTL ``bubble_point``/``dew_point``.  None si no se
+    puede resolver (falta Antoine, no condensables, P fuera de rango): el
+    caller no cambia nada.  Cacheado por composición y P."""
+    if (not composition_mass or not math.isfinite(P_bar) or P_bar <= 0):
+        return None
+    key = (tuple(sorted((c, round(w, 12)) for c, w in composition_mass.items()
+                        if w > 0)), round(P_bar, 9))
+    if key in _BUBBLE_DEW_CACHE:
+        return _BUBBLE_DEW_CACHE[key]
+    out = None
+    x_mol = _mass_to_mol(composition_mass)
+    if x_mol:
+        names = list(x_mol.keys())
+        dominant = [c for c, v in x_mol.items() if v > 0.99]
+        if len(names) == 1 or dominant:
+            Tb = _boiling_point_K(dominant[0] if dominant else names[0], P_bar)
+            if Tb is not None:
+                out = (Tb, Tb)
+        else:
+            try:
+                import nrtl as _nrtl
+                z = [x_mol[c] for c in names]
+                bp = _nrtl.bubble_point(names, z, P_bar)
+                dp = _nrtl.dew_point(names, z, P_bar)
+                if (bp is not None and dp is not None
+                        and math.isfinite(bp[0]) and math.isfinite(dp[0])
+                        and 0 < bp[0] <= dp[0] + 1e-6):
+                    out = (bp[0], max(bp[0], dp[0]))
+            except Exception:
+                out = None
+    _BUBBLE_DEW_CACHE[key] = out
+    return out
+
+
+def _ph_outlet_state(s_out, target_kW, t_fixed_C):
+    """D3.7: estado (T °C, fase, título másico) de una salida única cuya
+    fase NO está fijada, a partir de su entalpía objetivo y su P.
+
+    La inversión de siempre (``temperature_for_enthalpy``) deja la fase
+    declarada: un mezclador que recibe vapor y declara la salida líquida
+    mete el latente como calor sensible (``nested_recycle``: 289 °C a
+    1 atm).  Aquí, si la T de esa inversión contradice la fase declarada
+    (líquido sobre su burbuja, vapor bajo su rocío), se resuelve la fase
+    con el mismo modelo que ``_infer_phase_from_TP``:
+
+    - h ≤ h_L(T_burbuja): líquido, T por inversión con fase líquida.
+    - h ≥ h_V(T_rocío): vapor, T por inversión con fase vapor.
+    - en medio: bifásica.  T por bisección entre burbuja y rocío con el
+      título del flash NRTL; el título final se despeja de la entalpía a
+      esa T, así el balance cierra exacto.
+
+    Devuelve None si no hay que cambiar nada (fase coherente, asignación
+    por componente declarada, propiedades no resolubles).  No toca el
+    stream.
+    """
+    from copy import copy as _copy
+    if getattr(s_out, "component_vapor_fractions", None):
+        return None
+    phase0 = (s_out.phase or "liquid").lower()
+    marked = getattr(s_out, "_phase_from_ph", False)
+    if phase0 not in ("liquid", "vapor", "gas") and not marked:
+        return None
+    comp = dict(s_out.composition or {})
+    if not comp and s_out.main_component:
+        comp = {s_out.main_component: 1.0}
+    P = getattr(s_out, "pressure_bar", None)
+    if not comp or P is None:
+        return None
+    bd = _bubble_dew_K(comp, P)
+    if bd is None:
+        return None
+    T_bub, T_dew = bd[0] - 273.15, bd[1] - 273.15
+    if not marked and t_fixed_C is not None:
+        if phase0 == "liquid" and t_fixed_C <= T_bub:
+            return None
+        if phase0 in ("vapor", "gas") and t_fixed_C >= T_dew:
+            return None
+    vap_name = "gas" if phase0 == "gas" else "vapor"
+
+    def _h(T_C, phase, vf):
+        probe = _copy(s_out)
+        probe.temperature = T_C
+        probe.phase = phase
+        probe.vapor_fraction = vf
+        return _stream_enthalpy_kW(probe)
+
+    def _invert(phase, vf):
+        probe = _copy(s_out)
+        probe.phase = phase
+        probe.vapor_fraction = vf
+        return temperature_for_enthalpy(probe, target_kW)
+
+    hL = _h(T_bub, "liquid", 0.0)
+    hV = _h(T_dew, vap_name, 1.0)
+    if hL is None or hV is None:
+        return None
+    if target_kW <= hL:
+        T = _invert("liquid", 0.0)
+        return None if T is None else (T, "liquid", 0.0)
+    if target_kW >= hV:
+        T = _invert(vap_name, 1.0)
+        return None if T is None else (T, vap_name, 1.0)
+
+    def _vf_flash(T_C):
+        ph, vf = _infer_phase_from_TP(comp, T_C + 273.15, P)
+        if ph == "liquid":
+            return 0.0
+        if ph == "vapor":
+            return 1.0
+        return min(max(vf, 0.0), 1.0)
+
+    lo, hi = T_bub, T_dew
+    if hi - lo > 1e-6:
+        for _ in range(60):
+            mid = 0.5 * (lo + hi)
+            h_mid = _h(mid, "two_phase", _vf_flash(mid))
+            if h_mid is None:
+                return None
+            if h_mid < target_kW:
+                lo = mid
+            else:
+                hi = mid
+            if hi - lo < 1e-4:
+                break
+    T = 0.5 * (lo + hi)
+    # Título que cierra la entalpía a esa T (h es lineal en el título salvo
+    # la residual del vapor: unas secantes la absorben).
+    h0, h1 = _h(T, "two_phase", 0.0), _h(T, "two_phase", 1.0)
+    if h0 is None or h1 is None or h1 <= h0:
+        return None
+    vf = (target_kW - h0) / (h1 - h0)
+    for _ in range(8):
+        vf = min(max(vf, 0.0), 1.0)
+        hv = _h(T, "two_phase", vf)
+        if hv is None:
+            return None
+        err = hv - target_kW
+        if abs(err) <= 1e-9 * max(1.0, abs(target_kW)):
+            break
+        vf -= err / (h1 - h0)
+    return (T, "two_phase", min(max(vf, 0.0), 1.0))
+
+
 def _is_duty_locked(b):
     """True solo si user fijó duty (lock explícito)."""
     return getattr(b, "duty_locked", False)
@@ -1700,6 +1849,17 @@ def _solve_energy_iteration(fs, tol_T=0.5, skipped=None):
                         (s.name, s.temperature) for s in fs.streams.values()
                         if s.src == b.id)
                 continue
+        # D3.7: el evaporador fija la T de sus salidas libres en la
+        # ebullición del concentrado; el duty (si no está fijado) lo infiere
+        # después el balance de siempre.
+        _evap = _evaporator_boiling_outlets(fs, b)
+        if _evap is not None:
+            for _s in _evap[:2]:
+                if (not _is_temp_locked(_s)
+                        and abs(_s.temperature - _evap[2]) > tol_T):
+                    _s.temperature = _evap[2]
+                    propagated.append((_s.name, _evap[2]))
+            continue
         # A4: la mirilla (A3.8) es un paso directo con ΔP despreciable: la
         # salida es el mismo estado que la entrada (T, fase y título).  Sin
         # esto la descarga bifásica de una trampa se invertía como líquido
@@ -1807,10 +1967,36 @@ def _solve_energy_iteration(fs, tol_T=0.5, skipped=None):
             total_out = sum(s.mass_flow for s in outs)
             if total_out <= 0:
                 continue
+            # D3.7: splitter con todas las T de salida fijadas y duty libre
+            # (p. ej. una columna como separador por componentes, cada
+            # producto a su T de burbuja): el estado ya está especificado y
+            # el duty lo infiere el balance.  El reparto por igual entalpía
+            # específica es solo la regla para salidas libres; aplicado a
+            # salidas fijadas avisaba un «cambio de fase» que no existe.
+            if (len(outs) > 1 and not _is_duty_locked(b)
+                    and all(_is_temp_locked(s) for s in outs)):
+                continue
             target_h = sum(inlet_h) + duty
             for s_out in outs:
                 target = target_h * s_out.mass_flow / total_out
                 t_new = temperature_for_enthalpy(s_out, target)
+                # D3.7: salida única con fase libre → la fase sale del
+                # balance (líquido, bifásica o vapor), no de la declaración.
+                if (len(outs) == 1 and not getattr(b, "splitter_active", False)
+                        and not _is_phase_locked(s_out)
+                        and not _is_temp_locked(s_out)):
+                    ph_state = _ph_outlet_state(s_out, target, t_new)
+                    if ph_state is not None:
+                        t_ph, phase_ph, vf_ph = ph_state
+                        s_out._phase_from_ph = True
+                        if (s_out.phase != phase_ph
+                                or abs((s_out.vapor_fraction or 0.0) - vf_ph) > 1e-9):
+                            s_out.phase = phase_ph
+                            s_out.vapor_fraction = vf_ph
+                            if not _try_set(s_out, t_ph, b.name):
+                                propagated.append((s_out.name, s_out.temperature))
+                            continue
+                        t_new = t_ph
                 if t_new is None:
                     skipped.append(
                         f"❌ {b.name}: no se pudo resolver T desde la entalpia "
@@ -2119,6 +2305,10 @@ def auto_set_duties_from_thermo(fs, only_zero=False, respect_locks=True):
             state_specified = all(_is_temp_locked(s)
                                   or s.src_port == _bd.PUERTO_PURGA
                                   for s in outs)
+        # D3.7: el evaporador fija la T de sus salidas (ebullición del
+        # concentrado): su estado queda especificado igual que con T fijadas.
+        if not state_specified and outs and _evaporator_boiling_outlets(fs, b) is not None:
+            state_specified = True
         if only_zero and not (state_specified or getattr(b, "flash_active", False)):
             continue
         # Skipear reactores: su duty ya lo seteó solve_equilibrium_reactors
@@ -4604,6 +4794,51 @@ def solve_crystallizers(fs):
         except (TypeError, ValueError, AttributeError) as exc:
             msgs.append(f"❌ Crystallizer {b.name}: {exc}")
     return msgs
+
+
+def _evaporator_boiling_outlets(fs, b):
+    """D3.7: (concentrado, vapor, T °C) de un evaporador activo.
+
+    El concentrado y el vapor salen a la T de ebullición del concentrado a
+    la P de su salida: burbuja NRTL de su composición (el soluto no
+    volátil sube la T, Raoult con γ de NRTL) o, si el concentrado es el
+    volátil puro, su Tsat (IF97 para el agua, Antoine para el resto).  Antes
+    ningún paso fijaba esas T y, sin bloquear, quedaban en T_REF = 25 °C
+    (``double_effect``: vapor a 25 °C y 3 bar).  None si no aplica.
+    """
+    if not getattr(b, "evaporator_active", False):
+        return None
+    conc, vap = _pick_outs_by_port(fs, b, ("producto",), ("venteo", "vapor"))
+    if conc is None or vap is None or conc.mass_flow <= 0:
+        return None
+    comp = dict(conc.composition or {})
+    P = getattr(conc, "pressure_bar", None)
+    if not comp or P is None:
+        return None
+    T_K = None
+    x_mol = _mass_to_mol(comp)
+    if x_mol and len(x_mol) > 1:
+        try:
+            import nrtl as _nrtl
+            names = list(x_mol.keys())
+            bp = _nrtl.bubble_point(names, [x_mol[c] for c in names], P)
+            if bp is not None and math.isfinite(bp[0]):
+                T_K = bp[0]
+        except Exception:
+            T_K = None
+    if T_K is None:
+        vol_c = b.volatile_component or "water"
+        if vol_c.lower() in ("water", "agua", "h2o"):
+            try:
+                import steam_tables as _st
+                T_K = _st.saturation_temperature_K(P / 10.0)
+            except Exception:
+                T_K = None
+        else:
+            T_K = _boiling_point_K(vol_c, P)
+    if T_K is None or not math.isfinite(T_K):
+        return None
+    return conc, vap, T_K - 273.15
 
 
 def solve_evaporators(fs):

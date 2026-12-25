@@ -515,3 +515,140 @@ Tres pruebas que exigían `ok` ahora aceptan exactamente los avisos
   flash que activa S2-C deja el benceno del vapor un 10 % sobre su
   saturación (y·P 0,147 bar contra una Psat Antoine de 0,134 bar a 25 °C
   y 10 bar). No se tocó: queda anotado para quien revise S2-C.
+
+## D3.7 — Temperaturas que calculaba el solver (2026-12-25)
+
+**Alcance:** los tres ejemplos que el detector de fase imposible marcaba
+con una T calculada por el solver (`sidedraw`, `nested_recycle`,
+`double_effect`). Dos causas estaban en el solver y se corrigieron con
+pruebas de caso mínimo. La tercera estaba en el modelado del ejemplo y se
+corrigió en el JSON. No se tocaron umbrales ni avisos. **Base:** rama de
+D3.2 (PR #197) en 081857b.
+
+### Causas
+
+| Ejemplo | Causa | Dónde | Caso mínimo |
+|---|---|---|---|
+| `nested_recycle` | La salida única de un bloque se invertía con su fase declarada (`stream_enthalpy.temperature_for_enthalpy` deja la fase fija «a propósito»). M-101 recibe el reciclo vapor (S-rec-vap2, 113,6 °C) y declara S-mix líquida: el latente del vapor se gastaba como calor sensible del líquido, que llegaba a 289 °C a 1 atm. R-101 (sin reacción) pasaba el mismo estado a S-rxout. | `flowsheet_solver._solve_energy_iteration`, rama de salida única (antes de este PR, líneas 1808-1822) | `tests/test_d3_7_temperaturas_solver.py::_mixer_fs`: metanol-agua líquido a 30 °C + vapor a 113,6 °C a 1,013 bar, salida declarada líquida. Antes: líquido a más de 200 °C. |
+| `double_effect` | Ningún paso fijaba la T de las salidas de un evaporador activo. `solve_evaporators` escribe masa, composición y fase, pero no T. `_reset_propagated_values` deja en T_REF = 25 °C toda salida sin bloquear, y la iteración de energía no propaga T en bloques de dos salidas que no son splitter. El vapor quedaba a 25 °C y 3 bar, cuando su Tsat es 133,7 °C, con −1951 kW de residuo. Además, la alimentación declarada a 60 °C no estaba bloqueada y pasaba a 25 °C (reinicio de alimentaciones). | `flowsheet_solver.solve_evaporators` (4609) y `_solve_energy_iteration` | `_evap_fs`: sacarosa al 12 % a 60 °C, CF = 2, salidas libres a 1,013 y 0,5 bar. |
+| `sidedraw` | El ejemplo modela la columna con un splitter: duty fijo de 2600 kW (el del rehervidor), sin condensador y con las tres salidas líquidas. La regla del splitter reparte la entalpía por igual entalpía específica, así que los 2600 kW se iban en calor sensible (366, 338 y 361 °C). Además, la alimentación (70 °C) no estaba bloqueada y pasaba a 25 °C, y la columna quedaba a 4,013 bar por la bomba, aunque sus T declaradas son las de 1 atm. | Modelado del ejemplo; la regla del splitter está en `_solve_energy_iteration` (rama `splitter_active`) | El propio ejemplo (`test_splitter_con_T_fijadas_y_duty_libre_no_avisa_cambio_de_fase`). |
+
+### Qué cambió en el solver
+
+1. **La fase de una salida única libre sale del balance** (`_ph_outlet_state`).
+   Solo actúa si la fase de la salida no está bloqueada y la T de la
+   inversión de siempre contradice la fase declarada (líquido sobre su
+   burbuja o vapor bajo su rocío). En ese caso resuelve la fase con el
+   mismo modelo que `_infer_phase_from_TP`: líquido si h ≤ h_L(T_burbuja),
+   vapor si h ≥ h_V(T_rocío) y bifásica entre las dos. En el caso
+   bifásico, la T sale por bisección con el título del flash NRTL y el
+   título final se despeja de la entalpía, así que el balance cierra
+   exacto. No cambia nada con la fase bloqueada, con asignación por
+   componente (`component_vapor_fractions`) o si no se pueden calcular la
+   burbuja y el rocío (no condensables, sin Antoine). Las burbujas y
+   rocíos se cachean por composición y P (`_bubble_dew_K`).
+2. **El evaporador fija la T de sus salidas libres**
+   (`_evaporator_boiling_outlets`). El concentrado y el vapor salen a la
+   ebullición del concentrado a la P de su salida: la burbuja NRTL de su
+   composición (el soluto no volátil la sube, Raoult con γ) o, si el
+   concentrado es el volátil puro, su Tsat (IF97 para el agua). El duty,
+   si no está fijado, lo infiere el balance de siempre: el evaporador
+   cuenta como bloque con estado especificado en
+   `auto_set_duties_from_thermo`, y en `dof_audit` como bloque con T de
+   salida especificada. Los evaporadores de `sugar`, `leche_gloria`,
+   `salt_crystal` y `quimpac` tienen sus T bloqueadas y no cambian.
+   *Límite:* la P de ebullición es la de la corriente de salida. El
+   `P_op_bar` del bloque no se usa para fijar la presión, porque vale
+   1,0 por omisión en todos los bloques y no se distingue de «sin
+   declarar». Para operar al vacío hay que bloquear la P de las salidas,
+   como en `sugar`.
+3. **Splitter con todas las T de salida fijadas y duty libre:** el estado
+   ya está especificado y el duty lo infiere el balance. La regla de
+   reparto por igual entalpía específica es para salidas libres. Aplicada
+   a salidas fijadas, avisaba un «cambio de fase parcial» que no existe.
+
+### Qué cambió en los ejemplos
+
+| Ejemplo | Cambio | Por qué | Fuente |
+|---|---|---|---|
+| `sidedraw` | S-feed: T bloqueada en 70 °C (el valor del JSON) | Sin bloquear, el reinicio la llevaba a 25 °C ([W-T-OVERRIDE]). | La T del JSON. |
+| | T-101: duty 2600 kW fijo → libre (lo infiere el balance: 77,8 kW netos) | Un casco de columna sin condensador no puede recibir el calor del rehervidor y dar productos líquidos. El neto rehervidor − condensador es la diferencia de entalpía entre productos y alimentación. El reparto de 2600 kW entre los dos equipos pide un modelo de columna (pregunta en la §8). | Balance del solver. |
+| | S-top, S-side, S-bot: P bloqueada en 1,013 bar; T 66/79/100 → 65,7/75,9/95,3 °C, bloqueadas | Las T del ejemplo eran las de ebullición normal de los componentes puros. Los productos se extraen como líquido saturado, a su burbuja a la P de la columna. Las burbujas NRTL a 1,013 bar son 65,76, 75,96 y 95,31 °C, redondeadas hacia abajo a 0,1 °C. A 4,013 bar serían 105, 115 y 139 °C. La válvula de entrada a la columna queda implícita, como en `hda`. | NRTL (`nrtl.bubble_point`). Columna a 1 atm: **supuesto**, coherente con las T del ejemplo. |
+| `double_effect` | S-juice: T bloqueada en 60 °C (el valor del JSON) | Igual que en `sidedraw`. | La T del JSON. |
+| | EV-101, EV-102: duty 3500 y 1700 kW fijos → libres (1629 y 717 kW) | Con CF = 2 fijo y la T de ebullición, el duty queda determinado. Los valores fijos no tenían fuente y el balance no cerraba: con 3500 kW y CF = 2 sobraban 1871 kW en EV-101. Cálculo a mano: 0,634 kg/s × 2257 kJ/kg ≈ 1431 kW de latente, más 1,27 kg/s × 3,8 kJ/kg·K × 40,5 K ≈ 195 kW de sensible, ≈ 1626 kW. | Balance del solver. El calor latente del agua (2257 kJ/kg a 100 °C) es **de memoria** (tablas de vapor). |
+| | S-conc1, S-vap1, S-conc2, S-vap2: P bloqueada en 1,013 bar | Las T declaradas (95–100 °C) son las de 1 atm. Sin bloquear, los efectos quedaban a 3,013 bar por la bomba (Tsat 133,7 °C). Con 1 atm, el concentrado sale a 100,53 °C (24 % de sacarosa) y 101,41 °C (48 %). La elevación del punto de ebullición, 0,56 y 1,44 K sobre la Tsat IF97 de 99,97 °C, es la de Raoult con γ de NRTL. | NRTL e IF97. Efectos a 1 atm: **supuesto**. |
+
+El ejemplo sigue sin ser un doble efecto de verdad: cada efecto tiene su
+calor propio y los dos vapores se ventean. Acoplarlo (S-vap1 calienta
+EV-102 a menor presión) necesita los puertos de vapor del evaporador
+(PR #196) y es una decisión de alcance: pregunta en la §8.
+
+### Estado del barrido
+
+`gate_physical_examples.py`: 66/66, con **10 en `warning`** (antes 13).
+`sidedraw`, `nested_recycle` y `double_effect` pasan a `ok`, sin
+`phase_saturation`. Siguen en `warning` `ethanol`, `haber_rec`,
+`rxn_flash_col`, `talara`, `soap`, `glass`, `boiler_ft`, `smr_eq`,
+`industrial` y `hno3`.
+
+### Goldens
+
+Con el cambio de solver solo, `gate_examples.py` mueve **solo**
+`nested_recycle` y `double_effect`; los otros 64 dan el mismo golden. Con
+los dos JSON corregidos se mueve además `sidedraw`. Regenerado con
+`export_examples.py`; cambian solo estas tres claves:
+
+| Ejemplo | Campo | Antes | Después | Por qué |
+|---|---|---|---|---|
+| `nested_recycle` | `overall_status` | warning | ok | Sin fase imposible |
+| | `sum_abs_temperature` | 1203,34 | 776,67 | S-mix y S-rxout: 289,3 → 76,0 °C |
+| | `sum_abs_vapor_fraction` | 1,0 | 2,251 | S-mix y S-rxout bifásicas (título 0,625) |
+| | hashes de T y de título | — | — | Mismas corrientes. Caudales, duties (V-101 137,45 kW), ISBL y presiones no cambian: el mezclador es adiabático, así que la entalpía que entra al flash es la misma. |
+| `double_effect` | `overall_status` | warning | ok | Sin fase imposible |
+| | `sum_duty` | 5200,35 kW | 2346,04 kW | Duties inferidos (1629 + 717 + bomba 0,36) |
+| | `max_energy_imbalance` | 1951,48 kW | 0,36 kW | Cierra; el resto es la bomba (simplificación previa, ver `feed_effluent`) |
+| | `ISBL` | 5 673 349 USD | 3 107 536 USD | Evaporadores dimensionados con el duty real |
+| | `sum_abs_temperature` | 150,0 | 523,88 | Salidas a 100,5 y 101,4 °C; alimentación a 60 °C |
+| | `sum_abs_pressure_bar` | 16,078 | 8,078 | Efectos a 1,013 bar |
+| `sidedraw` | `overall_status` | warning | ok | Sin fase imposible |
+| | `sum_duty` | 2600,73 kW | 77,81 kW | T-101 neto inferido (77,03) + bomba (0,78) |
+| | `max_energy_imbalance` | 0,73 kW | 0,78 kW | Es la bomba |
+| | `sum_abs_temperature` | 1115,81 | 376,9 | Productos a su burbuja; alimentación a 70 °C |
+| | `sum_abs_pressure_bar` | 17,065 | 8,065 | Productos a 1,013 bar |
+
+El ISBL de `sidedraw` no cambia: el costo de la torre no depende del duty.
+
+### Interfaz
+
+Capturas del informe del solver (`tools/capturas_d3_7.py`, Qt offscreen,
+`widget.grab()`, estilo actual, claro y oscuro):
+
+- `nested_recycle`: «Convergió con advertencias» → «Convergió».
+  Desaparecen los dos avisos `phase_saturation` y el [W-T-OVERRIDE] de
+  S-rxout (Conciencia física: 3 → 2).
+  `docs/capturas/d3_7_nested_recycle_{claro,oscuro}_{antes,despues}.png`.
+- `double_effect`: igual, sin avisos de fase y sin [W-T-OVERRIDE].
+  `docs/capturas/d3_7_double_effect_{claro,oscuro}_{antes,despues}.png`.
+
+Quedan en `nested_recycle` dos [W-T-OVERRIDE] advisorios (S-mix 40 → 76 °C
+y S-rec-vap2 80 → 114 °C). Son valores iniciales viejos de corrientes
+internas: el JSON de ese ejemplo no se tocó. Hallazgo colateral, no
+tocado: la cabecera dice «sin advertencias» mientras el contador muestra
+2 (las de Conciencia física, que por diseño no mueven el estado).
+
+### Pruebas
+
+`tests/test_d3_7_temperaturas_solver.py` (11 pruebas):
+
+- Mezclador con vapor: sale bifásico entre su burbuja y su rocío y la
+  entalpía se conserva a 1e-7.
+- Mezclador con fase bloqueada: se respeta la fase y el detector avisa.
+- Mezcla que queda líquida, o que se vaporiza entera: fase y T correctas.
+- Evaporador a 1,013 y 0,5 bar: sale a la burbuja NRTL, entre 0 y 2 K
+  sobre la Tsat IF97, y el duty inferido cierra el balance.
+- Evaporador con T bloqueadas: no se toca.
+- Splitter con T fijadas y duty libre: sin aviso de «cambio de fase».
+- Los tres ejemplos: `ok` y sin `phase_saturation`.
+
+`test_multitear_broyden` (`nested_recycle`) vuelve a exigir `ok` sin
+avisos de consistencia.
