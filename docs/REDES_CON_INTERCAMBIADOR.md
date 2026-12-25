@@ -96,8 +96,11 @@ protegido frente a las exportaciones, incluso si se selecciona su misma ruta.
 Los perfiles iniciales uniformes conservan su valor al cambiar N. Los no
 uniformes requieren un perfil explícito de la nueva malla; no se interpolan ni
 descartan silenciosamente. El editor trabaja con un circuito transitorio
-explícito: no deduce automáticamente inventarios ni condiciones iniciales de
-los bloques estacionarios del lienzo PFD. Ese adaptador sigue pendiente.
+explícito. Desde el 24 de diciembre de 2026, «Importar lienzo» deduce
+inventarios y condiciones iniciales del lienzo PFD con
+[`dynamic_pfd_network`](PFD_A_RED_TRANSITORIA.md) y muestra cada supuesto con
+su procedencia; nunca lo hace en silencio. El editor también abre casos
+[`dynamic-network/v3`](REDES_MULTIFLUIDO.md).
 
 ## CLI, exportaciones y verificación
 
