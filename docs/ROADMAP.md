@@ -446,6 +446,13 @@ que los propios documentos dejaron escritos:
   - [ ] D1.3 Reproducir un caso publicado de H^R (Smith-Van Ness-Abbott o
     Poling-Prausnitz-O'Connell con página, o NIST WebBook si la red lo
     permite).
+    *Avance 2026-12-25 (PR #NNN): comparado con datos publicados de NIST
+    WebBook en 9 fluidos. El criterio fijado antes de calcular (10 % de
+    H^R) se cumple en 4 y no en 5 (metanol, CH₄, CO₂, N₂, H₂); el absoluto
+    (0,10·RT), en los 9. No es reproducción de PR: falta un H^R publicado
+    con Peng-Robinson y su página (candidata sin verificar: tabla 13.7 de
+    Smith-Van Ness-Abbott-Swihart, 8.ª ed.). Detalle en
+    `docs/D1_ENTALPIA_RESIDUAL.md` §4.1.*
   - [ ] D1.4 Datos de ejemplos que PR delata: `hda` S-2/S-8 (líquidos
     rotulados vapor), `haber_rec` S-gases (NH₃ sobresaturado) y
     `reformer_whb` S-frio (bajo su rocío). *Requiere: Karma.*
