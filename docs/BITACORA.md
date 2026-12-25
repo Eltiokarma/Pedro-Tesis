@@ -236,3 +236,4 @@ resultado · qué quedó pendiente.
   DASSL; cinco criterios revisados con el original en `met: false`; hallazgo:
   `h_g` de la MSL no reproduce la tabla 15 de IF97 en la octava cifra (cotejo
   pendiente). Evidencia `outputs/comparacion_openmodelica_c6b.json`.
+- 2026-12-25 · B19 Editar alimentaciones y productos · PR #241 · rama `claude/keen-keller-9sos5i-ui-alimentaciones` · un extremo `<= 0` es frontera y no se valida como conexión, igual que en el solver; prueba `tests/test_ui4_alimentaciones.py` (falla en `main`, pasa aquí)
