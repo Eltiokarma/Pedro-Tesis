@@ -1,4 +1,4 @@
-# D4.4 — T de salida de separadores mecánicos y secadores
+# D4.5 — T de salida de separadores mecánicos y secadores
 
 Fecha: 2026-12-25. Origen: auditoría del solver 2, hallazgo 2, y auditoría
 del solver 1, H3 (scripts de reproducción fuera del repo).
