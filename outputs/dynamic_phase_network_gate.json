@@ -1,0 +1,1156 @@
+{
+  "schema_version": "dynamic-pressure-network-v2-verification/v1",
+  "success": true,
+  "data_kind": "synthetic_theoretical_verification",
+  "comparison_with_external_simulator_executed": false,
+  "experimental_validation": false,
+  "published_reproduction": false,
+  "checks": [
+    {
+      "name": "dome_vent_linear_pipe_quasi_analytic",
+      "passed": true,
+      "classification": "analytical_limit",
+      "reference": "dU = h_g dM integrado con T como variable independiente (Radau rtol 1e-12, derivadas de IF97 por diferencias centrales); tiempo por cuadratura dt = -dM/w(T) con la tubería lineal w = (p - p_h)/(g r)",
+      "tolerances": {
+        "relative": 1e-07,
+        "liquid_volume_m3": 1e-07,
+        "conservation_relative": 1e-10
+      },
+      "errors": {
+        "pressure_relative": 2.4180988088166865e-10,
+        "liquid_volume_m3": 8.280132135496387e-11,
+        "mass_flow_relative_to_initial": 2.6755575220313983e-09
+      },
+      "trajectory": {
+        "initial_pressure_Pa": 5999999.999999942,
+        "final_pressure_Pa": 5500018.371957213,
+        "initial_mass_flow_kg_s": 1.0197162129778599,
+        "vented_mass_kg": 14.848102898971888,
+        "flashed_liquid_kg_reference": 12.906715460617079,
+        "max_vapor_pressure_drop_ratio": 0.08333333333332452
+      },
+      "run": {
+        "summary": {
+          "success": true,
+          "status": "ok",
+          "stop_reason": "completed",
+          "final_time_s": 150.0,
+          "requested_duration_s": 150.0,
+          "final_regimes": {
+            "drum": "two_phase"
+          },
+          "phase_changes": 0,
+          "samples": 31,
+          "rhs_evaluations": 409
+        },
+        "audit": {
+          "max_relative_residual": {
+            "mass": 6.800865010107486e-16,
+            "energy": 6.74725953913835e-16
+          },
+          "max_junction_imbalance_kg_s": 0.0,
+          "peak_element_flow_kg_s": 1.0197162129778106,
+          "max_junction_imbalance_relative": 0.0,
+          "max_algebraic_iterations": 0,
+          "max_density_iterations": 2,
+          "max_vapor_pressure_drop_ratio": 0.08333333333332452,
+          "max_pump_flow_over_envelope": 0.0,
+          "min_junction_pressure_Pa": null,
+          "phase_changes": [],
+          "scope": "all vessels (water and metal); ports at pressure boundaries; heat",
+          "evaluated_at": "reported_samples_and_segment_endpoints"
+        },
+        "events": [],
+        "diagnostics": [],
+        "initializations": [
+          {
+            "time_s": 0.0,
+            "trigger": "initial",
+            "converged": true,
+            "iterations": 0,
+            "density_iterations": 2,
+            "max_junction_imbalance_kg_s": 0.0,
+            "undetermined": []
+          }
+        ],
+        "configuration_sha256": "ef364fa46bcc42bf60911c9a6a1ccaf2f1ea78d7d6f2794bb11a93a0b563abd0",
+        "solver_settings": {
+          "duration_s": 150.0,
+          "output_interval_s": 5.0,
+          "max_step_s": 5.0,
+          "rtol": 1e-10,
+          "atol_kg": 1e-08,
+          "atol_J": 0.01,
+          "method": "BDF",
+          "min_junction_pressure_Pa": 1000.0
+        }
+      }
+    },
+    {
+      "name": "dome_vent_kv_valve_quasi_analytic",
+      "passed": true,
+      "classification": "analytical_limit",
+      "reference": "dU = h_g dM integrado con T como variable independiente (Radau rtol 1e-12, derivadas de IF97 por diferencias centrales); tiempo por cuadratura dt = -dM/w(T) con la definición de Kv, w = (Kv a/3600) sqrt(1000 rho_g dp/1e5)",
+      "tolerances": {
+        "relative": 1e-07,
+        "liquid_volume_m3": 1e-07,
+        "conservation_relative": 1e-10
+      },
+      "errors": {
+        "pressure_relative": 6.371907688881954e-11,
+        "liquid_volume_m3": 2.5283219962091152e-11,
+        "mass_flow_relative_to_initial": 1.082588941848393e-09,
+        "stop_time_relative": 1.6777755390605242e-09
+      },
+      "stop_time_s": 63.65812071201243,
+      "reference_stop_time_s": 63.658120605208396,
+      "trajectory": {
+        "initial_pressure_Pa": 5999999.999999942,
+        "final_pressure_Pa": 5550000.000000002,
+        "initial_mass_flow_kg_s": 0.3271186441772874,
+        "vented_mass_kg": 13.349259758932362,
+        "flashed_liquid_kg_reference": 11.606639253365302,
+        "max_vapor_pressure_drop_ratio": 0.08333333333332452
+      },
+      "run": {
+        "summary": {
+          "success": false,
+          "status": "limit",
+          "stop_reason": "drum.minimum_pressure",
+          "final_time_s": 63.65812071201243,
+          "requested_duration_s": 150.0,
+          "final_regimes": {
+            "drum": "two_phase"
+          },
+          "phase_changes": 0,
+          "samples": 14,
+          "rhs_evaluations": 126
+        },
+        "audit": {
+          "max_relative_residual": {
+            "mass": 2.066156836680006e-16,
+            "energy": 3.448599320004046e-16
+          },
+          "max_junction_imbalance_kg_s": 0.0,
+          "peak_element_flow_kg_s": 0.32711864417727865,
+          "max_junction_imbalance_relative": 0.0,
+          "max_algebraic_iterations": 0,
+          "max_density_iterations": 2,
+          "max_vapor_pressure_drop_ratio": 0.08333333333332452,
+          "max_pump_flow_over_envelope": 0.0,
+          "min_junction_pressure_Pa": null,
+          "phase_changes": [],
+          "scope": "all vessels (water and metal); ports at pressure boundaries; heat",
+          "evaluated_at": "reported_samples_and_segment_endpoints"
+        },
+        "events": [
+          {
+            "time_s": 63.65812071201243,
+            "kind": "terminal_limit",
+            "reason": "drum.minimum_pressure"
+          }
+        ],
+        "diagnostics": [
+          "Parada terminal: drum.minimum_pressure alcanzado en t = 63.6581207 s."
+        ],
+        "initializations": [
+          {
+            "time_s": 0.0,
+            "trigger": "initial",
+            "converged": true,
+            "iterations": 0,
+            "density_iterations": 2,
+            "max_junction_imbalance_kg_s": 0.0,
+            "undetermined": []
+          }
+        ],
+        "configuration_sha256": "385c3a97251944ad08c73d17bd4f82ee3999252eecd6a90f49ae487143f35c2c",
+        "solver_settings": {
+          "duration_s": 150.0,
+          "output_interval_s": 5.0,
+          "max_step_s": 5.0,
+          "rtol": 1e-10,
+          "atol_kg": 1e-08,
+          "atol_J": 0.01,
+          "method": "BDF",
+          "min_junction_pressure_Pa": 1000.0
+        }
+      }
+    },
+    {
+      "name": "isolated_vessel_match_imposed_flows",
+      "passed": true,
+      "reference": "dynamic-phase-vessel/v1 (C5b) con los mismos caudales, calor y eventos; la red los impone con fuentes de caudal desde y hacia fronteras",
+      "tolerances": {
+        "pressure_relative": 1e-08,
+        "liquid_volume_m3": 1e-07,
+        "mass_relative": 1e-09
+      },
+      "cases": [
+        {
+          "case": "astrom_bell_drum_step",
+          "same_sample_times": true,
+          "same_stop_reason": true,
+          "stop_reason_vessel": "completed",
+          "stop_reason_network": "completed",
+          "errors": {
+            "pressure_relative": 1.370171701062492e-10,
+            "liquid_volume_m3": 1.2349303801784117e-09,
+            "mass_relative": 8.951551044137626e-16
+          },
+          "conservation_ok": true,
+          "passed": true,
+          "run": {
+            "summary": {
+              "success": true,
+              "status": "ok",
+              "stop_reason": "completed",
+              "final_time_s": 300.0,
+              "requested_duration_s": 300.0,
+              "final_regimes": {
+                "drum": "two_phase"
+              },
+              "phase_changes": 0,
+              "samples": 61,
+              "rhs_evaluations": 201
+            },
+            "audit": {
+              "max_relative_residual": {
+                "mass": 8.859255215981556e-16,
+                "energy": 2.9396758224225455e-16
+              },
+              "max_junction_imbalance_kg_s": 0.0,
+              "peak_element_flow_kg_s": 55.00000000000001,
+              "max_junction_imbalance_relative": 0.0,
+              "max_algebraic_iterations": 0,
+              "max_density_iterations": 2,
+              "max_vapor_pressure_drop_ratio": 0.0,
+              "max_pump_flow_over_envelope": 0.0,
+              "min_junction_pressure_Pa": null,
+              "phase_changes": [],
+              "scope": "all vessels (water and metal); ports at pressure boundaries; heat",
+              "evaluated_at": "reported_samples_and_segment_endpoints"
+            },
+            "events": [
+              {
+                "time_s": 10.0,
+                "kind": "input_change",
+                "changes": {
+                  "elements": {
+                    "steam": {
+                      "mass_flow_kg_s": 55.00000000000001
+                    }
+                  }
+                }
+              }
+            ],
+            "diagnostics": [],
+            "initializations": [
+              {
+                "time_s": 0.0,
+                "trigger": "initial",
+                "converged": true,
+                "iterations": 0,
+                "density_iterations": 2,
+                "max_junction_imbalance_kg_s": 0.0,
+                "undetermined": []
+              },
+              {
+                "time_s": 10.0,
+                "trigger": "event",
+                "converged": true,
+                "iterations": 0,
+                "density_iterations": 2,
+                "max_junction_imbalance_kg_s": 0.0,
+                "undetermined": []
+              }
+            ],
+            "configuration_sha256": "2f0f36173bee44219881477e01e69a3236aa110133ad859051c60e580ff5b0ce",
+            "solver_settings": {
+              "duration_s": 300.0,
+              "output_interval_s": 5.0,
+              "max_step_s": 5.0,
+              "rtol": 1e-10,
+              "atol_kg": 1e-06,
+              "atol_J": 1.0,
+              "method": "BDF",
+              "min_junction_pressure_Pa": 1000.0
+            }
+          }
+        },
+        {
+          "case": "vessel_vented_drum",
+          "same_sample_times": true,
+          "same_stop_reason": true,
+          "stop_reason_vessel": "minimum_pressure",
+          "stop_reason_network": "drum.minimum_pressure",
+          "errors": {
+            "pressure_relative": 0.0,
+            "liquid_volume_m3": 0.0,
+            "mass_relative": 0.0
+          },
+          "conservation_ok": true,
+          "passed": true,
+          "run": {
+            "summary": {
+              "success": false,
+              "status": "limit",
+              "stop_reason": "drum.minimum_pressure",
+              "final_time_s": 242.3784976072428,
+              "requested_duration_s": 300.0,
+              "final_regimes": {
+                "drum": "two_phase"
+              },
+              "phase_changes": 0,
+              "samples": 26,
+              "rhs_evaluations": 146
+            },
+            "audit": {
+              "max_relative_residual": {
+                "mass": 5.858279650255587e-16,
+                "energy": 8.724184364372934e-16
+              },
+              "max_junction_imbalance_kg_s": 0.0,
+              "peak_element_flow_kg_s": 1.0,
+              "max_junction_imbalance_relative": 0.0,
+              "max_algebraic_iterations": 0,
+              "max_density_iterations": 2,
+              "max_vapor_pressure_drop_ratio": 0.0,
+              "max_pump_flow_over_envelope": 0.0,
+              "min_junction_pressure_Pa": null,
+              "phase_changes": [],
+              "scope": "all vessels (water and metal); ports at pressure boundaries; heat",
+              "evaluated_at": "reported_samples_and_segment_endpoints"
+            },
+            "events": [
+              {
+                "time_s": 242.3784976072428,
+                "kind": "terminal_limit",
+                "reason": "drum.minimum_pressure"
+              }
+            ],
+            "diagnostics": [
+              "Parada terminal: drum.minimum_pressure alcanzado en t = 242.378498 s."
+            ],
+            "initializations": [
+              {
+                "time_s": 0.0,
+                "trigger": "initial",
+                "converged": true,
+                "iterations": 0,
+                "density_iterations": 2,
+                "max_junction_imbalance_kg_s": 0.0,
+                "undetermined": []
+              }
+            ],
+            "configuration_sha256": "75a3a10abfccdca38e46b6f60e8cf8526031ca2c6b545f175adb69ce19aa52b6",
+            "solver_settings": {
+              "duration_s": 300.0,
+              "output_interval_s": 10.0,
+              "max_step_s": 10.0,
+              "rtol": 1e-10,
+              "atol_kg": 1e-08,
+              "atol_J": 0.01,
+              "method": "BDF",
+              "min_junction_pressure_Pa": 1000.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "pumped_drum_steady_state",
+      "passed": true,
+      "classification": "analytical_limit",
+      "reference": "Q = w_s(p)(h_g(p) - h_alim) y w_bomba(p, nivel) = w_s(p) resueltas con brentq (Kv por su definición, curva de bomba en serie con la válvula, presión de fondo con la columna de vapor y líquido); después de un escalón de calor la presión sube, la bomba entrega menos y la válvula ventea más",
+      "tolerances": {
+        "steady_drift": 1e-10,
+        "element_law_relative": 1e-10,
+        "conservation_relative": 1e-10
+      },
+      "steady_state_reference": {
+        "pressure_Pa": 5753125.439180024,
+        "level_m": 1.2532533164658368,
+        "liquid_volume_m3": 5.013013265863347,
+        "steam_flow_kg_s": 5.073408594704689,
+        "feed_flow_kg_s": 5.073408594704689,
+        "temperature_K": 546.0084642713122
+      },
+      "drift_before_step": {
+        "pressure_relative": 1.9911381715680218e-14,
+        "liquid_volume_m3": 4.1744385725905886e-14,
+        "feed_flow_relative": 1.7331476838291314e-14,
+        "steam_flow_relative": 1.4040246893242054e-13
+      },
+      "response_after_step": {
+        "pressure_rise_Pa": 59009.40437783301,
+        "feed_flow_change_kg_s": -0.04564240891410698,
+        "steam_flow_change_kg_s": 0.350042472863346
+      },
+      "max_element_law_residual": 1.2559193417985668e-12,
+      "run": {
+        "summary": {
+          "success": true,
+          "status": "ok",
+          "stop_reason": "completed",
+          "final_time_s": 1000.0,
+          "requested_duration_s": 1000.0,
+          "final_regimes": {
+            "drum": "two_phase"
+          },
+          "phase_changes": 0,
+          "samples": 41,
+          "rhs_evaluations": 349
+        },
+        "audit": {
+          "max_relative_residual": {
+            "mass": 2.0623709886965827e-16,
+            "energy": 2.727848029769549e-16
+          },
+          "max_junction_imbalance_kg_s": 0.0,
+          "peak_element_flow_kg_s": 5.42348879708973,
+          "max_junction_imbalance_relative": 0.0,
+          "max_algebraic_iterations": 9,
+          "max_density_iterations": 2,
+          "max_vapor_pressure_drop_ratio": 0.08811577674408595,
+          "max_pump_flow_over_envelope": 0.005513123444701552,
+          "min_junction_pressure_Pa": 5875759.5698299175,
+          "phase_changes": [],
+          "scope": "all vessels (water and metal); ports at pressure boundaries; heat",
+          "evaluated_at": "reported_samples_and_segment_endpoints"
+        },
+        "events": [
+          {
+            "time_s": 500.0,
+            "kind": "input_change",
+            "changes": {
+              "vessels": {
+                "drum": {
+                  "heat_W": 11550000.0
+                }
+              }
+            }
+          }
+        ],
+        "diagnostics": [],
+        "initializations": [
+          {
+            "time_s": 0.0,
+            "trigger": "initial",
+            "converged": true,
+            "iterations": 9,
+            "density_iterations": 2,
+            "max_junction_imbalance_kg_s": 0.0,
+            "undetermined": []
+          },
+          {
+            "time_s": 500.0,
+            "trigger": "event",
+            "converged": true,
+            "iterations": 0,
+            "density_iterations": 1,
+            "max_junction_imbalance_kg_s": 0.0,
+            "undetermined": []
+          }
+        ],
+        "configuration_sha256": "fc73fdf2d7073ee523105a1defd58e1e4b81eceb7bee2d4cd5837506efd7c984",
+        "solver_settings": {
+          "duration_s": 1000.0,
+          "output_interval_s": 25.0,
+          "max_step_s": 25.0,
+          "rtol": 1e-10,
+          "atol_kg": 1e-06,
+          "atol_J": 1.0,
+          "method": "BDF",
+          "min_junction_pressure_Pa": 1000.0
+        }
+      }
+    },
+    {
+      "name": "flash_tank_two_vessel_network",
+      "passed": true,
+      "reference": "libro mayor global de masa y energía (recipientes, fronteras y calor); leyes de elemento recalculadas desde presiones, densidades y caudales informados; densidad de cada elemento igual a la de su nodo donante (puerto, mezcla de unión o IF97 en la frontera)",
+      "tolerances": {
+        "conservation_relative": 1e-10,
+        "junction_balance_relative": 1e-12,
+        "element_law_relative": 1e-10,
+        "density_relative": 1e-12
+      },
+      "max_relative_residual": {
+        "mass": 3.6381523336231336e-16,
+        "energy": 9.050327086961925e-16
+      },
+      "max_element_law_residual": 1.4095540688295486e-14,
+      "max_density_mismatch_relative": 0.0,
+      "flash": {
+        "blowdown_kg_s_initial": 5.203722427949424,
+        "flash_vent_kg_s_initial": 1.4348124446884551,
+        "flash_pressure_Pa_final": 481415.5443707216,
+        "drum_pressure_Pa_final": 5735154.558190949
+      },
+      "run": {
+        "summary": {
+          "success": true,
+          "status": "ok",
+          "stop_reason": "completed",
+          "final_time_s": 200.0,
+          "requested_duration_s": 200.0,
+          "final_regimes": {
+            "drum": "two_phase",
+            "flash": "two_phase"
+          },
+          "phase_changes": 0,
+          "samples": 41,
+          "rhs_evaluations": 629
+        },
+        "audit": {
+          "max_relative_residual": {
+            "mass": 3.6381523336231336e-16,
+            "energy": 9.050327086961925e-16
+          },
+          "max_junction_imbalance_kg_s": 0.0,
+          "peak_element_flow_kg_s": 5.2959383080333495,
+          "max_junction_imbalance_relative": 0.0,
+          "max_algebraic_iterations": 9,
+          "max_density_iterations": 2,
+          "max_vapor_pressure_drop_ratio": 0.07587494875259489,
+          "max_pump_flow_over_envelope": 0.005722578734032137,
+          "min_junction_pressure_Pa": 5624407.41533318,
+          "phase_changes": [],
+          "scope": "all vessels (water and metal); ports at pressure boundaries; heat",
+          "evaluated_at": "reported_samples_and_segment_endpoints"
+        },
+        "events": [
+          {
+            "time_s": 100.0,
+            "kind": "input_change",
+            "changes": {
+              "elements": {
+                "blowdown": {
+                  "opening": 0.5
+                }
+              }
+            }
+          }
+        ],
+        "diagnostics": [],
+        "initializations": [
+          {
+            "time_s": 0.0,
+            "trigger": "initial",
+            "converged": true,
+            "iterations": 9,
+            "density_iterations": 2,
+            "max_junction_imbalance_kg_s": 0.0,
+            "undetermined": []
+          },
+          {
+            "time_s": 100.0,
+            "trigger": "event",
+            "converged": true,
+            "iterations": 0,
+            "density_iterations": 1,
+            "max_junction_imbalance_kg_s": 0.0,
+            "undetermined": []
+          }
+        ],
+        "configuration_sha256": "d412487351ffa248ce916322d918775010488dcce7c849b8c0e71bf8c2f443dc",
+        "solver_settings": {
+          "duration_s": 200.0,
+          "output_interval_s": 5.0,
+          "max_step_s": 5.0,
+          "rtol": 1e-10,
+          "atol_kg": 1e-06,
+          "atol_J": 1.0,
+          "method": "BDF",
+          "min_junction_pressure_Pa": 1000.0
+        }
+      }
+    },
+    {
+      "name": "pump_fill_vapor_disappears_in_network",
+      "passed": true,
+      "reference": "en el evento, el estado bifásico y el de líquido comprimido desde el mismo (M, U) coinciden; parada terminal en la presión máxima declarada con la bomba aún bajo su cierre",
+      "tolerances": {
+        "quality": 1e-09,
+        "pressure_relative": 1e-07,
+        "temperature_K": 1e-06
+      },
+      "errors": {
+        "event_time_s": 85.5000822080421,
+        "quality_at_event": 0.0,
+        "pressure_jump_relative": 1.8653459057217036e-12,
+        "temperature_jump_K": 1.7053025658242404e-13,
+        "final_pressure_Pa": 1999999.9999998405,
+        "final_pump_flow_kg_s": 1.2290983326070835,
+        "final_pump_head_m": 154.3822676228559,
+        "shutoff_head_m": 200.0
+      },
+      "run": {
+        "summary": {
+          "success": false,
+          "status": "limit",
+          "stop_reason": "drum.maximum_pressure",
+          "final_time_s": 85.92500443289123,
+          "requested_duration_s": 400.0,
+          "final_regimes": {
+            "drum": "liquid"
+          },
+          "phase_changes": 1,
+          "samples": 20,
+          "rhs_evaluations": 201
+        },
+        "audit": {
+          "max_relative_residual": {
+            "mass": 3.9989402306067603e-16,
+            "energy": 2.7890400260010835e-16
+          },
+          "max_junction_imbalance_kg_s": 0.0,
+          "peak_element_flow_kg_s": 2.6110623421113073,
+          "max_junction_imbalance_relative": 0.0,
+          "max_algebraic_iterations": 0,
+          "max_density_iterations": 2,
+          "max_vapor_pressure_drop_ratio": 0.0,
+          "max_pump_flow_over_envelope": 0.0026196111536031406,
+          "min_junction_pressure_Pa": null,
+          "phase_changes": [
+            {
+              "time_s": 85.5000822080421,
+              "vessel": "drum",
+              "event": "vapor_disappears",
+              "from": "two_phase",
+              "to": "liquid",
+              "pressure_Pa": 433590.0627930486,
+              "temperature_K": 419.69254132826325
+            }
+          ],
+          "scope": "all vessels (water and metal); ports at pressure boundaries; heat",
+          "evaluated_at": "reported_samples_and_segment_endpoints"
+        },
+        "events": [
+          {
+            "time_s": 85.5000822080421,
+            "kind": "phase_change",
+            "vessel": "drum",
+            "event": "vapor_disappears",
+            "from": "two_phase",
+            "to": "liquid"
+          },
+          {
+            "time_s": 85.92500443289123,
+            "kind": "terminal_limit",
+            "reason": "drum.maximum_pressure"
+          }
+        ],
+        "diagnostics": [
+          "Parada terminal: drum.maximum_pressure alcanzado en t = 85.9250044 s."
+        ],
+        "initializations": [
+          {
+            "time_s": 0.0,
+            "trigger": "initial",
+            "converged": true,
+            "iterations": 0,
+            "density_iterations": 2,
+            "max_junction_imbalance_kg_s": 0.0,
+            "undetermined": []
+          },
+          {
+            "time_s": 85.5000822080421,
+            "trigger": "phase_change",
+            "converged": true,
+            "iterations": 0,
+            "density_iterations": 1,
+            "max_junction_imbalance_kg_s": 0.0,
+            "undetermined": []
+          }
+        ],
+        "configuration_sha256": "d362612497ae31cb1f3d6bc1e077710563c9f97c2a2d5f47c33421181d0e3492",
+        "solver_settings": {
+          "duration_s": 400.0,
+          "output_interval_s": 5.0,
+          "max_step_s": 5.0,
+          "rtol": 1e-10,
+          "atol_kg": 1e-08,
+          "atol_J": 0.01,
+          "method": "BDF",
+          "min_junction_pressure_Pa": 1000.0
+        }
+      }
+    },
+    {
+      "name": "bdf_radau_and_refinement",
+      "passed": true,
+      "reference": "misma referencia cuasi-analítica; BDF y Radau con rtol 1e-6 frente a BDF rtol 1e-10",
+      "tolerances": {
+        "each_method_error": 0.0001,
+        "refinement_reduction": 5.0,
+        "refinement_floor": 1e-09
+      },
+      "cases": [
+        {
+          "case": "vent_pipe",
+          "runs": [
+            {
+              "method": "BDF",
+              "error": 1.0692939704092371e-07,
+              "conservation_ok": true,
+              "stop_reason": "completed",
+              "summary": {
+                "success": true,
+                "status": "ok",
+                "stop_reason": "completed",
+                "final_time_s": 150.0,
+                "requested_duration_s": 150.0,
+                "final_regimes": {
+                  "drum": "two_phase"
+                },
+                "phase_changes": 0,
+                "samples": 31,
+                "rhs_evaluations": 167
+              },
+              "audit": {
+                "max_relative_residual": {
+                  "mass": 1.8465924861881252e-16,
+                  "energy": 8.171680997400891e-16
+                },
+                "max_junction_imbalance_kg_s": 0.0,
+                "peak_element_flow_kg_s": 1.0197162129778106,
+                "max_junction_imbalance_relative": 0.0,
+                "max_algebraic_iterations": 0,
+                "max_density_iterations": 2,
+                "max_vapor_pressure_drop_ratio": 0.08333333333332452,
+                "max_pump_flow_over_envelope": 0.0,
+                "min_junction_pressure_Pa": null,
+                "phase_changes": [],
+                "scope": "all vessels (water and metal); ports at pressure boundaries; heat",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [],
+              "diagnostics": [],
+              "initializations": [
+                {
+                  "time_s": 0.0,
+                  "trigger": "initial",
+                  "converged": true,
+                  "iterations": 0,
+                  "density_iterations": 2,
+                  "max_junction_imbalance_kg_s": 0.0,
+                  "undetermined": []
+                }
+              ],
+              "configuration_sha256": "da300e4498dd1f4be0c07b8109e23d9186a57a7076eeebd05c0aed5d0a4b188c",
+              "solver_settings": {
+                "duration_s": 150.0,
+                "output_interval_s": 5.0,
+                "max_step_s": 5.0,
+                "rtol": 1e-06,
+                "atol_kg": 1e-08,
+                "atol_J": 0.01,
+                "method": "BDF",
+                "min_junction_pressure_Pa": 1000.0
+              }
+            },
+            {
+              "method": "Radau",
+              "error": 7.531098720975707e-09,
+              "conservation_ok": true,
+              "stop_reason": "completed",
+              "summary": {
+                "success": true,
+                "status": "ok",
+                "stop_reason": "completed",
+                "final_time_s": 150.0,
+                "requested_duration_s": 150.0,
+                "final_regimes": {
+                  "drum": "two_phase"
+                },
+                "phase_changes": 0,
+                "samples": 31,
+                "rhs_evaluations": 383
+              },
+              "audit": {
+                "max_relative_residual": {
+                  "mass": 3.3328742433639335e-16,
+                  "energy": 2.324056063480987e-16
+                },
+                "max_junction_imbalance_kg_s": 0.0,
+                "peak_element_flow_kg_s": 1.0197162129778106,
+                "max_junction_imbalance_relative": 0.0,
+                "max_algebraic_iterations": 0,
+                "max_density_iterations": 2,
+                "max_vapor_pressure_drop_ratio": 0.08333333333332452,
+                "max_pump_flow_over_envelope": 0.0,
+                "min_junction_pressure_Pa": null,
+                "phase_changes": [],
+                "scope": "all vessels (water and metal); ports at pressure boundaries; heat",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [],
+              "diagnostics": [],
+              "initializations": [
+                {
+                  "time_s": 0.0,
+                  "trigger": "initial",
+                  "converged": true,
+                  "iterations": 0,
+                  "density_iterations": 2,
+                  "max_junction_imbalance_kg_s": 0.0,
+                  "undetermined": []
+                }
+              ],
+              "configuration_sha256": "e193b9ac25f5d0dd52af7326e332e1ef972964d3551d55fe766253a970a2591e",
+              "solver_settings": {
+                "duration_s": 150.0,
+                "output_interval_s": 5.0,
+                "max_step_s": 5.0,
+                "rtol": 1e-06,
+                "atol_kg": 1e-08,
+                "atol_J": 0.01,
+                "method": "Radau",
+                "min_junction_pressure_Pa": 1000.0
+              }
+            },
+            {
+              "method": "refined",
+              "error": 2.4180988088166865e-10,
+              "conservation_ok": true,
+              "stop_reason": "completed",
+              "summary": {
+                "success": true,
+                "status": "ok",
+                "stop_reason": "completed",
+                "final_time_s": 150.0,
+                "requested_duration_s": 150.0,
+                "final_regimes": {
+                  "drum": "two_phase"
+                },
+                "phase_changes": 0,
+                "samples": 31,
+                "rhs_evaluations": 409
+              },
+              "audit": {
+                "max_relative_residual": {
+                  "mass": 6.800865010107486e-16,
+                  "energy": 6.74725953913835e-16
+                },
+                "max_junction_imbalance_kg_s": 0.0,
+                "peak_element_flow_kg_s": 1.0197162129778106,
+                "max_junction_imbalance_relative": 0.0,
+                "max_algebraic_iterations": 0,
+                "max_density_iterations": 2,
+                "max_vapor_pressure_drop_ratio": 0.08333333333332452,
+                "max_pump_flow_over_envelope": 0.0,
+                "min_junction_pressure_Pa": null,
+                "phase_changes": [],
+                "scope": "all vessels (water and metal); ports at pressure boundaries; heat",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [],
+              "diagnostics": [],
+              "initializations": [
+                {
+                  "time_s": 0.0,
+                  "trigger": "initial",
+                  "converged": true,
+                  "iterations": 0,
+                  "density_iterations": 2,
+                  "max_junction_imbalance_kg_s": 0.0,
+                  "undetermined": []
+                }
+              ],
+              "configuration_sha256": "ef364fa46bcc42bf60911c9a6a1ccaf2f1ea78d7d6f2794bb11a93a0b563abd0",
+              "solver_settings": {
+                "duration_s": 150.0,
+                "output_interval_s": 5.0,
+                "max_step_s": 5.0,
+                "rtol": 1e-10,
+                "atol_kg": 1e-08,
+                "atol_J": 0.01,
+                "method": "BDF",
+                "min_junction_pressure_Pa": 1000.0
+              }
+            }
+          ],
+          "refinement_ok": true
+        },
+        {
+          "case": "vent_valve",
+          "runs": [
+            {
+              "method": "BDF",
+              "error": 6.040123473223499e-09,
+              "conservation_ok": true,
+              "stop_reason": "drum.minimum_pressure",
+              "summary": {
+                "success": false,
+                "status": "limit",
+                "stop_reason": "drum.minimum_pressure",
+                "final_time_s": 63.65811274185544,
+                "requested_duration_s": 150.0,
+                "final_regimes": {
+                  "drum": "two_phase"
+                },
+                "phase_changes": 0,
+                "samples": 14,
+                "rhs_evaluations": 83
+              },
+              "audit": {
+                "max_relative_residual": {
+                  "mass": 1.7114759628085064e-16,
+                  "energy": 1.4993910086974113e-16
+                },
+                "max_junction_imbalance_kg_s": 0.0,
+                "peak_element_flow_kg_s": 0.32711864417727865,
+                "max_junction_imbalance_relative": 0.0,
+                "max_algebraic_iterations": 0,
+                "max_density_iterations": 2,
+                "max_vapor_pressure_drop_ratio": 0.08333333333332452,
+                "max_pump_flow_over_envelope": 0.0,
+                "min_junction_pressure_Pa": null,
+                "phase_changes": [],
+                "scope": "all vessels (water and metal); ports at pressure boundaries; heat",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [
+                {
+                  "time_s": 63.65811274185544,
+                  "kind": "terminal_limit",
+                  "reason": "drum.minimum_pressure"
+                }
+              ],
+              "diagnostics": [
+                "Parada terminal: drum.minimum_pressure alcanzado en t = 63.6581127 s."
+              ],
+              "initializations": [
+                {
+                  "time_s": 0.0,
+                  "trigger": "initial",
+                  "converged": true,
+                  "iterations": 0,
+                  "density_iterations": 2,
+                  "max_junction_imbalance_kg_s": 0.0,
+                  "undetermined": []
+                }
+              ],
+              "configuration_sha256": "e992569e45b6eb852eb618271cc75be1f14d8560a4494257e0b51d6faac1e1e2",
+              "solver_settings": {
+                "duration_s": 150.0,
+                "output_interval_s": 5.0,
+                "max_step_s": 5.0,
+                "rtol": 1e-06,
+                "atol_kg": 1e-08,
+                "atol_J": 0.01,
+                "method": "BDF",
+                "min_junction_pressure_Pa": 1000.0
+              }
+            },
+            {
+              "method": "Radau",
+              "error": 3.5592726954779237e-10,
+              "conservation_ok": true,
+              "stop_reason": "drum.minimum_pressure",
+              "summary": {
+                "success": false,
+                "status": "limit",
+                "stop_reason": "drum.minimum_pressure",
+                "final_time_s": 63.65812105417869,
+                "requested_duration_s": 150.0,
+                "final_regimes": {
+                  "drum": "two_phase"
+                },
+                "phase_changes": 0,
+                "samples": 14,
+                "rhs_evaluations": 131
+              },
+              "audit": {
+                "max_relative_residual": {
+                  "mass": 1.8916313273146649e-16,
+                  "energy": 2.0991474121763758e-16
+                },
+                "max_junction_imbalance_kg_s": 0.0,
+                "peak_element_flow_kg_s": 0.32711864417727865,
+                "max_junction_imbalance_relative": 0.0,
+                "max_algebraic_iterations": 0,
+                "max_density_iterations": 2,
+                "max_vapor_pressure_drop_ratio": 0.08333333333332452,
+                "max_pump_flow_over_envelope": 0.0,
+                "min_junction_pressure_Pa": null,
+                "phase_changes": [],
+                "scope": "all vessels (water and metal); ports at pressure boundaries; heat",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [
+                {
+                  "time_s": 63.65812105417869,
+                  "kind": "terminal_limit",
+                  "reason": "drum.minimum_pressure"
+                }
+              ],
+              "diagnostics": [
+                "Parada terminal: drum.minimum_pressure alcanzado en t = 63.6581211 s."
+              ],
+              "initializations": [
+                {
+                  "time_s": 0.0,
+                  "trigger": "initial",
+                  "converged": true,
+                  "iterations": 0,
+                  "density_iterations": 2,
+                  "max_junction_imbalance_kg_s": 0.0,
+                  "undetermined": []
+                }
+              ],
+              "configuration_sha256": "99860ea34fe5247d05e390cf1f0460feb01f0552d1a6fe78e9b1e954597059a8",
+              "solver_settings": {
+                "duration_s": 150.0,
+                "output_interval_s": 5.0,
+                "max_step_s": 5.0,
+                "rtol": 1e-06,
+                "atol_kg": 1e-08,
+                "atol_J": 0.01,
+                "method": "Radau",
+                "min_junction_pressure_Pa": 1000.0
+              }
+            },
+            {
+              "method": "refined",
+              "error": 6.371907688881954e-11,
+              "conservation_ok": true,
+              "stop_reason": "drum.minimum_pressure",
+              "summary": {
+                "success": false,
+                "status": "limit",
+                "stop_reason": "drum.minimum_pressure",
+                "final_time_s": 63.65812071201243,
+                "requested_duration_s": 150.0,
+                "final_regimes": {
+                  "drum": "two_phase"
+                },
+                "phase_changes": 0,
+                "samples": 14,
+                "rhs_evaluations": 126
+              },
+              "audit": {
+                "max_relative_residual": {
+                  "mass": 2.066156836680006e-16,
+                  "energy": 3.448599320004046e-16
+                },
+                "max_junction_imbalance_kg_s": 0.0,
+                "peak_element_flow_kg_s": 0.32711864417727865,
+                "max_junction_imbalance_relative": 0.0,
+                "max_algebraic_iterations": 0,
+                "max_density_iterations": 2,
+                "max_vapor_pressure_drop_ratio": 0.08333333333332452,
+                "max_pump_flow_over_envelope": 0.0,
+                "min_junction_pressure_Pa": null,
+                "phase_changes": [],
+                "scope": "all vessels (water and metal); ports at pressure boundaries; heat",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [
+                {
+                  "time_s": 63.65812071201243,
+                  "kind": "terminal_limit",
+                  "reason": "drum.minimum_pressure"
+                }
+              ],
+              "diagnostics": [
+                "Parada terminal: drum.minimum_pressure alcanzado en t = 63.6581207 s."
+              ],
+              "initializations": [
+                {
+                  "time_s": 0.0,
+                  "trigger": "initial",
+                  "converged": true,
+                  "iterations": 0,
+                  "density_iterations": 2,
+                  "max_junction_imbalance_kg_s": 0.0,
+                  "undetermined": []
+                }
+              ],
+              "configuration_sha256": "385c3a97251944ad08c73d17bd4f82ee3999252eecd6a90f49ae487143f35c2c",
+              "solver_settings": {
+                "duration_s": 150.0,
+                "output_interval_s": 5.0,
+                "max_step_s": 5.0,
+                "rtol": 1e-10,
+                "atol_kg": 1e-08,
+                "atol_J": 0.01,
+                "method": "BDF",
+                "min_junction_pressure_Pa": 1000.0
+              }
+            }
+          ],
+          "refinement_ok": true
+        }
+      ]
+    },
+    {
+      "name": "incompatible_specifications_rejected",
+      "passed": true,
+      "cases": [
+        {
+          "case": "domo (vapor) unido a una frontera de líquido",
+          "rejected": true,
+          "error": "SpecificationError",
+          "message": "Incompatible: ['discharge', 'drum.bottom', 'drum.top', 'feedwater', 'header'] une nodos de vapor y de líquido (['drum.top', 'header'] con ['drum.bottom', 'feedwater']); no hay elemento de cambio de fase en la red."
+        },
+        {
+          "case": "bomba en una zona de vapor",
+          "rejected": true,
+          "error": "SpecificationError",
+          "message": "Incompatible: la bomba bad está en una zona de vapor (una bomba de líquido no comprime vapor)."
+        },
+        {
+          "case": "caudales impuestos sin salida en una unión (sobredeterminado)",
+          "rejected": true,
+          "error": "SpecificationError",
+          "message": "Sobredeterminado: los caudales impuestos en ['dead_end'] no se pueden balancear (neto 1 kg/s) y esas presiones no tienen referencia."
+        },
+        {
+          "case": "unión sin referencia de presión (subdeterminado)",
+          "rejected": true,
+          "error": "SpecificationError",
+          "message": "Subdeterminado: las presiones de [['j1', 'j2']] no tienen referencia (ningún recipiente ni frontera unido por tubería, válvula o bomba)."
+        },
+        {
+          "case": "unión suelta, sin elementos",
+          "rejected": true,
+          "error": "SpecificationError",
+          "message": "Subdeterminado: nodos sin elementos ['loose']; su presión no está definida."
+        },
+        {
+          "case": "válvula cerrada por evento que deja un caudal impuesto sin salida",
+          "rejected": true,
+          "error": "SpecificationError",
+          "message": "Sobredeterminado en t = 600 s: con las válvulas cerradas, los caudales impuestos en ['j1'] no tienen salida (neto 1 kg/s)."
+        },
+        {
+          "case": "frontera de vapor declarada con (p, T) de líquido",
+          "rejected": true,
+          "error": "ValueError",
+          "message": "header: (p, T) no está en la región IF97 de vapor (líquido subenfriado: región 1; vapor sobrecalentado: región 2)."
+        },
+        {
+          "case": "esquema v1 en el simulador v2",
+          "rejected": true,
+          "error": "ValueError",
+          "message": "schema_version: se requiere dynamic-pressure-network/v2 (la v1 la simula dynamic_pressure_network)."
+        },
+        {
+          "case": "puerto de recipiente inexistente",
+          "rejected": true,
+          "error": "ValueError",
+          "message": "steam_valve: source inexistente 'drum.side'; debe ser un nodo declarado (unión, frontera o puerto <recipiente>.top / <recipiente>.bottom)."
+        },
+        {
+          "case": "campo desconocido en el recipiente",
+          "rejected": true,
+          "error": "ValueError",
+          "message": "vessels: faltan []; claves desconocidas ['swell']."
+        }
+      ]
+    }
+  ]
+}

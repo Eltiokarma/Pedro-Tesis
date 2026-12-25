@@ -186,4 +186,23 @@ resultado · qué quedó pendiente.
   jacobiana por diferencias con arranque en caliente rompía la conservación
   (1,4 % con BDF rtol 1e-6), corregido con memoria por nivel · pendiente:
   cambio de fase (C5b), red mallada publicada, inercia del fluido.
+- 2026-12-24 · C5b (cambio de fase) · PR #181 · `dynamic-phase-vessel/v1`:
+  recipiente rígido de agua en equilibrio líquido-vapor con IF97, estados
+  (M, U), eventos de fase explícitos (secado, desaparición/aparición de vapor,
+  condensación); gate 9/9 (tiempos de frontera cerrados 9e-16, venteo
+  adiabático contra integración en T 6,7e-9 con flash 86,5 % del vapor
+  venteado, domo de Åström y Bell en (V_w, p) 1,5e-10, conservación ≤ 1e-15);
+  Gibbs y Clapeyron miden la consistencia interna de IF97 (5e-6, 1,4e-4), que
+  el modelo no usa · pendiente: acoplar el recipiente a la red de presiones,
+  cotejar Åström y Bell con la fuente, «swell», región 3.
+- 2026-12-24 · C5c (recipiente bifásico en la red de presiones) · PR #185 ·
+  `dynamic-pressure-network/v2` (`dynamic_phase_network.py`): recipientes de
+  C5b como referencias de presión con puertos de domo (vapor) y fondo
+  (líquido), leyes de v1 por unidad de peso del fluido donante, índice 1 con
+  punto fijo de densidades aguas arriba; gate 8/8 (venteo por tubería 2,4e-10
+  y por válvula Kv 6,4e-11 contra cuadratura, recipiente aislado 1,4e-10,
+  estacionario de domo con bomba 2e-14, tanque flash con leyes recalculadas
+  1,4e-14, conservación ≤ 9e-16); v1 de la red y del recipiente sin cambios;
+  C5 cerrado · pendiente: lazo de vapor (A9), flujo crítico del vapor, flash
+  en las líneas, cotejo de Åström y Bell, «swell», región 3.
 - 2026-12-25 · A8 `sugar` con lazo de vapor real · PR #PRNUM · rama `claude/zealous-johnson-qqt4r9-a8-sugar` (depende de #196 y #198) · ejemplo nuevo `lazo_vapor_azucar` (golden de `sugar` intacto): caldera a gas (supuesto, sin bagazo con balance), escape 2,513 bar a, cuádruple efecto con vahos a la calandria siguiente, sangría de vahos 1 a R-101 y tacho, flash del primer efecto a los vahos, trampas + mirillas, DA con makeup automático; los factores de EV-101…103 (fsolve en `tools/a8_lazo_azucar.py`, producto igual al de `sugar`) cierran el acople y los productos salen idénticos; `ok` sin advertencias; makeup 3 471,8 kg/h = purga 1 351,3 + venteo 1,8 + no retornado 1 252,1 + revaporizado 866,6; vapor vivo 25 910 contra 72 905 kg/h sin integrar (−64,5 %), economía 2,22; el inspector ya no marca error de balance en usuarios de vapor por entalpía y `dof_audit` conoce el par de servicio por entalpía y el tanque flash; gates 67/67 · pendiente: modo de evaporador por calor, bagazo y cogeneración (Karma), `beer` y `double_effect`.
