@@ -32,6 +32,7 @@ validación experimental.
 | 15 | [Red de presiones con recipientes bifásicos](CAMBIO_DE_FASE.md#acople-a-la-red-de-presiones-c5c) (C5c) | #185 | `dynamic_phase_network.py` (`dynamic-pressure-network/v2`), `dynamic_phase_network_examples.py` | `gate_dynamic_phase_network.py` | `test_dynamic_phase_network*.py` |
 | 16 | [Dos corrientes con pared dominante](INTERCAMBIADOR_DOS_CORRIENTES.md) (C2, avance) | #174 | `dynamic_heat_exchanger_two_stream.py` (sobre `dynamic_heat_exchanger.py` sin cambios), datos en `data/two_stream_examples/` | `gate_dynamic_heat_exchanger_two_stream.py` | `test_dynamic_heat_exchanger_two_stream*.py` |
 | 17 | [Comparación contra OpenModelica](COMPARACION_OPENMODELICA.md) (C6) | #172 | `comparacion_simuladores/openmodelica/*.mo`, `tools/comparar_openmodelica.py` (sobre las redes v1 y el intercambiador sin cambios) | el propio script (omite sin `omc`) | `test_comparacion_openmodelica.py` |
+| 18 | [Comparación contra OpenModelica ampliada](COMPARACION_OPENMODELICA.md#c6b-presiones-nodales-reactor-gravedad-y-recipiente-bifásico) (C6b) | #PENDIENTE | `comparacion_simuladores/openmodelica/{Presion,Reactor,Gravedad,Recipiente}*.mo`, `tools/comparar_openmodelica_c6b.py` (sobre presiones v1, reactor, gravedad y recipiente sin cambios) | el propio script (omite sin `omc`; el recipiente necesita la MSL) | `test_comparacion_openmodelica_c6b.py` |
 
 La auditoría física industrial (#151) corrigió balances del motor
 **estacionario**; no es parte del transitorio, pero es la base de la que este

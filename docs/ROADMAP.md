@@ -466,6 +466,15 @@ que los propios documentos dejaron escritos:
   3,7e-5 K nominal y 1,2e-7 K con tolerancias estrictas
   (`docs/COMPARACION_OPENMODELICA.md`). Falta: v2/v3, gravedad, reactor y el
   ejemplo MSL con componentes de biblioteca. PR #172.
+  - [x] ✅ 2026-12-25 C6b Comparación contra OpenModelica ampliada a la red de
+    presiones v1, el reactor, la red por gravedad y el recipiente bifásico
+    (IF97 de la MSL 4.1.0): nueve casos con IDA y DASSL, entre ellos una
+    planta con bomba, válvulas, gas cerrado y tres eventos, y un ciclo
+    límite (periodo igual a 6e-9 relativo); cinco criterios revisados tras
+    ver resultados, con el original en `met: false`; el recipiente queda en
+    un piso de propiedades de ~5e-6 K (`h_g` de la MSL difiere ~0,1 J/kg de
+    la tabla 15 de IF97). Falta: cambios de régimen del recipiente y la red
+    v2. PR #PENDIENTE.
 
 ## 6. Frente D — Límites del motor estacionario
 

@@ -203,3 +203,11 @@ resultado · qué quedó pendiente.
   rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
   lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
   intercambiador de dos corrientes como componente distribuido (hoy agrupado).
+- 2026-12-25 · C6b (comparación contra OpenModelica ampliada) · PR #PENDIENTE ·
+  presiones nodales v1 (dos tanques; planta con bomba, válvulas, gas cerrado
+  y eventos), reactor (Seborg, lote adiabático, ciclo límite), gravedad
+  (cuádruple tanque, mezcla) y recipiente bifásico con IF97 de la MSL 4.1.0
+  (instalada desde la caché apt `omlibrary`); nueve casos pasan con IDA y
+  DASSL; cinco criterios revisados con el original en `met: false`; hallazgo:
+  `h_g` de la MSL no reproduce la tabla 15 de IF97 en la octava cifra (cotejo
+  pendiente). Evidencia `outputs/comparacion_openmodelica_c6b.json`.
