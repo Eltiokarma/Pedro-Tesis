@@ -636,6 +636,42 @@ Siguen abiertas:
   estándar. ¿Hace falta dimensionar también PSV de gas, líquido o dos
   fases, o válvulas de fuelle balanceado (K_b del fabricante)? Hoy solo
   vapor de agua con K_b = 1.
+- D3.6, separadores que dejan el gas sobresaturado y vapor bajo su
+  saturación (diseño medido en `docs/DISENO_D3_6.md`, 2026-12-25; scripts
+  en `tools/diseno/`). Recomendaciones, cada una por decidir:
+  - **Detector (D-b).** La cota ideal y·P ≤ Psat marca gases que un flash
+    Peng-Robinson del solver ya dejó en equilibrio (factor de realce a
+    alta presión): en `industrial`, 4 de los 6 avisos (V-201 y sus
+    destinos) son falsos. Se recomienda no contradecir al flash; está
+    implementado aparte, en la rama
+    `claude/zealous-johnson-qqt4r9-d3-6-detector`.
+  - **`hno3` (N1).** Repartir el agua de V-201 por Dalton e IF97 (y
+    corregir A8): pasa a `ok`, el producto no cambia y V-201 deja de
+    revaporizar 41,8 kW. ¿Se aplica?
+  - **`smr_eq`.** S-vapor a 300 °C (supuesto de diseño, 36 K sobre el
+    rocío de la mezcla) y S-mix libre: pasa a `ok`. ¿Se aplica? Ampliar el
+    detector a corrientes con solo `main_component` marcaría además
+    `pineapple`.
+  - **`boiler_ft` (B).** Vapor saturado a 10 bar, 6 MW fijos (el rótulo
+    del ejemplo), caudal 2,567 kg/s y BFW a 1,3 bar (supuesto): sin
+    `phase_saturation`. ¿Es el dato el duty (B) o el caudal (A, 6,67 MW)?
+  - **`haber_rec`.** V-101 como flash PR a 40 °C, con la convergencia del
+    lazo (hoy da `error` con 30 iteraciones; converge con 400), en un PR
+    propio; si no, aceptar el aviso como límite didáctico. ¿Cuál?
+  - **`industrial`, gas fresco.** Aceptar ahora el aviso de S-2/S-3
+    (real) y abrir una tarea para el separador de condensado tras E-101,
+    la especificación de T-201 y la convergencia del reciclo. ¿De acuerdo?
+- A2.3, líquido de agua pura por IF97 (diseño medido en
+  `docs/DISENO_A2_3.md`, 2026-12-25; scripts en `tools/diseno/`). Se
+  recomienda E1 + R1 + P2 en un PR: rama líquida IF97 del agua pura con
+  p_ef = máx(p, p_sat(T)), H_REF sin cambio, bombas de agua pura con T de
+  salida por balance y la torre pasando la presión. Mueve 20 de 66
+  goldens sin cambiar ningún estado (no «todos los ejemplos con agua de
+  enfriamiento»: solo 4 lo son por eso). Antes de mergear: resolver el
+  desbalance de masa que aparece en DSH-101 de `lazo_vapor_lacteo`,
+  decidir los 4 equipos pasivos con T fijada a ambos lados (el mayor,
+  PCV-306 de `industrial`, −1,32 kW) y reescribir
+  `tests/test_water_if97.py` contra IF97. ¿Se aprueba ese alcance?
 
 ## 9. Ritual diario sugerido para el agente
 
