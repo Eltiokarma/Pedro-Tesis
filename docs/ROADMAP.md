@@ -525,6 +525,19 @@ que los propios documentos dejaron escritos:
     se marca «parcial» y dice cuál y qué fracción quedó fuera. S-slurry:
     M = 20,54 g/mol, Cp = 3,681 kJ/(kg·K) (el del solver); ρ y μ, parciales
     (sin dato para la caliza, 15 %). Ningún golden se mueve.
+- [x] ✅ 2026-12-25 (PR #N1) **D5** OPEX doble entre `opex_extras` y los
+  servicios que el solver calcula desde los duties (auditoría 3, hallazgo
+  5). Criterio: un servicio con su consumidor dibujado lo cobra el duty; un
+  extra que declara `"utility"` y repite ese servicio se omite con aviso
+  `opex_overlap` (warning), uno que solo lo sugiere por el nombre se
+  informa (info) y `"complementa_duties"` marca lo no dibujado. Siete
+  ejemplos dejan de declarar el extra repetido (`ethylene_crk` CUT 53 145
+  → 9 945 USD/año, `dist_eth_az` 78 850 → 14 850, `urea` 67 670 → 29 270,
+  `ethane_pfr`, `glass`, `nuclear`, `hno3`); ningún estado ni golden
+  cambia. Detalle en `docs/D5_OPEX_DOBLE.md`.
+  - [ ] D5.1 Conciliar los extras que quedan como `info`: `talara`,
+    `leche_gloria`, `desal`, `cement` y `rankine` (este, después de
+    PR #194). *Requiere: Karma.*
 
 ## 7. Visión (no es plan todavía)
 
@@ -622,6 +635,15 @@ Siguen abiertas:
     espera al frente de costos fuera de rango?
   - **Vapor de `leche_gloria`.** Su `opex_extras` dice 15 000 t/año de
     vapor; este lazo da 1 168 t/año sin los evaporadores. ¿Se concilia?
+- OPEX doble (D5, 2026-12-25, PR #N1): quedan extras que el nombre señala
+  como posible doble cobro y que cubren más de lo dibujado (tabla en
+  `docs/D5_OPEX_DOBLE.md`). `talara`: vapor de cogeneración 66 M USD/año
+  frente a 3,4 M que el solver cobra a sus consumidores dibujados; `desal`:
+  6 M frente a 7 274; `leche_gloria`: vapor 225 000 frente a 62 060 y
+  electricidad 72 000 frente a 764; `cement`: el horno paga gas natural
+  desde su duty y el extra, coque y biomasa. ¿Se reduce cada extra a lo no
+  dibujado, se quita, o se marca `complementa_duties`? En `cement`, ¿qué
+  combustible manda?
 - PSV (A6.1): ¿se habilitan en la red de las sesiones los manuales de
   fabricantes (emerson.com, spiraxsarco.com) o se consigue una copia de
   API 520 Parte I? Hoy la ecuación, la tabla K_SH y el ejemplo verificado

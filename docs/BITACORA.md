@@ -159,3 +159,4 @@ resultado · qué quedó pendiente.
   detectado en los 5 (criterio original ×10 con `met: false` en EnergyPlus);
   sin omc el script informa «omitido» · pendiente: v2/v3, gravedad, reactor,
   ejemplo MSL con componentes y trabajo de CI con omc.
+- 2026-12-25 · D5 OPEX doble (auditoría 3, hallazgo 5) · PR #N1 · rama `claude/zealous-johnson-qqt4r9-opex-doble` · un extra de servicios que declara `"utility"` y repite un servicio que el solver ya cobra desde un duty se omite con aviso `opex_overlap` (warning); por nombre, solo `info`; `"complementa_duties"` marca lo no dibujado; 7 ejemplos dejan de declarar el extra repetido (CUT de `ethylene_crk` 53 145 → 9 945, `dist_eth_az` 78 850 → 14 850, `urea` 67 670 → 29 270 USD/año; también `ethane_pfr`, `glass`, `nuclear`, `hno3`), ningún estado ni golden cambia; tabla en `docs/D5_OPEX_DOBLE.md` · pendiente para Karma (D5.1, §8): `talara`, `leche_gloria`, `desal`, `cement`; `rankine` espera a #194.

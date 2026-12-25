@@ -107,7 +107,8 @@ class AuditReport:
         lines = [f"Auditoría de consistencia ({self.n_errors} errores, "
                  f"{self.n_warnings} warnings, {self.n_infos} infos):"]
         for cat in ('phase', 'phase_saturation', 'component_balance', 'component_balance_strict',
-                    'pressure_source', 'pseudo', 'redundant_lock', 'model_scope'):
+                    'pressure_source', 'pseudo', 'redundant_lock', 'model_scope',
+                    'opex_overlap'):
             cat_f = self.by_category(cat)
             if not cat_f:
                 continue
@@ -1036,6 +1037,34 @@ def _audit_thermal_availability(fs, findings):
                 data={"streams": affected}))
 
 
+def _audit_opex_overlap(fs, findings):
+    """opex_extras que repiten un servicio que el solver ya cobra desde los
+    duties (auditoría 3, hallazgo 5; criterio en flowsheet_export, sección
+    «Conciliación opex_extras»).  Declarado con "utility" → el extra se
+    omite del OPEX y se avisa (warning); inferido del nombre → info."""
+    if not getattr(fs, "opex_extras", None):
+        return
+    import flowsheet_export as _fx
+    for o in _fx.opex_extra_overlaps(fs):
+        blocks = ", ".join(o["blocks"][:6])
+        if o["declared"]:
+            findings.append(AuditFinding(
+                category="opex_overlap", severity="warning",
+                target_kind="flowsheet", target_name=o["name"],
+                message=(f"opex_extra «{o['name']}» omitido del OPEX: el "
+                         f"servicio {o['family']} ya se cobra desde el duty "
+                         f"de {blocks}."),
+                data=dict(o)))
+        else:
+            findings.append(AuditFinding(
+                category="opex_overlap", severity="info",
+                target_kind="flowsheet", target_name=o["name"],
+                message=(f"opex_extra «{o['name']}» parece repetir el "
+                         f"servicio {o['family']} que el solver ya cobra "
+                         f"desde el duty de {blocks}; posible doble cobro."),
+                data=dict(o)))
+
+
 _CRACKING_WORDS = ("fcc", "fck", "crack", "craqueo", "coqu", "coker",
                    "visbreak", "viscorreduc")
 _FUSION_WORDS = ("fusion", "fusión", "vidrio", "glass", "melt")
@@ -1065,6 +1094,7 @@ def audit_flowsheet(fs) -> AuditReport:
     _audit_pressure_source(fs, findings)
     _audit_pseudo(fs, findings)
     _audit_redundant_locks(fs, findings)
+    _audit_opex_overlap(fs, findings)
     for block in fs.blocks.values():
         if getattr(block, "lumped_yield_active", False):
             findings.append(AuditFinding(

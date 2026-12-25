@@ -1165,6 +1165,7 @@
  },
  "opex_extras": [
   {
+   "complementa_duties": "electrólisis de la celda: no es un duty del PFD; las bombas se cobran aparte",
    "flowrate": 1520000.0,
    "name": "Energía eléctrica celda (2.5 kWh/kg Cl₂)",
    "price_usd_per_unit": 0.08,
