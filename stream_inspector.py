@@ -74,6 +74,9 @@ PHASE_LABEL = {
     "two_phase": "2-φ", "": "—",
 }
 
+# formato del campo editable de caudal: pinta y vuelve a leer sin redondear
+FMT_CAUDAL = "{:.10g}"
+
 ROLES = ["internal", "feed", "product", "utility", "waste"]
 
 def role_style(role: str) -> Tuple[str, str, str]:
@@ -995,6 +998,18 @@ class StreamInspectorPanel(QWidget):
             help_text="Fijá lo que conocés; el solver calcula el resto. "
                       "Tocá el toggle para alternar spec/auto."))
 
+        # Caudal másico — editable como T y P.  Fijarlo es lo que le da al
+        # solver el dato de entrada en una corriente de alimentación.
+        m = float(getattr(s, "mass_flow", 0.0) or 0.0)
+        fijo = bool(getattr(s, "mass_flow_locked", False))
+        sf_m = SpecField(
+            value=FMT_CAUDAL.format(funits.conv_flow(m)) if (m or fijo) else "",
+            unit=funits.active_unit("flow"),
+            state="spec" if fijo else ("auto" if m else "empty"))
+        self._fields["mass_flow"] = sf_m
+        l.addWidget(_form_row("Caudal másico", sf_m,
+                              info="auto = el balance de masa lo calcula"))
+
         # Temperatura
         # CAMPO EDITABLE: se pinta en la unidad activa y se guarda de
         # vuelta en canónica (ver `_apply` → funits.a_canonica).  Las dos
@@ -1848,6 +1863,19 @@ class StreamInspectorPanel(QWidget):
         # canónica (°C, bar).  `a_canonica` es la inversa exacta de lo que
         # pintó `_build_termo` — si una de las dos cambia sin la otra, el
         # dato se corrompe sin que nada avise.
+        if "mass_flow" in f:
+            v = self._parse_num(f["mass_flow"].value())
+            try:
+                if f["mass_flow"].state() == "spec" and v:
+                    # texto ilegible o caudal negativo: no se toca el dato
+                    if float(v) >= 0:
+                        s.mass_flow = funits.a_canonica_editada(
+                            v, s.mass_flow, "tm/año", FMT_CAUDAL)
+                        s.mass_flow_locked = True
+                else:
+                    s.mass_flow_locked = False
+            except Exception:
+                pass
         if "temperature" in f:
             v = self._parse_num(f["temperature"].value())
             try:

@@ -236,3 +236,4 @@ resultado · qué quedó pendiente.
   DASSL; cinco criterios revisados con el original en `met: false`; hallazgo:
   `h_g` de la MSL no reproduce la tabla 15 de IF97 en la octava cifra (cotejo
   pendiente). Evidencia `outputs/comparacion_openmodelica_c6b.json`.
+- 2026-12-25 · B18 Campo de caudal en las corrientes · PR #240 · rama `claude/keen-keller-9sos5i-ui-caudal` · campo «Caudal másico» en Termodinámica, en la unidad activa; escribirlo fija el caudal y «auto» lo libera; prueba `tests/test_ui4_campo_caudal.py` (falla en `main`, pasa aquí)
