@@ -96,7 +96,7 @@
 
 ## 2. Fase 0 — Higiene de ramas (primero, 1–2 días)
 
-- [x] ✅ 2026-12-15 **0.1 Integrar `claude/friendly-sagan-w4gsyt`.** Merge
+- [x] ✅ 2026-12-15 (PR #159) **0.1 Integrar `claude/friendly-sagan-w4gsyt`.** Merge
   `--no-ff` (27 commits conservados). Conflicto en
   `tests/test_component_balance.py` resuelto uniendo las claves de #151 y
   `mech_sep_cake_moisture`; 4 pruebas de `tests/test_cake_moisture.py`
@@ -108,7 +108,7 @@
 - [x] ✅ 2026-12-11 **0.2 CI:** `.github/workflows/physics-tests.yml` se
   disparaba solo en PR hacia tres ramas `codex/*` ya mergeadas y hacia la
   antigua rama por defecto. Ahora corre en PR hacia `main` y en cada push a
-  `main`.
+  `main`. Sin PR: commit directo `0f69daa` en `main`.
 - [ ] **0.3 Rama por defecto en GitHub (aplazada por Karma).** El
   2026-12-11 `main` se adelantó por fast-forward a la antigua rama por
   defecto más este roadmap, y se marcó esta tarea como hecha. No lo estaba:
@@ -120,7 +120,7 @@
   *Aplazada 2026-12-24:* Karma decidió dejarla como está por ahora («hay
   que dejarlo»). No se lista más como pendiente suya; los PR siguen
   apuntando a `main` a mano.
-- [x] ✅ 2026-12-15 **0.4 Limpieza (inventario):** `docs/RAMAS_REMOTAS_2026-12.md`
+- [x] ✅ 2026-12-15 (PR #159) **0.4 Limpieza (inventario):** `docs/RAMAS_REMOTAS_2026-12.md`
   (95 ramas: 49 fusionadas, 34 integradas vía PR, 12 con trabajo no
   integrado). **Borrado pendiente de aprobación de Karma**; cuatro ramas de
   `ramas_a_borrar.txt` (#158) tienen commits fuera de `main` y
@@ -160,7 +160,7 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
 
 ### Tareas, en orden
 
-- [x] ✅ 2026-12-15 **A1 Tablas de vapor IAPWS-IF97.** Módulo `steam_tables.py` (regiones
+- [x] ✅ 2026-12-15 (PR #159) **A1 Tablas de vapor IAPWS-IF97.** Módulo `steam_tables.py` (regiones
   1, 2, 4; h, s, v, T_sat, P_sat). Usar la librería `iapws` o implementación
   propia, pero **verificada contra las tablas de verificación oficiales de
   IAPWS-IF97** en un `gate_steam_tables.py`. Medir cuánto se desvía el
@@ -191,8 +191,8 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
     μ por IAPWS R12-08 (Tabla 4: 11/11); cada fila dice su fuente; solo
     visualización, ningún golden movido. Conductividad (R15-11) anotada,
     sin implementar. Ver `docs/A2_IF97_SOLVER.md`.
-  - [x] ✅ 2026-12-24 **A2.6 Dimensionamiento de calderas y servicios con
-    IF97** (PR #189): `steam_utilities.py`; Δh del vapor de calefacción
+  - [x] ✅ 2026-12-24 (PR #189) **A2.6 Dimensionamiento de calderas y
+    servicios con IF97**: `steam_utilities.py`; Δh del vapor de calefacción
     a su presión declarada (5/11/40 barg: 2 086,7 / 1 987,3 / 1 710,8 kJ/kg
     en vez de 2 200 / 2 000 / 1 700), generación de los WHB a p_sat(T_sat)
     con BFW saturado (supuesto), caldera por Δh de sus corrientes, lazo de
@@ -387,7 +387,7 @@ Después de la tarea 0.1 (están en `docs/AUDITORIA_UI_3.md` de la rama
 Secuencia de `docs/VERIFICACION_SOLVER_TRANSITORIO.md`, con los pendientes
 que los propios documentos dejaron escritos:
 
-- [x] ✅ 2026-12-15 C1 La calibración admite `dynamic-tank/v3` (UA ambiente
+- [x] ✅ 2026-12-15 (PR #159) C1 La calibración admite `dynamic-tank/v3` (UA ambiente
   del depósito y eficiencia del calentador; observable
   `utility_reservoir_temperature_K`), con verdad sintética por exponencial
   matricial independiente. Diseño del ensayo revisado tras ver resultados y
@@ -404,12 +404,12 @@ que los propios documentos dejaron escritos:
   inventarios ni condiciones iniciales del lienzo (pendiente en
   `REDES_TRANSITORIAS.md`, `REDES_CON_INTERCAMBIADOR.md` e
   `INTERCAMBIADOR_TRANSITORIO.md`).
-  - [x] ✅ 2026-12-15 Adaptador explícito del piloto v1/v3 a
+  - [x] ✅ 2026-12-15 (PR #159) Adaptador explícito del piloto v1/v3 a
     `dynamic-network/v1` (`docs/PILOTO_EN_RED.md`).
-  - [x] ✅ 2026-12-15 C3a Red con varios fluidos `dynamic-network/v3`
+  - [x] ✅ 2026-12-15 (PR #159) C3a Red con varios fluidos `dynamic-network/v3`
     (`docs/REDES_MULTIFLUIDO.md`). Falta el adaptador del lienzo y el
     soporte v3 en el editor Qt de redes.
-- [x] ✅ 2026-12-15 C4 Reactor con cinética y energía acopladas:
+- [x] ✅ 2026-12-15 (PR #159) C4 Reactor con cinética y energía acopladas:
   `dynamic-reactor/v1` (`docs/REACTOR_TRANSITORIO.md`), 7/7 tras revisar tres
   criterios de la especificación original (registrados con `met: false`).
   Multirreacción, gas y camisa dinámica quedan fuera.
