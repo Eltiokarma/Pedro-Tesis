@@ -541,8 +541,8 @@ con salida 0.
   no al gas ideal. Sumarle H^R (ahora a toda presión) cuenta dos veces
   H^R(T_b, 1 atm), del orden del 1 % del latente.
 - **Inspector.** La «h específica» ya incluye H^R (es la misma función que
-  el solver), pero la densidad y el caudal volumétrico siguen siendo de gas
-  ideal (Z = 1): en S-3 de `methanol` PR da Z = 0,976.
+  el solver). ~~La densidad y el caudal volumétrico siguen siendo de gas
+  ideal (Z = 1).~~ Resuelto en D1.1 (§9): llevan el Z de PR.
 
 ## 7. Capturas
 
@@ -580,3 +580,58 @@ idénticas píxel a píxel: S-3 está a 80 bar (peso 1 también con la rampa) y
    §5.3 (`limestone`, `quicklime`, `silica` no están en `thermo_db`;
    `glucose`, `crude_oil` y `atmospheric_residue` no tienen Tc, Pc ni ω):
    hoy esas corrientes siguen con gas ideal y avisan.
+
+## 9. D1.1 — Densidad y caudal volumétrico con el Z de PR en el inspector
+
+**Fecha:** 2026-12-25 · **Tarea:** D1.1 del `docs/ROADMAP.md`.
+
+**Qué cambia.** En la sección «Propiedades» del inspector de corrientes,
+para una corriente de gas o vapor que no es agua pura (el agua pura sigue
+con IF97, A2.5), la densidad pasa de ρ = P·M/(R·T) a ρ = P·M/(Z·R·T), y el
+caudal volumétrico (ṁ/ρ) la sigue. Z sale de
+`stream_inspector.gas_compressibility`, que llama a
+`stream_enthalpy.vapor_residual`: es **el mismo estado de PR** (raíz de
+vapor, Tc/Pc/ω de `thermo_db`, k_ij = 0) que suma la entalpía residual del
+solver, así que el Z que se ve y la H^R del balance no pueden divergir. Una
+fila nueva, «Factor Z», muestra el valor.
+
+**Fuente en pantalla**, igual que A2.5 y D4.3 (etiqueta corta a la derecha
+y referencia completa en el tooltip):
+
+| Caso | Z | Etiqueta en Z, ρ y caudal | Tooltip |
+|---|---|---|---|
+| PR aplica | el de PR | `PR` | «Peng-Robinson (1976), raíz de vapor, k_ij = 0; Z = … · eos.py, el mismo estado de la entalpía residual del solver (D1)» |
+| Faltan Tc/Pc/ω | 1 | `Z = 1` | «gas ideal (Z = 1): faltan Tc/Pc/ω de …; el solver tampoco suma la residual ([W-EOS-RESIDUAL], D1)» |
+| Solo raíz de tipo líquido o sin raíz física | 1 | `Z = 1` | lo mismo, con la causa |
+| Sin presión, ΔH_vap manual | 1 | `Z = 1` | «Peng-Robinson no se evalúa en esta corriente» |
+
+Si además falta la M de algún componente, la etiqueta pasa a «parcial» en
+ámbar como en D4.3.
+
+**S-3 de `methanol`** (CO 0,354, H₂ 0,050, metanol 0,596 en masa; 260 °C,
+80 bar):
+
+| | Antes (Z = 1) | D1.1 |
+|---|---|---|
+| Factor Z | — | 0,9758 (PR) |
+| Densidad ρ | 32,204 kg/m³ | 33,003 kg/m³ (+2,5 %) |
+| Caudal volumétrico | 49,63 m³/h | 48,43 m³/h |
+
+**Verificación.** `tests/test_d1_1_inspector_z.py` calcula el Z de S-3 con
+un Peng-Robinson escrito en la prueba desde cero (Peng y Robinson 1976:
+a, b, α(T) y la cúbica en Z; reglas de van der Waals con k_ij = 0; raíces
+por `numpy.roots`, sin importar `eos.py`): 0,97581, igual al del inspector
+a 1e-9 relativo y al 0,976 del roadmap. Comprueba también ρ y caudal de
+las filas, el caso sin constantes (metano + glucosa: Z = 1 con la etiqueta
+«Z = 1» y «faltan Tc/Pc/ω de glucose») y que un líquido no muestra la fila
+Z. `tests/test_stream_inspector_if97.py` se actualizó: la mezcla vapor de
+agua + metano (A2.5) ahora muestra Z, ρ y caudal con «PR».
+
+**Goldens.** Ninguno: es solo visualización (ni el solver ni la hidráulica
+leen esta ρ; `pressure_drop` sigue con su modelo). `gate_examples.py` 66/66
+idéntico.
+
+**Capturas** (offscreen, `widget.grab()`, estilo actual sin cambios;
+`tools/capturas_d1_1.py`, 900×760 para que se vea la columna de fuente):
+`docs/capturas/d1_1_inspector_s3_antes_claro.png`, `…_despues_claro.png`,
+`…_antes_oscuro.png`, `…_despues_oscuro.png`.

@@ -491,6 +491,40 @@ def mix_molar_mass(comp: Dict[str, float]) -> dict:
             "missing": missing, "sources": sources}
 
 
+def gas_compressibility(s):
+    """(Z, (etiqueta, referencia)) de una corriente de gas para su ρ (D1.1).
+
+    Z es el de Peng-Robinson de la raíz de vapor que ya calcula el solver
+    para la entalpía residual (stream_enthalpy.vapor_residual, D1): mismas
+    Tc/Pc/ω de thermo_db, reglas de van der Waals con k_ij = 0.  Si PR no
+    aplica (faltan constantes, solo hay raíz de tipo líquido, la cúbica no
+    tiene raíz física o no hay presión), Z = 1 y la etiqueta dice por qué.
+    """
+    ideal = "gas ideal (Z = 1)"
+    try:
+        import stream_enthalpy as _se
+        res = _se.vapor_residual(s)
+    except Exception:
+        res = None
+    if res is None:
+        return 1.0, ("Z = 1", ideal + ": Peng-Robinson no se evalúa en esta "
+                     "corriente (sin presión, sin vapor o ΔH_vap manual)")
+    st = res.get("status")
+    if st == "aplicado" and res.get("Z") and res["Z"] > 0:
+        z = res["Z"]
+        return z, ("PR", f"Peng-Robinson (1976), raíz de vapor, k_ij = 0; "
+                   f"Z = {z:.4f} · eos.py, el mismo estado de la entalpía "
+                   "residual del solver (D1)")
+    if st == "sin_constantes":
+        why = "faltan Tc/Pc/ω de " + ", ".join(res.get("faltan", ()))
+    elif st == "fase_liquida":
+        why = "Peng-Robinson solo da una raíz de tipo líquido"
+    else:
+        why = "la cúbica de Peng-Robinson no tiene raíz física"
+    return 1.0, ("Z = 1", f"{ideal}: {why}; el solver tampoco suma la "
+                 "residual ([W-EOS-RESIDUAL], D1)")
+
+
 def mix_liquid_density(comp: Dict[str, float], T_C: float) -> dict:
     """ρ del líquido por volúmenes aditivos, 1/ρ = Σ wᵢ/ρᵢ, con ρᵢ de
     thermo_db (Spencer-Danner-Rackett, capa 7).  components.py no trae
@@ -1561,6 +1595,7 @@ class StreamInspectorPanel(QWidget):
             water = None
         is_gas = phase in ("gas", "vapor")
         rho_gap = mu_gap = cp_gap = []
+        z_row = None   # (Z, fuente) de la fila «Factor Z» (D1.1)
         if water is not None:
             src_if97 = ("IF97", "IAPWS-IF97 (R7-97, 2012), región "
                         f"{water['region']} · steam_tables.py"
@@ -1572,11 +1607,20 @@ class StreamInspectorPanel(QWidget):
         else:
             rho = visc = None
             if is_gas:
+                # D1.1: ρ = P·M/(Z·R·T) con el Z de Peng-Robinson de la
+                # raíz de vapor, el mismo estado que da la entalpía residual
+                # del solver (stream_enthalpy.vapor_residual, D1).  Si PR no
+                # aplica, Z = 1 y la etiqueta lo dice.  Solo visualización.
                 rho_gap = m_gap
+                Z, src_z = gas_compressibility(s)
                 if mw_mix:
-                    rho = P_bar * 1e5 * (mw_mix * 1e-3) / (8.314 * T_K)
-                src_rho = ("modelo", _src_tip(mres, "gas ideal con la M de "
-                                              "la mezcla"))
+                    rho = P_bar * 1e5 * (mw_mix * 1e-3) / (Z * 8.314 * T_K)
+                base = ("gas real, ρ = P·M/(Z·R·T), Z de Peng-Robinson"
+                        if src_z[0] == "PR" else
+                        "gas ideal, ρ = P·M/(R·T) con Z = 1")
+                src_rho = (src_z[0], _src_tip(mres, base + " y la M de la "
+                                              "mezcla") + " · " + src_z[1])
+                z_row = (Z, src_z)
             else:
                 rres = _safe(mix_liquid_density, comp, T_C)
                 rho, rho_gap = rres["value"], rres["missing"]
@@ -1605,6 +1649,8 @@ class StreamInspectorPanel(QWidget):
             src_cp = ("modelo", _src_tip(
                 cres, "Cp ponderado por masa con el resolvedor del solver "
                       "(stream_enthalpy: thermo_db → components.py → Cp manual)"))
+        if z_row is not None:
+            _row("Factor Z", f"{z_row[0]:.4f}", src=z_row[1])
         _row("Densidad ρ", f"{rho:.3f}" if rho else None, "kg/m³", src=src_rho,
              gap=rho_gap, gap_what="ρ",
              nd_note=describe_missing(rho_gap, "ρ") if rho_gap else "")
