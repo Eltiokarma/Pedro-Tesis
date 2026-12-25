@@ -566,6 +566,24 @@ que los propios documentos dejaron escritos:
     se marca «parcial» y dice cuál y qué fracción quedó fuera. S-slurry:
     M = 20,54 g/mol, Cp = 3,681 kJ/(kg·K) (el del solver); ρ y μ, parciales
     (sin dato para la caliza, 15 %). Ningún golden se mueve.
+- [x] ✅ 2026-12-25 **D13** Servicios del motor: cada equipo paga el
+  servicio que puede darle el calor. Detalle en `docs/A2_IF97_SOLVER.md`
+  («Hornos de proceso: combustible», «Servicio factible»,
+  «Interenfriadores»). Ningún estado cambia; el golden solo mueve el ISBL
+  de 16 ejemplos.
+  - [x] ✅ 2026-12-25 D13.1 Todo equipo de fuego directo paga `fuel_gas`
+    (antes, vapor por su T media: talara F-101, 195 040 t/año de vapor HP).
+  - [x] ✅ 2026-12-25 D13.2 Sin doble cobro de combustible en ethane_pfr,
+    ethylene_crk, glass y cement (su combustible ya estaba en
+    `opex_extras`).
+  - [x] ✅ 2026-12-25 D13.3 La torre CT-101 de `cooling` no paga su propia
+    agua de enfriamiento.
+  - [x] ✅ 2026-12-25 D13.4 Servicio factible: vapor con T_sat sobre la
+    salida del proceso, agua de enfriamiento solo sobre su suministro; un
+    cruce con el servicio se avisa en vez de dimensionarse con ΔT_lm de
+    tabla. Acercamientos de 10 y 5 K supuestos (sección 8).
+  - [x] ✅ 2026-12-25 D13.5 Los interenfriadores de compresores se cobran
+    (agua) y se costean (methanol: ISBL 5,21 → 6,00 M USD).
 
 ## 7. Visión (no es plan todavía)
 
