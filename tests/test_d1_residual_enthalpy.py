@@ -193,9 +193,18 @@ class TestAvisoSolver(unittest.TestCase):
         import flowsheet_solver as fsv
         fs = reg.load_example("hda")
         res = fsv.solve(fs)
+        # D3.2 corrigió el ejemplo (S-2 líquido; T-101 a 1,013 bar): ya no
+        # quedan corrientes líquidas rotuladas vapor.
         avisos = [w for w in res.awareness_warnings if w.startswith("[W-EOS-RESIDUAL]")]
-        self.assertEqual(sorted(w.split()[1] for w in avisos), ["S-2:", "S-8:"])
+        self.assertEqual(avisos, [])
         self.assertEqual(res.overall_status, "ok")
+        # Con S-2 rotulada vapor otra vez (tolueno a 200 °C y 25 bar, sin
+        # raíz de vapor en Peng-Robinson) el aviso vuelve.
+        fs = reg.load_example("hda")
+        next(s for s in fs.streams.values() if s.name == "S-2").phase = "vapor"
+        res = fsv.solve(fs)
+        avisos = [w for w in res.awareness_warnings if w.startswith("[W-EOS-RESIDUAL]")]
+        self.assertEqual(sorted(w.split()[1] for w in avisos), ["S-2:"])
 
 
 if __name__ == "__main__":

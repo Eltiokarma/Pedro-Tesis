@@ -343,6 +343,10 @@ def analyze_flowsheet(fs: Flowsheet) -> DOFReport:
             t_in  = any(getattr(s, "temperature_locked", False) for s in ins)
             t_out = any(getattr(s, "temperature_locked", False) for s in outs)
             d_lk  = getattr(b, "duty_locked", False)
+            # D3.7: el evaporador activo fija la T de sus salidas en la
+            # ebullición del concentrado a su P; el duty sale del balance.
+            if getattr(b, "evaporator_active", False):
+                t_out = True
             if not (t_in or t_out or d_lk):
                 bs.energy_dof = 1
                 bs.notes.append(
