@@ -203,3 +203,13 @@ resultado · qué quedó pendiente.
   rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
   lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
   intercambiador de dos corrientes como componente distribuido (hoy agrupado).
+- 2026-12-25 · C7a (revisión independiente del transitorio, parte 1) · PR #C7A_PR ·
+  rama `claude/zen-pasteur-83xy9y-c7a` · 11 módulos leídos (redes v1/v2/v3,
+  intercambiador y sus referencias, piloto en red, adaptador del lienzo, tanque,
+  lazo térmico, hidráulica): 4 hallazgos reproducidos y arreglados, cada uno con
+  su test (`docs/REVISION_TRANSITORIO_C7.md`). H1: con UA al ambiente el
+  adaptador del lienzo no arrancaba en el estacionario (0,0151 K/s); H2:
+  opciones sin validar; H3: balance por bloque y no por inventario; H4:
+  `tracking_time_s` ignorado sin declarar en v3. Los núcleos de red,
+  intercambiador, tanque e hidráulica, sin hallazgos; 4 puntos no confirmados ·
+  gates y goldens sin cambios · pendiente: C7b.
