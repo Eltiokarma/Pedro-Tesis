@@ -400,15 +400,30 @@ que los propios documentos dejaron escritos:
   (límite un fluido + pared) con convergencia espacial y temporal
   (`docs/INTERCAMBIADOR_SOPLO_UNICO.md`). El caso de dos corrientes sigue
   pendiente.
-- [ ] C3 Adaptador PFD estacionario → red transitoria: hoy el editor no deduce
-  inventarios ni condiciones iniciales del lienzo (pendiente en
-  `REDES_TRANSITORIAS.md`, `REDES_CON_INTERCAMBIADOR.md` e
-  `INTERCAMBIADOR_TRANSITORIO.md`).
+  *Avance 2026-12-24:* dos corrientes y pared activas contra la solución
+  continua por Laplace (Talbot y Euler), en contracorriente y cocorriente y
+  con escalón en cualquiera de las entradas
+  (`docs/INTERCAMBIADOR_DOS_CORRIENTES.md`, PR #174). Orden espacial
+  0,994–0,996, Richardson ≤ 1,8·10⁻⁵, BDF/Radau ≤ 3·10⁻⁶ K. La formulación es
+  la de Romie (1984), pero los parámetros son propios (`analytical_limit`): no
+  cierra C2. Falta leer la fuente (la red de la sesión no lo permitió) y
+  comparar con sus valores tabulados.
+- [x] ✅ 2026-12-24 C3 Adaptador PFD estacionario → red transitoria: el editor
+  deduce inventarios y condiciones iniciales del lienzo con supuestos
+  declarados (`docs/PFD_A_RED_TRANSITORIA.md`) (PR #173). Fuera de C3 queda
+  traducir el intercambiador de dos corrientes al componente distribuido (hoy
+  es agrupado: dos inventarios y un UA deducido).
   - [x] ✅ 2026-12-15 Adaptador explícito del piloto v1/v3 a
     `dynamic-network/v1` (`docs/PILOTO_EN_RED.md`).
   - [x] ✅ 2026-12-15 C3a Red con varios fluidos `dynamic-network/v3`
-    (`docs/REDES_MULTIFLUIDO.md`). Falta el adaptador del lienzo y el
-    soporte v3 en el editor Qt de redes.
+    (`docs/REDES_MULTIFLUIDO.md`).
+  - [x] ✅ 2026-12-24 C3b Adaptador del lienzo `dynamic_pfd_network.py` a
+    `dynamic-network/v3`: estacionario del PFD como condición inicial
+    (derivadas ≤ 1,3e-16 K/s), procedencia `from_pfd`/`assumed_default`/`user`
+    por valor y rechazos con motivo; gate `gate_dynamic_pfd_network.py` (PR #173).
+  - [x] ✅ 2026-12-24 C3c Editor Qt de redes con v3 (fluidos por circuito,
+    contactos térmicos, ejemplos multifluido) e «Importar lienzo» con la
+    pestaña Supuestos (PR #173).
 - [x] ✅ 2026-12-15 C4 Reactor con cinética y energía acopladas:
   `dynamic-reactor/v1` (`docs/REACTOR_TRANSITORIO.md`), 7/7 tras revisar tres
   criterios de la especificación original (registrados con `met: false`).
@@ -416,8 +431,26 @@ que los propios documentos dejaron escritos:
 - [ ] C5 Presión dinámica, determinación de caudales y cambio de fase
   (prerrequisito de A9).
   *Avance 2026-12-15:* caudales determinados por nivel hidrostático
-  (`docs/REDES_POR_GRAVEDAD.md`, cuádruple tanque de Johansson). Presiones
-  nodales y cambio de fase siguen pendientes.
+  (`docs/REDES_POR_GRAVEDAD.md`, cuádruple tanque de Johansson).
+  *Avance 2026-12-24:* presiones nodales (C5a) y cambio de fase en un
+  recipiente (C5b). Falta acoplar el recipiente bifásico a la red de
+  presiones (caudales fijados por la presión del domo) y cotejar el domo de
+  Åström y Bell con la fuente; por eso C5 sigue abierto.
+  - [x] ✅ 2026-12-24 C5a Presiones nodales con caudales determinados por la
+    hidráulica: `dynamic-pressure-network/v1` (`docs/REDES_CON_PRESION.md`),
+    DAE de índice 1 reducida por gradiente global, tanques con gas fijo o
+    colchón cerrado, tuberías, válvulas Kv, bombas con curva y retención,
+    diagnóstico sub/sobredeterminado; gate 10/10 con referencias cerradas,
+    Hardy Cross, `solve_circuit`, Kron + `expm` y linealización (PR #178).
+    Falta cotejar una red mallada publicada; sin inercia del fluido.
+  - [x] ✅ 2026-12-24 C5b Cambio de fase líquido-vapor del agua con presión
+    dinámica: `dynamic-phase-vessel/v1` (`docs/CAMBIO_DE_FASE.md`),
+    recipiente rígido en equilibrio con IAPWS-IF97 (`steam_tables.py` sin
+    cambios), estados (M, U), eventos de fase explícitos (secado,
+    desaparición y aparición de vapor, condensación); gate 9/9 con formas
+    cerradas, venteo integrado en T, ecuaciones (V_w, p) de Åström y Bell
+    (adaptación documentada; transcrito, cotejo pendiente) y BDF/Radau
+    (PR #181). Sin «swell», región 3 ni acople a la red de presiones.
 - [x] ✅ 2026-12-24 C6 Comparación **ejecutada** contra otro simulador (OpenModelica o
   DWSIM instalados), no solo leer su código. OpenModelica 1.28.0-dev.beta.2
   (IDA y DASSL) contra nuestro BDF en cinco casos (`dynamic-network/v1` y
