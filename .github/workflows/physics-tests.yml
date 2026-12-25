@@ -74,6 +74,7 @@ jobs:
           python gate_dynamic_pilot_network.py --out ci-artifacts/dynamic-pilot-network.json 2>&1 | tee ci-artifacts/dynamic-pilot-network.log
           python gate_dynamic_heat_exchanger_single_blow.py --out ci-artifacts/dynamic-heat-exchanger-single-blow.json 2>&1 | tee ci-artifacts/dynamic-heat-exchanger-single-blow.log
           python gate_dynamic_network_multifluid.py --out ci-artifacts/dynamic-network-multifluid.json 2>&1 | tee ci-artifacts/dynamic-network-multifluid.log
+          python gate_dynamic_pfd_network.py --out ci-artifacts/dynamic-pfd-network.json 2>&1 | tee ci-artifacts/dynamic-pfd-network.log
           python gate_steam_tables.py --out ci-artifacts/steam-tables.json 2>&1 | tee ci-artifacts/steam-tables.log
 
       - name: Run critical regression checks
