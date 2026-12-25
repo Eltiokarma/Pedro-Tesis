@@ -349,6 +349,11 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   vapor (MVR), economizadores de condensación, recuperadores de purga.
   Cada entrada con PDF del fabricante, página y estado de certeza. Sin PDF
   verificado no entra.
+  *Avance 2026-12-25:* 8 candidatos con PDF abierto y página
+  (`docs/A7_CANDIDATOS_EQUIPOS_VAPOR.md`, PR #NNN): 2 monitores inalámbricos,
+  5 bombas y 1 serie de termocompresores. Sin candidato: MVR, economizador de
+  condensación y recuperador de purga. Falta conseguir esos PDF, decidir los
+  bloques que no existen y cargar el catálogo.
 - [ ] **A8 Aplicar a las demás plantas** (la láctea ya va en A4): dar su
   lazo de vapor real y un reporte de ahorro a `sugar` (el doc de auditoría
   dice que hoy no integra el vapor entre efectos), `beer` y `double_effect`.
