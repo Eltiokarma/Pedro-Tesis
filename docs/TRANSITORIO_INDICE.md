@@ -27,6 +27,7 @@ validación experimental.
 | 10 | [Piloto compilado a red](PILOTO_EN_RED.md) (C3) | #159 | `dynamic_pilot_network.py`, `dynamic_pilot_network_cli.py` | `gate_dynamic_pilot_network.py` | `test_dynamic_pilot_network*.py` |
 | 11 | [Soplo único de Anzelius–Schumann](INTERCAMBIADOR_SOPLO_UNICO.md) (C2, avance) | #159 | `dynamic_heat_exchanger_single_blow.py` (sobre `dynamic_heat_exchanger.py` sin cambios) | `gate_dynamic_heat_exchanger_single_blow.py` | `test_dynamic_heat_exchanger_single_blow*.py` |
 | 12 | [Redes con varios fluidos](REDES_MULTIFLUIDO.md) (C3a) | #159 | `dynamic_network.py` (`dynamic-network/v3`), `dynamic_network_multifluid_examples.py` | `gate_dynamic_network_multifluid.py` | `test_dynamic_network_multifluid*.py` |
+| 13 | [Comparación contra OpenModelica](COMPARACION_OPENMODELICA.md) (C6) | #172 | `comparacion_simuladores/openmodelica/*.mo`, `tools/comparar_openmodelica.py` (sobre las redes v1 y el intercambiador sin cambios) | el propio script (omite sin `omc`) | `test_comparacion_openmodelica.py` |
 
 La auditoría física industrial (#151) corrigió balances del motor
 **estacionario**; no es parte del transitorio, pero es la base de la que este
