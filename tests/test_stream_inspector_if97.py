@@ -80,17 +80,21 @@ def test_inspector_liquido_puro_muestra_if97_pero_h_del_modelo():
 
 
 def test_inspector_mezcla_no_cambia_numeros():
-    """La mezcla sigue con el modelo: mismos números que antes de A2.5."""
+    """La mezcla no usa IF97: Cp y μ del modelo como antes de A2.5; desde
+    D1.1 la ρ (y el caudal) de gas lleva el Z de Peng-Robinson (Z, ρ y
+    caudal con etiqueta «PR»)."""
     import pressure_drop as pd
+    import stream_enthalpy as se
     import thermo_db as td
     comp = {"water": 0.75, "methane": 0.25}
     s = _stream(composition=dict(comp), temperature=400.0, pressure_bar=25.0,
                 phase="gas")
     textos, fuentes, labels = _seccion(s)
-    assert fuentes == ["modelo"] * 5
+    assert fuentes == ["PR", "PR", "modelo", "PR", "modelo", "modelo"]
     assert not any(c.objectName() == "prop_source_note" for c in labels)
     mw = 1.0 / (0.75 / td.get("water").mw + 0.25 / td.get("methane").mw)
-    rho = 25e5 * mw * 1e-3 / (8.314 * 673.15)
+    z = se.vapor_residual(s)["Z"]
+    rho = 25e5 * mw * 1e-3 / (z * 8.314 * 673.15)
     assert _valor(textos, "kg/m³") == pytest.approx(rho, abs=5e-4)
     assert _valor(textos, "kJ/kg·K") == pytest.approx(
         td.cp_mix_kJ_kg_K(comp, 400.0, "gas"), abs=5e-4)

@@ -203,3 +203,4 @@ resultado · qué quedó pendiente.
   1,4e-14, conservación ≤ 9e-16); v1 de la red y del recipiente sin cambios;
   C5 cerrado · pendiente: lazo de vapor (A9), flujo crítico del vapor, flash
   en las líneas, cotejo de Åström y Bell, «swell», región 3.
+- 2026-12-25 · D1.1 Inspector con el Z de PR · PR #221 · rama `claude/zealous-johnson-qqt4r9-d1-1-z-inspector` · ρ = P·M/(Z·R·T) y caudal con el Z de la raíz de vapor de PR (el mismo estado de la entalpía residual de D1), fila «Factor Z», etiqueta `PR` o `Z = 1` con la causa; S-3 de `methanol` Z = 0,9758 contra un PR independiente, ρ 32,204 → 33,003 kg/m³; ningún golden movido; suite en 10 grupos 2671 passed, 4 skipped, salida 0 (el proceso único murió por memoria, 137); gates 66/66, 66/66, 41/41 · pendiente: la viscosidad de gas sigue en el valor típico 1,8e-5 Pa·s.
