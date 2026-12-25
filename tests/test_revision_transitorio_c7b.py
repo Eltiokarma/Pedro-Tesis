@@ -9,6 +9,7 @@ import dynamic_phase_network as pnw
 import dynamic_phase_network_examples as pex
 import dynamic_pressure_network as pn
 import dynamic_pressure_network_examples as ex
+import dynamic_reactor as dr
 
 
 # --- H1: bomba parada como único camino de un caudal impuesto ---------------
@@ -117,3 +118,24 @@ def test_h3_v1_flujo_de_energia_informado_conserva_su_signo_bajo_la_referencia()
         expected = element["mass_flow_kg_s"] * cp * (260.0 - pn.REFERENCE_TEMPERATURE_K)
         assert expected < 0
         assert element["energy_flow_W"] == pytest.approx(expected, rel=1e-9)
+
+
+# --- H4: entradas de steady_states del reactor sin validar --------------------
+
+@pytest.mark.parametrize("inputs", [
+    {"flow_m3_s": -1e-4},
+    {"feed_concentration_A_mol_m3": -5.0},
+    {"feed_temperature_K": 1e4},
+    {"coolant_temperature_K": float("nan")},
+    {"flow_m3_s": "1"},
+    {"external_heat_W": True},
+])
+def test_h4_reactor_steady_states_rechaza_entradas_fuera_de_dominio(inputs):
+    with pytest.raises(ValueError):
+        dr.steady_states(dr.default_case(), inputs=inputs)
+
+
+def test_h4_reactor_steady_states_acepta_entradas_validas_como_antes():
+    base = dr.steady_states(dr.default_case())
+    same = dr.steady_states(dr.default_case(), inputs={"flow_m3_s": 1e-4})
+    assert same["steady_states"] == base["steady_states"]
