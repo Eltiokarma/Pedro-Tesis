@@ -129,6 +129,20 @@ tiene MW. Pasaba igual antes de D4. Es interfaz (Frente B): que el
 inspector use el mismo resolvedor que el solver o que diga qué componente
 dejó fuera.
 
+**Resuelto el 2026-12-24 (PR #186).** El inspector resuelve cada componente
+con la cadena del solver: M de `thermo_db` y, si no está, de `components.py`;
+Cp con `stream_enthalpy._resolve_cp` (`thermo_db` → `components.py` → Cp
+manual). S-slurry muestra M = 1 / (0,15/100,09 + 0,85/18,015) = 20,54 g/mol
+y Cp = 3,681 kJ/(kg·K), el mismo del solver. La caliza no tiene densidad ni
+viscosidad en ninguna base, así que ρ (993,4 kg/m³, la del agua), μ y el
+caudal volumétrico salen marcados «parcial» con la línea «sin ρ: limestone
+(15.0 % en masa) · valor calculado con el resto». Capturas
+`docs/capturas/d4_3_slurry_{antes,despues}_{claro,oscuro}.png`; la corriente
+`S-caldo` de `dist_eth_az` (todo en `thermo_db`) queda idéntica píxel a píxel
+(`d4_3_caldo_*`). Lo que el solver usa incompleto (M = 1 g/mol en las
+conversiones masa↔mol, 800 kg/m³ supuestos en la hidráulica) quedó como
+pregunta en la §8 del roadmap, sin cambiar.
+
 ### Una observación, no una tarea
 
 El JSON declara el lodo a 30 °C con `temperature_locked = false`, así que
