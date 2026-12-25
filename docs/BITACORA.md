@@ -209,6 +209,16 @@ resultado · qué quedó pendiente.
 - 2026-12-25 · A4 Evaporadores en el lazo lácteo · PR #196 · rama `claude/zealous-johnson-qqt4r9-a4-evaporador` · `Evaporator — vertical` suma `steam_in`/`cond_out`; con ellos su vapor sale por entalpía (IF97 para el vapor) como en los intercambiadores, sin ellos queda igual; EV-101 y EV-102 entran a `lazo_vapor_lacteo` con trampa y mirilla, el ramal pasivo SP-105 toma la suma de sus demandas; caldera 812,3 kg/h = 7 116 t/año frente a las 15 000 declaradas (antes 1 168), makeup 223,98 kg/h; solo se movió ese golden; suite 2477 passed, 3 skipped, salida 0; gates 66/66 · pendiente: doble efecto, conciliar las 15 000 t/año, makeup automático (otro PR).
 - 2026-12-25 · A4.1 Makeup y alimentación automáticos · PR #198 · rama `claude/zealous-johnson-qqt4r9-a4-makeup-auto` · la alimentación de la caldera sale de la demanda de vapor aguas abajo (`steam_station.steam_demand`) y el makeup del balance del desaireador (control de nivel, `deaerator.solve_auto_makeup`); los caudales fijados por el usuario se respetan; `lazo_vapor_lacteo` ya no declara S-211 ni S-217 y da lo mismo (< 3e-7 kg/h); E-102 × 1,5 sigue `ok` (makeup 36,320, alimentación 143,988 kg/h, agua cerrada a 1e-10) sin re-correr el script; inspector con tarjeta «Makeup»; solo se movió el golden del lazo (duty de bombas < 3e-4 kW); suite 2478 passed, 3 skipped, salida 0; gates 66/66 · pendiente: duty de bombas fijado antes del lazo térmico (P-101 0,080 contra 0,068 kW), caudal de humos declarado.
 - 2026-12-25 · A5.1 Indicadores y comparador de ahorro de vapor · PR #218 · rama `claude/zealous-johnson-qqt4r9-a5-ahorro` · `steam_savings.py` + `tools/a5_ahorro_vapor.py`: η de caldera, retorno, makeup, flash y costo del vapor (lácteo en `main` con evaporadores: 94,23 %, 75,2 %, 6,83 kg/h recuperados, 15,35 USD/t); seis medidas aplicadas a copias del flowsheet y re-resueltas con el lazo cerrado (flash 0,96 %, retorno 95 % 2,2 %, trampa 1/16 in 0,99 %, economizador 4,2 %, purga 1,4 %, aislamiento por correlación 3,3 % del combustible); `propagate_demand_upstream` cruza un intercambiador; goldens sin cambio; 38 pruebas, también sobre el lazo sin evaporadores · pendiente: panel A5.2, fuentes DOE con página, retorno al 100 % (divisor con salida en cero a 25 °C).
+- 2026-12-25 · C7a (revisión independiente del transitorio, parte 1) · PR #210 ·
+  rama `claude/zen-pasteur-83xy9y-c7a` · 11 módulos leídos (redes v1/v2/v3,
+  intercambiador y sus referencias, piloto en red, adaptador del lienzo, tanque,
+  lazo térmico, hidráulica): 4 hallazgos reproducidos y arreglados, cada uno con
+  su test (`docs/REVISION_TRANSITORIO_C7.md`). H1: con UA al ambiente el
+  adaptador del lienzo no arrancaba en el estacionario (0,0151 K/s); H2:
+  opciones sin validar; H3: balance por bloque y no por inventario; H4:
+  `tracking_time_s` ignorado sin declarar en v3. Los núcleos de red,
+  intercambiador, tanque e hidráulica, sin hallazgos; 4 puntos no confirmados ·
+  gates y goldens sin cambios · pendiente: C7b.
 - 2026-12-25 · C3d (intercambiador de dos corrientes distribuido) · PR #217 · rama
   `claude/zen-pasteur-83xy9y-c3d` · el adaptador del lienzo traduce los
   intercambiadores tube/shell a `dynamic-heat-exchanger/v1` (20 celdas,

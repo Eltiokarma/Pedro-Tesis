@@ -71,6 +71,11 @@ difieren más de 0,1 % (o 1 W), `warnings` lo dice con ambos números. En el
 ejemplo `hydraulic`, la bomba P-101 declara 80,6 W, pero sus temperaturas
 (25 → 26 °C) piden 662 W: la red usa 662 W y lo avisa. No se corrige el PFD.
 
+Si se declaran pérdidas al ambiente (`options["ua_ambient_W_K"] > 0`), la potencia
+de cada inventario suma UA · (T − T_amb) para que la red siga arrancando en el
+estacionario; cada compensación queda en `assumptions` como
+`nodes.<id>.ambient_loss_compensation_W` (revisión C7a, hallazgo H1).
+
 ## Intercambiador distribuido (C3d)
 
 El componente tiene N celdas por lado (`exchanger_cells`, 20 por defecto) y una
