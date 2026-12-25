@@ -27,20 +27,21 @@ este equipo, y por eso trae todos los datos que pide el bloque.
 | Rendimiento politrópico | η∞ = 0,90 | Fuente. |
 | Rendimiento isentrópico (el que lee el bloque) | **0,8785** | **Derivado**: η_c = (r^((γ−1)/γ) − 1) / (r^((γ−1)/(γ·η∞)) − 1) con γ = 1,4, que es el γ de la fuente. Da T02 = 452,48 K, igual que la fuente. |
 | Eficiencia mecánica | 0,95 | **Supuesto del modelo**: es el valor fijo de `compressor_thermo.gas_machine_for_stream` y el bloque no lo expone. La fuente no la da. |
-| Composición del aire | N₂ 0,7686, O₂ 0,2314 (masa) | **Supuesto declarado.** El O₂ es la fracción másica del aire seco (20,946 % molar, *U.S. Standard Atmosphere 1976*). El argón (1,29 %) y el CO₂ (0,06 %) se suman al N₂ porque `thermo_db` no tiene Cp de gas para el argón (ver D2.1). La masa molar queda en 28,84 en vez de 28,96 kg/kmol. |
+| Composición del aire | N₂ 0,7556, O₂ 0,2315, Ar 0,0129 (masa) | Aire seco de la *U.S. Standard Atmosphere 1976* (molar: N₂ 78,084 %, O₂ 20,9476 %, Ar 0,934 %, CO₂ 0,0314 %), pasado a masa con las M del catálogo y redondeado a 4 cifras. **Supuesto declarado:** el CO₂ se suma al N₂ y los gases nobles menores (0,003 %) se reparten al normalizar. Masa molar 28,96 kg/kmol. Hasta D2.1 el argón también iba sumado al N₂ (N₂ 0,7686, O₂ 0,2314; 28,84 kg/kmol) porque `thermo_db` no tenía su Cp de gas. |
 
 La fuente usa aire como gas ideal con cp = 1,005 kJ/(kg·K) y γ = 1,4
-constantes. El solver usa el Cp(T) de N₂ y O₂ del catálogo, así que no se
-espera la misma T al décimo de grado.
+constantes. El solver usa el Cp(T) de N₂, O₂ y Ar del catálogo, así que no se
+espera la misma T al décimo de grado. (Valores con el aire de D2.1;
+los de D2, sin argón, están en la sección de D2.1.)
 
 ## Resultado contra la fuente
 
 | Magnitud | Fuente | Solver | Diferencia |
 |---|---|---|---|
-| T de salida | 452,5 K | 450,5 K (177,35 °C) | −2,0 K |
-| Aumento de T | 164,5 K | 162,5 K | −1,2 % |
-| Trabajo sobre el gas | 20 × 1,005 × 164,5 = 3306 kW | 3315 kW | +0,3 % |
-| Potencia al eje (con η_m = 0,95) | — | 3489 kW | — |
+| T de salida | 452,5 K | 451,1 K (178,00 °C) | −1,4 K |
+| Aumento de T | 164,5 K | 163,1 K | −0,8 % |
+| Trabajo sobre el gas | 20 × 1,005 × 164,5 = 3306 kW | 3304 kW | −0,06 % |
+| Potencia al eje (con η_m = 0,95) | — | 3478 kW | — |
 | Etapas enfriadas | ninguna (una carcasa adiabática de 7 escalonamientos) | 1 sección, Q interenfriado = 0 | — |
 
 Estado del solver: **`ok`**, sin avisos.
@@ -72,7 +73,8 @@ existente usaba el axial, así que **ningún golden se movió**; el diff de
 
 ## Lo que el ejemplo no resuelve (subtareas)
 
-- **D2.1 Argón sin Cp de gas.** `data/thermo_db.md` tiene el argón con Cp
+- **D2.1 Argón sin Cp de gas** (*hecho el 2026-12-25, ver la sección
+  D2.1*). `data/thermo_db.md` tenía el argón con Cp
   de líquido DIPPR pero sin Cp de gas, así que una corriente de aire con
   Ar no tiene entalpía. Para un gas monoatómico ideal, Cp = 5/2·R = 20,786
   J/(mol·K) (es el término A de la Shomate de NIST para el Ar, con los
@@ -90,6 +92,50 @@ existente usaba el axial, así que **ningún golden se movió**; el diff de
   sola sección con η isentrópica. La fuente diseña siete escalonamientos;
   eso queda fuera del alcance del bloque.
 
+## D2.1 — Cp de gas del argón y aire con Ar (2026-12-25)
+
+**Dato.** `data/thermo_db.md`, entrada «Argon (Ar)», nueva Capa 2a:
+Cp_gas = 20 786 J/(kmol·K) constante (C2…C5 = 0). Es el término A de la
+Shomate de fase gas del argón en el NIST Chemistry WebBook (SRD 69),
+298–6000 K, A = 20,78600 J/(mol·K); B, C, D y E figuran en la tabla con
+valores del orden de 1e-7 a 1e-8 (aportan menos de 1e-5 J/(mol·K) en todo
+el rango) y se toman como 0. Referencia que cita el WebBook: Chase, M. W.,
+Jr., *NIST-JANAF Thermochemical Tables*, 4.ª ed., J. Phys. Chem. Ref.
+Data, Monograph 9, 1998, 1-1951
+(<https://webbook.nist.gov/cgi/cbook.cgi?ID=C7440371&Mask=1>).
+**El WebBook no se pudo abrir desde la sesión** (el host no está en la
+red permitida): los coeficientes y la referencia se citan de memoria y
+falta cotejarlos con la página. El valor no depende de esa memoria:
+20,786 es 5/2·R (= 20,78616 con R de CODATA), el Cp del gas ideal
+monoatómico, sin modos de rotación ni vibración; por eso vale también por
+debajo de 298 K, donde entra el aire a 288 K. Se guarda como DIPPR-100 y
+no en `caloric_shomate.json` porque el lector de Shomate devuelve `None`
+fuera de 298–6000 K y el aire del ejemplo entra a 288 K.
+
+**Ejemplo.** El aire de `axial_compressor` (S-aire y S-aire-comb) lleva
+ahora Ar con 0,934 % molar (*U.S. Standard Atmosphere 1976*), ver la tabla
+de parámetros. El CO₂ (0,0314 %) sigue sumado al N₂.
+
+**Qué movió.** Solo agregar el Cp del argón no mueve ningún golden
+(`gate_examples.py` 66/66 idéntico: ningún otro ejemplo tiene argón). El
+cambio de composición mueve solo claves de `axial_compressor`
+(`export_examples.py` sobre todo el catálogo; diff de `_golden.json`
+limitado a esa entrada):
+
+| Clave de `_golden.json` | Antes (D2, sin Ar) | Después (D2.1) | Por qué |
+|---|---|---|---|
+| `sum_duty` (potencia al eje) | 3489,70 kW | 3477,77 kW (−0,34 %) | El aire con Ar tiene M = 28,96 (antes 28,84): 0,4 % menos moles por kg y menos trabajo por kg a igual r y η. |
+| `max_energy_imbalance` | 174,49 kW | 173,89 kW | Es la pérdida mecánica (5 % del eje con η_m = 0,95), que baja con la potencia. |
+| `sum_abs_temperature` | 192,3245 | 192,8457 | La T de salida sube 0,52 K (450,63 → 451,15 K): γ del Ar es 5/3, mayor que la del aire. |
+| `hash_temperature`, `hash_composition` | `c53e2c1c…`, `2f37bb80…` | `2b81f40a…`, `afe45254…` | Composición nueva y T de salida nueva. |
+| `ISBL`, `overall_status` | sin cambio | sin cambio | El ISBL sigue recortado a 3000 kW (D2.2); el estado sigue `ok`. |
+
+Contra la fuente el ejemplo se acerca: T de salida −1,4 K (antes −2,0 K) y
+trabajo sobre el gas −0,06 % (antes +0,3 %).
+`tests/test_d2_1_argon.py` fija el Cp del Ar en 20,786 J/(mol·K) de 100 a
+6000 K, su igualdad con 5/2·R, la entalpía sensible de una corriente de Ar
+puro (antes `None`) y la fracción molar de Ar del aire del ejemplo.
+
 ## Archivos
 
 - `data/examples/axial_compressor.json` (nuevo) y su entrada en
@@ -99,7 +145,8 @@ existente usaba el axial, así que **ningún golden se movió**; el diff de
 - `compressor_thermo.py`, `flowsheet_solver.py`, `equipment_design.py`:
   axial sin interenfriado.
 - `tests/test_d2_compresor_axial.py` (nuevo); `tests/test_ciclo4.py`: el
-  axial deja de ser excepción de cobertura.
+  axial deja de ser excepción de cobertura. D2.1: `data/thermo_db.md`
+  (Cp de gas del Ar) y `tests/test_d2_1_argon.py`.
 - Capturas con `tools/capturas_d2.py` (Qt offscreen, `widget.grab()`, sin
   estilos nuevos): `docs/capturas/d2_lienzo_{claro,oscuro}.png`,
   `d2_inspector_termo_*`, `d2_inspector_sizing_*` y

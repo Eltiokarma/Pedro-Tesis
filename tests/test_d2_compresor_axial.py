@@ -39,7 +39,7 @@ def test_axial_comprime_en_una_sola_seccion_sin_interenfriado():
     _, _, k, out = _solve()
     assert k._n_stages == 1
     assert k._q_intercool_kW == 0.0
-    # Con Cp(T) del catálogo la T sale 2 K por debajo de la fuente (que
+    # Con Cp(T) del catálogo la T sale 1,4 K por debajo de la fuente (que
     # usa Cp constante 1,005 y γ = 1,4).
     assert abs(out.temperature + 273.15 - T02_K) < 3.0
     assert abs(out.pressure_bar - 4.15 * 1.01) < 1e-6

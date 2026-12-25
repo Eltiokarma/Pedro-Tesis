@@ -98,8 +98,9 @@
    "phase": "gas",
    "vapor_fraction": 0.0,
    "composition": {
-    "nitrogen": 0.7686,
-    "oxygen": 0.2314
+    "nitrogen": 0.7556,
+    "oxygen": 0.2315,
+    "argon": 0.0129
    },
    "main_component": "nitrogen",
    "delta_h_vap_override": 0.0,
@@ -152,8 +153,9 @@
    "phase": "gas",
    "vapor_fraction": 0.0,
    "composition": {
-    "nitrogen": 0.7686,
-    "oxygen": 0.2314
+    "nitrogen": 0.7556,
+    "oxygen": 0.2315,
+    "argon": 0.0129
    },
    "main_component": "nitrogen",
    "delta_h_vap_override": 0.0,
