@@ -152,6 +152,13 @@ resultado · qué quedó pendiente.
   propio vapor (economía).
 - 2026-12-24 · Propuesta trampa fallada que saca vapor del cabezal (A3.1, §8) · PR #191 · rama `claude/zealous-johnson-qqt4r9-trampa-cabezal` · con entrada de vapor libre, la fuga de Napier es una demanda que se propaga aguas arriba por pasos 1-1 hasta el cabezal (o se descuenta del usuario si el vapor del cabezal está fijado); masa y energía cierran a 1e-9/1e-12; ningún ejemplo tiene trampas, goldens sin cambio; suite 2378 passed, 3 skipped, salida 0; gates 65/65 · pendiente: decisión de Karma, entradas de dos fases y trampas tras un usuario.
 - 2026-12-24 · A4 Lazo de vapor lácteo · PR #193 · ejemplo nuevo `lazo_vapor_lacteo` (caldera con purga y economizador, HP/MP/LP con PRV y DSH, E-107/E-102/E-101/E-104 de `leche_gloria`, trampas + mirillas, flash a LP, desaireador, 4 PSV) que sale `ok` sin advertencias; makeup 35,450 kg/h = purga 7,015 + venteos 3,025 + no retornado 25,409; tres ajustes del solver con test (mirilla bifásica, re-reparto de splitter activo, lazo de vapor exento de Wegstein); ningún golden existente se movió; barrido 66/66 con 7 `warning` · pendiente: evaporadores sin puertos de vapor, controles de presión y nivel declarados como caudales, costos en el mínimo de Turton (§8).
+- 2026-12-24 · C6 (comparación ejecutada contra otro simulador) · PR #172 ·
+  OpenModelica 1.28.0-dev.beta.2 instalado por apt; modelos Modelica propios
+  de 3 redes v1 y 2 intercambiadores; IDA y DASSL contra BDF: máx. 3,7e-5 K
+  nominal (umbral 1e-4 K) y 1,2e-7 K estricto (umbral 1e-6 K); control +1 %
+  detectado en los 5 (criterio original ×10 con `met: false` en EnergyPlus);
+  sin omc el script informa «omitido» · pendiente: v2/v3, gravedad, reactor,
+  ejemplo MSL con componentes y trabajo de CI con omc.
 - 2026-12-24 · C3 (C3b adaptador del lienzo + C3c editor v3) · PR #173 · rama
   `claude/zen-pasteur-83xy9y-c3` · `dynamic_pfd_network.py` traduce el lienzo
   resuelto a `dynamic-network/v3` con procedencia por valor; `hydraulic`,

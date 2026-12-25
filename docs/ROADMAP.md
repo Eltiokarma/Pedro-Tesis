@@ -425,8 +425,13 @@ que los propios documentos dejaron escritos:
   *Avance 2026-12-15:* caudales determinados por nivel hidrostático
   (`docs/REDES_POR_GRAVEDAD.md`, cuádruple tanque de Johansson). Presiones
   nodales y cambio de fase siguen pendientes.
-- [ ] C6 Comparación **ejecutada** contra otro simulador (OpenModelica o
-  DWSIM instalados), no solo leer su código.
+- [x] ✅ 2026-12-24 C6 Comparación **ejecutada** contra otro simulador (OpenModelica o
+  DWSIM instalados), no solo leer su código. OpenModelica 1.28.0-dev.beta.2
+  (IDA y DASSL) contra nuestro BDF en cinco casos (`dynamic-network/v1` y
+  `dynamic-heat-exchanger/v1`) con modelos Modelica escritos a mano: máx.
+  3,7e-5 K nominal y 1,2e-7 K con tolerancias estrictas
+  (`docs/COMPARACION_OPENMODELICA.md`). Falta: v2/v3, gravedad, reactor y el
+  ejemplo MSL con componentes de biblioteca. PR #172.
 
 ## 6. Frente D — Límites del motor estacionario
 
