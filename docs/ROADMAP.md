@@ -443,7 +443,7 @@ que los propios documentos dejaron escritos:
     Z = 1; en S-3 de `methanol` PR da 0,976).
   - [ ] D1.2 Parámetros binarios k_ij de PR con fuente para los pares de
     los lazos de H₂, CO₂ y NH₃. *Requiere: Karma.*
-  - [x] ✅ 2026-12-25 (PR #PENDIENTE) D1.3 Reproducir un caso publicado de
+  - [x] ✅ 2026-12-25 (PR #201) D1.3 Reproducir un caso publicado de
     H^R. Oxígeno con PR, Sandler y Furst, 6.ª ed., Table 6.4-4, leída en el
     repositorio del autor: Z y H^R coinciden en los decimales impresos.
     Además, n-butano de Smith-Van Ness-Abbott, Table 13.7, por fuente
