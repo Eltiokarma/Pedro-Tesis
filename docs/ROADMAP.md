@@ -519,6 +519,9 @@ que los propios documentos dejaron escritos:
     `ethylene_crk` (R_min 1,14 en vez de 3,12). Mueve esos tres goldens, y
     con el reflujo corregido hay que revisar el cierre de energía de la
     columna. Fenske y Underwood reciben fracciones másicas como molares.
+    *Nota 2026-12-25 (D3.8):* con el CO₂ por Henry, `rxn_flash_col` ya no
+    cae en R = 0 (R = 9,2) y su condensador aparece (348 kW). `ethanol`
+    sigue en R = 0 con 1,9 % de CO₂ en el destilado.
   - [ ] D3.2 `feed_effluent` y `hen`: el efluente se declara líquido por
     encima de su presión de vapor (tolueno a 250 °C: 16,4 bar contra 5 bar).
     Corregir la presión o la fase, y agregar un detector de fase imposible.
@@ -544,6 +547,16 @@ que los propios documentos dejaron escritos:
   - [ ] D3.5 Decidir si `limestone` y `soap` (hoy `info`) deben avisar
     igual que lo hacía `quicklime` (pregunta en la sección 8).
     *Requiere: Karma.*
+  - [x] ✅ 2026-12-25 (PR #223) D3.8 Gases disueltos en el flash NRTL
+    (hallazgos 4 y 10 de la auditoría del solver): el CO₂ de `ethanol`
+    V-101 (32 °C, sobre su Tc) se trataba con Raoult y Antoine extrapolado
+    (K = 69). Ahora sigue la ley de Henry en agua (Sander 2015, `henry.py`):
+    K = 1 963, el CO₂ del líquido baja de 3,12 % a 0,111 % y el del
+    destilado de 35,5 % a 1,9 %. Un supercrítico sin constante queda como no
+    condensable, con aviso. El destilado vapor calcula su rocío con los no
+    condensables (`ethylene_crk`: −42,7 → −59,7 °C). Cambian 3 goldens, sin
+    cambios de estado. `rxn_flash_col` deja el R = 0 de D3.1 y muestra el
+    cierre de energía de la columna. Ver `docs/HENRY_GASES.md`.
 - [x] ✅ 2026-12-24 (PR #167) **D4** Centrífuga: `S-slurry` sin entalpía
   resoluble. El ejemplo escribía el CaCO₃ como `'calcium carbonate'`, que no
   resuelve; ahora usa `limestone`, su nombre canónico, y sale `ok`. Una
