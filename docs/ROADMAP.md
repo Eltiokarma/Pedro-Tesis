@@ -433,6 +433,8 @@ Después de la tarea 0.1 (están en `docs/AUDITORIA_UI_3.md` de la rama
 - [x] ✅ 2026-12-15 B7 El chip de tipo dice TURBINE / COMPRESSOR, no «PUMP» (PR #164).
 - [x] ✅ 2026-12-15 B8 Combo comercial agrupado por marca con rótulos no
   elegibles (PR #164).
+- [x] ✅ 2026-12-25 B15 Deshacer la edición de un bloque: el estado previo se toma antes de escribir en el bloque; Ctrl+Z ya no borra el diagrama
+  (PR #237).
 
 ## 5. Frente C — Solver transitorio (continuidad del trabajo de Codex)
 
