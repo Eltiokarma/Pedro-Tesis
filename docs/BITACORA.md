@@ -159,4 +159,12 @@ resultado · qué quedó pendiente.
   detectado en los 5 (criterio original ×10 con `met: false` en EnergyPlus);
   sin omc el script informa «omitido» · pendiente: v2/v3, gravedad, reactor,
   ejemplo MSL con componentes y trabajo de CI con omc.
+- 2026-12-24 · C3 (C3b adaptador del lienzo + C3c editor v3) · PR #173 · rama
+  `claude/zen-pasteur-83xy9y-c3` · `dynamic_pfd_network.py` traduce el lienzo
+  resuelto a `dynamic-network/v3` con procedencia por valor; `hydraulic`,
+  `pasteurizer` y un caso tolueno/agua arrancan en estacionario (deriva 0 K) y
+  un escalón coincide con una exponencial matricial (≤ 3,3e-6 K); 10/10
+  rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
+  lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
+  intercambiador de dos corrientes como componente distribuido (hoy agrupado).
 - 2026-12-25 · D3.1 Underwood con θ entre los claves y FUG en base molar · PR #XXX · rama `claude/zealous-johnson-qqt4r9-d3-1-underwood` · θ acotado en (α_HK, α_LK) (clase 2 si hay intermedios), Underwood/Kirkbride/fórmula binaria y γ de NRTL en moles, Hengstebeck con los α de Fenske, Q_cond con el latente del destilado; R_min `ethanol` 0 → 7,36, `rxn_flash_col` 0 → 9,45, `ethylene_crk` 1,14 → 1,62; los dos primeros pasan a `ok` (barrido 66/66 con 5 `warning`); goldens de las 8 columnas FUG y purga de `hda` recalculada · pendiente: Wang-Henke para las columnas etanol–agua y purga libre de `hda` (§8).
