@@ -242,6 +242,11 @@ disuelto). Rotular la fase en los JSON es un cambio de datos de ejemplo
 - **Fase en la ficha.** La pestaña Termodinámica del inspector sigue
   marcando «Líquido» en una corriente sin fase (es el valor por omisión del
   selector, que edita la corriente); no se tocó.
+- **Inversión T(h) sin fase.** Para una corriente sin fase la fase se
+  infiere a cada T de prueba, así que `temperature_for_enthalpy` resuelve
+  algo parecido a un flash T-h (con el salto de un compuesto puro en
+  Tb ± 0,5 K que ya tenía `_infer_phase_from_TP`). Las corrientes rotuladas
+  siguen con fase fija.
 - **Costo.** La inferencia llama a NRTL; se guarda en caché y el barrido de
   los 66 ejemplos no cambió de forma apreciable (máquina compartida).
 
