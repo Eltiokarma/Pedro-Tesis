@@ -533,7 +533,7 @@ que los propios documentos dejaron escritos:
     un piso de propiedades de ~5e-6 K (`h_g` de la MSL difiere ~0,1 J/kg de
     la tabla 15 de IF97). Falta: cambios de régimen del recipiente y la red
     v2. PR #211.
-- [ ] C7 Revisión independiente del código transitorio: errores de balance, signos,
+- [x] ✅ 2026-12-25 C7 Revisión independiente del código transitorio: errores de balance, signos,
   unidades, propiedades del donante, eventos, validación y tests que no prueban lo
   que dicen; cada hallazgo con un caso que lo reproduce (`docs/REVISION_TRANSITORIO_C7.md`).
   - [x] ✅ 2026-12-25 C7a Parte 1: redes v1/v2/v3, intercambiador (y referencias de dos
@@ -541,6 +541,13 @@ que los propios documentos dejaron escritos:
     hidráulica. 4 hallazgos reproducidos y arreglados con su test, todos en el adaptador del
     lienzo (pérdidas al ambiente, opciones, balance por inventario) y en el piloto en red
     (una lista informativa); núcleos sin hallazgos; 4 puntos no confirmados (PR #210).
+  - [x] ✅ 2026-12-25 C7b Parte 2 (reactor, gravedad, presiones v1/v2, cambio
+    de fase, calibración, instrumentación, mediciones, estudio y sus CLI):
+    cuatro hallazgos reproducidos y arreglados (bomba parada que el
+    diagnóstico contaba como unión, isla sin referencia con tuberías en
+    q = 0, signo de `energy_flow_W` bajo 273,15 K, entradas de
+    `steady_states` sin validar), dos no confirmados; gates sin cambios
+    numéricos (PR #213).
 
 ## 6. Frente D — Límites del motor estacionario
 

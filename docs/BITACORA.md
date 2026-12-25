@@ -236,3 +236,11 @@ resultado · qué quedó pendiente.
   DASSL; cinco criterios revisados con el original en `met: false`; hallazgo:
   `h_g` de la MSL no reproduce la tabla 15 de IF97 en la octava cifra (cotejo
   pendiente). Evidencia `outputs/comparacion_openmodelica_c6b.json`.
+- 2026-12-25 · C7b (revisión del código transitorio, parte 2) · PR #213 · rama
+  `claude/zen-pasteur-83xy9y-c7b` · Cuatro hallazgos reproducidos con prueba que
+  falla en la base y arreglados: bomba parada contada como ley de carga (caso
+  aceptado que perdía 1e-3 m³/s), isla sin referencia con tuberías en q = 0
+  (auditoría de energía 2,4e-2 → 5e-16), signo de `energy_flow_W` bajo
+  273,15 K y entradas de `steady_states` del reactor sin validar. Gates de
+  presiones, red bifásica y reactor sin cambios numéricos · pendiente: dos
+  puntos no confirmados (`docs/REVISION_TRANSITORIO_C7.md`).
