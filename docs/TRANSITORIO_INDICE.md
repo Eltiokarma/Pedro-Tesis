@@ -80,5 +80,5 @@ Actualizado el 2026-12-24, después de C5c (#185).
   sistema de seguridad.
 - **Instrumentación:** sin ruido, tiempo muerto puro, stiction ni fallas.
 - **Calibración:** admite v1/v2 del tanque y, desde #159, `dynamic-tank/v3`
-  (C1); el diálogo Qt todavía bloquea v3. Los datos incluidos son
+  (C1); el diálogo Qt también desde C1b. Los datos incluidos son
   sintéticos.
