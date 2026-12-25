@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-tools/capturas_henry.py — capturas offscreen de D3.6 (ley de Henry en el flash).
+tools/capturas_henry.py — capturas offscreen de D3.8 (ley de Henry en el flash).
 
 Renderiza con Qt en offscreen (QT_QPA_PLATFORM=offscreen, widget.grab()),
 sin estilos nuevos:

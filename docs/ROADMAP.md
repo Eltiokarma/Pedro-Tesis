@@ -519,7 +519,7 @@ que los propios documentos dejaron escritos:
     `ethylene_crk` (R_min 1,14 en vez de 3,12). Mueve esos tres goldens, y
     con el reflujo corregido hay que revisar el cierre de energía de la
     columna. Fenske y Underwood reciben fracciones másicas como molares.
-    *Nota 2026-12-25 (D3.6):* con el CO₂ por Henry, `rxn_flash_col` ya no
+    *Nota 2026-12-25 (D3.8):* con el CO₂ por Henry, `rxn_flash_col` ya no
     cae en R = 0 (R = 9,2) y su condensador aparece (348 kW). `ethanol`
     sigue en R = 0 con 1,9 % de CO₂ en el destilado.
   - [ ] D3.2 `feed_effluent` y `hen`: el efluente se declara líquido por
@@ -547,7 +547,7 @@ que los propios documentos dejaron escritos:
   - [ ] D3.5 Decidir si `limestone` y `soap` (hoy `info`) deben avisar
     igual que lo hacía `quicklime` (pregunta en la sección 8).
     *Requiere: Karma.*
-  - [x] ✅ 2026-12-25 (PR #223) D3.6 Gases disueltos en el flash NRTL
+  - [x] ✅ 2026-12-25 (PR #223) D3.8 Gases disueltos en el flash NRTL
     (hallazgos 4 y 10 de la auditoría del solver): el CO₂ de `ethanol`
     V-101 (32 °C, sobre su Tc) se trataba con Raoult y Antoine extrapolado
     (K = 69). Ahora sigue la ley de Henry en agua (Sander 2015, `henry.py`):

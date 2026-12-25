@@ -1,4 +1,4 @@
-# Gases disueltos en el flash NRTL: ley de Henry (D3.6)
+# Gases disueltos en el flash NRTL: ley de Henry (D3.8)
 
 Fecha: 2026-12-25. Rama `claude/zealous-johnson-qqt4r9-henry-gases`.
 Cierra los hallazgos 4 y 10 de la segunda auditoría de `flowsheet_solver.py`.
