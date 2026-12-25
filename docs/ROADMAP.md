@@ -400,15 +400,30 @@ que los propios documentos dejaron escritos:
   (límite un fluido + pared) con convergencia espacial y temporal
   (`docs/INTERCAMBIADOR_SOPLO_UNICO.md`). El caso de dos corrientes sigue
   pendiente.
-- [ ] C3 Adaptador PFD estacionario → red transitoria: hoy el editor no deduce
-  inventarios ni condiciones iniciales del lienzo (pendiente en
-  `REDES_TRANSITORIAS.md`, `REDES_CON_INTERCAMBIADOR.md` e
-  `INTERCAMBIADOR_TRANSITORIO.md`).
+  *Avance 2026-12-24:* dos corrientes y pared activas contra la solución
+  continua por Laplace (Talbot y Euler), en contracorriente y cocorriente y
+  con escalón en cualquiera de las entradas
+  (`docs/INTERCAMBIADOR_DOS_CORRIENTES.md`, PR #174). Orden espacial
+  0,994–0,996, Richardson ≤ 1,8·10⁻⁵, BDF/Radau ≤ 3·10⁻⁶ K. La formulación es
+  la de Romie (1984), pero los parámetros son propios (`analytical_limit`): no
+  cierra C2. Falta leer la fuente (la red de la sesión no lo permitió) y
+  comparar con sus valores tabulados.
+- [x] ✅ 2026-12-24 C3 Adaptador PFD estacionario → red transitoria: el editor
+  deduce inventarios y condiciones iniciales del lienzo con supuestos
+  declarados (`docs/PFD_A_RED_TRANSITORIA.md`) (PR #173). Fuera de C3 queda
+  traducir el intercambiador de dos corrientes al componente distribuido (hoy
+  es agrupado: dos inventarios y un UA deducido).
   - [x] ✅ 2026-12-15 (PR #159) Adaptador explícito del piloto v1/v3 a
     `dynamic-network/v1` (`docs/PILOTO_EN_RED.md`).
   - [x] ✅ 2026-12-15 (PR #159) C3a Red con varios fluidos `dynamic-network/v3`
-    (`docs/REDES_MULTIFLUIDO.md`). Falta el adaptador del lienzo y el
-    soporte v3 en el editor Qt de redes.
+    (`docs/REDES_MULTIFLUIDO.md`).
+  - [x] ✅ 2026-12-24 C3b Adaptador del lienzo `dynamic_pfd_network.py` a
+    `dynamic-network/v3`: estacionario del PFD como condición inicial
+    (derivadas ≤ 1,3e-16 K/s), procedencia `from_pfd`/`assumed_default`/`user`
+    por valor y rechazos con motivo; gate `gate_dynamic_pfd_network.py` (PR #173).
+  - [x] ✅ 2026-12-24 C3c Editor Qt de redes con v3 (fluidos por circuito,
+    contactos térmicos, ejemplos multifluido) e «Importar lienzo» con la
+    pestaña Supuestos (PR #173).
 - [x] ✅ 2026-12-15 (PR #159) C4 Reactor con cinética y energía acopladas:
   `dynamic-reactor/v1` (`docs/REACTOR_TRANSITORIO.md`), 7/7 tras revisar tres
   criterios de la especificación original (registrados con `met: false`).
