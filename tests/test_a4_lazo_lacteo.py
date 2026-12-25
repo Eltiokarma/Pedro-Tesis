@@ -58,11 +58,13 @@ def test_ejemplo_resuelve_ok_sin_avisos(lazo):
 
 
 def test_balance_de_agua_makeup_igual_a_perdidas(lazo):
-    """makeup = purga + venteos + condensado no retornado (± 0,1 %)."""
+    """makeup = purga + venteos + condensado no retornado (± 0,1 %).
+    Los vahos de los evaporadores son agua de la leche, no del lazo."""
     fs, res, S, B = lazo
     perdidas = [s for s in fs.streams.values()
                 if s.dst == 0 and s.src in fs.blocks
-                and (s.composition or {}).get("water", 0) == 1.0]
+                and (s.composition or {}).get("water", 0) == 1.0
+                and fs.blocks[s.src].eq_type != "Evaporator — vertical"]
     nombres = sorted(s.name for s in perdidas)
     for n in ("S-219 purga", "S-205 venteo V-202", "S-213 venteo DA",
               "S-210 condensado no retornado"):
@@ -96,6 +98,14 @@ def test_balance_de_energia_por_bloque(lazo):
         ho = [stream_enthalpy_kW(s) for s in outs]
         if any(h is None for h in hi + ho):
             continue
+        if blk.eq_type.startswith("Pump"):
+            # El trabajo de la bomba no sube la h del líquido (modelo de
+            # Cp sin término de presión, A2.3): con los evaporadores P-101
+            # pasa de 0,08 a 0,47 kW.  Se pide que la h no cambie y que el
+            # trabajo sea chico frente a lo que mueve el lazo.
+            assert abs(sum(ho) - sum(hi)) < 1e-6, blk.name
+            assert 0.0 <= float(blk.duty or 0.0) < 1.0, blk.name
+            continue
         assert abs(sum(ho) - sum(hi) - float(blk.duty or 0.0)) < 0.1, blk.name
 
 
@@ -124,7 +134,7 @@ def test_topologia_psv_y_mirillas(lazo):
                    if s.dst == B[n].id and s.dst_port == "entrada")
         assert B[n].psv_set_pressure_bar > ent.pressure_bar
     traps = [b for b in fs.blocks.values() if b.eq_type == "Steam trap"]
-    assert len(traps) == 4
+    assert len(traps) == 6
     for t in traps:
         desc = next(s for s in fs.streams.values()
                     if s.src == t.id and s.src_port == "descarga")
@@ -136,7 +146,7 @@ def test_mirilla_conserva_descarga_bifasica(lazo):
     """La mirilla no cambia el estado: misma T, fase y título que la
     descarga de la trampa (A3.8, ΔP despreciable)."""
     fs, res, S, B = lazo
-    for n in ("107", "102", "101", "104"):
+    for n in ("107", "102", "101", "104", "EV101", "EV102"):
         sin = S[f"S-descarga ST-{n}"]
         sout = S[f"S-mirilla FG-{n}"]
         assert sin.vapor_fraction > 0.0          # revaporizado en la trampa

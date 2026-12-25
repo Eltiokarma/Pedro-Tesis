@@ -1971,6 +1971,27 @@ def size_declared_hx_utilities(fs):
                      and getattr(st, "stream_kind", "mass") == "mass"]
             outs_b = [st for st in fs.streams.values() if st.src == b.id
                       and getattr(st, "stream_kind", "mass") == "mass"]
+            # A4: un ramal de cabezal (divisor pasivo) cuyas salidas son
+            # todas demandas por entalpía o caudales fijados tiene una sola
+            # entrada posible: la suma.  La iteración de masa solo llena
+            # ceros y dejaba la entrada con el valor de la primera pasada.
+            if (len(ins_b) == 1 and len(outs_b) >= 2
+                    and (b.eq_type or "").startswith("Splitter")
+                    and not getattr(b, "splitter_active", False)
+                    and all(getattr(o, "_flow_specified_by_energy", False)
+                            or _is_mass_locked(o) for o in outs_b)
+                    and any(getattr(o, "_flow_specified_by_energy", False)
+                            for o in outs_b)):
+                inlet = ins_b[0]
+                total = sum(o.mass_flow for o in outs_b)
+                if (not inlet.mass_flow_locked
+                        and not _has_material_producer(fs, inlet)
+                        and (not getattr(inlet, "_flow_specified_by_energy", False)
+                             or abs(inlet.mass_flow - total) > 1e-9)):
+                    inlet.mass_flow = total
+                    inlet._flow_specified_by_energy = True
+                    changed = True
+                continue
             if len(ins_b) != 1 or len(outs_b) != 1:
                 continue
             inlet, outlet = ins_b[0], outs_b[0]
@@ -4072,18 +4093,24 @@ def solve_safety_valves(fs):
 # los solvers existentes.
 # ─────────────────────────────────────────────────────────────
 
-def _pick_feed(fs, b):
-    """Helper: stream de entrada al bloque con mass>0 y composition."""
-    ins = [s for s in fs.streams.values() if s.dst == b.id]
+def _pick_feed(fs, b, skip_ports=()):
+    """Helper: stream de entrada al bloque con mass>0 y composition.
+    ``skip_ports``: puertos de entrada que no son alimentación (p. ej. el
+    vapor de calefacción del evaporador)."""
+    ins = [s for s in fs.streams.values() if s.dst == b.id
+           and (s.dst_port or "") not in skip_ports]
     return next((s for s in ins
                    if s.mass_flow > 0 and (s.composition or {})), None)
 
 
-def _pick_outs_by_port(fs, b, primary_port_kws, secondary_port_kws):
+def _pick_outs_by_port(fs, b, primary_port_kws, secondary_port_kws,
+                       skip_ports=()):
     """Helper: identifica dos outputs de b por nombre de puerto.
     Devuelve (primary_out, secondary_out).  Si los puertos no
-    coinciden, fallback al orden de aparición."""
-    outs = [s for s in fs.streams.values() if s.src == b.id]
+    coinciden, fallback al orden de aparición.  ``skip_ports``: salidas
+    que no son de proceso (p. ej. el condensado del evaporador)."""
+    outs = [s for s in fs.streams.values() if s.src == b.id
+            and (s.src_port or "") not in skip_ports]
     if len(outs) < 2:
         return outs[0] if outs else None, None
     def _match(s, kws):
@@ -4616,16 +4643,21 @@ def solve_evaporators(fs):
     la diferencia se evapora como volatile_component puro.
 
     Puertos: alimentacion → producto (concentrado) + venteo (vapor).
+    El par de calefacción (steam_in → cond_out, A4) no es proceso: su
+    caudal lo fija size_declared_hx_utilities por entalpía
+    (evaporator_steam.py).
     """
+    import evaporator_steam as _evs
     msgs = []
     for b in fs.blocks.values():
         if not getattr(b, "evaporator_active", False):
             continue
-        feed = _pick_feed(fs, b)
+        feed = _pick_feed(fs, b, skip_ports=_evs.HEATING_PORTS)
         if feed is None:
             continue
         conc_out, vap_out = _pick_outs_by_port(
-            fs, b, ("producto",), ("venteo", "vapor"))
+            fs, b, ("producto",), ("venteo", "vapor"),
+            skip_ports=_evs.HEATING_PORTS)
         if conc_out is None or vap_out is None:
             msgs.append(f"⚠ Evaporator {b.name}: faltan 2 salidas conectadas")
             continue
@@ -5175,9 +5207,16 @@ def _four_port_hx_ids(fs):
     (medido en hda_full/E-101 y gas_sweet/E-101: inflaba el circuit rank a 3
     e introducía un tear espurio).  El HX SIGUE en el SCC si ambos lados están
     realmente en el lazo (correcto); lo que se elimina es el ciclo cruzado."""
+    import evaporator_steam as _evs
     ids = set()
     for b in fs.blocks.values():
         el = (b.eq_type or "").lower()
+        # A4: un evaporador con vapor de calefacción conectado tiene, como
+        # un HX, un lado de servicio (steam_in → cond_out) que no se mezcla
+        # con el de proceso.  Sin esos puertos no entra (igual que antes).
+        if _evs.is_steam_heated(b, fs):
+            ids.add(b.id)
+            continue
         if not any(k in el for k in ("heat exch", "fired", "boiler")):
             continue
         ins = sum(1 for s in fs.streams.values() if s.dst == b.id)

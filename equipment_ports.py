@@ -192,6 +192,18 @@ SOLIDS_PORTS = {
     "drenaje":        ("bottom", 0.5),
 }
 
+# Evaporador (A4): los puertos de sólidos más el par de calefacción con
+# los nombres del rehervidor kettle (steam_in / cond_out, como su
+# REBOILER_PORTS: vapor por la izquierda, condensado por la derecha).
+# Entran abajo, a la altura de la calandria: el vapor por el mismo lado que
+# la alimentación y el condensado hacia el retorno.  Sin esos dos puertos
+# conectados el evaporador se comporta como antes (calor como duty).
+EVAPORATOR_PORTS = dict(SOLIDS_PORTS)
+EVAPORATOR_PORTS.update({
+    "steam_in":       ("left",   0.88),    # vapor de calefacción
+    "cond_out":       ("right",  0.88),    # condensado de la calandria
+})
+
 # Mixer: 4 entradas, 1 salida — para flexibilidad cuando el user
 # necesita mezclar más de 2 corrientes.
 MIXER_PORTS = {
@@ -319,6 +331,10 @@ STEAM_TRAP_PORTS = {
 FLASH_TANK_PORTS = {
     "entrada":        ("left",   0.40),
     "entrada_2":      ("left",   0.65),
+    # A4: el receptor de baja recibe cuatro trampas (E-101, E-104 y los
+    # dos evaporadores); flash_tank.py mezcla todas las entradas.
+    "entrada_3":      ("left",   0.85),
+    "entrada_4":      ("bottom", 0.22),
     "vapor":          ("top",    0.50),
     "liquido":        ("bottom", 0.50),
 }
@@ -410,6 +426,8 @@ PORT_KIND_BY_NAME = {
     "entrada1":        "process_in",
     "entrada2":        "process_in",
     "entrada_2":       "process_in",
+    "entrada_3":       "process_in",
+    "entrada_4":       "process_in",
     "succion":         "process_in",
     "reflujo":         "process_in",
     "reboiler":        "process_in",
@@ -542,7 +560,7 @@ EQUIPMENT_PORTS = {
 
     "Filter — belt":                SOLIDS_PORTS,
     "Dryer — drum":                 SOLIDS_PORTS,
-    "Evaporator — vertical":        SOLIDS_PORTS,
+    "Evaporator — vertical":        EVAPORATOR_PORTS,
     "Crystallizer":                 SOLIDS_PORTS,
 
     # Mixers / splitters
