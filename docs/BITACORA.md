@@ -203,3 +203,4 @@ resultado · qué quedó pendiente.
   1,4e-14, conservación ≤ 9e-16); v1 de la red y del recipiente sin cambios;
   C5 cerrado · pendiente: lazo de vapor (A9), flujo crítico del vapor, flash
   en las líneas, cotejo de Åström y Bell, «swell», región 3.
+- 2026-12-25 · Diseños D3.6 y A2.3 en el repo (solo documentación) · PR #212 · rama `claude/zealous-johnson-qqt4r9-disenos-d36-a23` · `docs/DISENO_D3_6.md` y `docs/DISENO_A2_3.md` con sus scripts de medición en `tools/diseno/` y los JSON de A2.3 en `outputs/diseno_a2_3_*.json`; preguntas D3.6 (detector D-b, hno3 N1, smr_eq 300 °C, boiler_ft B, haber_rec, separador de industrial) y A2.3 (E1 + R1 + P2, 20 goldens, 3 condiciones) en la §8 del roadmap; nada marcado ✅.
