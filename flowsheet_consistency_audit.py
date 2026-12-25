@@ -8,6 +8,9 @@ inconsistencia en un resultado estructurado:
   (3) pseudo            — pseudo-componentes en uso (sin Antoine/DIPPR reales)
   (4) redundant_lock    — composiciones lockeadas que el solver pudo calcular
   (1b) phase_saturation — fase declarada contra p_burbuja/p_rocío (D3.2)
+  (5) steam_safety     — validador del lazo de vapor (A6.2,
+                         steam_loop_audit): PRV sin PSV, trampa ausente,
+                         flash sin alivio, contrapresión de trampas
 
 Diseño: un módulo, una pasada, un AuditReport.  Sustituye al viejo
 _check_component_balance del solver (Detector 2 lo integra).
@@ -107,7 +110,8 @@ class AuditReport:
         lines = [f"Auditoría de consistencia ({self.n_errors} errores, "
                  f"{self.n_warnings} warnings, {self.n_infos} infos):"]
         for cat in ('phase', 'phase_saturation', 'component_balance', 'component_balance_strict',
-                    'pressure_source', 'pseudo', 'redundant_lock', 'model_scope'):
+                    'pressure_source', 'pseudo', 'redundant_lock', 'model_scope',
+                    'steam_safety'):
             cat_f = self.by_category(cat)
             if not cat_f:
                 continue
@@ -1054,6 +1058,17 @@ def _lumped_yield_heat(block) -> str:
     return "calor de reaccion"
 
 
+def _audit_steam_safety(fs, findings):
+    """A6.2 — advertencias de diseño del lazo de vapor por topología
+    (criterios y fuentes en docs/A6_PSV_AREA_API520.md, § A6.2)."""
+    from steam_loop_audit import audit_steam_loop
+    for w in audit_steam_loop(fs):
+        findings.append(AuditFinding(
+            category='steam_safety', severity='warning', target_kind='block',
+            target_name=w['block'], message=w['message'],
+            data=dict(w.get('data') or {}, code=w['code'])))
+
+
 def audit_flowsheet(fs) -> AuditReport:
     """Pasada única que detecta los 4 tipos de inconsistencia."""
     findings: List[AuditFinding] = []
@@ -1065,6 +1080,7 @@ def audit_flowsheet(fs) -> AuditReport:
     _audit_pressure_source(fs, findings)
     _audit_pseudo(fs, findings)
     _audit_redundant_locks(fs, findings)
+    _audit_steam_safety(fs, findings)
     for block in fs.blocks.values():
         if getattr(block, "lumped_yield_active", False):
             findings.append(AuditFinding(

@@ -7175,10 +7175,15 @@ def _compute_status_per_item(fs, result):
             (err_block_names if finding.target_kind == "block" else err_stream_names).add(finding.target_name)
         elif finding.severity == "warning" and finding.target_kind == "stream":
             warn_stream_names.add(finding.target_name)
+    # A6.2: las advertencias del lazo de vapor colorean su bloque (antes el
+    # aviso «PRV sin PSV» llegaba por energy_warnings y lo hacía).
+    warn_block_audit = {f.target_name for f in
+                        (result.audit_report.findings if result.audit_report else [])
+                        if f.severity == "warning" and f.category == "steam_safety"}
     for rs in result.recycle_solutions:
         if not rs.converged:
             err_block_names.update(rs.cycle_blocks)
-    warn_block_names: set = set()
+    warn_block_names: set = set(warn_block_audit)
     for msg in result.energy_warnings:
         name = msg.split("→")[0].strip() if "→" in msg else msg.split(":")[0].strip()
         warn_block_names.add(name)

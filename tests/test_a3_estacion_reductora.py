@@ -139,11 +139,17 @@ def test_prv_entrada_bajo_el_ajuste_no_regula():
 
 
 def test_prv_avisa_sin_psv_aguas_abajo_gancho_a6():
+    # Desde A6.2 la advertencia la publica el validador del lazo
+    # (auditoría, categoría steam_safety), una sola vez.
     res = fsv.solve(_prv_fs())
-    assert any("PRV sin PSV aguas abajo" in w for w in res.energy_warnings)
+    assert any("PRV sin PSV aguas abajo" in w
+               for w in res.consistency_warnings)
+    assert not any("sin PSV" in w for w in res.energy_warnings)
+    assert res.overall_status == "warning"
     fs = _prv_fs(psv=True)
     res = fsv.solve(fs)
-    assert not any("sin PSV" in w for w in res.energy_warnings)
+    assert not any("sin PSV" in w for w in
+                   res.energy_warnings + res.consistency_warnings)
     assert ss.prv_state(fs.blocks[1], fs)["psv_aguas_abajo"] == "PSV-102"
 
 

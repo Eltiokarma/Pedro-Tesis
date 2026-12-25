@@ -20,9 +20,9 @@ Regulador de presión autoactuado: mantiene la presión aguas abajo en su
   · La salida hereda la fase vapor de la entrada.  Con entrada líquida o
     bifásica advierte: el revaporizado de un líquido que se estrangula es
     del tanque flash (A3.2), no de esta válvula.
-  · Gancho de A6: si aguas abajo no hay ninguna PSV (``Valve — relief``),
-    advierte «PRV sin PSV aguas abajo».  Es solo ese aviso; el resto de las
-    advertencias de seguridad del lazo son de A6.
+  · Si en su lado de baja no hay ninguna PSV (``Valve — relief``), el
+    inspector muestra «PRV sin PSV aguas abajo»; la advertencia del
+    flowsheet la publica el validador del lazo (A6.2, ``steam_loop_audit``).
   · Sin presión de ajuste (0, default) es una válvula de paso como
     cualquier otra.
 
@@ -79,12 +79,6 @@ P_ATM_BAR = 1.013
 _ALIAS_ENTRADA = ("entrada", "alimentacion")
 _ALIAS_SALIDA = ("salida", "producto")
 _ALIAS_AGUA = ("agua_in",)
-
-# Bloques que no se atraviesan al buscar la PSV aguas abajo de una PRV:
-# cambian la presión (máquinas) o son otra PRV (su propio lado de baja).
-_NO_TRAVERSE_KW = ("pump", "compressor", "turbine", "fan", "blower",
-                   "pressure reducing")
-
 
 # ──────────────────────────────────────────────────────────────────────
 # Utilidades comunes
@@ -205,25 +199,14 @@ def seed_prv_pressures(fs) -> int:
     return n
 
 
-def psv_downstream(fs, block, max_blocks: int = 60) -> Optional[str]:
-    """Nombre de la primera PSV («Valve — relief») aguas abajo de la PRV,
-    o None.  Recorre el grafo desde la salida sin atravesar máquinas ni
-    otra PRV.  Gancho del aviso de A6 («PRV sin PSV aguas abajo»)."""
-    seen = {block.id}
-    frontier = [s.dst for s in _mass_streams(fs, block, outgoing=True)]
-    while frontier and len(seen) < max_blocks:
-        bid = frontier.pop(0)
-        if bid in seen or bid not in fs.blocks:
-            continue
-        seen.add(bid)
-        nb = fs.blocks[bid]
-        eq = (nb.eq_type or "")
-        if eq == PSV_EQ_TYPE:
-            return nb.name
-        if any(kw in eq.lower() for kw in _NO_TRAVERSE_KW):
-            continue
-        frontier.extend(s.dst for s in _mass_streams(fs, nb, outgoing=True))
-    return None
+def psv_downstream(fs, block) -> Optional[str]:
+    """Nombre de la primera PSV («Valve — relief») en el lado de baja de la
+    PRV, o None.  Desde A6.2 recorre sólo bloques que no cambian la presión
+    (divisores, mezcladores, cabezales, mirillas, desobrecalentadores): una
+    PSV detrás de una trampa, un tanque o un intercambiador protege otro
+    nivel de presión y no cuenta (``steam_loop_audit``)."""
+    import steam_loop_audit as _sla
+    return _sla.psv_downstream_same_zone(fs, block)
 
 
 def prv_state(block, fs) -> Optional[Dict]:
@@ -259,7 +242,7 @@ def prv_state(block, fs) -> Optional[Dict]:
     if psv is None:
         avisos.append(
             f"PRV sin PSV aguas abajo: si falla abierta, el lado de baja "
-            f"queda expuesto a {p_in:.2f} bar a (gancho de A6)")
+            f"queda expuesto a {p_in:.2f} bar a (validador A6.2)")
     T_in = float(feed.temperature)
     T_out = float(out.temperature) if out is not None else None
     ts_in = t_sat_C(p_in) if p_in > 0 else None
@@ -299,6 +282,8 @@ def solve_prvs(fs) -> List[str]:
         msgs.append(f"✓ PRV {b.name}: {st['P_in']:.2f} → {st['P_out']:.2f} "
                     f"bar a (ajuste {st['P_set']:.2f}), isoentálpica")
         for aviso in st["avisos"]:
+            if aviso.startswith("PRV sin PSV"):
+                continue      # lo publica el validador A6.2 (auditoría)
             msgs.append(f"⚠ PRV {b.name}: {aviso}")
     return msgs
 
