@@ -107,7 +107,8 @@ class AuditReport:
         lines = [f"Auditoría de consistencia ({self.n_errors} errores, "
                  f"{self.n_warnings} warnings, {self.n_infos} infos):"]
         for cat in ('phase', 'phase_saturation', 'component_balance', 'component_balance_strict',
-                    'pressure_source', 'pseudo', 'redundant_lock', 'model_scope'):
+                    'pressure_source', 'pseudo', 'redundant_lock', 'model_scope',
+                    'unknown_eq_type'):
             cat_f = self.by_category(cat)
             if not cat_f:
                 continue
@@ -1036,6 +1037,37 @@ def _audit_thermal_availability(fs, findings):
                 data={"streams": affected}))
 
 
+def known_eq_types():
+    """Tipos de equipo del catálogo: los que tienen correlación de costo
+    (equipment_costs.EQUIPMENT_DATA) más los que solo tienen puertos
+    (equipment_ports.EQUIPMENT_PORTS: Ambient, Utility header)."""
+    import equipment_costs as _eq
+    import equipment_ports as _ep
+    return set(_eq.EQUIPMENT_DATA) | set(_ep.EQUIPMENT_PORTS)
+
+
+def _audit_unknown_eq_type(fs, findings):
+    """Un eq_type fuera del catálogo no tiene correlación de costo (CBM = 0),
+    ni puertos, ni servicio por tipo (una bomba se cobraría como vapor), y
+    el solver no lo decía (auditoría 3, hallazgo 7: «Pump - centrifugal»
+    con guion ASCII en salt_crystal)."""
+    known = known_eq_types()
+    for b in fs.blocks.values():
+        eq = b.eq_type or ""
+        if eq in known:
+            continue
+        hint = ""
+        alt = eq.replace(" - ", " — ")
+        if alt != eq and alt in known:
+            hint = f" ¿Quiso decir «{alt}» (raya, no guion)?"
+        findings.append(AuditFinding(
+            category="unknown_eq_type", severity="warning",
+            target_kind="block", target_name=b.name,
+            message=(f"{b.name}: tipo de equipo «{eq}» fuera del catálogo; "
+                     f"cuesta 0 y no se le asigna servicio por tipo.{hint}"),
+            data={"eq_type": eq}))
+
+
 _CRACKING_WORDS = ("fcc", "fck", "crack", "craqueo", "coqu", "coker",
                    "visbreak", "viscorreduc")
 _FUSION_WORDS = ("fusion", "fusión", "vidrio", "glass", "melt")
@@ -1065,6 +1097,7 @@ def audit_flowsheet(fs) -> AuditReport:
     _audit_pressure_source(fs, findings)
     _audit_pseudo(fs, findings)
     _audit_redundant_locks(fs, findings)
+    _audit_unknown_eq_type(fs, findings)
     for block in fs.blocks.values():
         if getattr(block, "lumped_yield_active", False):
             findings.append(AuditFinding(

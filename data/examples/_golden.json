@@ -780,7 +780,7 @@
   "sum_duty": 83.986265
  },
  "ldpe": {
-  "ISBL": 4361120.48,
+  "ISBL": 4362533.92,
   "energy_errors": 0,
   "hash_composition": "8f4b79f7969c6026",
   "hash_mass_flow": "e33e5d5d4f47464d",
@@ -1100,24 +1100,24 @@
   "sum_duty": 149.598866
  },
  "salt_crystal": {
-  "ISBL": 238523.17,
+  "ISBL": 1036891.16,
   "energy_errors": 0,
   "hash_composition": "71fafa7ad480c682",
   "hash_mass_flow": "46fd649323ee4a9a",
   "hash_pressure_bar": "d8f6a61eaa0ad440",
-  "hash_temperature": "11c3387da16da445",
+  "hash_temperature": "bf24858b3a6e59eb",
   "hash_vapor_fraction": "e47930c14c686395",
   "mass_errors": 0,
-  "max_energy_imbalance": 0.0,
+  "max_energy_imbalance": 0.008512,
   "max_mass_imbalance": 0.0,
   "n_blocks": 4,
   "n_streams": 7,
   "overall_status": "ok",
   "sum_abs_mass_flow": 49285.714286,
   "sum_abs_pressure_bar": 7.291,
-  "sum_abs_temperature": 342.408096,
+  "sum_abs_temperature": 342.4,
   "sum_abs_vapor_fraction": 0.0,
-  "sum_duty": 55.764164
+  "sum_duty": 55.772676
  },
  "sidedraw": {
   "ISBL": 36578.39,
@@ -1280,7 +1280,7 @@
   "sum_duty": 6218.904936
  },
  "urea": {
-  "ISBL": 6311900.12,
+  "ISBL": 6313313.56,
   "energy_errors": 0,
   "hash_composition": "5762561e9172a111",
   "hash_mass_flow": "a6be4833e0243fe8",

@@ -167,3 +167,4 @@ resultado · qué quedó pendiente.
   rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
   lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
   intercambiador de dos corrientes como componente distribuido (hoy agrupado).
+- 2026-12-25 · D6 Tipos de equipo fuera del catálogo (auditoría 3, hallazgo 7) · PR #N2 · rama `claude/zealous-johnson-qqt4r9-salt-crystal-nombres` · `salt_crystal` pasa a «—» en TK-101, P-101 y EV-101 (ISBL 238 523 → 1 036 891 USD; P-101 paga electricidad en vez de vapor LP) y `ldpe`/`urea` a `Valve — control globe` (+1 413 USD de ISBL cada uno; supuesto: el único cuerpo de control del catálogo); el auditor avisa `unknown_eq_type` (warning, sugiere la raya) y una prueba barre los 66 ejemplos; goldens solo de esas tres claves, ningún estado cambia · pendiente: nada.
