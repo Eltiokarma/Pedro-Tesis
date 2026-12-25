@@ -167,4 +167,40 @@ resultado · qué quedó pendiente.
   rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
   lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
   intercambiador de dos corrientes como componente distribuido (hoy agrupado).
+- 2026-12-24 · C2 (avance) · PR #174 · intercambiador de dos corrientes con
+  pared dominante contra su solución continua por Laplace (Talbot/Euler):
+  3 casos (contracorriente equilibrado y desequilibrado con escalón frío,
+  cocorriente), orden L1 0,994–0,996 con N = 16–128, Richardson 64/128
+  ≤ 1,8e-5, BDF/Radau y expm ≤ 3e-6 K, energía 5e-15; gate 16/16, salida 0;
+  `dynamic_heat_exchanger.py` sin cambios · pendiente: es `analytical_limit`
+  (parámetros propios); para cerrar C2 hay que cotejar Romie 1984 u otra
+  fuente con la misma formulación y comparar con sus valores tabulados.
+- 2026-12-24 · C5a (presiones nodales) · PR #178 · `dynamic-pressure-network/v1`:
+  cargas de unión y caudales algebraicos (gradiente global), tanques con gas
+  fijo o colchón cerrado, bombas con curva y retención, válvulas Kv,
+  diagnóstico sub/sobredeterminado; gate 10/10 (vaciado presurizado 7e-12,
+  Hardy Cross 2e-14, `solve_circuit` 6e-16, Kron + `expm` 7e-10, cociente de
+  linealización 4,0; desbalance de uniones ≤ 2e-19 m³/s); hallazgo: la
+  jacobiana por diferencias con arranque en caliente rompía la conservación
+  (1,4 % con BDF rtol 1e-6), corregido con memoria por nivel · pendiente:
+  cambio de fase (C5b), red mallada publicada, inercia del fluido.
+- 2026-12-24 · C5b (cambio de fase) · PR #181 · `dynamic-phase-vessel/v1`:
+  recipiente rígido de agua en equilibrio líquido-vapor con IF97, estados
+  (M, U), eventos de fase explícitos (secado, desaparición/aparición de vapor,
+  condensación); gate 9/9 (tiempos de frontera cerrados 9e-16, venteo
+  adiabático contra integración en T 6,7e-9 con flash 86,5 % del vapor
+  venteado, domo de Åström y Bell en (V_w, p) 1,5e-10, conservación ≤ 1e-15);
+  Gibbs y Clapeyron miden la consistencia interna de IF97 (5e-6, 1,4e-4), que
+  el modelo no usa · pendiente: acoplar el recipiente a la red de presiones,
+  cotejar Åström y Bell con la fuente, «swell», región 3.
+- 2026-12-24 · C5c (recipiente bifásico en la red de presiones) · PR #185 ·
+  `dynamic-pressure-network/v2` (`dynamic_phase_network.py`): recipientes de
+  C5b como referencias de presión con puertos de domo (vapor) y fondo
+  (líquido), leyes de v1 por unidad de peso del fluido donante, índice 1 con
+  punto fijo de densidades aguas arriba; gate 8/8 (venteo por tubería 2,4e-10
+  y por válvula Kv 6,4e-11 contra cuadratura, recipiente aislado 1,4e-10,
+  estacionario de domo con bomba 2e-14, tanque flash con leyes recalculadas
+  1,4e-14, conservación ≤ 9e-16); v1 de la red y del recipiente sin cambios;
+  C5 cerrado · pendiente: lazo de vapor (A9), flujo crítico del vapor, flash
+  en las líneas, cotejo de Åström y Bell, «swell», región 3.
 - 2026-12-25 · D5 Decantador con las fases cambiadas (auditoría del solver 2, hallazgos 1 y 9) · PR #N · rama `claude/zealous-johnson-qqt4r9-decantador-fases` · sin puertos de fase el decantador asigna cada salida por el componente que nombra la corriente o su principal declarado (por orden solo con aviso ⚠): `solvent_rec` S-hexano pasa de 1 746 t/a de agua pura a 58 254 t/a de hexano al 99,91 % y S-agua a 1 746 t/a de agua; la trioleína de `biodiesel` sigue al FAME (glicerina 100 %, antes 8,85 % de trioleína); goldens movidos solo en `solvent_rec` y `biodiesel`, ambos `ok`; barrido 66/66 sin otros separadores por orden · pendiente: reparto del metanol con fuente y aviso en los demás separadores (§8).
