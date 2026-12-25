@@ -566,7 +566,7 @@ que los propios documentos dejaron escritos:
     se marca «parcial» y dice cuál y qué fracción quedó fuera. S-slurry:
     M = 20,54 g/mol, Cp = 3,681 kJ/(kg·K) (el del solver); ρ y μ, parciales
     (sin dato para la caliza, 15 %). Ningún golden se mueve.
-- [x] ✅ 2026-12-25 (PR #226) **D5** Gases permanentes calculados como
+- [x] ✅ 2026-12-25 (PR #226) **D10** Gases permanentes calculados como
   líquido (auditoría del solver, hallazgo H1 y B2). Una corriente sin fase
   se evalúa con la fase que infiere el solver (NRTL, o Peng-Robinson si
   NRTL no resuelve), nunca líquido mudo; si no se puede, aviso
@@ -578,12 +578,12 @@ que los propios documentos dejaron escritos:
   (vapor generado ×76) y su tambor V-101 de −5241,8 a +98,4 kW. 10 goldens
   movidos, ningún estado cambia; el inspector muestra ρ y h con la fase
   inferida. Detalle en `docs/H1_GASES_COMO_LIQUIDO.md`.
-  - [ ] D5.1 Rotular la fase de las 27 corrientes sin fase de 16 ejemplos
+  - [ ] D10.1 Rotular la fase de las 27 corrientes sin fase de 16 ejemplos
     (9 no se pueden inferir: glucosa, NaCl, sólidos, pseudocomponentes).
     *Requiere: Karma.*
-  - [ ] D5.2 Calor de disolución de los gases disueltos (CO₂ en aminas en
+  - [ ] D10.2 Calor de disolución de los gases disueltos (CO₂ en aminas en
     `gas_sweet`, NH₃ y CO₂ en `urea`), hoy despreciado. *Requiere: Karma.*
-  - [ ] D5.3 `talara` F-HTN: con el H₂ como gas pide 2328 kW y su S
+  - [ ] D10.3 `talara` F-HTN: con el H₂ como gas pide 2328 kW y su S
     declarado es 2000 kW (nuevo `[W-DUTY-S]`). Redimensionar el horno del
     ejemplo. *Requiere: Karma.*
 
@@ -690,10 +690,10 @@ Siguen abiertas:
   estándar. ¿Hace falta dimensionar también PSV de gas, líquido o dos
   fases, o válvulas de fuelle balanceado (K_b del fabricante)? Hoy solo
   vapor de agua con K_b = 1.
-- Gases como líquido (D5, 2026-12-25, `docs/H1_GASES_COMO_LIQUIDO.md`):
+- Gases como líquido (D10, 2026-12-25, `docs/H1_GASES_COMO_LIQUIDO.md`):
   ¿se aceptan la convención «gas disuelto = gas ideal sin calor de
   disolución» y la banda de empalme de 2 % de Tc (supuesto)? ¿Se rotula la
-  fase de las 27 corrientes sin fase de los ejemplos (D5.1)? En `methanol`
+  fase de las 27 corrientes sin fase de los ejemplos (D10.1)? En `methanol`
   el WHB depende del rocío de NRTL (208,8 °C, bifásica a 200 °C) frente a
   Peng-Robinson (vapor): −134,7 kW contra −65,7 kW; ¿se espera al flash con
   Henry?

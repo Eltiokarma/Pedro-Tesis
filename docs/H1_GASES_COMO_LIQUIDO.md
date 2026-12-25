@@ -1,6 +1,6 @@
 # H1 — Gases permanentes calculados como líquido
 
-**Fecha:** 2026-12-25 · **Tarea:** D5 del `docs/ROADMAP.md` (hallazgo H1 y B2
+**Fecha:** 2026-12-25 · **Tarea:** D10 del `docs/ROADMAP.md` (hallazgo H1 y B2
 de la auditoría de errores silenciosos de `flowsheet_solver.py`, líneas
 1–2300) · **Base:** `main` en `eda2553`.
 Código en `stream_enthalpy.py` (sección «Fase vacía y especies
@@ -221,7 +221,7 @@ disuelto). Rotular la fase en los JSON es un cambio de datos de ejemplo
 
 | ejemplo | aviso | por qué |
 |---|---|---|
-| `talara` | nuevo `[W-DUTY-S] F-HTN` | el horno del hidrotratador de nafta pide 2327,9 kW con S = 2000 kW declarado (antes 2014,2 kW, dentro del 2 % de tolerancia). Es honesto: el H₂ de la carga ya no es «líquido». Redimensionar el ejemplo es de Karma (D5.3). `tests/test_solver_awareness.py::test_duty_s_talara_fhtn` ahora exige el aviso en F-HTN y prueba el detector con F-HTF |
+| `talara` | nuevo `[W-DUTY-S] F-HTN` | el horno del hidrotratador de nafta pide 2327,9 kW con S = 2000 kW declarado (antes 2014,2 kW, dentro del 2 % de tolerancia). Es honesto: el H₂ de la carga ya no es «líquido». Redimensionar el ejemplo es de Karma (D10.3). `tests/test_solver_awareness.py::test_duty_s_talara_fhtn` ahora exige el aviso en F-HTN y prueba el detector con F-HTF |
 | `talara` | nuevo `[W-ENERGY-BLOCK] P-101` | la bomba de crudo declara 18 kW y su salida queda a la misma T (ΔH = 0, problema anterior: T por defecto, hallazgo H3). Antes lo tapaba la escala: el crudo «valía» 358,2 kW a 25 °C por sus ligeros (Tc < 25 °C) calculados como líquido; ahora vale 0 |
 | `gas_sweet` | nuevo `[W-T-OVERRIDE] S-lean-warm` | la T calculada pasa de 88,4 a 91,8 °C (declarada 80 °C) |
 | `ethanol` | nuevo `[W-EOS-RESIDUAL] S-EtOH` | la corriente sin fase se infiere bifásica (β = 0,458) y la glucosa, sin Tc, queda en la parte vapor con la calidad de las condensables |
