@@ -400,6 +400,18 @@ que los propios documentos dejaron escritos:
   (límite un fluido + pared) con convergencia espacial y temporal
   (`docs/INTERCAMBIADOR_SOPLO_UNICO.md`). El caso de dos corrientes sigue
   pendiente.
+  *Avance 2026-12-24:* dos corrientes y pared activas contra la solución
+  continua por Laplace (Talbot y Euler), en contracorriente y cocorriente y
+  con escalón en cualquiera de las entradas
+  (`docs/INTERCAMBIADOR_DOS_CORRIENTES.md`, PR #174). Orden espacial
+  0,994–0,996, Richardson ≤ 1,8·10⁻⁵, BDF/Radau ≤ 3·10⁻⁶ K. La formulación es
+  la de Romie (1984), pero los parámetros son propios (`analytical_limit`): no
+  cierra C2. Falta leer la fuente (la red de la sesión no lo permitió) y
+  comparar con sus valores tabulados.
+- [ ] C3 Adaptador PFD estacionario → red transitoria: hoy el editor no deduce
+  inventarios ni condiciones iniciales del lienzo (pendiente en
+  `REDES_TRANSITORIAS.md`, `REDES_CON_INTERCAMBIADOR.md` e
+  `INTERCAMBIADOR_TRANSITORIO.md`).
 - [x] ✅ 2026-12-24 C3 Adaptador PFD estacionario → red transitoria: el editor
   deduce inventarios y condiciones iniciales del lienzo con supuestos
   declarados (`docs/PFD_A_RED_TRANSITORIA.md`) (PR #173). Fuera de C3 queda
