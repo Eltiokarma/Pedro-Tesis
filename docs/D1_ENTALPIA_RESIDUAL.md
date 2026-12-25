@@ -267,6 +267,26 @@ Abbott ni de Poling, Prausnitz y O'Connell para reproducir un ejemplo
 resuelto con su página. No se cita ninguno. La reproducción de un ejemplo
 publicado queda pendiente (D1.3).
 
+### 4.1 Comparación con datos publicados del NIST WebBook (D1.3)
+
+**Criterio, fijado antes de calcular** (commit propio, previo a las
+descargas de los demás fluidos y a cualquier evaluación de `eos.py` en
+estos estados). H^R publicado = h(T, p) − h(T, p → 0) de la isoterma del
+WebBook; H^R nuestro = `eos.residual_enthalpy_J_mol` con las constantes de
+`data/thermo_db.md`. Los umbrales son decisión de este trabajo, no de una
+norma:
+
+- **C1 (relativo):** \|PR − NIST\| ≤ 10 % de \|H^R NIST\|.
+- **C2 (absoluto):** \|PR − NIST\| ≤ 0,10·R·T.
+
+Estados: n-butano 500 K y 50 bar; propano 400 K y 40 bar; etileno 350 K y
+50 bar; amoníaco 500 K y 100 bar; metanol 550 K y 50 bar; metano 300 K y
+80 bar; CO₂ 400 K y 50 bar; N₂ 300 K y 80 bar; H₂ 500 K y 80 bar. No es
+una elección a ciegas en todos: la tabla de §4 ya anticipaba que CH₄, CO₂,
+N₂ y H₂ no cumplen C1 (11–62 %), y para el n-butano se conocía ya el
+valor de NIST y un resumen de búsqueda con el orden de magnitud de PR. Los
+otros cuatro no se habían mirado.
+
 ## 5. Goldens movidos (33 de 65)
 
 Se regeneró `data/examples/_golden.json` con `python export_examples.py`
