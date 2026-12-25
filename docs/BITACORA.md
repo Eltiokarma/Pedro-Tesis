@@ -219,3 +219,9 @@ resultado · qué quedó pendiente.
   `tracking_time_s` ignorado sin declarar en v3. Los núcleos de red,
   intercambiador, tanque e hidráulica, sin hallazgos; 4 puntos no confirmados ·
   gates y goldens sin cambios · pendiente: C7b.
+- 2026-12-25 · B9 Auditoría UI 4 (documento) · PR #245 (une #204 y #207) ·
+  `docs/AUDITORIA_UI_4.md`: 64 hallazgos quedan en 46, todos vigentes en `main`;
+  46 fragmentos corridos desde el documento; diez contradicciones medidas de
+  nuevo; los siete críticos, probados con sus PR (#236 a #242) uno por uno · pendiente:
+  probar esos PR juntos, ver dos hallazgos en un escritorio real y que Karma
+  elija entre las 13 tareas propuestas.

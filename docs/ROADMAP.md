@@ -433,6 +433,10 @@ Después de la tarea 0.1 (están en `docs/AUDITORIA_UI_3.md` de la rama
 - [x] ✅ 2026-12-15 B7 El chip de tipo dice TURBINE / COMPRESSOR, no «PUMP» (PR #164).
 - [x] ✅ 2026-12-15 B8 Combo comercial agrupado por marca con rótulos no
   elegibles (PR #164).
+- [x] ✅ 2026-12-25 (PR #245) B9 Auditoría UI 4 (documento):
+  `docs/AUDITORIA_UI_4.md`, une #204 y #207 en 46 hallazgos reproducidos (7
+  críticos, 11 altos, 17 medios, 11 bajos), con capturas. No corrige código;
+  los siete críticos tienen PR abierto (#236 a #242).
 
 ## 5. Frente C — Solver transitorio (continuidad del trabajo de Codex)
 
