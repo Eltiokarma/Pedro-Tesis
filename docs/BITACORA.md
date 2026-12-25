@@ -159,5 +159,39 @@ resultado · qué quedó pendiente.
   detectado en los 5 (criterio original ×10 con `met: false` en EnergyPlus);
   sin omc el script informa «omitido» · pendiente: v2/v3, gravedad, reactor,
   ejemplo MSL con componentes y trabajo de CI con omc.
+- 2026-12-24 · C3 (C3b adaptador del lienzo + C3c editor v3) · PR #173 · rama
+  `claude/zen-pasteur-83xy9y-c3` · `dynamic_pfd_network.py` traduce el lienzo
+  resuelto a `dynamic-network/v3` con procedencia por valor; `hydraulic`,
+  `pasteurizer` y un caso tolueno/agua arrancan en estacionario (deriva 0 K) y
+  un escalón coincide con una exponencial matricial (≤ 3,3e-6 K); 10/10
+  rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
+  lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
+  intercambiador de dos corrientes como componente distribuido (hoy agrupado).
+- 2026-12-24 · C2 (avance) · PR #174 · intercambiador de dos corrientes con
+  pared dominante contra su solución continua por Laplace (Talbot/Euler):
+  3 casos (contracorriente equilibrado y desequilibrado con escalón frío,
+  cocorriente), orden L1 0,994–0,996 con N = 16–128, Richardson 64/128
+  ≤ 1,8e-5, BDF/Radau y expm ≤ 3e-6 K, energía 5e-15; gate 16/16, salida 0;
+  `dynamic_heat_exchanger.py` sin cambios · pendiente: es `analytical_limit`
+  (parámetros propios); para cerrar C2 hay que cotejar Romie 1984 u otra
+  fuente con la misma formulación y comparar con sus valores tabulados.
+- 2026-12-24 · C5a (presiones nodales) · PR #178 · `dynamic-pressure-network/v1`:
+  cargas de unión y caudales algebraicos (gradiente global), tanques con gas
+  fijo o colchón cerrado, bombas con curva y retención, válvulas Kv,
+  diagnóstico sub/sobredeterminado; gate 10/10 (vaciado presurizado 7e-12,
+  Hardy Cross 2e-14, `solve_circuit` 6e-16, Kron + `expm` 7e-10, cociente de
+  linealización 4,0; desbalance de uniones ≤ 2e-19 m³/s); hallazgo: la
+  jacobiana por diferencias con arranque en caliente rompía la conservación
+  (1,4 % con BDF rtol 1e-6), corregido con memoria por nivel · pendiente:
+  cambio de fase (C5b), red mallada publicada, inercia del fluido.
+- 2026-12-24 · C5b (cambio de fase) · PR #181 · `dynamic-phase-vessel/v1`:
+  recipiente rígido de agua en equilibrio líquido-vapor con IF97, estados
+  (M, U), eventos de fase explícitos (secado, desaparición/aparición de vapor,
+  condensación); gate 9/9 (tiempos de frontera cerrados 9e-16, venteo
+  adiabático contra integración en T 6,7e-9 con flash 86,5 % del vapor
+  venteado, domo de Åström y Bell en (V_w, p) 1,5e-10, conservación ≤ 1e-15);
+  Gibbs y Clapeyron miden la consistencia interna de IF97 (5e-6, 1,4e-4), que
+  el modelo no usa · pendiente: acoplar el recipiente a la red de presiones,
+  cotejar Åström y Bell con la fuente, «swell», región 3.
 - 2026-12-24 · Cobro de vapor de calderas · PR #194 · rama `claude/zealous-johnson-qqt4r9-cobro-vapor` · a las calderas ya no se les cobra el vapor que generan (boiler_ft paga fuel gas: CUT 1,01 → 0,54 M USD/año; rankine, industrial F-301 y nuclear GV-101 sin cobro de vapor, su calor ya va en opex_extras); goldens sin cambio · pendiente (Karma): hornos de proceso cobrados con vapor, torre de `cooling`, HI sobre combustible.
 - 2026-12-24 · Masa molar y densidad de sólidos (§8, propuesta) · PR #195 · rama `claude/zealous-johnson-qqt4r9-masa-molar` · M por una sola cadena (thermo_db → components.py → aviso [W-PROP], nunca M = 1) y ρ de sólidos desde `data/condensed_density.json` con fuente, o con aviso si no hay dato; `leche_gloria` pasa de ok a warning (S-mid a +0,10 K de la saturación), cyclone ISBL −0,011 %, sum_duty de 8 ejemplos; sin dato de ρ queda el supuesto 800 kg/m³, ahora con aviso (crudo de talara) · pendiente para Karma: ρ del crudo de talara, eximición de saturación (másica) frente a inferencia (molar), M media aritmética con fracciones másicas, verificar las páginas de las fuentes (`docs/MASA_MOLAR_SOLIDOS.md`).
