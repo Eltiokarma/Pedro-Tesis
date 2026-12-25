@@ -88,11 +88,12 @@ def test_roadmap_real_subtareas_en_vineta_simple(real):
     """A3.1…A3.8 van sin casilla en el roadmap; igual son subtareas de A3."""
     t = {x["codigo"]: x for x in real["tareas"]}
     assert [c for c in t["A3"]["hijas"]][:8] == [f"A3.{i}" for i in range(1, 9)]
-    # A6 se partió en A6.1 (área API 520, hecha) y A6.2 (validador, espera
-    # a A4): A6 queda abierta.
+    # A6 se partió en A6.1 (área API 520, hecha) y A6.2 (validador, que
+    # esperaba a A4; A4 cerró el 2026-12-24): A6 queda abierta.
     assert t["A6"]["hijas"] == ["A6.1", "A6.2"]
     assert t["A6.1"]["estado"] == "hecha" and "Napier" in t["A6.1"]["texto"]
-    assert t["A6.2"]["faltan"] == ["A4"] and t["A6"]["estado"] != "hecha"
+    assert t["A4"]["estado"] == "hecha"
+    assert t["A6.2"]["faltan"] == [] and t["A6"]["estado"] != "hecha"
 
 
 def test_bitacora_real_campos(real):

@@ -146,9 +146,21 @@ class CaloricConsistencyTests(unittest.TestCase):
                    vapor_fraction=0., component_vapor_fractions={
                        "nitrogen": 1., "nitrogen_dioxide": 1., "water": 0.,
                        "nitric_acid": 0.})  # future reaction product allowed
+        # D1: el vapor (N2 + NO2, 80 % de la corriente) lleva la entalpía
+        # residual de Peng-Robinson a la presión de la corriente; se calcula
+        # aparte con eos para que el resto siga siendo la suma por especie.
+        vapor = {"nitrogen": .7, "nitrogen_dioxide": .1}
+        moles = {n: w / td.get(n).mw for n, w in vapor.items()}
+        mw_vapor = sum(vapor.values()) / sum(moles.values())
+
+        def residual(T):
+            y = [m / sum(moles.values()) for m in moles.values()]
+            return (eos.residual_enthalpy_J_mol(list(moles), y, T, s.pressure_bar)
+                    / mw_vapor * sum(vapor.values()))
+
         expected = sum(w * se.specific_enthalpy_kJ_kg(
             {name: 1.}, 50., "liquid" if name == "water" else "gas")
-            for name, w in comp.items())
+            for name, w in comp.items()) + residual(50.)
         self.assertAlmostEqual(se.stream_enthalpy_kW(s), expected, places=10)
         self.assertAlmostEqual(se.resolved_vapor_fraction(s), .8, places=12)
         eps = .001
@@ -156,7 +168,10 @@ class CaloricConsistencyTests(unittest.TestCase):
         high = se.stream_enthalpy_kW(s)
         s.temperature = 50. - eps
         low = se.stream_enthalpy_kW(s)
-        self.assertAlmostEqual(se._resolve_cp(s, 50.), (high-low)/(2*eps), places=7)
+        # _resolve_cp es el Cp del modelo de gas ideal: dh/dT menos dH^R/dT.
+        self.assertAlmostEqual(
+            se._resolve_cp(s, 50.),
+            (high-low)/(2*eps) - (residual(50.+eps)-residual(50.-eps))/(2*eps), places=7)
         fs = Flowsheet()
         fs.streams[s.id] = s
         restored = Flowsheet.from_dict(fs.to_dict()).streams[s.id]

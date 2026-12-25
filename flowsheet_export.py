@@ -815,12 +815,16 @@ def auto_size_utility_blocks(fs):
     demand = aggregate_utility_demand(fs)
 
     # Mapear total demand a las unidades del catálogo
-    # Steam: kg/s = kW / (ΔH_vap en kJ/kg).  Promedio ~2200 kJ/kg.
-    steam_total_kw = (demand.get("steam_LP", 0)
-                      + demand.get("steam_MP", 0)
-                      + demand.get("steam_HP", 0)
-                      + demand.get("fuel_gas", 0))
-    steam_kg_s = steam_total_kw / 2200.0 if steam_total_kw > 0 else 0.0
+    # Steam: kg/s = Σ kW / Δh(servicio), con el Δh IF97 de cada nivel a su
+    # presión declarada (A2.6; antes 2200 kJ/kg promedio para todos).  El
+    # fuel gas ya no se suma: un horno quema combustible, no pide vapor a
+    # la caldera (antes sus kW entraban divididos por 2200).
+    import steam_utilities as su
+    steam_kg_s = 0.0
+    for _k in ("steam_LP", "steam_MP", "steam_HP"):
+        _q = demand.get(_k, 0.0)
+        if _q > 0:
+            steam_kg_s += _q / su.steam_utility_delta_h(ep.UTILITIES[_k])
     # Cooling: MW = kW / 1000
     cooling_mw = demand.get("cooling_water", 0) / 1000.0
     if "refrigeration" in demand:
