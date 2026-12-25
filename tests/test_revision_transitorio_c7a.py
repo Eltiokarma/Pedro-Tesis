@@ -54,3 +54,25 @@ def test_h1_pfd_ambient_losses_keep_initial_steady_state():
 def test_h2_pfd_invalid_options_are_rejected(options):
     with pytest.raises(ValueError, match="options"):
         compile_flowsheet_to_network(_flowsheet(), options=options)
+
+
+# H3: el balance de masa se comprueba por inventario. Antes solo se sumaba el
+# bloque: un intercambiador con +1 % en un lado y −1 % en el otro pasaba el
+# adaptador y la red lo rechazaba con un ValueError interno; y un desbalance de
+# 1e-10 en un inventario fijo pasaba la tolerancia 1e-9 del adaptador y caía en
+# la de 1e-12 de la red, con el mismo mensaje interno.
+def _shift_sides(d):
+    x = 0.01 * d["streams"][13]["mass_flow"]
+    d["streams"][13]["mass_flow"] += x
+    d["streams"][15]["mass_flow"] -= x
+
+
+def _tiny_imbalance(d):
+    d["streams"][13]["mass_flow"] *= 1 + 1e-10
+
+
+@pytest.mark.parametrize("mutate", [_shift_sides, _tiny_imbalance])
+def test_h3_pfd_mass_balance_is_checked_per_inventory(mutate):
+    with pytest.raises(PFDTranslationError) as info:
+        compile_flowsheet_to_network(_flowsheet(mutate))
+    assert any("E-1" in reason and "resuelva el balance" in reason for reason in info.value.reasons), info.value.reasons

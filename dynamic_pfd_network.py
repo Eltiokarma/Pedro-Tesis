@@ -70,6 +70,9 @@ SEC_PER_YEAR = 8760.0 * 3600.0
 TM_TO_KG = 1000.0
 # Tolerancias para considerar el PFD convergido en un bloque.
 MASS_BALANCE_RTOL = 1e-9
+# Inventarios fijos: misma tolerancia relativa que exige la red (entrada − salida
+# frente a la suma de caudales del inventario).
+FIXED_BALANCE_RTOL = 1e-12
 TEMPERATURE_ATOL_K = 1e-6
 COMPOSITION_ATOL = 1e-6
 
@@ -328,6 +331,19 @@ def compile_flowsheet_to_network(fs, *, options=None, case_id="pfd-network", tit
                 stream_endpoint.setdefault(s.id, {})["target"] = uid
             for s in by_block_out[bid]:
                 stream_endpoint.setdefault(s.id, {})["source"] = uid
+    # Balance por inventario con la tolerancia que la red aplica a los fijos
+    # (dynamic_network._check_fixed_inventories): un intercambiador de dos lados
+    # cierra el bloque aunque cada lado no cierre, y un fijo no admite 1e-9.
+    for uid, unit in units.items():
+        if unit["kind"] == "vessel":
+            continue
+        m_in = math.fsum(_kg_s(s) for s in unit["ins"])
+        m_out = math.fsum(_kg_s(s) for s in unit["outs"])
+        if abs(m_in - m_out) > FIXED_BALANCE_RTOL * (m_in + m_out):
+            reasons.append(f"{uid}: inventario fijo con entrada {m_in:.12g} kg/s y salida {m_out:.12g} kg/s; "
+                           "resuelva el balance del lienzo (F5) antes de traducirlo.")
+    if reasons:
+        raise PFDTranslationError(reasons)
     sources = {}
     for s in streams:
         ends = stream_endpoint.setdefault(s.id, {})
