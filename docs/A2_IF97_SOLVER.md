@@ -557,7 +557,7 @@ ISBL de las calderas no cambia (el S sale de sus corrientes).
 
 ## Hornos de proceso: combustible (2026-12-25)
 
-PR propio, sobre #194 (pregunta de su «Lo que queda para Karma»). Pruebas
+PR #232, sobre #194 (pregunta de su «Lo que queda para Karma»). Pruebas
 en `tests/test_hornos_combustible.py`; capturas
 `docs/capturas/hornos_opex_*`, hechas con `tools/capturas_hornos.py`
 (panel económico de talara, pane OPEX). Tres commits separables: hornos,
