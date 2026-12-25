@@ -1,4 +1,4 @@
-# D6 — Tipos de equipo fuera del catálogo
+# D12 — Tipos de equipo fuera del catálogo
 
 Hallazgo 7 de la auditoría 3 del solver (2026-12-25).
 
