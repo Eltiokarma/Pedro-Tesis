@@ -29,6 +29,7 @@ import pandas as pd
 
 import equipment_costs as eq
 import equipment_ports as ep
+import steam_utilities as _su
 import templates as tmpl
 import flowsheet_units as funits
 
@@ -702,6 +703,16 @@ def compute_utilities_from_duties(fs):
         util_key = ep.resolve_heat_source(b, T_avg)
         if not util_key or util_key not in ep.UTILITIES:
             continue
+        # Un bloque que GENERA vapor no consume el vapor que produce: con
+        # combustión paga combustible; sin combustión, ningún servicio (su
+        # fuente de calor no está dibujada y va en opex_extras).  Ver
+        # steam_utilities.steam_generator_utility.
+        _gen = _su.steam_generator_utility(b, fs, util_key)
+        if _gen is not None:
+            util_key = _gen
+        if not util_key:
+            summary.append((b.name, "(genera vapor)", "—", 0.0, 0.0))
+            continue
         util = ep.UTILITIES[util_key]
         consumption = ep.utility_consumption(util_key, b.duty)
         cost = consumption * util["price"]
@@ -798,6 +809,11 @@ def aggregate_utility_demand(fs):
         )
         if not util_key:
             continue
+        _gen = _su.steam_generator_utility(b, fs, util_key)
+        if _gen is not None:      # genera vapor: no es demanda de vapor
+            util_key = _gen
+            if not util_key:
+                continue
         agg[util_key] = agg.get(util_key, 0.0) + abs(b.duty)
     return agg
 
@@ -815,12 +831,16 @@ def auto_size_utility_blocks(fs):
     demand = aggregate_utility_demand(fs)
 
     # Mapear total demand a las unidades del catálogo
-    # Steam: kg/s = kW / (ΔH_vap en kJ/kg).  Promedio ~2200 kJ/kg.
-    steam_total_kw = (demand.get("steam_LP", 0)
-                      + demand.get("steam_MP", 0)
-                      + demand.get("steam_HP", 0)
-                      + demand.get("fuel_gas", 0))
-    steam_kg_s = steam_total_kw / 2200.0 if steam_total_kw > 0 else 0.0
+    # Steam: kg/s = Σ kW / Δh(servicio), con el Δh IF97 de cada nivel a su
+    # presión declarada (A2.6; antes 2200 kJ/kg promedio para todos).  El
+    # fuel gas ya no se suma: un horno quema combustible, no pide vapor a
+    # la caldera (antes sus kW entraban divididos por 2200).
+    import steam_utilities as su
+    steam_kg_s = 0.0
+    for _k in ("steam_LP", "steam_MP", "steam_HP"):
+        _q = demand.get(_k, 0.0)
+        if _q > 0:
+            steam_kg_s += _q / su.steam_utility_delta_h(ep.UTILITIES[_k])
     # Cooling: MW = kW / 1000
     cooling_mw = demand.get("cooling_water", 0) / 1000.0
     if "refrigeration" in demand:

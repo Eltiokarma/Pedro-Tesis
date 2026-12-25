@@ -276,8 +276,12 @@ def _rigorous_lmtd_simple(fs, block, diag):
 
     if duty > 0:
         # calentamiento: la utility (vapor/horno) es el lado CALIENTE,
-        # isotérmica a la T alta de su rango.
-        T_hi = T_ho = t_hi
+        # isotérmica a la T alta de su rango; el vapor de calefacción
+        # condensa a T_sat IF97 de su presión declarada (A2.6).
+        import steam_utilities as _su
+        _p = _su.utility_pressure_bar_a(util) if util_type == "heating" else None
+        T_hi = T_ho = (_su.saturation_temperature_C(_p) if _p is not None
+                       else t_hi)
         T_ci, T_co = T_pin, T_pout
         if pc is None and util.get("type") == "heating" \
                 and util_key.startswith("steam"):
@@ -807,17 +811,50 @@ def size_valve(block, fs) -> Optional[float]:
     return max((m_s / rho) * 3600.0, 1.0)          # m³/h
 
 
-DH_STEAM_KJ_KG = 2100.0     # ΔH_vap típico de vapor de proceso [kJ/kg]
-
-
 def size_boiler_steam(block, fs) -> Optional[float]:
-    """S [kg/s] = |duty| / ΔH_vap — caudal de vapor generado por una caldera
+    """S [kg/s] = |duty| / Δh — caudal de vapor generado por una caldera
     pirotubular/acuotubular (Boiler — fire/water tube, S=Steam output kg/s).
-    Estos eq_types no tenían sizer → una caldera desbloqueada quedaba en S=0."""
+    Estos eq_types no tenían sizer → una caldera desbloqueada quedaba en S=0.
+
+    Δh por IAPWS-IF97 (A2.6, antes 2100 kJ/kg fijo): h del vapor de salida
+    menos h del agua de alimentación, de las corrientes reales del bloque
+    con la h del solver; sin ellas, supuesto explícito con aviso
+    (``steam_utilities.boiler_steam_state``).  El origen y el aviso quedan
+    en ``block._boiler_steam_diagnostics``."""
+    import equipment_ports as ep
+    import steam_utilities as su
     Q_kW = abs(float(getattr(block, "duty", 0.0) or 0.0))
     if Q_kW <= 0:
         return None
-    return max(Q_kW / DH_STEAM_KJ_KG, 0.1)         # kg/s
+    T_avg = block_avg_temperature_safe(fs, block)
+    try:
+        util_key = ep.resolve_heat_source(block, T_avg)
+    except Exception:
+        util_key = ""
+    if (util_key == "fuel_gas" and block.eq_type in ep.BOILER_EQ_TYPES
+            and not getattr(block, "heat_source", "")):
+        # La caldera paga combustible (autoselect → fuel_gas), pero el
+        # nivel de vapor supuesto cuando no hay corrientes sigue eligiéndose
+        # por la T media, como antes del arreglo del cobro de vapor.
+        util_key = ep.autoselect_heat_source("", Q_kW, T_avg)
+    st = su.boiler_steam_state(block, fs, util_key)
+    if st is None or not st["delta_h"] or st["delta_h"] <= 0:
+        return None
+    S = Q_kW / st["delta_h"]
+    block._boiler_steam_diagnostics = dict(st, steam_kg_s=S)
+    if st["aviso"]:
+        import warnings
+        warnings.warn(f"{block.name}: {st['aviso']}", UserWarning, stacklevel=2)
+    return max(S, 0.1)                              # kg/s
+
+
+def block_avg_temperature_safe(fs, block) -> float:
+    """T media de las corrientes del bloque (°C); 25 °C sin corrientes."""
+    Ts = [s.temperature for s in fs.streams.values()
+          if (s.src == block.id or s.dst == block.id)
+          and not getattr(s, "auto_aux", False)
+          and s.temperature is not None]
+    return sum(Ts) / len(Ts) if Ts else 25.0
 
 
 def size_evaporator(block, fs) -> Optional[float]:
@@ -851,7 +888,9 @@ def size_whb(block, fs) -> Optional[float]:
 
         S [kg/h] = |Q [kW]| · 3600 / ΔH_vap [kJ/kg] · η_gen
 
-    ΔH_vap y η salen de la utility de generación elegida (bfw_to_steam_*).
+    η sale de la utility de generación elegida (bfw_to_steam_*); ΔH_vap
+    es IF97 a p_sat(T_sat) de esa utility con la h del solver (A2.6, antes
+    1700/2000/2200 fijos; supuesto: BFW saturado, ver steam_utilities).
     Si el bloque no resuelve a una utility de generación, devuelve None.
 
     GUARD DE SUB-ESCALA: si el caudal calculado cae por debajo del S_min
@@ -871,14 +910,17 @@ def size_whb(block, fs) -> Optional[float]:
     util = ep.UTILITIES.get(heat_src)
     if not util or util.get("type") != "generation":
         return None
-    dh_vap = util["delta_h"]
+    import steam_utilities as su
+    dh_vap = su.steam_utility_delta_h(util)
     eff    = util.get("efficiency", 0.85)
     S_real = Q_kW * 3600.0 / dh_vap * eff
 
     spec  = ec.EQUIPMENT_DATA.get(block.eq_type, {})
     S_min = float(spec.get("S_min", 0.0) or 0.0)
     diag = {"steam_rate_kg_h": S_real, "S_min": S_min,
-            "scale_mismatch": False, "warning": ""}
+            "scale_mismatch": False, "warning": "",
+            "delta_h_kJ_kg": dh_vap,
+            "p_bar_a": su.utility_pressure_bar_a(util)}
     if S_min > 0 and S_real < S_min:
         diag["scale_mismatch"] = (S_real * 5.0 < S_min)
         diag["warning"] = (

@@ -2423,19 +2423,47 @@ class BlockInspectorPanel(QWidget):
                     "T_sat IF97 si llega a hervir). 0 = sin dato: se "
                     "resuelve como cualquier intercambiador. Avisa si el "
                     "gas baja del rocío ácido declarado, si el agua entra "
-                    "bajo ese límite (extremo frío) y si el agua hierve.")))
+                    "bajo ese límite (extremo frío) y si el agua hierve. "
+                    "El límite sale del combustible: gas natural, rocío "
+                    "del agua (T_sat IF97 a la presión parcial del vapor "
+                    "del gas); fuel oil o carbón con azufre, rocío del "
+                    "H₂SO₄ por Verhoff-Banchero (1974); sin declarar, "
+                    "120 °C supuesto.")))
             tg = float(getattr(b, "econ_gas_out_C", 0.0) or 0.0)
             l.addWidget(self._row(
                 "T salida del gas",
                 self._spec_field("econ_gas_out_C", value=f"{tg:g}",
                                  unit="°C", state="spec"),
                 info="0 = la resuelve el intercambiador"))
+            import economizer as _eco
+            fc = QComboBox()
+            fkeys = list(_eco.FUELS)
+            for k in fkeys:
+                fc.addItem(_eco.FUELS[k], k)
+            cur = getattr(b, "econ_fuel", "") or ""
+            fc.setCurrentIndex(fkeys.index(cur) if cur in fkeys else 0)
+            self._extras["econ_fuel"] = fc
+            l.addWidget(self._row(
+                "Combustible", fc,
+                info="Fija el límite de rocío del extremo frío"))
+            sp = float(getattr(b, "econ_fuel_sulfur_pct", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "Azufre del combustible",
+                self._spec_field("econ_fuel_sulfur_pct", value=f"{sp:g}",
+                                 unit="% masa", state="spec"),
+                info="Fuel oil o carbón; análisis del combustible"))
+            cv = float(getattr(b, "econ_so3_conversion_pct", 0.0) or 0.0)
+            l.addWidget(self._row(
+                "Conversión SO₂ → SO₃",
+                self._spec_field("econ_so3_conversion_pct", value=f"{cv:g}",
+                                 unit="%", state="spec"),
+                info="Supuesto: del orden de 1–5 %"))
             td = float(getattr(b, "econ_acid_dew_C", 0.0) or 0.0)
             l.addWidget(self._row(
-                "Rocío ácido (límite)",
+                "Rocío (límite fijo)",
                 self._spec_field("econ_acid_dew_C", value=f"{td:g}",
                                  unit="°C", state="spec"),
-                info="Supuesto: ~120 gas natural, ~150 con azufre"))
+                info="0 = según el combustible"))
 
         else:
             empty = QLabel("(No hay modos especiales para este tipo de bloque)")
@@ -3843,6 +3871,8 @@ class BlockInspectorPanel(QWidget):
             cb = self._extras["mech_sep_target_phase"]
             b.mech_sep_target_phase = cb.currentData() or "solid"
         # A3.1 — trampa de vapor
+        if "econ_fuel" in self._extras:
+            b.econ_fuel = self._extras["econ_fuel"].currentData() or ""
         if "trap_type" in self._extras:
             b.trap_type = self._extras["trap_type"].currentData() or "termodinamica"
         if "trap_failed_open" in self._extras:
@@ -3866,7 +3896,8 @@ class BlockInspectorPanel(QWidget):
                     # A3.5
                     "boiler_tds_feed_ppm", "boiler_tds_max_ppm",
                     # A3.6
-                    "econ_gas_out_C", "econ_acid_dew_C"):
+                    "econ_gas_out_C", "econ_acid_dew_C",
+                    "econ_fuel_sulfur_pct", "econ_so3_conversion_pct"):
             if key in f:
                 v = self._parse_num(f[key].value())
                 try:

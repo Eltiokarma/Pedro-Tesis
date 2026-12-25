@@ -964,8 +964,10 @@ def turton_labor_cost(blocks, salary_per_op=None, shift_factor=None):
 #   units     → 'tm' o 'kWh'
 #   price     → USD/unit (mercado Perú 2024, estimaciones)
 #   delta_h   → kJ/kg de calor entregable o removible
-#               (heating: latente vapor / LHV fuel)
-#               (cooling: Cp × ΔT de circulación)
+#               (vapor de calefacción y generación: IF97, ver abajo)
+#               (fuel: LHV; cooling: Cp × ΔT de circulación)
+#   p_bar_g   → presión manométrica declarada del vapor de calefacción;
+#               la generación declara T_sat (A2.6, steam_utilities.py)
 #   type      → 'heating', 'cooling', 'electrical'
 #   T_range   → (T_min, T_max) °C donde la utility es aplicable
 #   efficiency→ eficiencia térmica del equipo que la usa
@@ -976,7 +978,8 @@ UTILITIES = {
         "name":       "Steam LP (5 barg)",
         "units":      "tm",
         "price":      20.0,
-        "delta_h":    2200,   # kJ/kg latente a 160°C
+        "p_bar_g":    5.0,
+        "delta_h":    None,   # IF97 a 6,013 bar a (antes 2200 fijo)
         "type":       "heating",
         "T_range":    (50, 150),
         "efficiency": 0.95,
@@ -985,7 +988,8 @@ UTILITIES = {
         "name":       "Steam MP (11 barg)",
         "units":      "tm",
         "price":      25.0,
-        "delta_h":    2000,
+        "p_bar_g":    11.0,
+        "delta_h":    None,   # IF97 a 12,013 bar a (antes 2000 fijo)
         "type":       "heating",
         "T_range":    (140, 220),
         "efficiency": 0.95,
@@ -994,7 +998,8 @@ UTILITIES = {
         "name":       "Steam HP (40 barg)",
         "units":      "tm",
         "price":      28.0,
-        "delta_h":    1700,
+        "p_bar_g":    40.0,
+        "delta_h":    None,   # IF97 a 41,013 bar a (antes 1700 fijo)
         "type":       "heating",
         "T_range":    (200, 280),
         "efficiency": 0.95,
@@ -1036,7 +1041,7 @@ UTILITIES = {
         "name":       "Steam HP (BFW→export)",
         "units":      "tm",
         "price":      -28.0,   # revenue por exportar HP steam
-        "delta_h":    1700,
+        "delta_h":    None,    # IF97 a p_sat(T_sat) (antes 1700 fijo)
         "type":       "generation",
         "T_range":    (220, 280),
         "T_sat":      250,
@@ -1046,7 +1051,7 @@ UTILITIES = {
         "name":       "Steam MP (BFW→export)",
         "units":      "tm",
         "price":      -25.0,
-        "delta_h":    2000,
+        "delta_h":    None,    # IF97 a p_sat(T_sat) (antes 2000 fijo)
         "type":       "generation",
         "T_range":    (160, 220),
         "T_sat":      184,
@@ -1056,7 +1061,7 @@ UTILITIES = {
         "name":       "Steam LP (BFW→export)",
         "units":      "tm",
         "price":      -20.0,
-        "delta_h":    2200,
+        "delta_h":    None,    # IF97 a p_sat(T_sat) (antes 2200 fijo)
         "type":       "generation",
         "T_range":    (110, 160),
         "T_sat":      152,
@@ -1084,10 +1089,25 @@ UTILITIES = {
 }
 
 
+# Δh del vapor (calefacción y generación) por IAPWS-IF97 a la presión
+# declarada de cada servicio, con la h del solver (A2.6): ver
+# steam_utilities.py.  Sin respaldo numérico: si IF97 fallara, falla aquí.
+def _fill_steam_delta_h():
+    import steam_utilities as _su
+    for _u in UTILITIES.values():
+        _dh = _su.steam_utility_delta_h(_u)
+        if _dh is not None:
+            _u["delta_h"] = _dh
+
+
+_fill_steam_delta_h()
+
+
 # Re-inyectar PRECIOS desde econ_defaults.py (perfil activo) — así el
 # user cambia de PE_2024 a USA_2024 y los precios se actualizan sin
 # tocar este módulo.  Las propiedades termodinámicas (delta_h, T_range,
-# efficiency) son leyes físicas y permanecen hardcoded acá.
+# efficiency) no dependen del perfil: quedan acá (el Δh del vapor, por
+# IF97 a la presión declarada; ver _fill_steam_delta_h).
 try:
     _prices_overrides = _econ.get_utility_prices()
     for _k, _pdict in _prices_overrides.items():
@@ -1142,6 +1162,20 @@ WHB_EQ_TYPES = (
     "Heat exch. — WHB field erected",
 )
 
+# Calderas con combustión (categoría «Utilities» del catálogo): con duty>0
+# generan vapor y su servicio es el combustible (autoselect → fuel_gas).
+BOILER_EQ_TYPES = (
+    "Boiler — fire tube",
+    "Boiler — water tube",
+)
+
+# Equipos con combustión: si generan vapor, su servicio es el combustible
+# (steam_utilities.steam_generator_utility).
+FIRED_EQ_TYPES = BOILER_EQ_TYPES + (
+    "Fired heater — reformer",
+    "Fired heater — non-reformer",
+)
+
 
 def autoselect_heat_source(eq_type, duty_kw, T_avg):
     """Elige la utility apropiada para un bloque dado su tipo,
@@ -1156,6 +1190,12 @@ def autoselect_heat_source(eq_type, duty_kw, T_avg):
         # duty<0 en un rotativo = expansión (turbina/expander) → GENERA
         # electricidad (revenue); duty>0 = consumo (bomba/compresor → costo).
         return "electricity_generated" if duty_kw < 0 else "electricity"
+    if duty_kw > 0 and eq_type in BOILER_EQ_TYPES:
+        # Una caldera GENERA vapor quemando combustible: su servicio es el
+        # combustible, nunca vapor.  Antes caía en la elección por T de
+        # abajo y se le cobraba el vapor que produce (boiler_ft: steam_MP;
+        # rankine: steam_HP).  Ver docs/A2_IF97_SOLVER.md, «Cobro de vapor».
+        return "fuel_gas"
     if duty_kw > 0:
         # heating: elegir steam según T del proceso (con ΔT mínimo
         # de 20°C entre utility y proceso)

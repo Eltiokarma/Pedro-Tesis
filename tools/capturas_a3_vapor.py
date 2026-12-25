@@ -21,6 +21,8 @@ Salida: docs/capturas/a3_1_* (trampa), a3_2_* (flash), a3_5_* (purga) o
 a3_6_* (economizador):
 {lienzo,paleta,glifos,inspector,inspector_especial}_<etapa>_<tema>.png
 (A3.5 no agrega eq_type ni glifo: solo lienzo e inspector de la caldera).
+«econ_rocio» (propuesta del rocío según el combustible): solo el
+inspector, econ_rocio_{inspector,inspector_especial}_<etapa>_<tema>.png.
 """
 import os
 import sys
@@ -38,9 +40,9 @@ OUT_DEFAULT = os.path.join(_AQUI, "docs", "capturas")
 TRAMPA = "Steam trap"
 FLASH = "Flash tank — condensate"
 GRUPO = {"trampa": "mezclador", "flash": "separador", "purga": None,
-         "economizador": "hx"}
+         "economizador": "hx", "econ_rocio": None}
 PREFIJO = {"trampa": "a3_1", "flash": "a3_2", "purga": "a3_5",
-           "economizador": "a3_6"}
+           "economizador": "a3_6", "econ_rocio": "econ_rocio"}
 CALDERA = "Boiler — fire tube"
 ECONOMIZADOR = "Heat exch. — economizer"
 
@@ -148,6 +150,13 @@ def _flowsheet(bloque):
         return _flowsheet_purga()
     if bloque == "economizador":
         return _flowsheet_economizador()
+    if bloque == "econ_rocio":
+        # Propuesta econ-rocío: el mismo economizador con el combustible
+        # declarado (gas natural).  En la base el campo no existe y el
+        # bloque usa el límite fijo de 120 °C.
+        fs = _flowsheet_economizador()
+        fs.blocks[1].econ_fuel = "gas_natural"
+        return fs
     import equipment_costs as ec
     from flowsheet_model import Block, Flowsheet, Stream
     hay = {TRAMPA: TRAMPA in ec.EQUIPMENT_DATA,
@@ -219,7 +228,8 @@ def main(bloque, etapa, tema, out=OUT_DEFAULT):
     pre = PREFIJO[bloque]
     sufijo = f"{etapa}_{tema}"
     eq_obj = {"trampa": TRAMPA, "flash": FLASH, "purga": CALDERA,
-              "economizador": ECONOMIZADOR}[bloque]
+              "economizador": ECONOMIZADOR,
+              "econ_rocio": ECONOMIZADOR}[bloque]
     existe = eq_obj in ec.EQUIPMENT_DATA
 
     win = FlowsheetMainWindow()
@@ -233,7 +243,8 @@ def main(bloque, etapa, tema, out=OUT_DEFAULT):
     app.processEvents()
     win.view.zoom_fit()
     app.processEvents()
-    win.view.grab().save(os.path.join(out, f"{pre}_lienzo_{sufijo}.png"))
+    if bloque != "econ_rocio":     # el lienzo no cambia
+        win.view.grab().save(os.path.join(out, f"{pre}_lienzo_{sufijo}.png"))
 
     pal = win._palette_widget
     grupo = GRUPO[bloque]
@@ -285,11 +296,12 @@ def _inspector(app, win, bloque, pre, sufijo, out, existe):
     if not existe:
         return
     from block_inspector import BlockInspectorPanel
-    bid = {"trampa": 2, "flash": 3, "purga": 1, "economizador": 1}[bloque]
+    bid = {"trampa": 2, "flash": 3, "purga": 1, "economizador": 1,
+           "econ_rocio": 1}[bloque]
     panel = BlockInspectorPanel()
     panel.load_block(win.fs.blocks[bid], win.fs, lambda: None)
     # A3.5: la caldera tiene dos tarjetas (caldera y purga)
-    panel.resize(560, 1300 if bloque == "purga" else 900)
+    panel.resize(560, 1300 if bloque in ("purga", "econ_rocio") else 900)
     panel.show()
     panel._switch_section("diagnostico")
     app.processEvents(); app.processEvents()

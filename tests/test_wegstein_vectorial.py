@@ -51,7 +51,14 @@ def test_recycle_converge_a_5000():
     rec = _stream(fs, "S-recycle")
     assert abs(rec.mass_flow - 5000.0) < 5.0, \
         f"S-recycle debería derivar ≈5000, got {rec.mass_flow}"
-    assert res.overall_status == "ok"
+    # D1: con la entalpía residual de PR, la purga que V-102 lleva de
+    # 200 bar a 1 atm se enfría por Joule-Thomson (−24,5 °C calculados
+    # frente a 40 °C declarados): es el único aviso y pasa el estado a
+    # 'warning' (docs/D1_ENTALPIA_RESIDUAL.md).
+    assert res.overall_status == "warning"
+    assert [w.split(":")[0] for w in res.energy_warnings] == [
+        "V-102 → S-purge", "V-102 → S-recycle"]
+    assert not res.consistency_warnings and not res.hx_warnings
     assert res.mass_balance_errors == []
 
 

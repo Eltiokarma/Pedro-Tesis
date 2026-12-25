@@ -66,6 +66,12 @@ class ComponentThermo:
     cp_gas_shomate: List[Tuple[float, ...]] = field(default_factory=list)
     cp_condensed_powers: List[Tuple[float, float]] = field(default_factory=list)
     cp_condensed_range_K: Tuple[float, float] = (0, 0)
+    # Calidad del Cp condensado (clave "data_quality" del JSON): "" si es
+    # un dato con fuente medida; "estimated" si sale de un método de
+    # estimación.  Un Cp estimado sigue usándose, pero el auditor avisa
+    # (property_model, warning) con el texto de "data_quality_warning".
+    cp_condensed_quality: str = ""
+    cp_condensed_quality_warning: str = ""
     cp_liq_coefs:   Optional[Tuple[float, float, float, float, float]] = None
     cp_liq_range_K: Tuple[float, float] = (0, 0)
     # ΔH_f° (kJ/mol)
@@ -129,8 +135,11 @@ class ComponentThermo:
         if self.cp_condensed_powers:
             # A nonvolatile solid carried by a gas stream remains a solid;
             # use its particulate Cp, never an invented atomic-gas Cp.
-            if not self.cp_condensed_range_K[0] <= T_K <= self.cp_condensed_range_K[1]:
-                return None
+            # Outside the validity range the Cp is held at the range limit
+            # (no silent extrapolation of the correlation); the consistency
+            # audit warns about it (category property_range, D3.3).
+            lo, hi = self.cp_condensed_range_K
+            T_K = min(max(T_K, lo), hi)
             return self.mw * sum(a * T_K**p for p, a in self.cp_condensed_powers)
         if phase in ("vapor", "gas"):
             if self.cp_gas_shomate:
@@ -545,6 +554,9 @@ def _ensure_loaded() -> Dict[str, ComponentThermo]:
                 if name in _DB:
                     _DB[name].cp_condensed_powers = [tuple(row) for row in record["powers"]]
                     _DB[name].cp_condensed_range_K = tuple(record["range_K"])
+                    _DB[name].cp_condensed_quality = record.get("data_quality", "")
+                    _DB[name].cp_condensed_quality_warning = record.get(
+                        "data_quality_warning", "")
         _apply_pseudo_provenance(_DB)
     return _DB
 
