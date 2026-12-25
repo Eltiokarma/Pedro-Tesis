@@ -203,3 +203,12 @@ resultado · qué quedó pendiente.
   rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
   lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
   intercambiador de dos corrientes como componente distribuido (hoy agrupado).
+- 2026-12-25 · C4b (red de reacciones y camisa dinámica) · PR pendiente ·
+  `dynamic-reactor/v2` (`dynamic_reactor_v2.py`): N especies con fórmula, R
+  reacciones con ν, órdenes, Arrhenius y ΔH propios, camisa prescrita o con
+  inventario; v1 y su gate sin cambios; gate 8/8, salida 0 (v1 a 2,9e-10 K;
+  camisa despreciable → v1 con UA_eff con cocientes 2,00 y Richardson
+  5,9e-6 K; elementos ≤ 9e-15; Bateman 4e-10; Van de Vusse de Klatt y Engell
+  a 0,009 K del nominal publicado; expm 4,00; BDF/Radau 1,1e-7 K); un
+  criterio revisado con `met: false` · pendiente: cotejar Klatt y Engell,
+  CLI/lienzo para v2, gas, equilibrio químico.
