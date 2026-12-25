@@ -2738,16 +2738,23 @@ def solve_columns(fs):
         outlet_pressure = max(0.01, P_col_bar + (getattr(b, "delta_p_bar", 0.0) or 0.0))
         p_top = dist_stream.pressure_bar if _is_pressure_locked(dist_stream) else outlet_pressure
         p_bot = bot_stream.pressure_bar if _is_pressure_locked(bot_stream) else outlet_pressure
-        x_D_mol = _drop_noncondensables(_mass_to_mol(x_D_full))
-        x_B_mol = _drop_noncondensables(_mass_to_mol(x_B_full))
         # ¿el destilado sale como VAPOR (tope) o como LÍQUIDO (condensador)?
         port_low = (dist_stream.src_port or "").lower()
         dist_is_vapor = any(k in port_low for k in ("vapor", "tope", "top"))
+        # Excluir los no condensables solo vale para el destilado LÍQUIDO de
+        # un condensador total (se ventean).  Un destilado VAPOR los lleva:
+        # bajan la presión parcial de los condensables y su punto de rocío
+        # (hallazgo 10 de la auditoría del solver; ethanol T-101: 78,3 °C sin
+        # el CO₂ contra 67,2 °C con él).  Sobre su Tc, nrtl usa Henry.
+        x_D_mol = (_mass_to_mol(x_D_full) if dist_is_vapor
+                   else _drop_noncondensables(_mass_to_mol(x_D_full)))
+        x_B_mol = _drop_noncondensables(_mass_to_mol(x_B_full))
         # Destilado vapor → su T es el punto de ROCÍO; destilado líquido →
         # punto de BURBUJA.  El fondo siempre sale como líquido saturado.
         if dist_is_vapor:
             bp_top = (_nrtl_col.dew_point(list(x_D_mol.keys()),
-                                          list(x_D_mol.values()), p_top)
+                                          list(x_D_mol.values()), p_top,
+                                          henry=True)
                       if x_D_mol else None)
         else:
             bp_top = (_nrtl_col.bubble_point(list(x_D_mol.keys()),
@@ -2861,6 +2868,45 @@ def solve_columns(fs):
         if res.get("warnings"):
             for w in res["warnings"]:
                 msgs.append(f"⚠ Column {b.name}: {w[:120]}")
+    return msgs
+
+
+def _flash_gas_messages(block_name, res, T_K):
+    """Avisos del flash NRTL sobre gases tratados con la ley de Henry o como
+    no condensables (nrtl._gas_kinds).
+
+    Henry con dato y dentro de su rango: ℹ (es el modelo correcto).
+    Henry fuera de 0–60 °C, Henry aplicado a un líquido con poca agua o un
+    supercrítico sin constante de Henry (tratado como no condensable): ⚠.
+    Nunca se usa en silencio una Psat extrapolada sobre la Tc.
+    """
+    import henry as _henry
+    msgs = []
+    T_C = T_K - 273.15
+    gases = list(res.get("henry") or [])
+    if gases:
+        txt = ", ".join(gases)
+        xw = res.get("x_water_solvent")
+        if not _henry.in_valid_range(T_K):
+            msgs.append(
+                f"⚠ Flash {block_name}: {txt} disuelto a {T_C:.1f} °C → "
+                f"ley de Henry en agua ({_henry.HENRY_SOURCE}) fuera de su "
+                f"rango fiable de 0–60 °C.")
+        else:
+            msgs.append(
+                f"ℹ Flash {block_name}: {txt} disuelto a {T_C:.1f} °C → "
+                f"ley de Henry en agua ({_henry.HENRY_SOURCE}).")
+        if xw is not None and xw < 0.9:
+            msgs.append(
+                f"⚠ Flash {block_name}: el líquido tiene {100 * xw:.0f} % "
+                f"molar de agua; la solubilidad de {txt} solo cuenta la del "
+                f"agua (no hay constantes de Henry en otros solventes).")
+    nc = list(res.get("noncondensable") or [])
+    if nc:
+        msgs.append(
+            f"⚠ Flash {block_name}: {', '.join(nc)} sobre su Tc a "
+            f"{T_C:.1f} °C y sin constante de Henry → no condensable "
+            f"(todo al vapor); no se extrapola su presión de vapor.")
     return msgs
 
 
@@ -3094,6 +3140,7 @@ def solve_flashes(fs):
             msgs.append(f"⚠ Flash {b.name}: NRTL no convergió "
                          f"(falta par binario?)")
             continue
+        msgs.extend(_flash_gas_messages(b.name, res, T_K))
 
         # Persistir el detalle MOLAR del reparto (S.2, auditoría con
         # libros): el flash del solver ES multicomponente (Rachford-Rice

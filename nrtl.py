@@ -259,6 +259,102 @@ def _Psat_bar(comp_name: str, T_K: float) -> Optional[float]:
 
 
 # ============================================================
+# Gases sobre su Tc: ley de Henry o no condensables
+# ============================================================
+
+# Presión de referencia (bar) que se asigna a un supercrítico sin constante
+# de Henry, o a un gas con Henry en un líquido sin agua: K = P_NC/P ≫ 1, es
+# decir, prácticamente nada queda en el líquido (no condensable).
+_P_NONCONDENSABLE_BAR = 1e10
+
+
+def _gas_kinds(names: List[str], x: List[float], T_K: float,
+               noncond_without_henry: bool) -> List[str]:
+    """Modelo de cada componente en la fase líquida.
+
+    - 'henry': gas con constante de Henry en agua (henry.py) que está sobre
+      su Tc, o bajo su Tc pero disuelto en un solvente acuoso (agua ≥ 50 %
+      molar de los componentes que no son gases con Henry).  Bajo la Tc un
+      gas diluido en agua también sigue Henry: los datos de Sander son a
+      25 °C, bajo la Tc del CO₂ (31 °C).
+    - 'noncond': sobre su Tc, sin constante de Henry y
+      `noncond_without_henry` (flash): no condensable.
+    - 'raoult': el resto (Psat de Antoine o PR), incluido un gas licuado o
+      disuelto en un solvente no acuoso bajo su Tc (p. ej. N₂/O₂ en la
+      separación de aire).
+    """
+    import henry as _henry
+    n = len(names)
+    has_h = [_henry.has_henry(nm) for nm in names]
+    solv = sum(x[i] for i in range(n) if not has_h[i])
+    xw = sum(x[i] for i in range(n)
+             if not has_h[i] and _henry.is_water(names[i]))
+    aqueous = solv > 0 and xw / solv >= 0.5
+    kinds = ["raoult"] * n
+    for i, nm in enumerate(names):
+        supercrit = _henry.is_supercritical(nm, T_K)
+        if has_h[i] and (supercrit or aqueous):
+            kinds[i] = "henry"
+        elif supercrit and noncond_without_henry:
+            kinds[i] = "noncond"
+    return kinds
+
+
+def _reference_pressures(names: List[str], x: List[float], T_K: float,
+                         noncond_without_henry: bool, use_henry: bool = True,
+                         kinds: Optional[List[str]] = None):
+    """Presión de referencia p_i de cada componente para K_i = γ_i p_i / P.
+
+    - 'raoult': p_i = Psat_i (Antoine o PR).
+    - 'henry': p_i = H_i,agua(T) / x'_agua, γ_i = 1 (convención asimétrica);
+      x'_agua es la fracción molar de agua entre los componentes 'raoult'.
+      Sin agua en el líquido, el gas queda como no condensable.
+    - 'noncond': p_i = _P_NONCONDENSABLE_BAR.
+    Los modelos salen de `_gas_kinds` salvo que se pasen en `kinds` (el
+    flash los fija una vez con z para no cambiarlos entre iteraciones).
+
+    `use_henry=False` (por omisión en bubble/dew): todo por Raoult, como
+    antes.  En bubble/dew la T de cada iteración cruza la Tc de los gases y
+    el salto Psat → H rompe el Newton (visto en `ethylene_crk`); se activa
+    solo donde se probó (rocío del destilado vapor).  Ver docs/HENRY_GASES.md.
+
+    Devuelve (p_ref, kinds, x_water) o None si falta una Psat.
+    """
+    import henry as _henry
+    n = len(names)
+    if kinds is None:
+        kinds = (_gas_kinds(names, x, T_K, noncond_without_henry)
+                 if use_henry else ["raoult"] * n)
+    solv = sum(x[i] for i in range(n) if kinds[i] == "raoult")
+    xw = sum(x[i] for i in range(n)
+             if kinds[i] == "raoult" and _henry.is_water(names[i]))
+    x_water = xw / solv if solv > 0 else 0.0
+    p_ref: List[float] = []
+    for i, nm in enumerate(names):
+        if kinds[i] == "raoult":
+            p = _Psat_bar(nm, T_K)
+            if p is None:
+                return None
+        elif kinds[i] == "henry":
+            H = _henry.henry_water_bar(nm, T_K)
+            if H is None or x_water <= H / _P_NONCONDENSABLE_BAR:
+                p = _P_NONCONDENSABLE_BAR
+            else:
+                p = H / x_water
+        else:
+            p = _P_NONCONDENSABLE_BAR
+        p_ref.append(p)
+    return p_ref, kinds, x_water
+
+
+def _K_values(g: List[float], p_ref: List[float], kinds: List[str],
+              P_bar: float) -> List[float]:
+    """K_i = γ_i p_i / P para Raoult; p_i / P para Henry y no condensables."""
+    return [(g[i] if kinds[i] == "raoult" else 1.0) * p_ref[i] / P_bar
+            for i in range(len(p_ref))]
+
+
+# ============================================================
 # Punto de burbuja y rocío
 # ============================================================
 
@@ -294,7 +390,8 @@ def _estimate_T_init(names: List[str], default: float = 350.0) -> float:
 
 def bubble_point(names: List[str], x_vec: List[float], P_bar: float,
                   T_init_K: Optional[float] = None, tol: float = 1e-4,
-                  max_iter: int = 60) -> Optional[Tuple[float, List[float]]]:
+                  max_iter: int = 60, henry: bool = False
+                  ) -> Optional[Tuple[float, List[float]]]:
     """Punto de burbuja: dada composición líquida x y P, encontrar T_bub
     tal que Σᵢ xᵢ·γᵢ(T,x)·Pᵢ_sat(T) = P, y luego yᵢ = xᵢ·γᵢ·Pᵢ_sat/P.
 
@@ -302,6 +399,9 @@ def bubble_point(names: List[str], x_vec: List[float], P_bar: float,
 
     T_init_K None → se estima desde los Tb de los componentes (admite
     sistemas criogénicos sin tener que pasar una semilla explícita).
+
+    henry=True: los gases sobre su Tc con constante de Henry usan
+    p = H_agua/x'_agua en vez de Psat (ver `_reference_pressures`).
 
     Returns: (T_bub_K, y_vec) o None si no converge / falta data.
     """
@@ -318,22 +418,26 @@ def bubble_point(names: List[str], x_vec: List[float], P_bar: float,
         g = gamma(names, x, T)
         if g is None:
             return None
-        Psats = [_Psat_bar(names[i], T) for i in range(n)]
-        if any(p is None for p in Psats):
+        ref = _reference_pressures(names, x, T, noncond_without_henry=False,
+                                   use_henry=henry)
+        if ref is None:
             return None
+        K = _K_values(g, ref[0], ref[1], 1.0)   # γᵢ·pᵢ (Henry: pᵢ)
         # Función residual: f(T) = Σ xᵢ γᵢ Pᵢ_sat - P
-        psum = sum(x[i] * g[i] * Psats[i] for i in range(n))
+        psum = sum(x[i] * K[i] for i in range(n))
         f = psum - P_bar
         if abs(f) < tol * P_bar:
-            y = [x[i] * g[i] * Psats[i] / P_bar for i in range(n)]
+            y = [x[i] * K[i] / P_bar for i in range(n)]
             return (T, y)
         # Derivada numérica (Newton)
         dT = 0.05
         g2 = gamma(names, x, T + dT)
-        Psats2 = [_Psat_bar(names[i], T + dT) for i in range(n)]
-        if g2 is None or any(p is None for p in Psats2):
+        ref2 = _reference_pressures(names, x, T + dT, noncond_without_henry=False,
+                                    use_henry=henry)
+        if g2 is None or ref2 is None:
             return None
-        f2 = sum(x[i] * g2[i] * Psats2[i] for i in range(n)) - P_bar
+        K2 = _K_values(g2, ref2[0], ref2[1], 1.0)
+        f2 = sum(x[i] * K2[i] for i in range(n)) - P_bar
         df = (f2 - f) / dT
         if abs(df) < 1e-12:
             return None
@@ -349,7 +453,8 @@ def bubble_point(names: List[str], x_vec: List[float], P_bar: float,
 
 def dew_point(names: List[str], y_vec: List[float], P_bar: float,
               T_init_K: Optional[float] = None, tol: float = 1e-4,
-              max_iter: int = 60) -> Optional[Tuple[float, List[float]]]:
+              max_iter: int = 60, henry: bool = False
+              ) -> Optional[Tuple[float, List[float]]]:
     """Punto de rocío: dada composición vapor y y P, encontrar T_dew
     tal que Σᵢ yᵢ·P / (γᵢ·Pᵢ_sat) = 1, con xᵢ correspondiente.
 
@@ -358,6 +463,9 @@ def dew_point(names: List[str], y_vec: List[float], P_bar: float,
 
     T_init_K None → se estima desde los Tb de los componentes (admite
     sistemas criogénicos).
+
+    henry=True: los gases sobre su Tc con constante de Henry usan
+    p = H_agua/x'_agua en vez de Psat (ver `_reference_pressures`).
     """
     n = len(names)
     if n != len(y_vec):
@@ -374,11 +482,13 @@ def dew_point(names: List[str], y_vec: List[float], P_bar: float,
         g = gamma(names, x, T)
         if g is None:
             return None
-        Psats = [_Psat_bar(names[i], T) for i in range(n)]
-        if any(p is None for p in Psats):
+        ref = _reference_pressures(names, x, T, noncond_without_henry=False,
+                                   use_henry=henry)
+        if ref is None:
             return None
+        K = _K_values(g, ref[0], ref[1], 1.0)   # γᵢ·pᵢ (Henry: pᵢ)
         # Calcular xᵢ asumiendo γ y Psat actuales: xᵢ = yᵢ·P/(γᵢ·Pᵢ_sat)
-        x_new = [y[i] * P_bar / (g[i] * Psats[i]) for i in range(n)]
+        x_new = [y[i] * P_bar / K[i] for i in range(n)]
         s_x = sum(x_new)
         # Si suma ≈ 1, T es correcta; si > 1, T baja; si < 1, T sube.
         if abs(s_x - 1.0) < tol:
@@ -388,10 +498,12 @@ def dew_point(names: List[str], y_vec: List[float], P_bar: float,
         # Adjust T: Newton-like sobre log(Σx-1)
         dT = 0.05
         g2 = gamma(names, x, T + dT)
-        Psats2 = [_Psat_bar(names[i], T + dT) for i in range(n)]
-        if g2 is None or any(p is None for p in Psats2):
+        ref2 = _reference_pressures(names, x, T + dT, noncond_without_henry=False,
+                                    use_henry=henry)
+        if g2 is None or ref2 is None:
             return None
-        s_x2 = sum(y[i] * P_bar / (g2[i] * Psats2[i]) for i in range(n))
+        K2 = _K_values(g2, ref2[0], ref2[1], 1.0)
+        s_x2 = sum(y[i] * P_bar / K2[i] for i in range(n))
         df = (s_x2 - s_x) / dT
         if abs(df) < 1e-12:
             return None
@@ -416,11 +528,16 @@ def flash_TP(names: List[str], z_vec: List[float], T_K: float, P_bar: float,
     Resuelve Rachford-Rice:
         Σᵢ zᵢ·(Kᵢ−1) / (1 + V·(Kᵢ−1)) = 0
 
-    donde Kᵢ = γᵢ(T,x)·Pᵢ_sat(T) / P.
+    donde Kᵢ = γᵢ(T,x)·Pᵢ_sat(T) / P.  Un gas con T ≥ Tc no tiene Psat:
+    con constante de Henry en agua (henry.py, Sander 2015) Kᵢ = H/(x'_agua·P);
+    sin ella queda como no condensable (Kᵢ = 1e10/P).  Nunca se extrapola
+    Antoine sobre la Tc.  Bajo su Tc, un gas con constante de Henry disuelto
+    en un solvente acuoso también sigue Henry (ver `_gas_kinds`).
 
     Iteramos: dados Kᵢ → resolver R-R por V → x,y → recalcular γ → nuevo K.
 
-    Returns: dict {'V_frac', 'x', 'y', 'K', 'iterations'} o None.
+    Returns: dict {'V_frac', 'x', 'y', 'K', 'iterations', 'henry',
+    'noncondensable', 'x_water_solvent'} o None.
     """
     n = len(names)
     if (n < 1 or n != len(z_vec) or not math.isfinite(T_K) or T_K <= 0
@@ -430,11 +547,13 @@ def flash_TP(names: List[str], z_vec: List[float], T_K: float, P_bar: float,
         return None
     z = [zi / sum(z_vec) for zi in z_vec]   # renormalizar
 
-    # Estimación inicial: K_i ≈ Pᵢ_sat(T) / P  (Raoult ideal)
-    Psats = [_Psat_bar(names[i], T_K) for i in range(n)]
-    if any(p is None for p in Psats):
+    # Estimación inicial: K_i ≈ Pᵢ_sat(T) / P  (Raoult ideal).  Los gases
+    # sobre su Tc no tienen Psat: Henry en agua o no condensables.
+    ref = _reference_pressures(names, z, T_K, noncond_without_henry=True)
+    if ref is None:
         return None
-    K = [Psats[i] / P_bar for i in range(n)]
+    p_ref, kinds, _xw = ref
+    K = _K_values([1.0] * n, p_ref, kinds, P_bar)
 
     V = 0.5
     for it in range(max_iter):
@@ -456,7 +575,13 @@ def flash_TP(names: List[str], z_vec: List[float], T_K: float, P_bar: float,
         g = gamma(names, x, T_K)
         if g is None:
             return None
-        K_new = [g[i] * Psats[i] / P_bar for i in range(n)]
+        if "henry" in kinds:   # H_mezcla depende de x'_agua del líquido
+            ref = _reference_pressures(names, x, T_K, noncond_without_henry=True,
+                                       kinds=kinds)
+            if ref is None:
+                return None
+            p_ref = ref[0]
+        K_new = _K_values(g, p_ref, kinds, P_bar)
         # Check convergencia
         max_dk = max(abs(K_new[i] - K[i]) / max(K[i], 1e-12)
                       for i in range(n))
@@ -479,12 +604,20 @@ def flash_TP(names: List[str], z_vec: List[float], T_K: float, P_bar: float,
         return None
     x = [xi / sx for xi in x]
     y = [yi / sy for yi in y]
+    # Gases tratados por Henry o como no condensables (para avisos).
+    extra = dict(
+        henry=[names[i] for i in range(n) if kinds[i] == "henry"],
+        noncondensable=[names[i] for i in range(n) if kinds[i] == "noncond"],
+        x_water_solvent=_reference_pressures(
+            names, x, T_K, noncond_without_henry=True,
+            kinds=kinds)[2] if "henry" in kinds else None,
+    )
     # Si V < 0: todo líquido; V > 1: todo vapor
     if V < 0:
-        return dict(V_frac=0.0, x=z, y=[0.0]*n, K=K, iterations=it+1)
+        return dict(V_frac=0.0, x=z, y=[0.0]*n, K=K, iterations=it+1, **extra)
     if V > 1:
-        return dict(V_frac=1.0, x=[0.0]*n, y=z, K=K, iterations=it+1)
-    return dict(V_frac=V, x=x, y=y, K=K, iterations=it+1)
+        return dict(V_frac=1.0, x=[0.0]*n, y=z, K=K, iterations=it+1, **extra)
+    return dict(V_frac=V, x=x, y=y, K=K, iterations=it+1, **extra)
 
 
 def _solve_rr(z: List[float], K: List[float]) -> Optional[float]:
