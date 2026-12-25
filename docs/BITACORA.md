@@ -160,10 +160,12 @@ resultado · qué quedó pendiente.
   sin omc el script informa «omitido» · pendiente: v2/v3, gravedad, reactor,
   ejemplo MSL con componentes y trabajo de CI con omc.
 - 2026-12-25 · A7 (candidatos, sin cargar el catálogo) · PR #200 · rama
-  `claude/keen-keller-9sos5i-a7` · 8 candidatos con PDF del fabricante abierto,
-  página, cita y SHA-256: Armstrong AIM ST6700 y SteamEye; bombas EPT-308,
-  EPT-312, PT-516, TLV GP10L y GP14M; termocompresores TLV SC. MVR,
-  economizadores de condensación y recuperadores de purga quedan en cero: 7
-  hosts no permitidos y 403 de Spirax Sarco y GEA · pendiente: esos PDF, y que
-  Karma decida si se crean bloques de bomba de vapor, termocompresor y monitor
-  antes de cargar.
+  `claude/keen-keller-9sos5i-a7` · 12 fichas con PDF del fabricante abierto,
+  página, cita y SHA-256: monitores Armstrong AIM ST6700 y SteamEye y Yokogawa
+  XS822; bombas EPT-308, EPT-312, PT-516, TLV GP10L y GP14M; termocompresores
+  TLV SC y S&K 4F (parcial); MVR Howden eMVR (parcial); recuperador de purga
+  Burnham HR. Economizadores de condensación en cero: Bosch los describe sin
+  parámetros. Sin discrepancias de datos con el PR #202 en los 3 modelos
+  comunes · pendiente: fusionar con #202, un PDF de economizador de
+  condensación, capacidades de eMVR y 4F, y que Karma decida si se crean
+  bloques de bomba de vapor, termocompresor, monitor y paquete de purga.
