@@ -159,3 +159,13 @@ resultado · qué quedó pendiente.
   detectado en los 5 (criterio original ×10 con `met: false` en EnergyPlus);
   sin omc el script informa «omitido» · pendiente: v2/v3, gravedad, reactor,
   ejemplo MSL con componentes y trabajo de CI con omc.
+- 2026-12-25 · D1.3 Caso publicado de entalpía residual · PR #PENDIENTE ·
+  `eos.py` reproduce el oxígeno con PR de Sandler y Furst, 6.ª ed.,
+  Table 6.4-4 (repositorio del autor; 143 estados, 1–100 bar; prueba con 39)
+  en los decimales impresos con la R del libro, y el n-butano a 500 K y
+  50 bar de Smith-Van Ness-Abbott, Table 13.7, leído en fuente secundaria:
+  H^R −4984,7 frente a −4988 J/mol (−0,07 %, redondeo del libro). Error del
+  modelo PR frente a ecuaciones de referencia, aparte: +3,3 % en ese
+  n-butano y de −3 a +21 % en O₂. El modelo no cambió · pendiente: cotejar
+  la Table 13.7 con el libro (página) y Goodwin NBSIR 79-1621 (host
+  bloqueado).

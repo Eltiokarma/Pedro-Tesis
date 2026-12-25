@@ -8,7 +8,8 @@ Código en `eos.py` (sección «Entalpía residual»), `stream_enthalpy.py`
 `compressor_thermo.py` (`_real_gas_machine`), `cooling_tower.py`
 (residual del aire húmedo en el balance de la torre) y el aviso
 `[W-EOS-RESIDUAL]` de `flowsheet_solver._compute_awareness_warnings`.
-Pruebas en `tests/test_eos_residual.py` y `tests/test_d1_residual_enthalpy.py`;
+Pruebas en `tests/test_eos_residual.py`, `tests/test_d1_residual_enthalpy.py`
+y `tests/test_d1_3_caso_publicado.py` (D1.3, §4.1);
 medición reproducible con `python tools/d1_impacto_residual.py`.
 
 ## 1. El problema
@@ -260,12 +261,85 @@ PR subestima la desviación del agua cerca de la saturación. Aun así, en
 los equipos que juntan vapor de agua pura (IF97) con mezclas (A2.4:
 `smr_eq` M-101, `talara` R-SMR) la diferencia entre ambos lados se achica.
 
-**Lo que no se pudo hacer.** NIST WebBook (Fluid Properties) no es
-accesible desde este entorno (el proxy devuelve 403 para
-`webbook.nist.gov`), y no hay en el entorno una copia de Smith, Van Ness y
-Abbott ni de Poling, Prausnitz y O'Connell para reproducir un ejemplo
-resuelto con su página. No se cita ninguno. La reproducción de un ejemplo
-publicado queda pendiente (D1.3).
+### 4.1 Caso publicado (D1.3, 2026-12-25)
+
+Pruebas en `tests/test_d1_3_caso_publicado.py`. Son dos preguntas
+distintas: si nuestra PR reproduce un H^R publicado que se calculó con PR
+(verificación de la implementación) y cuánto se aparta PR de una ecuación
+de referencia (error del modelo).
+
+**Fuentes.**
+
+| | Caso | Dónde se leyó | Alcance |
+|---|---|---|---|
+| A | Oxígeno con PR: Sandler y Furst, *Chemical, Biochemical, and Engineering Thermodynamics*, 6.ª ed., Table 6.4-4; ec. 6.4-29 (H) y 6.4-30 (S); Tc = 154,6 K, Pc = 5,046 MPa, ω = 0,021 (Table 6.6-1) | Repositorio de material del libro, mantenido por el autor: [emfurst/cbet6e](https://github.com/emfurst/cbet6e), commit `6fcde0a`, `code/ch6/PR_properties_table_O2_example.ipynb` y `code/ch6/output/Table_6.4-4.csv` | Publicación del autor en línea. No se abrió el libro impreso. |
+| B | n-Butano a 500 K y 50 bar: Smith, Van Ness y Abbott, Example 13.5 y Table 13.7; Tc = 425,1 K, Pc = 37,96 bar, ω = 0,200 | **Fuente secundaria:** transcripción en las pruebas de [RickyKimani/zfactor](https://github.com/RickyKimani/zfactor), commit `0d2360d`, `cubic/residual_test.go` y `substance/table.go` | No se abrió el libro; la transcripción no da página ni edición. |
+
+**Tolerancias.** Salen del redondeo de cada fuente. En A, medio dígito
+impreso (Z ± 0,00005; H ± 0,005 J/mol), y el doble al restar dos celdas.
+En B, el libro redondea Tr = 1,176, Pr = 1,317 y Z a cuatro cifras;
+propagar esos redondeos por la fórmula de PR da una cota de 0,14 % en Z,
+0,29 % en H^R y 0,31 % en S^R. La transcripción usa 0,1 % en su propia
+prueba, y ese dato se conocía al fijar la cota; nuestro resultado también
+cumple ese 0,1 %.
+
+**A. Oxígeno: reproducción publicada.** El cero de H es el gas ideal a
+25 °C, así que la columna de 25 °C es H^R sin ninguna otra contribución. En
+las demás temperaturas se compara H(T, p) − H(T, 1 bar), donde el Cp de gas
+ideal se cancela. Parte de la columna de 25 °C (H^R en J/mol):
+
+| p [bar] | Z libro | Z repo | H^R libro | H^R repo (R = 8,314) | Diferencia | H^R repo con la R del libro |
+|---|---|---|---|---|---|---|
+| 1 | 0,9991 | 0,9991 | −9,45 | −9,45 | 0,00 | −9,45 |
+| 10 | 0,9910 | 0,9910 | −93,96 | −93,95 | +0,01 | −93,96 |
+| 50 | 0,9603 | 0,9603 | −456,33 | −456,30 | +0,03 | −456,33 |
+| 100 | 0,9348 | 0,9348 | −869,48 | −869,43 | +0,05 | −869,48 |
+
+Los 143 estados de la tabla (13 presiones, 11 temperaturas) coinciden a
+5e-16 en Z y a 3e-12 J/mol en H contra el CSV de precisión completa, una vez
+aplicado el cociente de las R (8,31446…/8,314 = 1 + 5,6e-5). Sin ese
+cociente la diferencia máxima es 0,19 J/mol (−100 °C, 100 bar). La prueba
+guarda 39 de esos estados. Con las constantes del repo (Tc = 154,55 K,
+Pc = 50,40 bar, ω = 0,022) la diferencia no pasa del 0,2 %.
+
+**B. n-Butano: reproducción publicada, por fuente secundaria.**
+
+| Fila | Z | H^R [J/mol] | S^R [J/(mol·K)] |
+|---|---|---|---|
+| Table 13.7, PR | 0,6907 | −4988 | −7,426 |
+| Repo, constantes de la fuente | 0,6909 (+0,03 %) | −4984,7 (−0,07 %) | −7,421 (−0,07 %) |
+| Repo, además con Tr = 1,176 y Pr = 1,317 | 0,6907 (0,00 %) | −4987,5 (−0,01 %) | −7,425 (−0,01 %) |
+| Repo, constantes de `thermo_db` (425,15 K; 38,0 bar; 0,200) | 0,6911 (+0,05 %) | −4980,9 (−0,14 %) | −7,415 (−0,15 %) |
+
+La diferencia de 3,3 J/mol se explica casi toda por el redondeo de Tr y Pr
+en el libro. La tabla trae también van der Waals (−3937 J/mol), RK (−4505)
+y SRK (−4824). No se comparan con PR: la prueba resuelve cada una con su
+propia ecuación, fuera de `eos.py`, y las cuatro filas salen dentro de la
+misma cota. Eso hace improbable un error de copia, pero no sustituye abrir
+el libro.
+
+**Error del modelo.** PR frente a las ecuaciones de referencia de CoolProp
+8.1.0 (n-butano, Bücker y Wagner 2006; oxígeno, Schmidt y Wagner 1985 y
+Stewart et al. 1991, según las claves que informa CoolProp):
+
+| Estado | H^R PR [J/mol] | H^R referencia [J/mol] | PR frente a ref. |
+|---|---|---|---|
+| n-Butano 500 K, 50 bar | −4984,7 | −4827,7 | +3,3 % |
+| O₂ −100 °C, 50 bar | −1387,0 | −1322,9 | +4,8 % |
+| O₂ −100 °C, 100 bar | −3445,5 | −3559,5 | −3,2 % |
+| O₂ 25 °C, 50 bar | −456,3 | −391,2 | +16,6 % |
+| O₂ 25 °C, 100 bar | −869,4 | −764,2 | +13,8 % |
+| O₂ 150 °C, 100 bar | −412,7 | −342,4 | +20,5 % |
+
+A 25 °C o más, el O₂ se aparta lo mismo que los gases livianos de arriba
+(11 a 20 %); cerca de su temperatura crítica, menos. Es un límite de PR, no
+un fallo del código, y la comparación no es validación experimental.
+
+**Qué queda sin ver.** El impreso de las dos obras (en B, para confirmar
+los valores con página) y las tablas de n-butano de Goodwin, NBSIR 79-1621
+(https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nbsir79-1621.pdf), que darían
+la entalpía a 500 K y 50 bar desde una fuente independiente de CoolProp. El
+proxy bloquea `nvlpubs.nist.gov` y `webbook.nist.gov`.
 
 ## 5. Goldens movidos (33 de 65)
 
