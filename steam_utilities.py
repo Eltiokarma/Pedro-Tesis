@@ -177,3 +177,57 @@ def boiler_steam_state(block, fs, fallback_util_key: str = "") -> Optional[Dict]
                       f"presión: se supone vapor saturado de {util['name']} "
                       f"({p:.2f} bar a) desde agua saturada (Δh = h_fg "
                       "IF97).")}
+
+
+
+# ── Bloques que generan vapor (A2.6, «Cobro de vapor») ───────────────
+
+STEAM_HEATING_KEYS = ("steam_LP", "steam_MP", "steam_HP")
+
+
+def is_steam_generator(block, fs) -> bool:
+    """True si el bloque convierte agua líquida en vapor de agua.
+
+    Criterio, sobre las corrientes de masa del bloque (sin auxiliares):
+    todas las entradas son agua pura líquida (al menos una) y alguna salida
+    es agua pura en fase vapor (las purgas líquidas pueden salir también).
+    Casos: la caldera F-301 de industrial (horno que vaporiza BFW), el
+    generador de vapor GV-101 de nuclear (kettle calentado por el primario,
+    que no está dibujado) y las calderas de boiler_ft y rankine.  Un
+    rehervidor de proceso no lo cumple: su entrada es una mezcla."""
+    ins = _block_mass_streams(fs, block, False)
+    outs = _block_mass_streams(fs, block, True)
+    if not ins or not outs:
+        return False
+    if not all(_is_pure_water(s) and (s.phase or "").lower() == "liquid"
+               for s in ins):
+        return False
+    return any(_is_pure_water(s) and (s.phase or "").lower() in ("vapor", "gas")
+               for s in outs)
+
+
+def steam_generator_utility(block, fs, util_key: str) -> Optional[str]:
+    """Servicio que corresponde a un bloque que GENERA vapor, si la
+    elección automática le dio vapor de calefacción; None si no aplica.
+
+    Un bloque que genera vapor no consume el vapor que produce:
+
+    · con combustión (horno, ``equipment_ports.FIRED_EQ_TYPES``) →
+      ``"fuel_gas"``: su costo es el combustible, con el precio, el LHV y
+      el rendimiento que ya tiene ese servicio;
+    · sin combustión (GV-101 de nuclear) → ``""``: ningún servicio; la
+      fuente de calor no está dibujada y se declara en ``opex_extras``.
+
+    Si el usuario fijó el servicio (``heat_source`` o
+    ``heat_source_locked``) se respeta y devuelve None.  Las calderas
+    (``BOILER_EQ_TYPES``) ya reciben fuel_gas en ``autoselect_heat_source``
+    y no llegan aquí con vapor."""
+    import equipment_ports as ep
+    if util_key not in STEAM_HEATING_KEYS:
+        return None
+    if getattr(block, "heat_source_locked", False) \
+            or getattr(block, "heat_source", ""):
+        return None
+    if not is_steam_generator(block, fs):
+        return None
+    return "fuel_gas" if block.eq_type in ep.FIRED_EQ_TYPES else ""

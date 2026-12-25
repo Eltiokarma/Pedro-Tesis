@@ -349,8 +349,12 @@ def _is_phase_locked(s):
 
 
 def _mass_to_mol(mass_frac: Dict[str, float]) -> Dict[str, float]:
-    """Convierte fracciones másicas → molares vía thermo_db (MW). Normaliza.
-    Componentes sin MW resuelto usan MW=1.0 (degrada con gracia)."""
+    """Convierte fracciones másicas → molares. Normaliza.
+
+    M por la cadena única thermo_db → components.py (thermo_db.mw_g_mol).
+    Un componente sin M en ninguna base queda FUERA de la composición molar
+    y se registra como hueco [W-PROP] (antes: M = 1 g/mol en silencio, que
+    hacía dominar en moles a la caliza o la sal)."""
     try:
         import thermo_db as _td
     except ImportError:
@@ -359,8 +363,9 @@ def _mass_to_mol(mass_frac: Dict[str, float]) -> Dict[str, float]:
     for c, w in mass_frac.items():
         if w <= 0:
             continue
-        co = _td.get(c)
-        mw = co.mw if (co and co.mw > 0) else 1.0
+        mw = _td.mw_g_mol(c, "conversión masa→mol")
+        if mw is None:
+            continue
         mol[c] = w / mw
     tot = sum(mol.values())
     if tot <= 0:
@@ -369,7 +374,8 @@ def _mass_to_mol(mass_frac: Dict[str, float]) -> Dict[str, float]:
 
 
 def _mol_to_mass(mol_frac: Dict[str, float]) -> Dict[str, float]:
-    """Inverso de _mass_to_mol: fracciones molares → másicas. Normaliza."""
+    """Inverso de _mass_to_mol: fracciones molares → másicas. Normaliza.
+    Misma cadena de M; lo que no tiene M queda fuera y se registra."""
     try:
         import thermo_db as _td
     except ImportError:
@@ -378,8 +384,9 @@ def _mol_to_mass(mol_frac: Dict[str, float]) -> Dict[str, float]:
     for c, n in mol_frac.items():
         if n <= 0:
             continue
-        co = _td.get(c)
-        mw = co.mw if (co and co.mw > 0) else 1.0
+        mw = _td.mw_g_mol(c, "conversión mol→masa")
+        if mw is None:
+            continue
         mass[c] = n * mw
     tot = sum(mass.values())
     if tot <= 0:
@@ -518,10 +525,8 @@ def _infer_phase_from_TP(composition_mass: Dict[str, float],
         return ('two_phase', 0.5)
     V = fl["V_frac"]
     x_l, y_v = fl["x"], fl["y"]
-    mws = []
-    for c in names:
-        co = _td.get(c)
-        mws.append(co.mw if (co and co.mw > 0) else 1.0)
+    # names sale de _mass_to_mol: todos tienen M por la cadena única.
+    mws = [_td.mw_g_mol(c, "fase por T y P") for c in names]
     L_mass = sum((1 - V) * x_l[i] * mws[i] for i in range(len(names)))
     V_mass = sum(V * y_v[i] * mws[i] for i in range(len(names)))
     tot = L_mass + V_mass
@@ -1971,6 +1976,27 @@ def size_declared_hx_utilities(fs):
                      and getattr(st, "stream_kind", "mass") == "mass"]
             outs_b = [st for st in fs.streams.values() if st.src == b.id
                       and getattr(st, "stream_kind", "mass") == "mass"]
+            # A4: un ramal de cabezal (divisor pasivo) cuyas salidas son
+            # todas demandas por entalpía o caudales fijados tiene una sola
+            # entrada posible: la suma.  La iteración de masa solo llena
+            # ceros y dejaba la entrada con el valor de la primera pasada.
+            if (len(ins_b) == 1 and len(outs_b) >= 2
+                    and (b.eq_type or "").startswith("Splitter")
+                    and not getattr(b, "splitter_active", False)
+                    and all(getattr(o, "_flow_specified_by_energy", False)
+                            or _is_mass_locked(o) for o in outs_b)
+                    and any(getattr(o, "_flow_specified_by_energy", False)
+                            for o in outs_b)):
+                inlet = ins_b[0]
+                total = sum(o.mass_flow for o in outs_b)
+                if (not inlet.mass_flow_locked
+                        and not _has_material_producer(fs, inlet)
+                        and (not getattr(inlet, "_flow_specified_by_energy", False)
+                             or abs(inlet.mass_flow - total) > 1e-9)):
+                    inlet.mass_flow = total
+                    inlet._flow_specified_by_energy = True
+                    changed = True
+                continue
             if len(ins_b) != 1 or len(outs_b) != 1:
                 continue
             inlet, outlet = ins_b[0], outs_b[0]
@@ -2457,10 +2483,14 @@ def _column_feed_q(feed, T_feed_K, P_bar):
         if not comps:
             return 1.0
         z_mol = []
+        comps_m = []
         for c in comps:
-            co = _td.get(c)
-            mw = co.mw if (co and co.mw > 0) else 1.0
+            mw = _td.mw_g_mol(c, "q de la alimentación de columna")
+            if mw is None:
+                continue          # sin M: fuera del flash (hueco registrado)
+            comps_m.append(c)
             z_mol.append(feed.composition[c] / mw)   # mass → mol
+        comps = comps_m
         s = sum(z_mol)
         if s <= 0:
             return 1.0
@@ -2605,15 +2635,13 @@ def solve_columns(fs):
                 z_mass = [feed.composition[c] for c in comps]
                 mws = []
                 for c in comps:
-                    co = _td_wh.get(c)
-                    mw = co.mw if co and co.mw > 0 else None
+                    mw = _td_wh.mw_g_mol(c, f"columna {b.name} (WH)")
                     if mw is None:
-                        msgs.append(
-                            f"⚠ {b.name} (WH): MW de '{c}' no resuelto vía "
-                            f"thermo_db, fallback MW=1.0 — conversión "
-                            f"mass/mol puede dar composiciones incorrectas."
-                        )
-                        mw = 1.0
+                        # Sin M no hay conversión masa↔mol honesta: no se
+                        # refina con WH (el except de abajo deja FUG).
+                        raise ValueError(
+                            f"M de '{c}' sin dato en thermo_db ni "
+                            f"components.py")
                     mws.append(mw)
                 z_mol = [zi / m for zi, m in zip(z_mass, mws)]
                 z_sum = sum(z_mol)
@@ -2908,12 +2936,14 @@ def _solve_flash_eos_block(b, fs, feed, all_names, outs, T_K, P_bar):
     except ImportError:
         _td = None
 
-    def _mw(c):
-        comp = _td.get(c) if _td is not None else None
-        return comp.mw if (comp and comp.mw > 0) else 1.0
-
     msgs = []
-    mws = [_mw(c) for c in all_names]
+    # has_eos_all: todos tienen Tc/Pc/ω en thermo_db, y por tanto M.
+    mws = [_td.mw_g_mol(c, f"flash {b.name} (EOS)") if _td is not None
+           else None for c in all_names]
+    if any(m is None for m in mws):
+        return [f"⚠ Flash {b.name}: sin M para "
+                f"{[c for c, m in zip(all_names, mws) if m is None]}; "
+                f"no se flashea (ver [W-PROP])"]
     # feed.composition son fracciones MÁSICAS → molares (zᵢ ∝ wᵢ/MWᵢ).
     z_moles = [feed.composition[all_names[i]] / mws[i]
                for i in range(len(all_names))]
@@ -3063,8 +3093,8 @@ def solve_flashes(fs):
             _td = None
 
         def _mw(c):
-            comp = _td.get(c) if _td is not None else None
-            return comp.mw if (comp and comp.mw > 0) else 1.0
+            return (_td.mw_g_mol(c, f"flash {b.name} (NRTL)")
+                    if _td is not None else None)
 
         def _is_volatile(c):
             comp = _td.get(c) if _td is not None else None
@@ -3076,6 +3106,11 @@ def solve_flashes(fs):
         if len(vol_names) < 2:
             continue   # sin suficientes volátiles no hay flash que resolver
         mws = [_mw(c) for c in vol_names]
+        if any(m is None for m in mws):
+            msgs.append(f"⚠ Flash {b.name}: sin M para "
+                        f"{[c for c, m in zip(vol_names, mws) if m is None]}; "
+                        f"no se flashea (ver [W-PROP])")
+            continue
         # feed.composition son fracciones MÁSICAS; flash_TP espera fracciones
         # MOLARES.  Convertir (zᵢ_mol ∝ wᵢ/MWᵢ) — antes se pasaban másicas como
         # molares, inflando CO2/etanol en el Rachford-Rice.
@@ -4072,18 +4107,24 @@ def solve_safety_valves(fs):
 # los solvers existentes.
 # ─────────────────────────────────────────────────────────────
 
-def _pick_feed(fs, b):
-    """Helper: stream de entrada al bloque con mass>0 y composition."""
-    ins = [s for s in fs.streams.values() if s.dst == b.id]
+def _pick_feed(fs, b, skip_ports=()):
+    """Helper: stream de entrada al bloque con mass>0 y composition.
+    ``skip_ports``: puertos de entrada que no son alimentación (p. ej. el
+    vapor de calefacción del evaporador)."""
+    ins = [s for s in fs.streams.values() if s.dst == b.id
+           and (s.dst_port or "") not in skip_ports]
     return next((s for s in ins
                    if s.mass_flow > 0 and (s.composition or {})), None)
 
 
-def _pick_outs_by_port(fs, b, primary_port_kws, secondary_port_kws):
+def _pick_outs_by_port(fs, b, primary_port_kws, secondary_port_kws,
+                       skip_ports=()):
     """Helper: identifica dos outputs de b por nombre de puerto.
     Devuelve (primary_out, secondary_out).  Si los puertos no
-    coinciden, fallback al orden de aparición."""
-    outs = [s for s in fs.streams.values() if s.src == b.id]
+    coinciden, fallback al orden de aparición.  ``skip_ports``: salidas
+    que no son de proceso (p. ej. el condensado del evaporador)."""
+    outs = [s for s in fs.streams.values() if s.src == b.id
+            and (s.src_port or "") not in skip_ports]
     if len(outs) < 2:
         return outs[0] if outs else None, None
     def _match(s, kws):
@@ -4616,16 +4657,21 @@ def solve_evaporators(fs):
     la diferencia se evapora como volatile_component puro.
 
     Puertos: alimentacion → producto (concentrado) + venteo (vapor).
+    El par de calefacción (steam_in → cond_out, A4) no es proceso: su
+    caudal lo fija size_declared_hx_utilities por entalpía
+    (evaporator_steam.py).
     """
+    import evaporator_steam as _evs
     msgs = []
     for b in fs.blocks.values():
         if not getattr(b, "evaporator_active", False):
             continue
-        feed = _pick_feed(fs, b)
+        feed = _pick_feed(fs, b, skip_ports=_evs.HEATING_PORTS)
         if feed is None:
             continue
         conc_out, vap_out = _pick_outs_by_port(
-            fs, b, ("producto",), ("venteo", "vapor"))
+            fs, b, ("producto",), ("venteo", "vapor"),
+            skip_ports=_evs.HEATING_PORTS)
         if conc_out is None or vap_out is None:
             msgs.append(f"⚠ Evaporator {b.name}: faltan 2 salidas conectadas")
             continue
@@ -5175,9 +5221,16 @@ def _four_port_hx_ids(fs):
     (medido en hda_full/E-101 y gas_sweet/E-101: inflaba el circuit rank a 3
     e introducía un tear espurio).  El HX SIGUE en el SCC si ambos lados están
     realmente en el lazo (correcto); lo que se elimina es el ciclo cruzado."""
+    import evaporator_steam as _evs
     ids = set()
     for b in fs.blocks.values():
         el = (b.eq_type or "").lower()
+        # A4: un evaporador con vapor de calefacción conectado tiene, como
+        # un HX, un lado de servicio (steam_in → cond_out) que no se mezcla
+        # con el de proceso.  Sin esos puertos no entra (igual que antes).
+        if _evs.is_steam_heated(b, fs):
+            ids.add(b.id)
+            continue
         if not any(k in el for k in ("heat exch", "fired", "boiler")):
             continue
         ins = sum(1 for s in fs.streams.values() if s.dst == b.id)
@@ -6093,6 +6146,13 @@ def solve(fs, max_iter=MAX_ITER):
     """
     result = SolverResult()
     fs._solver_warnings = []      # reset de warnings acumulados por corrida
+    # Huecos de propiedades (M sin dato en thermo_db ni components.py, ρ sin
+    # dato…): se registran durante la corrida y se vuelcan como [W-PROP].
+    try:
+        import thermo_db as _td_gaps
+        _td_gaps.reset_property_gaps()
+    except ImportError:
+        _td_gaps = None
     invalid = _invalid_numeric_state(fs)
     if invalid or max_iter < 1:
         result.mass_balance_errors = invalid or ["Solver: max_iter debe ser positivo"]
@@ -6233,8 +6293,10 @@ def solve(fs, max_iter=MAX_ITER):
             import steam_station as _ss
             _ss.solve_prvs(fs)
             _ss.solve_desuperheaters(fs)
-            # A3.3: desaireador (mensajes tras el lazo térmico).
+            # A3.3: desaireador (mensajes tras el lazo térmico).  A4: si
+            # su makeup no está fijado, BFW por demanda y makeup por balance.
             import deaerator as _da
+            _da.solve_auto_makeup(fs)
             _da.solve_deaerators(fs)
             # A3.1 trampas de vapor: mensajes una sola vez, tras el
             # solver hidráulico (la descarga depende de P de entrada).
@@ -6432,7 +6494,10 @@ def solve(fs, max_iter=MAX_ITER):
         # entra (p. ej. la de una PRV aguas arriba, que fija este lazo).
         _ss.solve_desuperheaters(fs)
         # A3.3: el vapor del desaireador depende de las T de los retornos.
+        # A4: con el makeup libre, la alimentación de la caldera sale de la
+        # demanda de vapor y el makeup del balance del desaireador.
         import deaerator as _da
+        _da.solve_auto_makeup(fs)
         _da.solve_deaerators(fs)
         # A4: un splitter activo cuya entrada cambió dentro de este lazo
         # (p. ej. el retorno de condensado, que depende del revaporizado de
@@ -6660,6 +6725,7 @@ def solve(fs, max_iter=MAX_ITER):
         result.awareness_warnings = [
             f"[W-AWARE-ERR] auditoría de conciencia falló: "
             f"{type(e).__name__}: {e}"]
+    result.awareness_warnings.extend(_property_gap_warnings(_td_gaps))
 
     result.success = (
         bool(fs.blocks) and not result.unresolved_streams and
@@ -6672,6 +6738,27 @@ def solve(fs, max_iter=MAX_ITER):
     # 5. Calcular estados visuales (color UI: verde/azul/amarillo/rojo)
     _compute_status_per_item(fs, result)
     return result
+
+
+def _property_gap_warnings(td_mod):
+    """[W-PROP] por cada propiedad de componente que no tuvo dato en
+    ninguna base durante la corrida (thermo_db.property_gaps).  Canal
+    advisory: no altera overall_status, pero dice qué cálculo quedó sin
+    ese componente en vez de rellenarlo con un número inventado."""
+    if td_mod is None:
+        return []
+    out = []
+    for prop, name, ctx in td_mod.property_gaps():
+        que, bases = {
+            "M": ("masa molar", "thermo_db ni components.py"),
+            "ρ": ("densidad líquida",
+                  "thermo_db ni data/condensed_density.json"),
+        }.get(prop, (prop, "ninguna base"))
+        hecho = ("" if "supuesto" in ctx else
+                 " se omitió de ese cálculo.")
+        out.append(f"[W-PROP] '{name}' sin {que} en {bases} ({ctx}):"
+                   f"{hecho} Ver docs/MASA_MOLAR_SOLIDOS.md.")
+    return out
 
 
 def _eq_categoria(b):

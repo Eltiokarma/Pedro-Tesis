@@ -372,12 +372,14 @@ def check_stream_phase(s):
 #     (SATURATION_PRESSURE_MARGIN), para no saltar por redondeo ni en
 #     corrientes saturadas.  Es un supuesto de este detector, no un dato.
 #
-# Severidad: 'info' (decisión de D3.2, ver docs/D3_EJEMPLOS_WARNING.md):
-# como 'warning' movería a ese estado ejemplos que hoy están 'ok'.  Si debe
-# subir a 'warning' es una pregunta abierta para Karma (ROADMAP §8).
+# Severidad: 'warning' (D3.2, aprobado por Karma el 2026-12-25).  En el
+# PR #187 era 'info' mientras los ejemplos tenían fases imposibles; se
+# subió después de corregir los ejemplos uno por uno.  Los que siguen
+# disparando están listados, con su motivo, en docs/D3_EJEMPLOS_WARNING.md
+# (sección «D3.2 — Corrección de los ejemplos»).
 
 SATURATION_PRESSURE_MARGIN = 0.05
-SATURATION_SEVERITY = "info"
+SATURATION_SEVERITY = "warning"
 _PURE_MOLE_FRACTION = 0.99
 
 
