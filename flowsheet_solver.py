@@ -2982,28 +2982,26 @@ def _solve_flash_eos_block(b, fs, feed, all_names, outs, T_K, P_bar):
         liq_out.pressure_bar = P_bar
 
     if V_frac_mass < 0.005:
+        # Casi una sola fase: se avisa, pero la fase minoritaria calculada
+        # se conserva.  Antes se ponía en 0 sin recalcular la otra salida:
+        # el balance por componente perdía, p.ej., todo el H₂ disuelto
+        # (auditoría solver 2, hallazgo 11).
         msgs.append(
-            f"⚠ Flash {b.name}: V/F_mass={V_frac_mass:.4f} → single-phase "
+            f"⚠ Flash {b.name}: V/F_mass={V_frac_mass:.4f} → casi single-phase "
             f"liquid a {T_K-273.15:.1f}°C, {P_bar:.2f}bar. Vapor stream "
-            f"{vap_out.name if vap_out else '?'} con mass≈0; revisar si el "
-            f"flash es necesario o si T/P son correctas."
+            f"{vap_out.name if vap_out else '?'} con solo "
+            f"{feed.mass_flow * V_frac_mass:.3g} t/a (se conserva para "
+            f"cerrar el balance); revisar si el flash es necesario o si T/P "
+            f"son correctas."
         )
-        if vap_out is not None:
-            if not _is_mass_locked(vap_out):
-                vap_out.mass_flow = 0.0
-            if not _is_phase_locked(vap_out):
-                vap_out.phase = "vapor"
     elif V_frac_mass > 0.995:
         msgs.append(
-            f"⚠ Flash {b.name}: V/F_mass={V_frac_mass:.4f} → single-phase "
+            f"⚠ Flash {b.name}: V/F_mass={V_frac_mass:.4f} → casi single-phase "
             f"vapor a {T_K-273.15:.1f}°C, {P_bar:.2f}bar. Líquido stream "
-            f"{liq_out.name if liq_out else '?'} con mass≈0; revisar."
+            f"{liq_out.name if liq_out else '?'} con solo "
+            f"{feed.mass_flow * L_frac_mass:.3g} t/a (se conserva para "
+            f"cerrar el balance); revisar."
         )
-        if liq_out is not None:
-            if not _is_mass_locked(liq_out):
-                liq_out.mass_flow = 0.0
-            if not _is_phase_locked(liq_out):
-                liq_out.phase = "liquid"
 
     msgs.append(
         f"✓ Flash {b.name}: método=eos  V/F_mass={V_frac_mass:.3f}  "
@@ -3175,28 +3173,26 @@ def solve_flashes(fs):
         # Si V_frac es extremo (0 o 1) el flash produjo single-phase:
         # reportar y dejar el output complementario con mass≈0.
         if V_frac_mass < 0.005:
+            # Casi una sola fase: se avisa, pero la fase minoritaria calculada
+            # se conserva.  Antes se ponía en 0 sin recalcular la otra salida:
+            # el balance por componente perdía, p.ej., todo el H₂ disuelto
+            # (auditoría solver 2, hallazgo 11).
             msgs.append(
-                f"⚠ Flash {b.name}: V/F_mass={V_frac_mass:.4f} → single-phase "
+                f"⚠ Flash {b.name}: V/F_mass={V_frac_mass:.4f} → casi single-phase "
                 f"liquid a {T_K-273.15:.1f}°C, {P_bar:.2f}bar. Vapor stream "
-                f"{vap_out.name if vap_out else '?'} con mass≈0; revisar si el "
-                f"flash es necesario o si T/P son correctas."
+                f"{vap_out.name if vap_out else '?'} con solo "
+                f"{feed.mass_flow * V_frac_mass:.3g} t/a (se conserva para "
+                f"cerrar el balance); revisar si el flash es necesario o si T/P "
+                f"son correctas."
             )
-            if vap_out is not None:
-                if not _is_mass_locked(vap_out):
-                    vap_out.mass_flow = 0.0
-                if not _is_phase_locked(vap_out):
-                    vap_out.phase = "vapor"
         elif V_frac_mass > 0.995:
             msgs.append(
-                f"⚠ Flash {b.name}: V/F_mass={V_frac_mass:.4f} → single-phase "
+                f"⚠ Flash {b.name}: V/F_mass={V_frac_mass:.4f} → casi single-phase "
                 f"vapor a {T_K-273.15:.1f}°C, {P_bar:.2f}bar. Líquido stream "
-                f"{liq_out.name if liq_out else '?'} con mass≈0; revisar."
+                f"{liq_out.name if liq_out else '?'} con solo "
+                f"{feed.mass_flow * L_frac_mass:.3g} t/a (se conserva para "
+                f"cerrar el balance); revisar."
             )
-            if liq_out is not None:
-                if not _is_mass_locked(liq_out):
-                    liq_out.mass_flow = 0.0
-                if not _is_phase_locked(liq_out):
-                    liq_out.phase = "liquid"
 
         msgs.append(
             f"✓ Flash {b.name}: V/F_mass={V_frac_mass:.3f}  T={T_K-273.15:.1f}°C  "
@@ -4231,8 +4227,80 @@ def _component_density(name, T_C=25.0):
     return 1000.0
 
 
+def _sep_operating_pressure(b, feed):
+    """Presión (bar) con que un separador mecánico decide qué condensa.
+
+    P_op_bar del bloque si el usuario la declaró; si no, la de la
+    alimentación.  El modelo trae P_op_bar = 1,0 por defecto (y el
+    inspector escribe 1,0 cuando el campo queda vacío), así que 1,0 exacto
+    se lee como «no declarada».  Antes se usaba siempre P_op_bar, y un
+    separador sin P declarada evaluaba a 1 bar una corriente de 200 bar:
+    no condensaba el NH₃ (auditoría solver 2, hallazgo 8)."""
+    p_op = float(getattr(b, "P_op_bar", 0.0) or 0.0)
+    if p_op > 0 and abs(p_op - 1.0) > 1e-9:
+        return p_op
+    p_feed = float(getattr(feed, "pressure_bar", 0.0) or 0.0)
+    if math.isfinite(p_feed) and p_feed > 0:
+        return p_feed
+    return 1.013
+
+
+def _sep_vl_feed_allocation(feed, vap_masses):
+    """Separador V-L: la alimentación es la mezcla de sus dos salidas a la
+    misma T y P, así que su reparto de fases por componente es el que
+    calculó el separador (fracción de cada especie que sale por el puerto
+    de vapor).  Sin esto, una alimentación sin fase se trataba entera como
+    líquido (H₂ y N₂ «condensados», también en el enfriador de aguas
+    arriba) y, al corregir la fase de las salidas, el separador mostraría un
+    duty de condensación que no existe.  Una fase bloqueada (declarada por
+    el usuario) se respeta: entonces el separador sí condensa o evapora."""
+    if feed is None or feed.mass_flow <= 0 or _is_phase_locked(feed):
+        return
+    comp = {c: m for c, m in _comp_masses(feed).items() if m > 0}
+    if not comp:
+        return
+    alloc = {c: max(0.0, min(1.0, vap_masses.get(c, 0.0) / m))
+             for c, m in comp.items()}
+    quality = sum(comp[c] * alloc[c] for c in comp) / sum(comp.values())
+    feed.component_vapor_fractions = alloc
+    feed.vapor_fraction = quality
+    feed.phase = ("liquid" if quality <= 1e-12 else
+                  "gas" if quality >= 1 - 1e-12 else "two_phase")
+
+
+def _sync_vl_vapor_fraction(*outs):
+    """Calidad másica coherente con la fase que el separador V-L escribió
+    (gas → 1, líquido → 0).  Una salida con composición o fase bloqueada
+    conserva lo que declaró el usuario."""
+    for s_out in outs:
+        if s_out is None or _is_comp_locked(s_out) or _is_phase_locked(s_out):
+            continue
+        ph = (s_out.phase or "").lower()
+        if ph in ("gas", "vapor"):
+            s_out.vapor_fraction = 1.0
+        elif ph == "liquid":
+            s_out.vapor_fraction = 0.0
+
+
+def _vl_separators_need_rerun(fs):
+    """True si algún separador V-L usó una P distinta de la que hoy da
+    _sep_operating_pressure (típicamente: P no declarada y la alimentación
+    recibió su P real del solver hidráulico)."""
+    for b in fs.blocks.values():
+        used = getattr(b, "_vl_sep_P_used", None)
+        if used is None or not getattr(b, "mech_sep_active", False):
+            continue
+        feed = _pick_feed(fs, b)
+        if feed is None:
+            continue
+        now = _sep_operating_pressure(b, feed)
+        if abs(now - used) > 1e-6 * max(1.0, abs(now)):
+            return True
+    return False
+
+
 def _sep_by_phase(b, feed, target_out, reject_out, target_phase, eff,
-                  moisture=0.0):
+                  moisture=0.0, vl=False):
     """Reparte el feed entre target_out (fase objetivo × η) y reject_out
     (resto + fuga).  target_phase ∈ {'solid','liquid','vapor'} ('vapor' se
     compara contra fase 'gas').  Respeta locks vía _write_output.
@@ -4243,7 +4311,13 @@ def _sep_by_phase(b, feed, target_out, reject_out, target_phase, eff,
     del no-target en proporción a su composición, acotado a lo disponible
     (no inventa masa).  Misma fórmula y mismo clamp [0, 0.95] que el legacy
     solve_separators con cake_moisture → un bloque migrado da los mismos
-    números.  0 = comportamiento previo de mech_sep intacto."""
+    números.  0 = comportamiento previo de mech_sep intacto.
+
+    vl: separador vapor-líquido (knockout/condensador).  La fase de cada
+    salida la da su puerto: la de vapor sale como gas y la de líquido como
+    líquido, venga o no declarada la fase de la alimentación (antes la purga
+    de gas quedaba rotulada «liquid» si la alimentación no tenía fase;
+    auditoría solver 2, hallazgo 3)."""
     if target_out is None or reject_out is None:
         return f"⚠ MechSep {b.name}: faltan 2 salidas conectadas"
     want = "gas" if target_phase in ("vapor", "gas") else target_phase
@@ -4255,11 +4329,14 @@ def _sep_by_phase(b, feed, target_out, reject_out, target_phase, eff,
     override = set(getattr(b, "solid_components", []) or [])
     # Condiciones de operación del separador para el criterio de
     # condensabilidad (condensador a alta P).  T_op_K del bloque si está;
-    # si no, la T del feed.  P del bloque (P_op_bar / flash_P_bar).
+    # si no, la T del feed.  P declarada del bloque o, si no, la del feed.
     T_op_K = getattr(b, "T_op_K", 0.0) or 0.0
     T_C = (T_op_K - 273.15) if T_op_K > 0 else getattr(feed, "temperature", 25.0)
-    P_bar = (getattr(b, "P_op_bar", 0.0) or getattr(b, "flash_P_bar", 0.0)
-             or 1.013)
+    P_bar = _sep_operating_pressure(b, feed)
+    if vl:
+        # solve() re-corre el separador si la P de la alimentación cambia
+        # tras el solver hidráulico (la P real llega después del lazo de masa).
+        b._vl_sep_P_used = P_bar
 
     def _is_target(c):
         if want == "solid" and override:
@@ -4275,8 +4352,15 @@ def _sep_by_phase(b, feed, target_out, reject_out, target_phase, eff,
 
     m_target_phase = sum(m for c, m in comp_in.items() if _is_target(c))
     if m_target_phase <= 0:
-        phase_out = "gas" if (want == "gas" or carrier_is_gas) else "liquid"
+        if vl:
+            # Todo sale por el puerto no objetivo, que es la otra fase.
+            phase_out = "liquid" if want == "gas" else "gas"
+            _sep_vl_feed_allocation(feed, comp_in if want == "liquid" else {})
+        else:
+            phase_out = "gas" if (want == "gas" or carrier_is_gas) else "liquid"
         _passthrough_to(feed, reject_out, target_out, phase=phase_out)
+        if vl:
+            _sync_vl_vapor_fraction(target_out, reject_out)
         return (f"⚠ MechSep {b.name}: feed sin fase '{target_phase}' "
                 f"→ pass-through a reject")
     tgt_masses, rej_masses = {}, {}
@@ -4314,8 +4398,15 @@ def _sep_by_phase(b, feed, target_out, reject_out, target_phase, eff,
     else:
         tgt_phase_lbl = "liquid"
     rej_phase_lbl = "gas" if (want == "gas" or carrier_is_gas) else "liquid"
+    if vl:
+        # Rol de puerto: el no objetivo es la otra fase.
+        rej_phase_lbl = "liquid" if want == "gas" else "gas"
+        _sep_vl_feed_allocation(
+            feed, rej_masses if want == "liquid" else tgt_masses)
     _write_output(target_out, m_t, tgt_masses, phase=tgt_phase_lbl)
     _write_output(reject_out, m_r, rej_masses, phase=rej_phase_lbl)
+    if vl:
+        _sync_vl_vapor_fraction(target_out, reject_out)
     return (f"✓ MechSep {b.name}: target={m_t:.0f} (fase {target_phase}, "
             f"η={eff:.2f}), reject={m_r:.0f}")
 
@@ -4770,7 +4861,7 @@ def solve_mechanical_separators(fs):
             else:
                 t_out, r_out = _pick_outs_by_port(fs, b, liq_kws, vap_kws)
             msgs.append(_sep_by_phase(b, feed, t_out, r_out,
-                                       target_phase, eff))
+                                       target_phase, eff, vl=True))
         else:  # filtro y genéricos (sólido/líquido)
             t_out, r_out = _pick_outs_by_port(
                 fs, b, ("producto", "solido"), ("venteo", "liquido"))
@@ -6338,6 +6429,7 @@ def solve(fs, max_iter=MAX_ITER):
             result.energy_balance_errors.append(m)
         elif m.startswith("⚠"):
             result.energy_warnings.append(m)
+    sep_msgs_reported = list(sep_msgs)
 
     for message in size_declared_hx_utilities(fs):
         if message.startswith("❌"):
@@ -6394,6 +6486,25 @@ def solve(fs, max_iter=MAX_ITER):
             result.energy_balance_errors.append(m)
         elif m.startswith("⚠"):
             result.energy_warnings.append(m)
+    # Separador V-L sin P_op_bar declarada: decide qué condensa a la P de
+    # su alimentación, que recién ahora es la final.  Si cambió respecto de
+    # la que usó, re-correr los unit ops y reemplazar sus mensajes (los
+    # de la pasada a P provisional ya no valen).  Con P declarada, o sin
+    # cambio, no hace nada (auditoría solver 2, hallazgo 8).
+    if _vl_separators_need_rerun(fs):
+        _run_unit_ops_loop()
+        for _ in range(max_iter):
+            if not _solve_mass_iteration(fs):
+                break
+        for m in sep_msgs_reported:
+            for lst in (result.energy_balance_errors, result.energy_warnings):
+                if m in lst:
+                    lst.remove(m)
+        for m in sep_msgs:
+            if m.startswith(("✗", "❌")):
+                result.energy_balance_errors.append(m)
+            elif m.startswith("⚠"):
+                result.energy_warnings.append(m)
     # A3.4: con la P final de la entrada, una PRV que no llega a su ajuste
     # queda abierta del todo (salida = entrada); re-propagar si cambió.
     import steam_station as _ss
