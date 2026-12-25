@@ -382,6 +382,20 @@ Después de la tarea 0.1 (están en `docs/AUDITORIA_UI_3.md` de la rama
 - [x] ✅ 2026-12-15 B8 Combo comercial agrupado por marca con rótulos no
   elegibles (PR #164).
 
+Abiertas por `docs/AUDITORIA_UI_4.md` (2026-12-25):
+
+- [ ] **B9 Guardado del inspector de corriente:** aceptar corrientes con un
+  extremo libre guardado como `0` (UI4-01) y no cambiar los puertos que el
+  usuario no tocó (UI4-02). Prueba: guardar sin cambios cada corriente de los
+  66 ejemplos deja el modelo igual.
+- [ ] **B10 Paleta y zoom del lienzo:** fijos al desplazar, y zoom que responda
+  después de «Ajustar» en los 66 ejemplos (UI4-03, UI4-04, UI4-16).
+- [ ] **B11 Tema oscuro completo:** paleta de Qt con los tokens del tema y tabla
+  de corrientes que se repinte entera (UI4-06, 07, 10, 11 y 12).
+- [ ] **B12 Inspector a 520 px:** valores completos, sin desplazamiento
+  horizontal ni avisos cortados (UI4-05, 13, 14, 15 y 18).
+- [ ] **B13 Teclado, foco y contraste:** UI4-08, UI4-09 y UI4-20.
+
 ## 5. Frente C — Solver transitorio (continuidad del trabajo de Codex)
 
 Secuencia de `docs/VERIFICACION_SOLVER_TRANSITORIO.md`, con los pendientes

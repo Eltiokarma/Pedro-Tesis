@@ -159,3 +159,8 @@ resultado · qué quedó pendiente.
   detectado en los 5 (criterio original ×10 con `met: false` en EnergyPlus);
   sin omc el script informa «omitido» · pendiente: v2/v3, gravedad, reactor,
   ejemplo MSL con componentes y trabajo de CI con omc.
+- 2026-12-25 · Auditoría UI 4 · PR #PENDIENTE · 32 hallazgos (8 altos,
+  16 medios, 8 bajos) con capturas en claro y oscuro, sin tocar código; lo
+  más serio: el inspector rechaza editar 245 de 785 corrientes (alimentaciones
+  y productos) y guardar sin cambios altera puertos en 238 · pendiente: B9 a
+  B13; no se probó en Windows ni con lector de pantalla.
