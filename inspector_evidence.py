@@ -1256,6 +1256,22 @@ _DA_VENTEO_SUPUESTO = ("venteo = fracción declarada del vapor (supuesto: el "
                        "DOE no da un valor; depende del tipo, tamaño y makeup)")
 
 
+# A4: cómo se fija el makeup (deaerator.makeup_mode).
+_DA_MAKEUP_TXT = {
+    "balance": "por balance: repone purga, venteos y condensado no "
+               "retornado (control de nivel)",
+    "fijado": "(fijado por el usuario)",
+    "vapor_fijado": "(vapor fijado: el makeup no se calcula)",
+    "sin_demanda": "(el BFW no tiene demanda conocida aguas abajo)",
+}
+_DA_MAKEUP_SUB = {
+    "balance": "por balance · control de nivel",
+    "fijado": "fijado por el usuario",
+    "vapor_fijado": "vapor fijado",
+    "sin_demanda": "sin demanda aguas abajo",
+}
+
+
 def deaerator_text(block, fs) -> Optional[str]:
     """Desaireador (A3.3): BFW saturado a la P del tanque, vapor de
     calentamiento por balance, venteo como fracción declarada."""
@@ -1283,6 +1299,12 @@ def deaerator_text(block, fs) -> Optional[str]:
             f"BFW:          {st['B_kgh']:,.0f} kg/h a "
             + (f"{T_bfw:.1f} °C" if T_bfw is not None else "—")
             + (" (saturado)" if st["caso"] != "falta" else " (subenfriado)"),
+        ]
+        mm = _da.makeup_mode(block, fs)
+        if mm is not None:
+            lines.append(f"Makeup:       {mm['M_kgh']:,.1f} kg/h "
+                         + _DA_MAKEUP_TXT.get(mm["modo"], ""))
+        lines += [
             "Balance:      Σ L·h + S·h_s = B·h_f(P) + V·h_g(P)",
             f"Fuente: {_DA_FUENTE}",
             f"Supuesto: {_DA_VENTEO_SUPUESTO}",
@@ -1330,9 +1352,16 @@ def deaerator_metrics(block, fs) -> Optional[dict]:
              "state": "auto",
              "sub": (f"{T_bfw:.1f} °C" if T_bfw is not None else "—")
              + (" saturado" if st["caso"] != "falta" else " subenfriado")},
-            {"key": "src", "label": "Fuente", "value": "DOE #18",
-             "state": "info", "span": 3, "sub": _DA_FUENTE},
         ]
+        mm = _da.makeup_mode(block, fs)
+        if mm is not None:
+            metrics.append(
+                {"key": "M", "label": "Makeup",
+                 "value": f"{mm['M_kgh']:,.1f}", "unit": "kg/h",
+                 "state": "auto" if mm["modo"] == "balance" else "spec",
+                 "sub": _DA_MAKEUP_SUB.get(mm["modo"], "")})
+        metrics.append({"key": "src", "label": "Fuente", "value": "DOE #18",
+                        "state": "info", "span": 3, "sub": _DA_FUENTE})
         status = [{"text": "Cierra" if ok else (
             "Falta vapor" if st["caso"] == "falta" else "Sobra vapor"),
             "kind": "accent" if ok else "warn"}]
@@ -1803,6 +1832,15 @@ def _boiler_blowdown_state(block, fs):
     return _bd, st, rc
 
 
+def _feed_by_demand(block, fs) -> bool:
+    """A4: alimentación de la caldera por demanda de vapor (deaerator)."""
+    try:
+        import deaerator as _da
+        return _da.feed_by_demand(block, fs)
+    except Exception:
+        return False
+
+
 def boiler_blowdown_text(block, fs) -> Optional[str]:
     """Purga de caldera (A3.5): reparto vapor/purga por la fracción
     declarada o por TDS, y lo que recuperan el flash y el intercambiador
@@ -1823,7 +1861,9 @@ def boiler_blowdown_text(block, fs) -> Optional[str]:
                              f"alimentación (declarada)")
         if st["modelo"]:
             lines += [
-                f"Alimentación: {st['m_F_kgh']:,.0f} kg/h",
+                f"Alimentación: {st['m_F_kgh']:,.0f} kg/h"
+                + ("  (por demanda de vapor aguas abajo)"
+                   if _feed_by_demand(block, fs) else ""),
                 f"Vapor:        {st['m_vapor_kgh']:,.0f} kg/h",
                 f"Purga:        {st['m_purga_kgh']:,.0f} kg/h saturada a "
                 f"{st['P_domo']:.2f} bar a, {st['T_sat']:.1f} °C (IF97)",
@@ -1883,7 +1923,9 @@ def boiler_blowdown_metrics(block, fs) -> Optional[dict]:
                     f"bar a"},
             {"key": "vap", "label": "Vapor",
              "value": f"{st['m_vapor_kgh']:,.0f}", "unit": "kg/h",
-             "state": "auto", "sub": "→ «vapor_out»"},
+             "state": "auto",
+             "sub": ("pedido aguas abajo" if _feed_by_demand(block, fs)
+                     else "→ «vapor_out»")},
         ]
         if rc is not None:
             metrics += [
