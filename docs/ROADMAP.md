@@ -629,6 +629,19 @@ Siguen abiertas:
   único, supuesto)?; ¿a la torre sola se le cobra ventilador y
   reposición? Ver `docs/A2_IF97_SOLVER.md`, «Hornos de proceso:
   combustible».
+- Servicio factible e interenfriadores (2026-12-25, misma rama; auditoría
+  3, hallazgos 4 y 10): el vapor se elige por su T_sat IF97 sobre la
+  salida del proceso y el agua de enfriamiento solo si la salida queda
+  sobre su suministro; un cruce con el servicio ya no se dimensiona con
+  ΔT_lm de tabla y se avisa; los interenfriadores de compresores se cobran
+  (agua) y se costean (ISBL de 15 ejemplos; methanol 5,21 → 6,00 M USD).
+  Quedan para decidir: ¿fuente para los acercamientos mínimos (10 K vapor,
+  5 K agua, supuestos)?; ¿se parte el cobro de un enfriador que baja de
+  500 a 30 °C (ammonia E-102) entre agua y refrigeración?; ¿se agrega
+  agua helada (hoy el refrigerante genérico enfría leche a 4 °C)?; ¿los
+  interenfriadores pagan agua aunque el solver enfríe a 25 °C, o el
+  solver enfría a 35–40 °C entre etapas? Ver `docs/A2_IF97_SOLVER.md`,
+  «Servicio factible» e «Interenfriadores».
 - Lazo lácteo (A4, 2026-12-24, PR #193):
   - **Evaporadores.** EV-101 y EV-102 (241,9 y 164,8 kW, los mayores
     usuarios de vapor de `leche_gloria`) quedaron fuera porque

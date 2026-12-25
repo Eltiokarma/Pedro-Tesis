@@ -16,7 +16,10 @@ USO:
     QT_QPA_PLATFORM=offscreen python tools/capturas_hornos.py despues oscuro
 
 Salida: docs/capturas/hornos_opex_<etapa>_<tema>.png (en la carpeta
-indicada por CAPTURAS_OUT, si se define).
+indicada por CAPTURAS_OUT, si se define).  CAPTURAS_EJEMPLO y
+CAPTURAS_PREFIJO cambian el ejemplo y el nombre (las del servicio
+factible y los interenfriadores: methanol, hornos_factible_capex y
+hornos_factible_opex con CAPTURAS_PANE=1 o 2).
 """
 import os
 import sys
@@ -28,6 +31,7 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
 EJEMPLO = os.environ.get("CAPTURAS_EJEMPLO", "talara")
+PREFIJO = os.environ.get("CAPTURAS_PREFIJO", "hornos_opex")
 OUT = os.environ.get("CAPTURAS_OUT") or os.path.join(_ROOT, "docs", "capturas")
 
 
@@ -47,9 +51,9 @@ def main(etapa, tema):
     p.resize(1280, 860)
     p.show()
     p._run()
-    p._rich.set_pane(2)                      # OPEX
+    p._rich.set_pane(int(os.environ.get("CAPTURAS_PANE", "2")))  # 2 = OPEX
     app.processEvents(); app.processEvents()
-    p.grab().save(os.path.join(OUT, f"hornos_opex_{etapa}_{tema}.png"))
+    p.grab().save(os.path.join(OUT, f"{PREFIJO}_{etapa}_{tema}.png"))
     p.close()
     win.close()
 
