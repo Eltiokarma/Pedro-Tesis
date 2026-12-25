@@ -264,7 +264,11 @@ def test_lazo_lacteo_evaporadores_con_vapor_lp():
     import flowsheet_solver as fsv
     fs = reg.load_example("lazo_vapor_lacteo")
     res = fsv.solve(fs)
-    assert res.overall_status == "ok"
+    # `warning` solo por el aviso de fase que hereda de leche_gloria con las
+    # M reales de los sólidos (PR #195); ver tests/test_a4_lazo_lacteo.py.
+    assert not res.mass_balance_errors and not res.energy_balance_errors
+    assert [w for w in res.consistency_warnings
+            if not w.startswith("[phase] S-concentrado intermedio:")] == []
     by_id = {b.id: b for b in fs.blocks.values()}
     for n, q_ref in (("EV-101", 241.87), ("EV-102", 164.80)):
         b = next(x for x in fs.blocks.values() if x.name == n)

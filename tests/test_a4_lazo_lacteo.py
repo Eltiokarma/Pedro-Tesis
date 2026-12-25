@@ -24,6 +24,27 @@ if ROOT not in sys.path:
 
 KGH = 8760.0 / 1000.0
 
+# Única advertencia admitida: la que el lazo hereda de `leche_gloria` con
+# las masas molares reales de los sólidos lácteos (PR #195): S-concentrado
+# intermedio (S-mid de leche_gloria), 55,0 °C y 0,157 bar, queda a +0,10 K
+# de la saturación del agua y el auditor la marca bifásica.  Corregirla es
+# decisión de Karma (docs/MASA_MOLAR_SOLIDOS.md §4 y §6); no la causa el
+# lazo de vapor.
+AVISO_HEREDADO = "[phase] S-concentrado intermedio:"
+
+
+def _solo_aviso_heredado(res):
+    """Estado `ok`, o `warning` solo por el aviso heredado de #195."""
+    import solver_report
+    otros = [w for w in res.consistency_warnings
+             if not w.startswith(AVISO_HEREDADO)]
+    assert not otros
+    n = len(res.consistency_warnings)
+    assert n <= 1
+    assert res.overall_status == ("warning" if n else "ok")
+    rep = solver_report.build_report(res)
+    assert dict((m[0], m[1]) for m in rep["metrics"])["Advertencias"] == str(n)
+
 
 @pytest.fixture(scope="module")
 def lazo():
@@ -42,19 +63,16 @@ def _kgh(s):
 
 def test_ejemplo_resuelve_ok_sin_avisos(lazo):
     fs, res, S, B = lazo
-    assert res.overall_status == "ok"
     assert not res.mass_balance_errors
     assert not res.energy_balance_errors
     assert not res.unresolved_streams
     assert not res.consistency_errors
-    assert not res.consistency_warnings
     assert not res.energy_warnings
     assert not res.hx_warnings
-    # El informe del solver tampoco muestra advertencias (incluye las de
-    # balance por componente, p. ej. vapor de servicio por el lado proceso).
-    import solver_report
-    rep = solver_report.build_report(res)
-    assert dict((m[0], m[1]) for m in rep["metrics"])["Advertencias"] == "0"
+    # El informe del solver no muestra más advertencias que la heredada
+    # (incluye las de balance por componente, p. ej. vapor de servicio por
+    # el lado proceso).
+    _solo_aviso_heredado(res)
 
 
 def test_balance_de_agua_makeup_igual_a_perdidas(lazo):

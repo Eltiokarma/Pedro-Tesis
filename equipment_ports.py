@@ -1180,6 +1180,20 @@ WHB_EQ_TYPES = (
     "Heat exch. — WHB field erected",
 )
 
+# Calderas con combustión (categoría «Utilities» del catálogo): con duty>0
+# generan vapor y su servicio es el combustible (autoselect → fuel_gas).
+BOILER_EQ_TYPES = (
+    "Boiler — fire tube",
+    "Boiler — water tube",
+)
+
+# Equipos con combustión: si generan vapor, su servicio es el combustible
+# (steam_utilities.steam_generator_utility).
+FIRED_EQ_TYPES = BOILER_EQ_TYPES + (
+    "Fired heater — reformer",
+    "Fired heater — non-reformer",
+)
+
 
 def autoselect_heat_source(eq_type, duty_kw, T_avg):
     """Elige la utility apropiada para un bloque dado su tipo,
@@ -1194,6 +1208,12 @@ def autoselect_heat_source(eq_type, duty_kw, T_avg):
         # duty<0 en un rotativo = expansión (turbina/expander) → GENERA
         # electricidad (revenue); duty>0 = consumo (bomba/compresor → costo).
         return "electricity_generated" if duty_kw < 0 else "electricity"
+    if duty_kw > 0 and eq_type in BOILER_EQ_TYPES:
+        # Una caldera GENERA vapor quemando combustible: su servicio es el
+        # combustible, nunca vapor.  Antes caía en la elección por T de
+        # abajo y se le cobraba el vapor que produce (boiler_ft: steam_MP;
+        # rankine: steam_HP).  Ver docs/A2_IF97_SOLVER.md, «Cobro de vapor».
+        return "fuel_gas"
     if duty_kw > 0:
         # heating: elegir steam según T del proceso (con ΔT mínimo
         # de 20°C entre utility y proceso)

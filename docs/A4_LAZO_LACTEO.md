@@ -7,7 +7,13 @@ intercambiadores y, desde el PR #196 (§9), los dos evaporadores
 EV-101 y EV-102. Vapor y condensado cierran entre sí: caldera con purga y
 economizador, cabezales HP, MP y LP, usuarios, trampas con mirillas, tanque
 flash, retorno, desaireador con makeup, bomba de alimentación y vuelta a la
-caldera. El ejemplo sale `ok`, sin advertencias.
+caldera. El ejemplo no tiene errores ni advertencias propias del lazo;
+sale `warning` solo por el aviso de fase de «S-concentrado intermedio»
+(55 °C, 0,157 bar, +0,10 K de la saturación), que hereda de `leche_gloria`
+desde el PR #195 (masa molar de los sólidos, `docs/MASA_MOLAR_SOLIDOS.md`).
+Qué hacer con S-mid y esta corriente es la pregunta pendiente de la §8 del
+ROADMAP sobre propiedades incompletas (propuesta del PR #195): se decide
+para los dos ejemplos a la vez.
 
 **Clase** (`docs/VERIFICACION_SOLVER_TRANSITORIO.md`): **adaptación
 documentada**. Las cargas térmicas vienen del ejemplo `leche_gloria`
@@ -349,7 +355,10 @@ en `tests/test_a4_evaporador.py`. Ningún golden existente se movió (gate
 ## 8. Pruebas
 
 - `tests/test_a4_lazo_lacteo.py`, 9 tests:
-  - estado `ok`, sin avisos y con 0 advertencias en el informe;
+  - estado `ok`, sin avisos y con 0 advertencias en el informe, salvo el
+    aviso de fase de «S-concentrado intermedio» que el lazo hereda de
+    `leche_gloria` con las masas molares de los sólidos (PR #195): con él
+    sale `warning` y 1 advertencia, y el test no admite ninguna otra;
   - identidad del balance de agua (sin los vahos);
   - balance de energía de la caldera y de cada bloque (en las bombas, h
     sin cambio y trabajo bajo 1 kW);

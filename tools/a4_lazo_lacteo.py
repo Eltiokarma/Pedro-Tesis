@@ -650,9 +650,12 @@ def main(write=True):
     import flowsheet_solver as F
     res = F.solve(fs)
     print("estado:", res.overall_status, "residuos:", residuos(fs))
-    if res.overall_status != "ok":
+    if (res.overall_status == "error" or res.mass_balance_errors
+            or res.energy_balance_errors):
         # Los dos residuos no cubren todos los cabezales: si otro bloque no
-        # cierra, no se escribe un ejemplo roto.
+        # cierra, no se escribe un ejemplo roto.  Un `warning` no lo impide:
+        # desde el PR #195 el lazo hereda de leche_gloria el aviso de fase
+        # de S-concentrado intermedio (docs/A4_LAZO_LACTEO.md).
         raise SystemExit(f"el lazo no cierra: {res.mass_balance_errors}")
     if write:
         fs2 = layout(build(feed, makeup, gas))   # sin resolver

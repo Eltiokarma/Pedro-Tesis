@@ -54,6 +54,19 @@
   sobre #170, #183, #186, #187, #188, #189, #191 y #193 juntos: 66/66 y
   7 en `warning` (ethanol, haber_rec, rxn_flash_col, talara, soap, glass,
   boiler_ft).*
+  *Actualización 2026-12-25 (D3.2, PR #197): 66/66 y 13 en `warning`; el
+  detector de fase imposible sube a `warning` y pasan a ese estado
+  `smr_eq`, `industrial`, `hno3`, `sidedraw`, `nested_recycle` y
+  `double_effect` (fases imposibles pendientes, D3.6 y D3.7); los demás
+  ejemplos marcados se corrigieron (`docs/D3_EJEMPLOS_WARNING.md`).*
+  *Actualización 2026-12-25 (#195 y #197 juntos): 66/66 y 14 en
+  `warning`; a los 13 de arriba se suma `leche_gloria`, que pasa a
+  `warning` por las especies sin M con fuente (PR #195,
+  `docs/MASA_MOLAR_SOLIDOS.md`).*
+  *Actualización 2026-12-25 (#196 con #195): 66/66 y 15 en `warning`;
+  `lazo_vapor_lacteo` pasa a `warning` porque sus evaporadores copian la
+  corriente S-mid de `leche_gloria` (S-concentrado intermedio, mismo
+  aviso de fase; `docs/A4_LAZO_LACTEO.md`).*
 - No existía un roadmap ni un documento de visión. Lo más cercano es
   `docs/CONCEPTO_FICHA_SIMULABLE.md`, que se declara a sí mismo «concepto,
   no plan».
@@ -426,8 +439,13 @@ que los propios documentos dejaron escritos:
   *Avance 2026-12-15:* caudales determinados por nivel hidrostático
   (`docs/REDES_POR_GRAVEDAD.md`, cuádruple tanque de Johansson). Presiones
   nodales y cambio de fase siguen pendientes.
-- [ ] C6 Comparación **ejecutada** contra otro simulador (OpenModelica o
-  DWSIM instalados), no solo leer su código.
+- [x] ✅ 2026-12-24 C6 Comparación **ejecutada** contra otro simulador (OpenModelica o
+  DWSIM instalados), no solo leer su código. OpenModelica 1.28.0-dev.beta.2
+  (IDA y DASSL) contra nuestro BDF en cinco casos (`dynamic-network/v1` y
+  `dynamic-heat-exchanger/v1`) con modelos Modelica escritos a mano: máx.
+  3,7e-5 K nominal y 1,2e-7 K con tolerancias estrictas
+  (`docs/COMPARACION_OPENMODELICA.md`). Falta: v2/v3, gravedad, reactor y el
+  ejemplo MSL con componentes de biblioteca. PR #172.
 
 ## 6. Frente D — Límites del motor estacionario
 
@@ -452,6 +470,8 @@ que los propios documentos dejaron escritos:
   - [ ] D1.4 Datos de ejemplos que PR delata: `hda` S-2/S-8 (líquidos
     rotulados vapor), `haber_rec` S-gases (NH₃ sobresaturado) y
     `reformer_whb` S-frio (bajo su rocío). *Requiere: Karma.*
+    *Avance 2026-12-25 (D3.2):* `hda` y `reformer_whb` corregidos;
+    `haber_rec` queda en D3.6.
   - [ ] D1.5 Constantes o tratamiento de partícula para las especies sin
     Tc/Pc/ω que hoy avisan a 1–1,5 bar (`limestone`, `quicklime`,
     `silica`, `glucose`, `crude_oil`, `atmospheric_residue`).
@@ -481,15 +501,20 @@ que los propios documentos dejaron escritos:
     `ethylene_crk` (R_min 1,14 en vez de 3,12). Mueve esos tres goldens, y
     con el reflujo corregido hay que revisar el cierre de energía de la
     columna. Fenske y Underwood reciben fracciones másicas como molares.
-  - [ ] D3.2 `feed_effluent` y `hen`: el efluente se declara líquido por
-    encima de su presión de vapor (tolueno a 250 °C: 16,4 bar contra 5 bar).
-    Corregir la presión o la fase, y agregar un detector de fase imposible.
-    *Requiere: Karma.* *Avance 2026-12-24:* el detector está hecho
-    (categoría `phase_saturation` del auditor, severidad `info`;
-    PR #187). En los 65 ejemplos marca 34 corrientes de 15 ejemplos,
-    13 de ellos hoy en `ok`; tabla en `docs/D3_EJEMPLOS_WARNING.md`. Falta
-    corregir los datos de los ejemplos (presión o fase) y decidir si el
-    aviso sube a `warning`: las dos cosas son de Karma (§8).
+  - [x] ✅ 2026-12-25 (PR #197) D3.2 `feed_effluent` y `hen`: el efluente se
+    declaraba líquido por encima de su presión de vapor (tolueno a 250 °C:
+    16,8 bar contra 5 bar). Detector `phase_saturation` (PR #187) y, con
+    aprobación de Karma, corrección ejemplo por ejemplo y detector en
+    `warning`. Presión: `feed_effluent` (P-101 a 21 bar) y `hen` (41 bar).
+    Fase o presión de columna: `hda` (S-2 líquido, T-101 a 1 atm),
+    `hda_full` (S-9 vapor, tope de T-102 a 1 atm). Bifásicas con reparto
+    por especie que satura el vapor (IF97): `reformer_whb` S-frio, `talara`
+    C-syngas-enfriado, `quimpac` S-cl2-cold, `hno3` A11. 9 goldens movidos
+    y 5 que solo cambian de estado. Siguen disparando, ahora en `warning`:
+    `haber_rec`, `industrial`, `hno3` A9b, `smr_eq`, `boiler_ft`,
+    `sidedraw`, `nested_recycle` y `double_effect` (D3.6, D3.7). Tabla por
+    corriente en `docs/D3_EJEMPLOS_WARNING.md`. Barrido 66/66 con 13
+    `warning`.
   - [x] ✅ 2026-12-24 (PR #170) D3.3 Cp con fuente para `quicklime`
     (Shomate de NIST para CaO, 298 a 3200 K) y `sodium_oleate` (estimado
     por Laštovka y otros 2008, 0 a 100 °C, probablemente bajo en 10 a
@@ -506,6 +531,20 @@ que los propios documentos dejaron escritos:
   - [ ] D3.5 Decidir si `limestone` y `soap` (hoy `info`) deben avisar
     igual que lo hacía `quicklime` (pregunta en la sección 8).
     *Requiere: Karma.*
+  - [ ] D3.6 Corrientes que `phase_saturation` sigue marcando por la
+    especificación del proceso, no por su presión o su fase: separadores
+    cuyo reparto deja el gas sobresaturado (`haber_rec` V-101, `industrial`
+    V-201 y el gas fresco sin separador de condensado tras E-101, `hno3`
+    V-201) y vapor de alimentación bajo su saturación (`smr_eq` S-vapor;
+    `boiler_ft` sigue en A2). Arreglarlos cambia balances de masa o
+    temperaturas de diseño. *Requiere: Karma.*
+  - [ ] D3.7 Temperaturas que calcula el solver y dejan una fase imposible
+    (ya avisan [W-T-OVERRIDE]): `sidedraw` (columna-splitter con duty fijo
+    y sin condensador: 338–366 °C), `nested_recycle` (el mezclador no
+    resuelve la fase de su salida: el latente del reciclo vapor sube el
+    líquido a 289 °C) y `double_effect` (vapores de los efectos en 25 °C).
+    El arreglo va en el solver o en el diseño del ejemplo, no en un parche
+    de P o fase.
 - [x] ✅ 2026-12-24 (PR #167) **D4** Centrífuga: `S-slurry` sin entalpía
   resoluble. El ejemplo escribía el CaCO₃ como `'calcium carbonate'`, que no
   resuelve; ahora usa `limestone`, su nombre canónico, y sale `ok`. Una
@@ -554,6 +593,11 @@ Respondida el 2026-12-24:
 - «Ojos de seguridad» son las mirillas/visores (A3.8). Palabras de Karma:
   «creo que sí se refiere a las mirillas».
 
+Respondida el 2026-12-25:
+
+- Fase imposible (D3.2): corregir los ejemplos uno por uno (presión o
+  fase, con criterio físico) y subir `phase_saturation` a `warning`.
+
 Siguen abiertas:
 
 - Trampa fallada abierta (A3.1): la pérdida de Napier solo entra al
@@ -592,13 +636,29 @@ Siguen abiertas:
   ejemplos), y `equipment_sizing._mw_avg_kg_per_mol` también omite. ¿Se
   completan con `components.py` y se buscan densidades con fuente para los
   sólidos? Movería goldens y ΔP.
-- Fase imposible (D3.2, 2026-12-24): el detector `phase_saturation` marca
-  34 corrientes de 15 ejemplos con la fase declarada contra su presión de
-  saturación (tabla en `docs/D3_EJEMPLOS_WARNING.md`). (a) ¿Debe ser
-  `warning` en vez de `info`? Con `warning`, 13 ejemplos hoy `ok` pasan a
-  `warning` y se mueven sus goldens. (b) ¿Cómo se corrigen los ejemplos:
-  subir la presión o cambiar la fase declarada (en `feed_effluent`, `hen`,
-  `reformer_whb`, `hda`, `haber_rec` y el resto de la tabla)?
+  *Propuesta en PR #195 (2026-12-24, sin mergear; Karma aprobó
+  corregirlo): una sola cadena de M, thermo_db → components.py → aviso
+  [W-PROP], y la ρ de los sólidos desde `data/condensed_density.json` con
+  fuente, o con aviso si no hay dato. `leche_gloria` pasa de ok a warning
+  y se mueven goldens de 10 ejemplos; detalle en
+  `docs/MASA_MOLAR_SOLIDOS.md`.*
+- Fase imposible, lo que quedó de D3.2 (2026-12-25, PR #197; detalle en
+  `docs/D3_EJEMPLOS_WARNING.md`):
+  - **Separadores (D3.6).** En `haber_rec` (V-101), `industrial` (V-201) y
+    `hno3` (V-201) el gas que sale del separador está declarado con más
+    condensable del que admite a su T y P (NH₃ con y·P de 66,7 bar contra
+    15,6 bar de Psat; metanol, 0,575 contra 0,354; agua, 0,277 contra
+    0,124). ¿Se corrige el reparto de cada separador (mueve reciclos y
+    balances de masa) o se acepta el aviso como límite didáctico?
+  - **Gas fresco de `industrial`.** Sale de E-101 a 40 °C y 80 bar con
+    1,1 % de agua y sin separador de condensado. ¿Se agrega el separador?
+  - **Vapor bajo saturación en `smr_eq`.** S-vapor está a 200 °C y 25 bar,
+    con Tsat de 224 °C. ¿Se sube su T (vapor sobrecalentado) junto con
+    `boiler_ft`? De paso: el detector no evalúa corrientes sin composición
+    que solo declaran `main_component` (S-vapor es una). ¿Se amplía?
+  - **T del solver (D3.7).** `sidedraw`, `nested_recycle` y
+    `double_effect`: ¿se arregla el modelo (columna-splitter, mezclador
+    con flash, evaporador) o se rediseña el ejemplo?
 - Lazo de vapor: ¿cuál fue la conversación donde se vio cómo tenían que
   entrar las mirillas al proceso? Pegarla aquí cuando se tenga (sirve para
   ubicarlas en A4).
@@ -629,6 +689,17 @@ Siguen abiertas:
     vapor; este lazo da 1 168 t/año sin los evaporadores. ¿Se concilia?
     *Con los evaporadores (PR #196) son 7 116 t/año, el 47 %, y ya están
     todos los usuarios de calor de la planta.*
+- Cobro de vapor de las calderas (aprobado corregirlo, 2026-12-24):
+  propuesta en PR #194, sin mergear. A una caldera ya no se le cobra el
+  vapor que produce: paga `fuel_gas` (boiler_ft: OPEX de servicios
+  1,01 → 0,54 M USD/año), o nada si su combustible ya está en
+  `opex_extras` (rankine, industrial; bloqueo de servicio en sus JSON) o
+  si no quema (GV-101 de nuclear). Ningún golden se mueve. Quedan para
+  decidir: ¿se cobra `fuel_gas` a todos los hornos de proceso que hoy
+  pagan vapor por su T media (bypass, feed_effluent, haber_rec, hen,
+  talara)?, la torre de enfriamiento de `cooling` que paga su propia
+  agua, y si la integración térmica (×0,40) debe rebajar el combustible
+  de una caldera. Ver `docs/A2_IF97_SOLVER.md`, «Cobro de vapor».
 - PSV (A6.1): ¿se habilitan en la red de las sesiones los manuales de
   fabricantes (emerson.com, spiraxsarco.com) o se consigue una copia de
   API 520 Parte I? Hoy la ecuación, la tabla K_SH y el ejemplo verificado

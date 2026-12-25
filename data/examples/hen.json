@@ -15,7 +15,7 @@
    "duty_locked": false,
    "duty_origin": "",
    "S_locked": false,
-   "delta_p_bar": 5.0,
+   "delta_p_bar": 40.0,
    "efficiency": 0.75,
    "reactions": [],
    "T_op_K": 0.0,
