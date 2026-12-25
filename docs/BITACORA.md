@@ -175,4 +175,32 @@ resultado · qué quedó pendiente.
   `dynamic_heat_exchanger.py` sin cambios · pendiente: es `analytical_limit`
   (parámetros propios); para cerrar C2 hay que cotejar Romie 1984 u otra
   fuente con la misma formulación y comparar con sus valores tabulados.
+- 2026-12-24 · C5a (presiones nodales) · PR #178 · `dynamic-pressure-network/v1`:
+  cargas de unión y caudales algebraicos (gradiente global), tanques con gas
+  fijo o colchón cerrado, bombas con curva y retención, válvulas Kv,
+  diagnóstico sub/sobredeterminado; gate 10/10 (vaciado presurizado 7e-12,
+  Hardy Cross 2e-14, `solve_circuit` 6e-16, Kron + `expm` 7e-10, cociente de
+  linealización 4,0; desbalance de uniones ≤ 2e-19 m³/s); hallazgo: la
+  jacobiana por diferencias con arranque en caliente rompía la conservación
+  (1,4 % con BDF rtol 1e-6), corregido con memoria por nivel · pendiente:
+  cambio de fase (C5b), red mallada publicada, inercia del fluido.
+- 2026-12-24 · C5b (cambio de fase) · PR #181 · `dynamic-phase-vessel/v1`:
+  recipiente rígido de agua en equilibrio líquido-vapor con IF97, estados
+  (M, U), eventos de fase explícitos (secado, desaparición/aparición de vapor,
+  condensación); gate 9/9 (tiempos de frontera cerrados 9e-16, venteo
+  adiabático contra integración en T 6,7e-9 con flash 86,5 % del vapor
+  venteado, domo de Åström y Bell en (V_w, p) 1,5e-10, conservación ≤ 1e-15);
+  Gibbs y Clapeyron miden la consistencia interna de IF97 (5e-6, 1,4e-4), que
+  el modelo no usa · pendiente: acoplar el recipiente a la red de presiones,
+  cotejar Åström y Bell con la fuente, «swell», región 3.
+- 2026-12-24 · C5c (recipiente bifásico en la red de presiones) · PR #185 ·
+  `dynamic-pressure-network/v2` (`dynamic_phase_network.py`): recipientes de
+  C5b como referencias de presión con puertos de domo (vapor) y fondo
+  (líquido), leyes de v1 por unidad de peso del fluido donante, índice 1 con
+  punto fijo de densidades aguas arriba; gate 8/8 (venteo por tubería 2,4e-10
+  y por válvula Kv 6,4e-11 contra cuadratura, recipiente aislado 1,4e-10,
+  estacionario de domo con bomba 2e-14, tanque flash con leyes recalculadas
+  1,4e-14, conservación ≤ 9e-16); v1 de la red y del recipiente sin cambios;
+  C5 cerrado · pendiente: lazo de vapor (A9), flujo crítico del vapor, flash
+  en las líneas, cotejo de Åström y Bell, «swell», región 3.
 - 2026-12-25 · D5 Gases permanentes como líquido (auditoría del solver H1 y B2) · PR #N · rama `claude/zealous-johnson-qqt4r9-gases-como-liquido` · `phase=''` se infiere con `_infer_phase_from_TP` (o Peng-Robinson) y avisa `[W-FASE-VACIA]` si no puede (9 corrientes de 5 ejemplos); especie sobre su Tc en un líquido = gas ideal disuelto, con empalme 0,98·Tc–Tc (supuesto); no condensables enteros al vapor en bifásicas; T_sat del agua por IF97; WHB de `hda_full` −71,8 → −5448,5 kW (vapor MP 961 → 72 959 t/a) y V-101 −5241,8 → +98,4 kW; 10 goldens movidos sin cambio de estado (tabla en `docs/H1_GASES_COMO_LIQUIDO.md`); 38 pruebas nuevas; `talara` gana un `[W-DUTY-S]` honesto en F-HTN (2328 contra S = 2000 kW) y su prueba se ajustó; suite 2598 passed, 1 ajustada después (corrida aislada en verde), 4 skipped; gates de ejemplos 66/66, físicos 66/66, balance de componentes y tablas de vapor con salida 0 · pendiente: rotular las corrientes sin fase, calor de disolución y redimensionar F-HTN (Karma), `methanol` S-4-hot NRTL contra PR.

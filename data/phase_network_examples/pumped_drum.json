@@ -1,0 +1,103 @@
+{
+  "schema_version": "dynamic-pressure-network/v2",
+  "case_id": "network_pumped_drum",
+  "title": "Domo calentado alimentado por bomba y venteado por válvula",
+  "provenance": {
+    "classification": "analytical_limit",
+    "source": "Caso propio; referencia independiente con IAPWS-IF97 (steam_tables.py) y las leyes de elemento.",
+    "notes": "Bomba H0 - kp q^2 y válvula de alimentación contra la presión del fondo del domo; vapor por válvula Kv a un cabezal a presión fija. Estado inicial = estado estacionario de las dos ecuaciones algebraicas Q = w_s(p)(h_g(p) - h_alim) y w_bomba(p, nivel) = w_s(p), resueltas aparte; kp elegido para que el nivel estacionario quede cerca de la mitad. Escalón de +5 % en el calor a t = 500 s: la presión sube, la bomba entrega menos y la válvula ventea más."
+  },
+  "gravity_m_s2": 9.80665,
+  "vessels": [
+    {
+      "id": "drum",
+      "volume_m3": 10.0,
+      "metal_mass_kg": 5000.0,
+      "metal_cp_J_kg_K": 500.0,
+      "level_area_m2": 4.0,
+      "bottom_elevation_m": 10.0,
+      "heat_W": 11000000.0,
+      "initial": {
+        "regime": "two_phase",
+        "pressure_Pa": 5753125.439180024,
+        "liquid_volume_m3": 5.013013265863347
+      },
+      "min_pressure_Pa": 1000000.0,
+      "max_pressure_Pa": 12000000.0,
+      "min_liquid_volume_m3": 0.5,
+      "max_liquid_volume_m3": 9.5
+    }
+  ],
+  "junctions": [
+    {
+      "id": "discharge",
+      "elevation_m": 0.0
+    }
+  ],
+  "boundaries": [
+    {
+      "id": "feedwater",
+      "phase": "liquid",
+      "elevation_m": 0.0,
+      "pressure_Pa": 1000000.0,
+      "temperature_K": 420.0
+    },
+    {
+      "id": "header",
+      "phase": "vapor",
+      "elevation_m": 12.5,
+      "pressure_Pa": 5300000.0,
+      "temperature_K": 560.0
+    }
+  ],
+  "elements": [
+    {
+      "id": "feed_pump",
+      "kind": "pump",
+      "source": "feedwater",
+      "target": "discharge",
+      "shutoff_head_m": 900.0,
+      "curve_coefficient_s2_m5": 11835000.0,
+      "speed_fraction": 1.0,
+      "max_flow_m3_s": 1.0
+    },
+    {
+      "id": "feed_valve",
+      "kind": "valve",
+      "source": "discharge",
+      "target": "drum.bottom",
+      "kv_m3_h": 40.0,
+      "opening": 1.0
+    },
+    {
+      "id": "steam_valve",
+      "kind": "valve",
+      "source": "drum.top",
+      "target": "header",
+      "kv_m3_h": 50.0,
+      "opening": 1.0
+    }
+  ],
+  "simulation": {
+    "duration_s": 1000.0,
+    "output_interval_s": 25.0,
+    "max_step_s": 25.0,
+    "rtol": 1e-10,
+    "atol_kg": 1e-06,
+    "atol_J": 1.0,
+    "method": "BDF",
+    "min_junction_pressure_Pa": 1000.0
+  },
+  "events": [
+    {
+      "time_s": 500.0,
+      "changes": {
+        "vessels": {
+          "drum": {
+            "heat_W": 11550000.0
+          }
+        }
+      }
+    }
+  ]
+}
