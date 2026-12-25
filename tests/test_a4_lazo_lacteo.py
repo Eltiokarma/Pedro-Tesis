@@ -24,6 +24,27 @@ if ROOT not in sys.path:
 
 KGH = 8760.0 / 1000.0
 
+# Única advertencia admitida: la que el lazo hereda de `leche_gloria` con
+# las masas molares reales de los sólidos lácteos (PR #195): S-concentrado
+# intermedio (S-mid de leche_gloria), 55,0 °C y 0,157 bar, queda a +0,10 K
+# de la saturación del agua y el auditor la marca bifásica.  Corregirla es
+# decisión de Karma (docs/MASA_MOLAR_SOLIDOS.md §4 y §6); no la causa el
+# lazo de vapor.
+AVISO_HEREDADO = "[phase] S-concentrado intermedio:"
+
+
+def _solo_aviso_heredado(res):
+    """Estado `ok`, o `warning` solo por el aviso heredado de #195."""
+    import solver_report
+    otros = [w for w in res.consistency_warnings
+             if not w.startswith(AVISO_HEREDADO)]
+    assert not otros
+    n = len(res.consistency_warnings)
+    assert n <= 1
+    assert res.overall_status == ("warning" if n else "ok")
+    rep = solver_report.build_report(res)
+    assert dict((m[0], m[1]) for m in rep["metrics"])["Advertencias"] == str(n)
+
 
 @pytest.fixture(scope="module")
 def lazo():
@@ -42,27 +63,26 @@ def _kgh(s):
 
 def test_ejemplo_resuelve_ok_sin_avisos(lazo):
     fs, res, S, B = lazo
-    assert res.overall_status == "ok"
     assert not res.mass_balance_errors
     assert not res.energy_balance_errors
     assert not res.unresolved_streams
     assert not res.consistency_errors
-    assert not res.consistency_warnings
     assert not res.energy_warnings
     assert not res.hx_warnings
-    # El informe del solver tampoco muestra advertencias (incluye las de
-    # balance por componente, p. ej. vapor de servicio por el lado proceso).
-    import solver_report
-    rep = solver_report.build_report(res)
-    assert dict((m[0], m[1]) for m in rep["metrics"])["Advertencias"] == "0"
+    # El informe del solver no muestra más advertencias que la heredada
+    # (incluye las de balance por componente, p. ej. vapor de servicio por
+    # el lado proceso).
+    _solo_aviso_heredado(res)
 
 
 def test_balance_de_agua_makeup_igual_a_perdidas(lazo):
-    """makeup = purga + venteos + condensado no retornado (± 0,1 %)."""
+    """makeup = purga + venteos + condensado no retornado (± 0,1 %).
+    Los vahos de los evaporadores son agua de la leche, no del lazo."""
     fs, res, S, B = lazo
     perdidas = [s for s in fs.streams.values()
                 if s.dst == 0 and s.src in fs.blocks
-                and (s.composition or {}).get("water", 0) == 1.0]
+                and (s.composition or {}).get("water", 0) == 1.0
+                and fs.blocks[s.src].eq_type != "Evaporator — vertical"]
     nombres = sorted(s.name for s in perdidas)
     for n in ("S-219 purga", "S-205 venteo V-202", "S-213 venteo DA",
               "S-210 condensado no retornado"):
@@ -96,6 +116,14 @@ def test_balance_de_energia_por_bloque(lazo):
         ho = [stream_enthalpy_kW(s) for s in outs]
         if any(h is None for h in hi + ho):
             continue
+        if blk.eq_type.startswith("Pump"):
+            # El trabajo de la bomba no sube la h del líquido (modelo de
+            # Cp sin término de presión, A2.3): con los evaporadores P-101
+            # pasa de 0,08 a 0,47 kW.  Se pide que la h no cambie y que el
+            # trabajo sea chico frente a lo que mueve el lazo.
+            assert abs(sum(ho) - sum(hi)) < 1e-6, blk.name
+            assert 0.0 <= float(blk.duty or 0.0) < 1.0, blk.name
+            continue
         assert abs(sum(ho) - sum(hi) - float(blk.duty or 0.0)) < 0.1, blk.name
 
 
@@ -124,7 +152,7 @@ def test_topologia_psv_y_mirillas(lazo):
                    if s.dst == B[n].id and s.dst_port == "entrada")
         assert B[n].psv_set_pressure_bar > ent.pressure_bar
     traps = [b for b in fs.blocks.values() if b.eq_type == "Steam trap"]
-    assert len(traps) == 4
+    assert len(traps) == 6
     for t in traps:
         desc = next(s for s in fs.streams.values()
                     if s.src == t.id and s.src_port == "descarga")
@@ -136,7 +164,7 @@ def test_mirilla_conserva_descarga_bifasica(lazo):
     """La mirilla no cambia el estado: misma T, fase y título que la
     descarga de la trampa (A3.8, ΔP despreciable)."""
     fs, res, S, B = lazo
-    for n in ("107", "102", "101", "104"):
+    for n in ("107", "102", "101", "104", "EV101", "EV102"):
         sin = S[f"S-descarga ST-{n}"]
         sout = S[f"S-mirilla FG-{n}"]
         assert sin.vapor_fraction > 0.0          # revaporizado en la trampa
@@ -217,9 +245,12 @@ def _resolver_lazo(mutar=None):
 
 
 def _perdidas_kgh(fs):
+    """Purga, venteos y condensado no retornado; los vahos de los
+    evaporadores son agua de la leche, no del lazo."""
     return sum(_kgh(s) for s in fs.streams.values()
                if s.dst == 0 and s.src in fs.blocks
-               and (s.composition or {}).get("water", 0) == 1.0)
+               and (s.composition or {}).get("water", 0) == 1.0
+               and fs.blocks[s.src].eq_type != "Evaporator — vertical")
 
 
 def _residuos(S):
@@ -227,6 +258,7 @@ def _residuos(S):
     tools/a4_lazo_lacteo.py con Broyden), en kg/h."""
     r_lp = _kgh(S["S-109 cabezal LP"]) - (
         _kgh(S["S-vapor E-101"]) + _kgh(S["S-vapor E-104"])
+        + _kgh(S["S-vapor EV-101"]) + _kgh(S["S-vapor EV-102"])
         + _kgh(S["S-212 vapor al DA"]))
     r_bfw = _kgh(S["S-214 BFW"]) - _kgh(S["S-216 agua al DSH"]) \
         - _kgh(S["S-217 alimentación caldera"])
@@ -235,12 +267,13 @@ def _residuos(S):
 
 def test_alimentacion_y_makeup_no_declarados_salen_del_solver(lazo):
     """El ejemplo ya no declara la alimentación ni el makeup: el solver da
-    los mismos caudales que el script calculaba con Broyden (PR #193)."""
+    los mismos caudales que el script calculaba con Broyden (con los
+    evaporadores, PR #196: 855,079603 y 223,976915 kg/h)."""
     fs, res, S, B = lazo
     mk, feed = S["S-211 makeup"], S["S-217 alimentación caldera"]
     assert not mk.mass_flow_locked and not feed.mass_flow_locked
-    assert _kgh(feed) == pytest.approx(140.302518, abs=1e-5)
-    assert _kgh(mk) == pytest.approx(35.449699, abs=1e-5)
+    assert _kgh(feed) == pytest.approx(855.079603, abs=1e-5)
+    assert _kgh(mk) == pytest.approx(223.976915, abs=1e-5)
     # Alimentación = vapor / (1 − purga); purga = 5 % de la alimentación.
     assert _kgh(S["S-219 purga"]) == pytest.approx(0.05 * _kgh(feed))
     assert _kgh(S["S-101 vapor caldera"]) == pytest.approx(0.95 * _kgh(feed))
@@ -256,7 +289,8 @@ def test_alimentacion_y_makeup_no_declarados_salen_del_solver(lazo):
 @pytest.mark.parametrize("usuario,factor", [("E-102", 1.5), ("E-101", 1.5),
                                             ("E-107", 0.5)])
 def test_cambio_de_carga_sin_recorrer_el_script(usuario, factor):
-    """Cambiar la carga de un usuario: el ejemplo sigue `ok`, con makeup y
+    """Cambiar la carga de un usuario: el ejemplo sigue igual (`ok`, o
+    `warning` solo por el aviso heredado de #195), con makeup y
     alimentación nuevos y el balance de agua cerrado, sin re-correr
     tools/a4_lazo_lacteo.py.  Antes salía en `error` por desbalance."""
     def mutar(fs, S, B):
@@ -267,12 +301,9 @@ def test_cambio_de_carga_sin_recorrer_el_script(usuario, factor):
 
     _, _, S0, _ = _resolver_lazo()
     fs, res, S, B = _resolver_lazo(mutar)
-    assert res.overall_status == "ok"
     assert not res.mass_balance_errors and not res.energy_balance_errors
     assert not res.unresolved_streams
-    import solver_report
-    rep = solver_report.build_report(res)
-    assert dict((m[0], m[1]) for m in rep["metrics"])["Advertencias"] == "0"
+    _solo_aviso_heredado(res)
     signo = 1 if factor > 1 else -1
     for n in ("S-211 makeup", "S-217 alimentación caldera",
               "S-101 vapor caldera", f"S-vapor {usuario}"):
@@ -303,15 +334,16 @@ def test_makeup_fijado_por_el_usuario_se_respeta():
 
 def test_alimentacion_fijada_por_el_usuario_se_respeta():
     """Con la alimentación fijada en el valor que antes declaraba el
-    ejemplo, el makeup sigue saliendo del balance y todo cierra igual."""
+    ejemplo (PR #196), el makeup sigue saliendo del balance y todo cierra
+    igual."""
     def mutar(fs, S, B):
-        S["S-217 alimentación caldera"].mass_flow = 140.302518 * KGH
+        S["S-217 alimentación caldera"].mass_flow = 855.079603 * KGH
         S["S-217 alimentación caldera"].mass_flow_locked = True
 
     fs, res, S, B = _resolver_lazo(mutar)
-    assert _kgh(S["S-217 alimentación caldera"]) == pytest.approx(140.302518)
-    assert res.overall_status == "ok"
-    assert _kgh(S["S-211 makeup"]) == pytest.approx(35.449699, abs=1e-5)
+    assert _kgh(S["S-217 alimentación caldera"]) == pytest.approx(855.079603)
+    _solo_aviso_heredado(res)
+    assert _kgh(S["S-211 makeup"]) == pytest.approx(223.976915, abs=1e-5)
 
 
 def test_demanda_desconocida_no_toca_nada():

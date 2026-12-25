@@ -2566,7 +2566,7 @@
    "mass_flow": 0.0,
    "mass_flow_locked": false,
    "name": "A11-NOx-ox",
-   "phase": "gas",
+   "phase": "two_phase",
    "phase_locked": true,
    "pipe_K_local": 0.0,
    "pipe_diameter_m": 0.0,
@@ -2588,8 +2588,15 @@
    "target_temperature": -999.0,
    "temperature": 40,
    "temperature_locked": true,
-   "vapor_fraction": 0.0,
-   "waypoints": []
+   "vapor_fraction": 0.9639,
+   "waypoints": [],
+   "component_vapor_fractions": {
+    "nitrogen": 1.0,
+    "oxygen": 1.0,
+    "nitric_oxide": 1.0,
+    "water": 0.0965,
+    "nitrogen_dioxide": 1.0
+   }
   },
   "35": {
    "active_reactions": [],
