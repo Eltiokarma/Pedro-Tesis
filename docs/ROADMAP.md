@@ -63,6 +63,10 @@
   `warning`; a los 13 de arriba se suma `leche_gloria`, que pasa a
   `warning` por las especies sin M con fuente (PR #195,
   `docs/MASA_MOLAR_SOLIDOS.md`).*
+  *Actualización 2026-12-25 (#196 con #195): 66/66 y 15 en `warning`;
+  `lazo_vapor_lacteo` pasa a `warning` porque sus evaporadores copian la
+  corriente S-mid de `leche_gloria` (S-concentrado intermedio, mismo
+  aviso de fase; `docs/A4_LAZO_LACTEO.md`).*
 - No existía un roadmap ni un documento de visión. Lo más cercano es
   `docs/CONCEPTO_FICHA_SIMULABLE.md`, que se declara a sí mismo «concepto,
   no plan».
@@ -325,6 +329,14 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   - un SCC de agua pura con desaireador activo se exime de Wegstein.
 
   Ningún golden existente se movió. Ver `docs/A4_LAZO_LACTEO.md`.
+
+  *Avance 2026-12-25:* evaporadores en el lazo: PR #196 (sin mergear).
+  `Evaporator — vertical` suma `steam_in` y `cond_out`. Con los dos
+  conectados, su vapor sale por entalpía, como en los intercambiadores; sin
+  ellos queda como antes. EV-101 y EV-102 entran al lazo con trampa y
+  mirilla hacia V-202. Vapor de caldera 812,3 kg/h = 7 116 t/año (antes
+  1 168), makeup 223,98 kg/h. Solo se movió el golden de
+  `lazo_vapor_lacteo`. Ver la §9 de `docs/A4_LAZO_LACTEO.md`.
 - [ ] **A5 Indicadores y escenarios de ahorro:** eficiencia de caldera,
   % de retorno de condensado, vapor flash recuperado, costo del vapor ($/t)
   con `econ_defaults.py`, y un comparador «caso base vs. medida» para cada
@@ -701,7 +713,9 @@ Siguen abiertas:
     usuarios de vapor de `leche_gloria`) quedaron fuera porque
     `Evaporator — vertical` no tiene puertos de vapor de calefacción.
     ¿Se les agregan esos puertos (tarea nueva) o se los representa con un
-    intercambiador?
+    intercambiador? *Karma aprobó los puertos; evaporadores en el lazo:
+    PR #196, sin mergear. El doble efecto (vahos de un efecto como vapor
+    del siguiente) no está modelado.*
   - **Controles.** El ejemplo declara la alimentación de caldera y el
     makeup, calculados por script, en lugar del control de presión de la
     caldera y del control de nivel del desaireador. Si cambia un usuario,
@@ -714,6 +728,8 @@ Siguen abiertas:
     espera al frente de costos fuera de rango?
   - **Vapor de `leche_gloria`.** Su `opex_extras` dice 15 000 t/año de
     vapor; este lazo da 1 168 t/año sin los evaporadores. ¿Se concilia?
+    *Con los evaporadores (PR #196) son 7 116 t/año, el 47 %, y ya están
+    todos los usuarios de calor de la planta.*
 - Cobro de vapor de las calderas (aprobado corregirlo, 2026-12-24):
   propuesta en PR #194, sin mergear. A una caldera ya no se le cobra el
   vapor que produce: paga `fuel_gas` (boiler_ft: OPEX de servicios
