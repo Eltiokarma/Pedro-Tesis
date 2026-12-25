@@ -175,5 +175,33 @@ resultado · qué quedó pendiente.
   `dynamic_heat_exchanger.py` sin cambios · pendiente: es `analytical_limit`
   (parámetros propios); para cerrar C2 hay que cotejar Romie 1984 u otra
   fuente con la misma formulación y comparar con sus valores tabulados.
+- 2026-12-24 · C5a (presiones nodales) · PR #178 · `dynamic-pressure-network/v1`:
+  cargas de unión y caudales algebraicos (gradiente global), tanques con gas
+  fijo o colchón cerrado, bombas con curva y retención, válvulas Kv,
+  diagnóstico sub/sobredeterminado; gate 10/10 (vaciado presurizado 7e-12,
+  Hardy Cross 2e-14, `solve_circuit` 6e-16, Kron + `expm` 7e-10, cociente de
+  linealización 4,0; desbalance de uniones ≤ 2e-19 m³/s); hallazgo: la
+  jacobiana por diferencias con arranque en caliente rompía la conservación
+  (1,4 % con BDF rtol 1e-6), corregido con memoria por nivel · pendiente:
+  cambio de fase (C5b), red mallada publicada, inercia del fluido.
+- 2026-12-24 · C5b (cambio de fase) · PR #181 · `dynamic-phase-vessel/v1`:
+  recipiente rígido de agua en equilibrio líquido-vapor con IF97, estados
+  (M, U), eventos de fase explícitos (secado, desaparición/aparición de vapor,
+  condensación); gate 9/9 (tiempos de frontera cerrados 9e-16, venteo
+  adiabático contra integración en T 6,7e-9 con flash 86,5 % del vapor
+  venteado, domo de Åström y Bell en (V_w, p) 1,5e-10, conservación ≤ 1e-15);
+  Gibbs y Clapeyron miden la consistencia interna de IF97 (5e-6, 1,4e-4), que
+  el modelo no usa · pendiente: acoplar el recipiente a la red de presiones,
+  cotejar Åström y Bell con la fuente, «swell», región 3.
+- 2026-12-24 · C5c (recipiente bifásico en la red de presiones) · PR #185 ·
+  `dynamic-pressure-network/v2` (`dynamic_phase_network.py`): recipientes de
+  C5b como referencias de presión con puertos de domo (vapor) y fondo
+  (líquido), leyes de v1 por unidad de peso del fluido donante, índice 1 con
+  punto fijo de densidades aguas arriba; gate 8/8 (venteo por tubería 2,4e-10
+  y por válvula Kv 6,4e-11 contra cuadratura, recipiente aislado 1,4e-10,
+  estacionario de domo con bomba 2e-14, tanque flash con leyes recalculadas
+  1,4e-14, conservación ≤ 9e-16); v1 de la red y del recipiente sin cambios;
+  C5 cerrado · pendiente: lazo de vapor (A9), flujo crítico del vapor, flash
+  en las líneas, cotejo de Åström y Bell, «swell», región 3.
 - 2026-12-25 · D3.2 Fase imposible: corrección de ejemplos y detector en `warning` · PR #197 · rama `claude/zealous-johnson-qqt4r9-d3-2-ejemplos` · con aprobación de Karma: presión (`feed_effluent` P-101 a 21 bar, `hen` a 41 bar), fase o presión de columna (`hda` S-2 líquido y T-101 a 1 atm; `hda_full` S-9 vapor y tope de T-102 a 1 atm) y bifásicas con reparto que satura el vapor según IF97 (`reformer_whb`, `talara`, `quimpac`, `hno3` A11); `phase_saturation` pasa a `warning` sin tocar el margen del 5 %; 9 goldens movidos y 5 solo de estado; barrido 66/66 con 13 `warning` · pendiente: separadores con gas sobresaturado y vapor bajo saturación (D3.6: `haber_rec`, `industrial`, `hno3` A9b, `smr_eq`, `boiler_ft`) y T calculadas por el solver (D3.7: `sidedraw`, `nested_recycle`, `double_effect`).
 - 2026-12-25 · D3.7 Temperaturas que calculaba el solver · PR #216 · rama `claude/zealous-johnson-qqt4r9-d3-7-temperaturas` · solver: una salida única con fase libre resuelve su fase desde la entalpía (`nested_recycle` S-mix: líquido a 289 °C → bifásica a 76 °C) y el evaporador saca sus salidas a la ebullición NRTL del concentrado con duty inferido (antes 25 °C); ejemplos: `sidedraw` (alimentación a 70 °C, productos a su burbuja a 1,013 bar, duty neto 77,8 kW en vez de 2600) y `double_effect` (alimentación a 60 °C, efectos a 1,013 bar, duties 1629/717 kW en vez de 3500/1700); solo se mueven esos tres goldens; barrido 66/66 con 10 `warning` · pendiente: doble efecto acoplado tras #196, columna con rehervidor y condensador en `sidedraw`, P_op del evaporador (§8).
