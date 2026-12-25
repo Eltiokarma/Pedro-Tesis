@@ -216,6 +216,8 @@ PORT_FLUID_TYPES = {
         "producto":     "slurry",   # se concentra
         "util_in":      "steam",
         "venteo":       "vapor",
+        "steam_in":     "steam",      # A4: vapor de calefacción
+        "cond_out":     "condensate", # A4: condensado de la calandria
     },
     "Crystallizer": {
         "alimentacion": "liquid",   # solución sobresaturada

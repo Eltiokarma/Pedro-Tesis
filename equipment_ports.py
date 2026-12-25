@@ -192,6 +192,18 @@ SOLIDS_PORTS = {
     "drenaje":        ("bottom", 0.5),
 }
 
+# Evaporador (A4): los puertos de sólidos más el par de calefacción con
+# los nombres del rehervidor kettle (steam_in / cond_out, como su
+# REBOILER_PORTS: vapor por la izquierda, condensado por la derecha).
+# Entran abajo, a la altura de la calandria: el vapor por el mismo lado que
+# la alimentación y el condensado hacia el retorno.  Sin esos dos puertos
+# conectados el evaporador se comporta como antes (calor como duty).
+EVAPORATOR_PORTS = dict(SOLIDS_PORTS)
+EVAPORATOR_PORTS.update({
+    "steam_in":       ("left",   0.88),    # vapor de calefacción
+    "cond_out":       ("right",  0.88),    # condensado de la calandria
+})
+
 # Mixer: 4 entradas, 1 salida — para flexibilidad cuando el user
 # necesita mezclar más de 2 corrientes.
 MIXER_PORTS = {
@@ -319,6 +331,10 @@ STEAM_TRAP_PORTS = {
 FLASH_TANK_PORTS = {
     "entrada":        ("left",   0.40),
     "entrada_2":      ("left",   0.65),
+    # A4: el receptor de baja recibe cuatro trampas (E-101, E-104 y los
+    # dos evaporadores); flash_tank.py mezcla todas las entradas.
+    "entrada_3":      ("left",   0.85),
+    "entrada_4":      ("bottom", 0.22),
     "vapor":          ("top",    0.50),
     "liquido":        ("bottom", 0.50),
 }
@@ -410,6 +426,8 @@ PORT_KIND_BY_NAME = {
     "entrada1":        "process_in",
     "entrada2":        "process_in",
     "entrada_2":       "process_in",
+    "entrada_3":       "process_in",
+    "entrada_4":       "process_in",
     "succion":         "process_in",
     "reflujo":         "process_in",
     "reboiler":        "process_in",
@@ -542,7 +560,7 @@ EQUIPMENT_PORTS = {
 
     "Filter — belt":                SOLIDS_PORTS,
     "Dryer — drum":                 SOLIDS_PORTS,
-    "Evaporator — vertical":        SOLIDS_PORTS,
+    "Evaporator — vertical":        EVAPORATOR_PORTS,
     "Crystallizer":                 SOLIDS_PORTS,
 
     # Mixers / splitters
@@ -1162,6 +1180,20 @@ WHB_EQ_TYPES = (
     "Heat exch. — WHB field erected",
 )
 
+# Calderas con combustión (categoría «Utilities» del catálogo): con duty>0
+# generan vapor y su servicio es el combustible (autoselect → fuel_gas).
+BOILER_EQ_TYPES = (
+    "Boiler — fire tube",
+    "Boiler — water tube",
+)
+
+# Equipos con combustión: si generan vapor, su servicio es el combustible
+# (steam_utilities.steam_generator_utility).
+FIRED_EQ_TYPES = BOILER_EQ_TYPES + (
+    "Fired heater — reformer",
+    "Fired heater — non-reformer",
+)
+
 
 def autoselect_heat_source(eq_type, duty_kw, T_avg):
     """Elige la utility apropiada para un bloque dado su tipo,
@@ -1176,6 +1208,12 @@ def autoselect_heat_source(eq_type, duty_kw, T_avg):
         # duty<0 en un rotativo = expansión (turbina/expander) → GENERA
         # electricidad (revenue); duty>0 = consumo (bomba/compresor → costo).
         return "electricity_generated" if duty_kw < 0 else "electricity"
+    if duty_kw > 0 and eq_type in BOILER_EQ_TYPES:
+        # Una caldera GENERA vapor quemando combustible: su servicio es el
+        # combustible, nunca vapor.  Antes caía en la elección por T de
+        # abajo y se le cobraba el vapor que produce (boiler_ft: steam_MP;
+        # rankine: steam_HP).  Ver docs/A2_IF97_SOLVER.md, «Cobro de vapor».
+        return "fuel_gas"
     if duty_kw > 0:
         # heating: elegir steam según T del proceso (con ΔT mínimo
         # de 20°C entre utility y proceso)

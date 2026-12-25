@@ -122,8 +122,14 @@ def test_nested_recycle_converge_con_estado_consistente():
     import examples_registry as reg
     fs = reg.load_example("nested_recycle")
     res = F.solve(fs)
-    assert res.overall_status == "ok", \
-        f"nested_recycle debe resolver ok, got {res.overall_status}"
+    # D3.2: el único aviso es la fase imposible que deja la T calculada de
+    # S-mix y S-rxout (289 °C, líquido a 1 atm), pendiente en D3.7
+    # (docs/D3_EJEMPLOS_WARNING.md).  Nada de errores ni otros avisos.
+    assert res.overall_status == "warning", \
+        f"nested_recycle: estado inesperado {res.overall_status}"
+    assert sorted(w.split(":")[0] for w in res.consistency_warnings) == [
+        "[phase_saturation] S-mix", "[phase_saturation] S-rxout"]
+    assert not res.energy_warnings and not res.hx_warnings
     assert res.mass_balance_errors == [], res.mass_balance_errors
     rs = res.recycle_solutions[0]
     assert rs.converged, "el multitear debe converger de verdad"
