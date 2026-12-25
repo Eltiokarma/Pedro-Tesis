@@ -182,3 +182,25 @@ def test_horno_con_combustible_en_opex_extras_no_se_cobra_doble(clave, horno,
         assert fila[0]["flowrate"] == pytest.approx(fuel * hi)
     else:
         assert not fila
+
+
+# ── Torre de enfriamiento (commit aparte) ───────────────────────────
+
+def test_torre_de_enfriamiento_no_paga_su_propia_agua():
+    fs, rows, summ = _resuelto("cooling")
+    ct = next(b for b in fs.blocks.values() if b.name == "CT-101")
+    assert ct.eq_type in ep.COOLING_TOWER_EQ_TYPES
+    assert ct.duty < 0
+    assert summ["CT-101"][1] == "(suministra agua de enfriamiento)"
+    assert summ["CT-101"][4] == 0.0
+    cw = ep.UTILITIES["cooling_water"]["name"]
+    assert not [r for r in rows if r["name"].startswith(cw)]
+    # la bomba sigue pagando electricidad
+    assert summ["P-101"][1] == "electricity"
+
+
+def test_autoselect_torre_sin_servicio_y_cooler_normal_con_CW():
+    for eq in ep.COOLING_TOWER_EQ_TYPES:
+        assert ep.autoselect_heat_source(eq, -2000.0, 36.5) == ""
+    assert ep.autoselect_heat_source("Heat exch. — floating head",
+                                     -2000.0, 36.5) == "cooling_water"

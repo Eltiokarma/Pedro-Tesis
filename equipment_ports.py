@@ -1178,6 +1178,14 @@ FIRED_EQ_TYPES = BOILER_EQ_TYPES + (
     "Fired heater — non-reformer",
 )
 
+# Torres de enfriamiento (categoría «Utilities»): SUMINISTRAN el agua de
+# enfriamiento; su duty < 0 es el calor que rechazan al aire, no una
+# demanda de agua de enfriamiento.
+COOLING_TOWER_EQ_TYPES = (
+    "Cooling tower — induced draft",
+    "Cooling tower — natural draft",
+)
+
 
 def autoselect_heat_source(eq_type, duty_kw, T_avg):
     """Elige la utility apropiada para un bloque dado su tipo,
@@ -1213,6 +1221,11 @@ def autoselect_heat_source(eq_type, duty_kw, T_avg):
         return "fuel_gas"
 
     # duty_kw < 0  → cooling
+    if eq_type in COOLING_TOWER_EQ_TYPES:
+        # La torre es la fuente del agua de enfriamiento: no se le cobra su
+        # propio servicio (cooling CT-101 pagaba 1 013 887 t/año de CW por
+        # su duty).  Ver docs/A2_IF97_SOLVER.md, «Torre de enfriamiento».
+        return ""
     # Un WHB (kettle reboiler o las clases WHB dedicadas) que extrae calor
     # a alta T es estructuralmente un waste-heat boiler: vaporiza BFW y
     # EXPORTA vapor (revenue) en vez de tirar el calor a cooling water.

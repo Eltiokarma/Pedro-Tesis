@@ -701,6 +701,12 @@ def compute_utilities_from_duties(fs):
             continue
         T_avg = block_avg_temperature(fs, b.id)
         util_key = ep.resolve_heat_source(b, T_avg)
+        if (not util_key and b.eq_type in ep.COOLING_TOWER_EQ_TYPES
+                and not getattr(b, "heat_source_locked", False)):
+            # La torre suministra el agua de enfriamiento: sin cobro propio.
+            summary.append((b.name, "(suministra agua de enfriamiento)",
+                            "—", 0.0, 0.0))
+            continue
         if not util_key or util_key not in ep.UTILITIES:
             continue
         # Un bloque que GENERA vapor no consume el vapor que produce: con
