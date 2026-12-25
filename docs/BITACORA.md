@@ -159,4 +159,4 @@ resultado · qué quedó pendiente.
   detectado en los 5 (criterio original ×10 con `met: false` en EnergyPlus);
   sin omc el script informa «omitido» · pendiente: v2/v3, gravedad, reactor,
   ejemplo MSL con componentes y trabajo de CI con omc.
-- 2026-12-25 · Formato regla 7: «(PR #N)» en las tareas hechas · rama `claude/zealous-johnson-qqt4r9-roadmap-a26` · A2.6 lleva «(PR #189)» delante del código como D1–D4; 0.1, 0.4, A1, C1, el adaptador de C3, C3a y C4 llevan «(PR #159)» (rama `claude/practical-allen-sbj0cz`, buscado con `gh api`); 0.2 no tuvo PR (commit directo `0f69daa` en `main`) y queda dicho en su texto; `tests/test_tablero.py` 8 passed, salida 0 · pendiente: nada.
+- 2026-12-25 · Formato regla 7: «(PR #N)» en las tareas hechas · PR #199 · rama `claude/zealous-johnson-qqt4r9-roadmap-a26` · A2.6 lleva «(PR #189)» delante del código como D1–D4; 0.1, 0.4, A1, C1, el adaptador de C3, C3a y C4 llevan «(PR #159)» (rama `claude/practical-allen-sbj0cz`, buscado con `gh api`); 0.2 no tuvo PR (commit directo `0f69daa` en `main`) y queda dicho en su texto; `tests/test_tablero.py` 8 passed, salida 0 · pendiente: nada.
