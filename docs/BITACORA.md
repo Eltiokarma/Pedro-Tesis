@@ -152,5 +152,28 @@ resultado · qué quedó pendiente.
   propio vapor (economía).
 - 2026-12-24 · Propuesta trampa fallada que saca vapor del cabezal (A3.1, §8) · PR #191 · rama `claude/zealous-johnson-qqt4r9-trampa-cabezal` · con entrada de vapor libre, la fuga de Napier es una demanda que se propaga aguas arriba por pasos 1-1 hasta el cabezal (o se descuenta del usuario si el vapor del cabezal está fijado); masa y energía cierran a 1e-9/1e-12; ningún ejemplo tiene trampas, goldens sin cambio; suite 2378 passed, 3 skipped, salida 0; gates 65/65 · pendiente: decisión de Karma, entradas de dos fases y trampas tras un usuario.
 - 2026-12-24 · A4 Lazo de vapor lácteo · PR #193 · ejemplo nuevo `lazo_vapor_lacteo` (caldera con purga y economizador, HP/MP/LP con PRV y DSH, E-107/E-102/E-101/E-104 de `leche_gloria`, trampas + mirillas, flash a LP, desaireador, 4 PSV) que sale `ok` sin advertencias; makeup 35,450 kg/h = purga 7,015 + venteos 3,025 + no retornado 25,409; tres ajustes del solver con test (mirilla bifásica, re-reparto de splitter activo, lazo de vapor exento de Wegstein); ningún golden existente se movió; barrido 66/66 con 7 `warning` · pendiente: evaporadores sin puertos de vapor, controles de presión y nivel declarados como caudales, costos en el mínimo de Turton (§8).
+- 2026-12-24 · C6 (comparación ejecutada contra otro simulador) · PR #172 ·
+  OpenModelica 1.28.0-dev.beta.2 instalado por apt; modelos Modelica propios
+  de 3 redes v1 y 2 intercambiadores; IDA y DASSL contra BDF: máx. 3,7e-5 K
+  nominal (umbral 1e-4 K) y 1,2e-7 K estricto (umbral 1e-6 K); control +1 %
+  detectado en los 5 (criterio original ×10 con `met: false` en EnergyPlus);
+  sin omc el script informa «omitido» · pendiente: v2/v3, gravedad, reactor,
+  ejemplo MSL con componentes y trabajo de CI con omc.
+- 2026-12-24 · C3 (C3b adaptador del lienzo + C3c editor v3) · PR #173 · rama
+  `claude/zen-pasteur-83xy9y-c3` · `dynamic_pfd_network.py` traduce el lienzo
+  resuelto a `dynamic-network/v3` con procedencia por valor; `hydraulic`,
+  `pasteurizer` y un caso tolueno/agua arrancan en estacionario (deriva 0 K) y
+  un escalón coincide con una exponencial matricial (≤ 3,3e-6 K); 10/10
+  rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
+  lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
+  intercambiador de dos corrientes como componente distribuido (hoy agrupado).
+- 2026-12-24 · C2 (avance) · PR #174 · intercambiador de dos corrientes con
+  pared dominante contra su solución continua por Laplace (Talbot/Euler):
+  3 casos (contracorriente equilibrado y desequilibrado con escalón frío,
+  cocorriente), orden L1 0,994–0,996 con N = 16–128, Richardson 64/128
+  ≤ 1,8e-5, BDF/Radau y expm ≤ 3e-6 K, energía 5e-15; gate 16/16, salida 0;
+  `dynamic_heat_exchanger.py` sin cambios · pendiente: es `analytical_limit`
+  (parámetros propios); para cerrar C2 hay que cotejar Romie 1984 u otra
+  fuente con la misma formulación y comparar con sus valores tabulados.
 - 2026-12-25 · D3.2 Fase imposible: corrección de ejemplos y detector en `warning` · PR #197 · rama `claude/zealous-johnson-qqt4r9-d3-2-ejemplos` · con aprobación de Karma: presión (`feed_effluent` P-101 a 21 bar, `hen` a 41 bar), fase o presión de columna (`hda` S-2 líquido y T-101 a 1 atm; `hda_full` S-9 vapor y tope de T-102 a 1 atm) y bifásicas con reparto que satura el vapor según IF97 (`reformer_whb`, `talara`, `quimpac`, `hno3` A11); `phase_saturation` pasa a `warning` sin tocar el margen del 5 %; 9 goldens movidos y 5 solo de estado; barrido 66/66 con 13 `warning` · pendiente: separadores con gas sobresaturado y vapor bajo saturación (D3.6: `haber_rec`, `industrial`, `hno3` A9b, `smr_eq`, `boiler_ft`) y T calculadas por el solver (D3.7: `sidedraw`, `nested_recycle`, `double_effect`).
 - 2026-12-25 · D3.7 Temperaturas que calculaba el solver · PR #NNN · rama `claude/zealous-johnson-qqt4r9-d3-7-temperaturas` · solver: una salida única con fase libre resuelve su fase desde la entalpía (`nested_recycle` S-mix: líquido a 289 °C → bifásica a 76 °C) y el evaporador saca sus salidas a la ebullición NRTL del concentrado con duty inferido (antes 25 °C); ejemplos: `sidedraw` (alimentación a 70 °C, productos a su burbuja a 1,013 bar, duty neto 77,8 kW en vez de 2600) y `double_effect` (alimentación a 60 °C, efectos a 1,013 bar, duties 1629/717 kW en vez de 3500/1700); solo se mueven esos tres goldens; barrido 66/66 con 10 `warning` · pendiente: doble efecto acoplado tras #196, columna con rehervidor y condensador en `sidedraw`, P_op del evaporador (§8).
