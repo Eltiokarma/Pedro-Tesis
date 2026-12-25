@@ -160,3 +160,11 @@ resultado · qué quedó pendiente.
   sin omc el script informa «omitido» · pendiente: v2/v3, gravedad, reactor,
   ejemplo MSL con componentes y trabajo de CI con omc.
 - 2026-12-25 · A7 (candidatos, sin cerrar) · PR #202 · `docs/A7_CANDIDATOS_VAPOR.md`: 10 bombas de condensado a vapor (Armstrong, TLV), 5 monitores inalámbricos de trampas (Armstrong, TLV), tamaños de termocompresor (GEA, Kadant, Schutte & Koerting), MVR (Howden eMVR, series Piller) y 10 recuperadores de purga Burnham, leídos en el PDF del fabricante con página; 13 pistas sin verificar; `data/` sin cambio · pendiente: economizadores de condensación (0 verificados), kW por modelo de MVR; eq_type y campos que faltan (decisión de Karma).
+- 2026-12-24 · C3 (C3b adaptador del lienzo + C3c editor v3) · PR #173 · rama
+  `claude/zen-pasteur-83xy9y-c3` · `dynamic_pfd_network.py` traduce el lienzo
+  resuelto a `dynamic-network/v3` con procedencia por valor; `hydraulic`,
+  `pasteurizer` y un caso tolueno/agua arrancan en estacionario (deriva 0 K) y
+  un escalón coincide con una exponencial matricial (≤ 3,3e-6 K); 10/10
+  rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
+  lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
+  intercambiador de dos corrientes como componente distribuido (hoy agrupado).
