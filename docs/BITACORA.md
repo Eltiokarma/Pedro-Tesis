@@ -203,3 +203,11 @@ resultado · qué quedó pendiente.
   1,4e-14, conservación ≤ 9e-16); v1 de la red y del recipiente sin cambios;
   C5 cerrado · pendiente: lazo de vapor (A9), flujo crítico del vapor, flash
   en las líneas, cotejo de Åström y Bell, «swell», región 3.
+- 2026-12-25 · D4.5 T de salida de separadores mecánicos y secadores · PR #225 ·
+  rama `claude/zealous-johnson-qqt4r9-t-salida-separadores` · las
+  alimentaciones de frontera conservan su T declarada y filtros, centrífugas,
+  decantadores y ciclones sacan sus salidas a la T de la entrada (secador con
+  duty: T común por balance; sin duty, aviso); `cyclone` cierra energía en
+  CY-101 (antes −73 kW, −54 %); 5 goldens movidos, todos `ok`; capturas
+  `docs/capturas/t_salida_*` · pendiente: evaporador y torre de `sidedraw`
+  (D3.7), modelo de energía del secador y ΔP del soplador de `cyclone` (§8).

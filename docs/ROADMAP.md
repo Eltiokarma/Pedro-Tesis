@@ -566,6 +566,19 @@ que los propios documentos dejaron escritos:
     se marca «parcial» y dice cuál y qué fracción quedó fuera. S-slurry:
     M = 20,54 g/mol, Cp = 3,681 kJ/(kg·K) (el del solver); ρ y μ, parciales
     (sin dato para la caliza, 15 %). Ningún golden se mueve.
+  - [x] ✅ 2026-12-25 (PR #225) D4.5 T de salida de separadores mecánicos y
+    secadores. Filtros, centrífugas, decantadores, ciclones y secadores
+    dejaban sus salidas en los 25 °C del reinicio, y las alimentaciones de
+    frontera sin lock también se pisaban con 25 °C (`cyclone`: entrada a
+    71 °C, salida a 25 °C, −73 kW, estado `ok`). Ahora la alimentación de
+    frontera conserva su T declarada y el separador es adiabático (salidas
+    a la T de la entrada, mezcla por entalpía si hay varias, locks
+    respetados); el secador con duty fijado cierra la energía con una T
+    común y sin duty avisa. Cambian 5 goldens (`centrifuge`, `cyclone`,
+    `decanter`, `double_effect`, `sidedraw`), los cinco siguen `ok`; se va
+    el `[W-ENERGY-BLOCK]` de CY-101. Detalle en
+    `docs/D4_5_T_SALIDA_SEPARADORES.md`. Evaporador y torre de `sidedraw`:
+    D3.7.
 
 ## 7. Visión (no es plan todavía)
 
@@ -670,6 +683,20 @@ Siguen abiertas:
   estándar. ¿Hace falta dimensionar también PSV de gas, líquido o dos
   fases, o válvulas de fuelle balanceado (K_b del fabricante)? Hoy solo
   vapor de agua con K_b = 1.
+
+- T de salida de separadores (D4.5, 2026-12-25):
+  - **Secador.** `Dryer — drum` solo tiene balance de masa: sin duty fijado
+    ni T de salida declaradas, sus salidas quedan a la T de la alimentación
+    y el calor de secado no se calcula (ahora avisa). ¿Se le da un modelo de
+    energía (aire de secado o vapor de calefacción por puerto), o basta
+    pedir el duty o las T al usuario?
+  - **`cyclone`.** El ejemplo declara 185 °C a la salida del soplador CP-101,
+    pero con 1,013 → 1,513 bar y η = 0,75 la compresión da 247,1 °C
+    (`[W-T-OVERRIDE]`). ¿Se baja el ΔP del soplador (un ventilador de tiro
+    suele dar decenas de mbar; supuesto, sin fuente a mano) o se fija la T?
+    Mueve el golden.
+  - **`penicillin` REC-101.** El tren de extracción y cristalización tiene
+    dos salidas sin T fijada y sin modelo de energía. ¿Se fijan sus T?
 
 ## 9. Ritual diario sugerido para el agente
 
