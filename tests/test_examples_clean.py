@@ -33,7 +33,11 @@ CLEAN_EXAMPLES = [
     'pasteurizer',
     # evaporadores al vacío / vapor saturado (corrección de P + tolerancia)
     'desal',
-    'leche_gloria',
+    # 'leche_gloria' salió de la lista (PR de masa molar, 2026-12-24): con
+    # las M reales de los sólidos lácteos, S-mid (55,0 °C, 0,157 bar) queda
+    # a +0,10 K de la saturación del agua y el auditor la marca two_phase.
+    # No se tocó el auditor; decisión para Karma en
+    # docs/MASA_MOLAR_SOLIDOS.md §4 y §6.
     'acetic',
     'nuclear',
     # limpios por curación de pseudo-componentes (alimentario/material)
