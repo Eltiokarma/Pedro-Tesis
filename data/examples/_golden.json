@@ -66,7 +66,7 @@
   "hash_mass_flow": "e0294997cc61fe6a",
   "hash_pressure_bar": "74c817849946faa7",
   "hash_temperature": "d8c999341274e1ed",
-  "hash_vapor_fraction": "9425bf525759278a",
+  "hash_vapor_fraction": "b4f97e4471198708",
   "mass_errors": 0,
   "max_energy_imbalance": 636.346082,
   "max_mass_imbalance": 0.0,
@@ -76,8 +76,8 @@
   "sum_abs_mass_flow": 60000.0,
   "sum_abs_pressure_bar": 1201.013,
   "sum_abs_temperature": 1274.308867,
-  "sum_abs_vapor_fraction": 1.0,
-  "sum_duty": 375.340874
+  "sum_abs_vapor_fraction": 2.855787,
+  "sum_duty": 440.359119
  },
  "axial_compressor": {
   "ISBL": 3256988.69,
@@ -846,7 +846,7 @@
   "hash_mass_flow": "18da69c2685cc171",
   "hash_pressure_bar": "88c094b25a9d8b36",
   "hash_temperature": "e825f1282de06b97",
-  "hash_vapor_fraction": "e9d1d8f07192e53f",
+  "hash_vapor_fraction": "b7c3958ad6277cb8",
   "mass_errors": 0,
   "max_energy_imbalance": 1062.525764,
   "max_mass_imbalance": 0.0,
@@ -856,8 +856,8 @@
   "sum_abs_mass_flow": 105926.857398,
   "sum_abs_pressure_bar": 641.313,
   "sum_abs_temperature": 1069.648108,
-  "sum_abs_vapor_fraction": 1.0,
-  "sum_duty": -506.035166
+  "sum_abs_vapor_fraction": 2.433796,
+  "sum_duty": -463.182146
  },
  "nested_recycle": {
   "ISBL": 3762378.35,

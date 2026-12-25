@@ -532,6 +532,24 @@ que los propios documentos dejaron escritos:
     se marca «parcial» y dice cuál y qué fracción quedó fuera. S-slurry:
     M = 20,54 g/mol, Cp = 3,681 kJ/(kg·K) (el del solver); ρ y μ, parciales
     (sin dato para la caliza, 15 %). Ningún golden se mueve.
+- [x] ✅ 2026-12-25 (PR #N) **D5** Separador V-L y flash casi monofásico
+  (auditoría del solver 2, hallazgos 3, 8 y 11). La fase de cada salida
+  del separador V-L la da su puerto (vapor → gas, líquido → liquid): la
+  purga H₂/N₂ de `ammonia` a 200 bar ya no sale «líquida» (H de −63,2 a
+  +1,8 kW; ρ de 515 a 68 kg/m³). Una alimentación sin fase declarada recibe
+  el reparto por componente que calculó el separador, así que el split
+  isotérmico no inventa duty y el enfriador de aguas arriba deja de
+  «condensar» H₂ y N₂ (E-102 de `ammonia` de −635,7 a −570,7 kW; E-102T de
+  `methanol` de −235,1 a −192,2 kW). Sin P_op_bar declarada (1,0 por
+  defecto) el separador usa la P de su alimentación, y se re-corre si el
+  solver hidráulico la cambia: con P_op = 1,0, `ammonia` condensa los
+  1 442,1 t/a de NH₃ en vez de 0. El flash con V/F < 0,5 % avisa pero ya
+  no pone en 0 la fase minoritaria (solve_flashes solo perdía el 100 % del
+  H₂; con solve() completo el resultado ya era el del flash). Goldens solo
+  de `ammonia` y `methanol` (duty y calidad); ningún estado cambia.
+  - [ ] D5.1 `methanol`: S-5 sale de V-101 fijada a 60 °C con el bloque y
+    la alimentación a 40 °C; el duty de 13,6 kW del V-101 es ese
+    calentamiento, no la fase. Corregir el dato. *Requiere: Karma.*
 
 ## 7. Visión (no es plan todavía)
 
@@ -636,6 +654,11 @@ Siguen abiertas:
   estándar. ¿Hace falta dimensionar también PSV de gas, líquido o dos
   fases, o válvulas de fuelle balanceado (K_b del fabricante)? Hoy solo
   vapor de agua con K_b = 1.
+- Separador V-L (D5, 2026-12-25): en `methanol`, S-5 (líquido de V-101)
+  está fijada a 60 °C mientras el bloque y su alimentación están a 40 °C,
+  y eso da al V-101 un duty de 13,6 kW. ¿Se libera esa T (el líquido
+  saldría a 40 °C y el calentamiento iría al intercambiador siguiente) o
+  el V-101 calienta a propósito?
 
 ## 9. Ritual diario sugerido para el agente
 
