@@ -12,6 +12,14 @@ descrita abajo conserva explícitamente esa clasificación. Por tanto, el hito
 completo de la [ruta de verificación](VERIFICACION_SOLVER_TRANSITORIO.md) sigue
 abierto.
 
+*Actualización 2026-12-24 (C6):* el mismo modelo discretizado, escrito a mano
+en Modelica, se ejecutó con OpenModelica (IDA y DASSL) en la adaptación MSL en
+contracorriente y en cocorriente. Coincide con nuestro solver a 3,7e-5 K con
+tolerancia nominal y a 1,2e-7 K con tolerancias estrictas
+([comparación](COMPARACION_OPENMODELICA.md)). Es una comparación entre
+simuladores del mismo sistema de ecuaciones, no la ejecución del ejemplo MSL
+con sus componentes, y no cambia la clasificación de la adaptación.
+
 ## Estados, geometría y orientación
 
 Cada celda tiene tres estados: temperatura del fluido h, del fluido c y de la
@@ -240,8 +248,10 @@ con fluidos distintos en cada lado.
 El componente está conectado mediante
 [`dynamic-network/v2`](REDES_CON_INTERCAMBIADOR.md), con editor de conexiones en
 el menú Simulación, API y CLI. La red exige un fluido común y conserva las
-propiedades propias de la pared. El adaptador automático del lienzo PFD
-estacionario sigue pendiente. No resuelve
+propiedades propias de la pared. El [adaptador del lienzo PFD
+estacionario](PFD_A_RED_TRANSITORIA.md) existe desde el 24 de diciembre de 2026,
+pero traduce un intercambiador de dos corrientes como modelo agrupado (dos
+inventarios y un UA deducido), no como este componente distribuido. No resuelve
 presiones, inversión de flujo, propiedades dependientes del estado, cambio de
 fase, sensores ni control. El siguiente cierre del hito requiere seleccionar y
 reproducir un caso publicado completo, con las mismas ecuaciones, propiedades,
