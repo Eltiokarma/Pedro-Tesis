@@ -445,9 +445,9 @@ class DynamicTankDialog(QDialog):
             closed_loop = config.get("schema_version") == "dynamic-tank/v3"
             self.utility_group.setVisible(closed_loop)
             self.form.setRowVisible(self.fields[("inputs", "utility_supply_temperature_K")], not closed_loop)
-            self.calibration_button.setEnabled(not closed_loop)
             self.calibration_button.setToolTip(
-                "El circuito cerrado se verifica con referencias teóricas; su calibración aún no está disponible."
+                "Abre el banco de calibración. En el circuito cerrado se ajustan UA del "
+                "depósito de servicio y eficiencia del calentador con ensayos v3."
                 if closed_loop else "")
             for path, value in values:
                 self.fields[path].setValue(value)
@@ -481,7 +481,7 @@ class DynamicTankDialog(QDialog):
         self.case_label.setText(f"{title}\nCambios programados en el caso: {count}.\n{instrumentation}")
         if self._config.get("schema_version") == "dynamic-tank/v3":
             self.case_label.setText(self.case_label.text() +
-                                   "\nCircuito cerrado con potencia limitada; calibración aún no disponible.")
+                                   "\nCircuito cerrado con potencia limitada; se calibra con estudios v3.")
         kind = self._config.get("provenance", {}).get("data_kind", "sin declarar")
         self.provenance_label.setText(
             "Ejemplo sintético; requiere validación con mediciones."
@@ -766,11 +766,6 @@ class DynamicTankDialog(QDialog):
     def _open_calibration(self):
         """Open the study workbench without changing this pilot's parameters."""
         if self._worker is not None:
-            return
-        if self._config.get("schema_version") == "dynamic-tank/v3":
-            self.status_label.setText(
-                "La calibración del circuito cerrado aún no está disponible. "
-                "Este hito verifica el solver con referencias teóricas.")
             return
         try:
             from dynamic_calibration_dialog import DynamicCalibrationDialog
