@@ -1,0 +1,1428 @@
+{
+  "schema_version": "dynamic-pressure-network-verification/v1",
+  "success": true,
+  "data_kind": "synthetic_theoretical_verification",
+  "comparison_with_external_simulator_executed": false,
+  "experimental_validation": false,
+  "checks": [
+    {
+      "name": "pressurized_tank_drain_exact",
+      "passed": true,
+      "reference": "t = A(2k(q0-q) + r ln(q0/q)) con k = k_tubería + K_válvula/apertura², u = h + const",
+      "tolerances": {
+        "level_relative": 1e-08,
+        "stop_time_relative": 1e-08,
+        "conservation_relative": 1e-10,
+        "junction_balance_relative": 1e-12
+      },
+      "errors": {
+        "level_relative": 7.114309141798007e-12,
+        "stop_time_relative": 8.164434932817085e-13
+      },
+      "stop_time_s": {
+        "simulated": 712.9416964235112,
+        "analytical": 712.9416964240933
+      },
+      "summary": {
+        "success": false,
+        "status": "limit",
+        "stop_reason": "Vessel.minimum_level",
+        "final_time_s": 712.9416964235112,
+        "requested_duration_s": 2000.0,
+        "samples": 73,
+        "rhs_evaluations": 220
+      },
+      "audit": {
+        "max_residual": {
+          "mass_kg": 3.865352482534945e-12,
+          "energy_J": 2.980232238769531e-07,
+          "tracer_kg": 0.0
+        },
+        "max_relative_residual": {
+          "mass": 6.442254137558242e-16,
+          "energy": 5.941451831677694e-16,
+          "tracer": 0.0
+        },
+        "max_junction_imbalance_m3_s": 0.0,
+        "peak_element_flow_m3_s": 0.007806963379474181,
+        "max_junction_imbalance_relative": 0.0,
+        "max_algebraic_iterations": 5,
+        "min_node_pressure_Pa": 266164.7224371043,
+        "max_pump_flow_over_envelope": 0.0,
+        "min_tracer_mass_fraction": 0.0,
+        "max_tracer_mass_fraction": 0.0,
+        "scope": "all tanks; ports at pressure boundaries",
+        "evaluated_at": "reported_samples_and_segment_endpoints"
+      },
+      "events": [
+        {
+          "time_s": 712.9416964235112,
+          "kind": "terminal_limit",
+          "reason": "Vessel.minimum_level"
+        }
+      ],
+      "initializations": [
+        {
+          "time_s": 0.0,
+          "trigger": "initial",
+          "converged": true,
+          "iterations": 5,
+          "max_junction_imbalance_m3_s": 0.0,
+          "undetermined_heads": []
+        }
+      ],
+      "configuration_sha256": "04cc84b9d1a3b7bc7f13eeb785b31d233b2cf683fd7ecb05ce50a9f0160c6f13",
+      "solver_settings": {
+        "duration_s": 2000.0,
+        "output_interval_s": 10.0,
+        "max_step_s": 10.0,
+        "rtol": 1e-10,
+        "atol": 1e-10,
+        "method": "BDF",
+        "min_temperature_K": 273.16,
+        "max_temperature_K": 373.0,
+        "min_pressure_Pa": 5000.0
+      }
+    },
+    {
+      "name": "closed_gas_drain_quadrature",
+      "passed": true,
+      "reference": "t(h) = ∫ A/q(h') dh' por cuadratura (quad, epsrel 1e-13) con p V = cte",
+      "tolerances": {
+        "level_relative": 1e-07,
+        "stop_time_relative": 1e-07,
+        "pV_invariant_relative": 1e-12,
+        "conservation_relative": 1e-10
+      },
+      "errors": {
+        "level_relative": 4.082950866290957e-09,
+        "stop_time_relative": 1.13174938531125e-09,
+        "pV_invariant_relative": 2.220446049250313e-16
+      },
+      "stop_time_s": {
+        "simulated": 442.90828936596495,
+        "quadrature": 442.90828886470376
+      },
+      "summary": {
+        "success": false,
+        "status": "limit",
+        "stop_reason": "Accumulator.minimum_level",
+        "final_time_s": 442.90828936596495,
+        "requested_duration_s": 1500.0,
+        "samples": 46,
+        "rhs_evaluations": 325
+      },
+      "audit": {
+        "max_residual": {
+          "mass_kg": 2.8137492336099967e-12,
+          "energy_J": 2.086162567138672e-07,
+          "tracer_kg": 0.0
+        },
+        "max_relative_residual": {
+          "mass": 9.379164112033323e-16,
+          "energy": 8.318032564348772e-16,
+          "tracer": 0.0
+        },
+        "max_junction_imbalance_m3_s": 0.0,
+        "peak_element_flow_m3_s": 0.008178749720639727,
+        "max_junction_imbalance_relative": 0.0,
+        "max_algebraic_iterations": 0,
+        "min_node_pressure_Pa": 182682.77777777778,
+        "max_pump_flow_over_envelope": 0.0,
+        "min_tracer_mass_fraction": 0.0,
+        "max_tracer_mass_fraction": 0.0,
+        "scope": "all tanks; ports at pressure boundaries",
+        "evaluated_at": "reported_samples_and_segment_endpoints"
+      },
+      "events": [
+        {
+          "time_s": 442.90828936596495,
+          "kind": "terminal_limit",
+          "reason": "Accumulator.minimum_level"
+        }
+      ],
+      "initializations": [
+        {
+          "time_s": 0.0,
+          "trigger": "initial",
+          "converged": true,
+          "iterations": 0,
+          "max_junction_imbalance_m3_s": 0.0,
+          "undetermined_heads": []
+        }
+      ],
+      "configuration_sha256": "b35d1c3cdc1a131dbe7edf31fc526465c369ee5f1fbdc83481ba802d17ecb8f8",
+      "solver_settings": {
+        "duration_s": 1500.0,
+        "output_interval_s": 10.0,
+        "max_step_s": 10.0,
+        "rtol": 1e-10,
+        "atol": 1e-10,
+        "method": "BDF",
+        "min_temperature_K": 273.16,
+        "max_temperature_K": 373.0,
+        "min_pressure_Pa": 5000.0
+      }
+    },
+    {
+      "name": "two_tanks_pipe_exact",
+      "passed": true,
+      "reference": "dH/dt = -q(1/A1 + 1/A2) con k q² + r q = dH en serie: t = A_eq(2k(q0-q) + r ln(q0/q))",
+      "tolerances": {
+        "head_difference_relative_to_initial": 1e-08,
+        "closed_system_mass_drift": 1e-13,
+        "closed_system_energy_drift": 1e-12,
+        "conservation_relative": 1e-10
+      },
+      "errors": {
+        "head_difference_relative_to_initial": 9.452927241506621e-10,
+        "closed_system_mass_drift": 1.4712414293385604e-15,
+        "closed_system_energy_drift": 1.697557666193627e-16
+      },
+      "head_difference_m": {
+        "initial": 1.9036697247706424,
+        "final": 0.007453299004707148
+      },
+      "summary": {
+        "success": true,
+        "status": "ok",
+        "stop_reason": "completed",
+        "final_time_s": 1500.0,
+        "requested_duration_s": 1500.0,
+        "samples": 151,
+        "rhs_evaluations": 381
+      },
+      "audit": {
+        "max_residual": {
+          "mass_kg": 1.000444171950221e-11,
+          "energy_J": 1.1920928955078125e-07,
+          "tracer_kg": 0.0
+        },
+        "max_relative_residual": {
+          "mass": 1.4712414293385604e-15,
+          "energy": 1.697557666193627e-16,
+          "tracer": 0.0
+        },
+        "max_junction_imbalance_m3_s": 0.0,
+        "peak_element_flow_m3_s": 0.0031948973174126516,
+        "max_junction_imbalance_relative": 0.0,
+        "max_algebraic_iterations": 4,
+        "min_node_pressure_Pa": 111135.0,
+        "max_pump_flow_over_envelope": 0.0,
+        "min_tracer_mass_fraction": 0.0,
+        "max_tracer_mass_fraction": 1.0,
+        "scope": "all tanks; ports at pressure boundaries",
+        "evaluated_at": "reported_samples_and_segment_endpoints"
+      },
+      "events": [],
+      "initializations": [
+        {
+          "time_s": 0.0,
+          "trigger": "initial",
+          "converged": true,
+          "iterations": 4,
+          "max_junction_imbalance_m3_s": 0.0,
+          "undetermined_heads": []
+        }
+      ],
+      "configuration_sha256": "58892af2d3695b48c15c994bf81b143d5749105bfc30e2511068bc873beb7ad7",
+      "solver_settings": {
+        "duration_s": 1500.0,
+        "output_interval_s": 10.0,
+        "max_step_s": 10.0,
+        "rtol": 1e-10,
+        "atol": 1e-10,
+        "method": "BDF",
+        "min_temperature_K": 273.16,
+        "max_temperature_K": 373.0,
+        "min_pressure_Pa": 5000.0
+      }
+    },
+    {
+      "name": "looped_network_hardy_cross",
+      "passed": true,
+      "reference": "Hardy Cross por mallas (dos mallas y un pseudo-lazo entre embalses), implementado aparte de la solución nodal",
+      "classification": "analytical_limit",
+      "tolerances": {
+        "flow_relative_to_peak": 1e-10,
+        "head_m": 1e-09,
+        "supply_minus_demand_relative": 1e-12
+      },
+      "errors": {
+        "flow_relative_to_peak": 1.9536727058355825e-14,
+        "head_m": 1.5631940186722204e-13,
+        "supply_minus_demand_relative": 0.0
+      },
+      "hardy_cross_iterations": 115,
+      "loops": 3,
+      "newton_iterations": 5,
+      "flows_m3_s": {
+        "nodal": {
+          "PR1A": 0.16952792484717552,
+          "PAB": 0.06191056353937052,
+          "PAC": 0.10761736130780498,
+          "PBD": 0.10238263869219502,
+          "PCD": -0.0031683355437812596,
+          "PCE": 0.030785696851586244,
+          "PDE": 0.03921430314841376,
+          "PR2B": 0.0904720751528245
+        },
+        "hardy_cross": {
+          "PR1A": 0.16952792484717513,
+          "PAB": 0.06191056353937133,
+          "PAC": 0.10761736130780415,
+          "PBD": 0.10238263869219587,
+          "PCD": -0.0031683355437845716,
+          "PCE": 0.030785696851588558,
+          "PDE": 0.03921430314841144,
+          "PR2B": 0.0904720751528245
+        }
+      },
+      "junction_pressure_Pa": {
+        "A": 438731.03234023973,
+        "B": 416028.34181649605,
+        "C": 392968.36817041686,
+        "D": 393037.6037907891,
+        "E": 431124.3179205238
+      },
+      "note": "Red y coeficientes propios con la forma de los ejemplos de libro; no se transcribió un ejemplo publicado (cotejo con una red publicada pendiente)."
+    },
+    {
+      "name": "pump_curve_intersection_and_fill",
+      "passed": true,
+      "reference": "dynamic_hydraulics.solve_circuit (intersección bomba-sistema, otro módulo) y llenado sqrt(c-h) = sqrt(c-h0) - t/(2A sqrt(kp+k))",
+      "tolerances": {
+        "flow_relative": 1e-10,
+        "pump_head_m": 1e-08,
+        "fill_level_relative": 1e-08,
+        "conservation_relative": 1e-10
+      },
+      "errors": {
+        "flow_relative": 6.237616907722685e-16,
+        "pump_head_m": 3.552713678800501e-15,
+        "fill_level_relative": 1.8612975770504646e-15
+      },
+      "operating_point": {
+        "flow_m3_s": 0.011124270705557934,
+        "pump_head_m": 29.925012025389318,
+        "solve_circuit_flow_m3_s": 0.011124270705557927
+      },
+      "summary": {
+        "success": true,
+        "status": "ok",
+        "stop_reason": "completed",
+        "final_time_s": 800.0,
+        "requested_duration_s": 800.0,
+        "samples": 81,
+        "rhs_evaluations": 233
+      },
+      "audit": {
+        "max_residual": {
+          "mass_kg": 1.8189894035458565e-12,
+          "energy_J": 9.5367431640625e-07,
+          "tracer_kg": 0.0
+        },
+        "max_relative_residual": {
+          "mass": 6.063298011819521e-16,
+          "energy": 4.3432020860123744e-16,
+          "tracer": 0.0
+        },
+        "max_junction_imbalance_m3_s": 0.0,
+        "peak_element_flow_m3_s": 0.042817441928883766,
+        "max_junction_imbalance_relative": 0.0,
+        "max_algebraic_iterations": 5,
+        "min_node_pressure_Pa": 106230.0,
+        "max_pump_flow_over_envelope": 0.7136240321480628,
+        "min_tracer_mass_fraction": 0.0,
+        "max_tracer_mass_fraction": 0.0,
+        "scope": "all tanks; ports at pressure boundaries",
+        "evaluated_at": "reported_samples_and_segment_endpoints"
+      },
+      "events": [],
+      "initializations": [
+        {
+          "time_s": 0.0,
+          "trigger": "initial",
+          "converged": true,
+          "iterations": 5,
+          "max_junction_imbalance_m3_s": 0.0,
+          "undetermined_heads": []
+        }
+      ],
+      "configuration_sha256": "b17d7a8723cf4f1f909f48d12afd98bc93b91e807977ae2f40e1c3eea20802f3",
+      "solver_settings": {
+        "duration_s": 800.0,
+        "output_interval_s": 10.0,
+        "max_step_s": 10.0,
+        "rtol": 1e-10,
+        "atol": 1e-10,
+        "method": "BDF",
+        "min_temperature_K": 273.16,
+        "max_temperature_K": 373.0,
+        "min_pressure_Pa": 5000.0
+      }
+    },
+    {
+      "name": "linear_network_kron_expm",
+      "passed": true,
+      "reference": "reducción de Kron de la matriz de conductancias (uniones eliminadas) y exponencial de la matriz afín aumentada",
+      "tolerances": {
+        "level_relative": 1e-08,
+        "conservation_relative": 1e-10
+      },
+      "errors": {
+        "level_relative": 7.154944682505657e-10
+      },
+      "summary": {
+        "success": true,
+        "status": "ok",
+        "stop_reason": "completed",
+        "final_time_s": 2000.0,
+        "requested_duration_s": 2000.0,
+        "samples": 101,
+        "rhs_evaluations": 306
+      },
+      "audit": {
+        "max_residual": {
+          "mass_kg": 1.3642420526593924e-12,
+          "energy_J": 1.2759119272232056e-07,
+          "tracer_kg": 0.0
+        },
+        "max_relative_residual": {
+          "mass": 3.6871406828632224e-16,
+          "energy": 4.1248930790870474e-16,
+          "tracer": 0.0
+        },
+        "max_junction_imbalance_m3_s": 2.168404344971009e-19,
+        "peak_element_flow_m3_s": 0.0013510086709203257,
+        "max_junction_imbalance_relative": 1.605026223476317e-16,
+        "max_algebraic_iterations": 1,
+        "min_node_pressure_Pa": 111135.0,
+        "max_pump_flow_over_envelope": 0.0,
+        "min_tracer_mass_fraction": 0.0,
+        "max_tracer_mass_fraction": 0.0,
+        "scope": "all tanks; ports at pressure boundaries",
+        "evaluated_at": "reported_samples_and_segment_endpoints"
+      },
+      "events": [],
+      "initializations": [
+        {
+          "time_s": 0.0,
+          "trigger": "initial",
+          "converged": true,
+          "iterations": 1,
+          "max_junction_imbalance_m3_s": 2.168404344971009e-19,
+          "undetermined_heads": []
+        }
+      ],
+      "configuration_sha256": "2bdd539d65f448f03707a6f71294b001508814a9abe486bc5241c3d8491a171b",
+      "solver_settings": {
+        "duration_s": 2000.0,
+        "output_interval_s": 20.0,
+        "max_step_s": 20.0,
+        "rtol": 1e-10,
+        "atol": 1e-12,
+        "method": "BDF",
+        "min_temperature_K": 273.16,
+        "max_temperature_K": 373.0,
+        "min_pressure_Pa": 5000.0
+      }
+    },
+    {
+      "name": "closed_gas_pump_linearised_step",
+      "passed": true,
+      "reference": "expm de la jacobiana analítica (bomba H0 s² - kp q², gas p V^1,4 = cte, tubería y válvula cuadráticas) escrita aparte",
+      "tolerances": {
+        "steady_flow_residual_m3_s": 1e-15,
+        "steady_drift_m": 1e-10,
+        "relative_to_level_variation": 0.01,
+        "error_ratio_1pct_over_0p5pct": [
+          3.6,
+          4.4
+        ],
+        "conservation_relative": 1e-10
+      },
+      "errors": {
+        "steady_flow_residual_m3_s": 3.469446951953614e-18,
+        "steady_drift_m": 0.0,
+        "relative_1pct": {
+          "Pressurized": 0.0032348913248131687,
+          "Open": 0.0049999999885151514
+        },
+        "relative_0p5pct": {
+          "Pressurized": 0.00161343445688326,
+          "Open": 0.002499999991529116
+        },
+        "ratio": {
+          "Pressurized": 4.0099445143401065,
+          "Open": 4.0000000043655355
+        }
+      },
+      "jacobian_1_s": [
+        [
+          -0.027281144162332037,
+          0.0009470940335972194
+        ],
+        [
+          0.019599987127502088,
+          -0.018245156722662033
+        ]
+      ],
+      "eigenvalues_1_s": [
+        -0.029006170394371932,
+        -0.016520130490622138
+      ],
+      "runs": [
+        {
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 1500.0,
+            "requested_duration_s": 1500.0,
+            "samples": 151,
+            "rhs_evaluations": 364
+          },
+          "audit": {
+            "max_residual": {
+              "mass_kg": 5.329070518200751e-12,
+              "energy_J": 3.4924596548080444e-07,
+              "tracer_kg": 0.0
+            },
+            "max_relative_residual": {
+              "mass": 8.881784197001253e-17,
+              "energy": 6.962638865247297e-17,
+              "tracer": 0.0
+            },
+            "max_junction_imbalance_m3_s": 0.0,
+            "peak_element_flow_m3_s": 0.02,
+            "max_junction_imbalance_relative": 0.0,
+            "max_algebraic_iterations": 0,
+            "min_node_pressure_Pa": 111135.0,
+            "max_pump_flow_over_envelope": 0.49539496081060336,
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.0,
+            "scope": "all tanks; ports at pressure boundaries",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "events": [],
+          "initializations": [
+            {
+              "time_s": 0.0,
+              "trigger": "initial",
+              "converged": true,
+              "iterations": 0,
+              "max_junction_imbalance_m3_s": 0.0,
+              "undetermined_heads": []
+            }
+          ],
+          "configuration_sha256": "144226ff1c4f612d18d6a11d43b672713916a162965f3b607cede15a411ad337",
+          "solver_settings": {
+            "duration_s": 1500.0,
+            "output_interval_s": 10.0,
+            "max_step_s": 10.0,
+            "rtol": 1e-10,
+            "atol": 1e-12,
+            "method": "BDF",
+            "min_temperature_K": 273.16,
+            "max_temperature_K": 373.0,
+            "min_pressure_Pa": 5000.0
+          }
+        },
+        {
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 1500.0,
+            "requested_duration_s": 1500.0,
+            "samples": 151,
+            "rhs_evaluations": 701
+          },
+          "audit": {
+            "max_residual": {
+              "mass_kg": 1.5560885913146194e-12,
+              "energy_J": 1.8812716007232666e-07,
+              "tracer_kg": 0.0
+            },
+            "max_relative_residual": {
+              "mass": 3.0621008374423366e-16,
+              "energy": 1.0841823375885078e-16,
+              "tracer": 0.0
+            },
+            "max_junction_imbalance_m3_s": 0.0,
+            "peak_element_flow_m3_s": 0.020485516999280945,
+            "max_junction_imbalance_relative": 0.0,
+            "max_algebraic_iterations": 0,
+            "min_node_pressure_Pa": 111135.0,
+            "max_pump_flow_over_envelope": 0.5023971233189968,
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.0,
+            "scope": "all tanks; ports at pressure boundaries",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "events": [],
+          "initializations": [
+            {
+              "time_s": 0.0,
+              "trigger": "initial",
+              "converged": true,
+              "iterations": 0,
+              "max_junction_imbalance_m3_s": 0.0,
+              "undetermined_heads": []
+            }
+          ],
+          "configuration_sha256": "e324d76071b0e4e3eafae8900200c16bbea0f7bae9c1931f6f97f58630023b87",
+          "solver_settings": {
+            "duration_s": 1500.0,
+            "output_interval_s": 10.0,
+            "max_step_s": 10.0,
+            "rtol": 1e-10,
+            "atol": 1e-12,
+            "method": "BDF",
+            "min_temperature_K": 273.16,
+            "max_temperature_K": 373.0,
+            "min_pressure_Pa": 5000.0
+          }
+        },
+        {
+          "summary": {
+            "success": true,
+            "status": "ok",
+            "stop_reason": "completed",
+            "final_time_s": 1500.0,
+            "requested_duration_s": 1500.0,
+            "samples": 151,
+            "rhs_evaluations": 680
+          },
+          "audit": {
+            "max_residual": {
+              "mass_kg": 1.0658141036401503e-12,
+              "energy_J": 6.938353180885315e-08,
+              "tracer_kg": 0.0
+            },
+            "max_relative_residual": {
+              "mass": 2.6899117853775223e-16,
+              "energy": 2.7054825304960925e-16,
+              "tracer": 0.0
+            },
+            "max_junction_imbalance_m3_s": 0.0,
+            "peak_element_flow_m3_s": 0.02024361022883122,
+            "max_junction_imbalance_relative": 0.0,
+            "max_algebraic_iterations": 0,
+            "min_node_pressure_Pa": 111135.0,
+            "max_pump_flow_over_envelope": 0.49893445253616775,
+            "min_tracer_mass_fraction": 0.0,
+            "max_tracer_mass_fraction": 0.0,
+            "scope": "all tanks; ports at pressure boundaries",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "events": [],
+          "initializations": [
+            {
+              "time_s": 0.0,
+              "trigger": "initial",
+              "converged": true,
+              "iterations": 0,
+              "max_junction_imbalance_m3_s": 0.0,
+              "undetermined_heads": []
+            }
+          ],
+          "configuration_sha256": "18f3e51ce0fe739db3e30793de1fc8e2950bbd56131d8dc6e26db708a3047537",
+          "solver_settings": {
+            "duration_s": 1500.0,
+            "output_interval_s": 10.0,
+            "max_step_s": 10.0,
+            "rtol": 1e-10,
+            "atol": 1e-12,
+            "method": "BDF",
+            "min_temperature_K": 273.16,
+            "max_temperature_K": 373.0,
+            "min_pressure_Pa": 5000.0
+          }
+        }
+      ]
+    },
+    {
+      "name": "events_consistent_initialization",
+      "passed": true,
+      "reference": "reinicialización algebraica tras cada evento con inventarios continuos; reposo final con cargas iguales a ambos lados de la tubería de drenaje",
+      "tolerances": {
+        "post_event_junction_imbalance_m3_s": 1e-08,
+        "rest_flow_m3_s": 1e-12,
+        "rest_head_difference_m": 1e-09,
+        "conservation_relative": 1e-10
+      },
+      "errors": {
+        "post_event_junction_imbalance_m3_s": 0.0,
+        "rest_head_difference_m": 0.0
+      },
+      "undetermined_heads_after_valve_closure": [
+        "J4"
+      ],
+      "summary": {
+        "success": true,
+        "status": "ok",
+        "stop_reason": "completed",
+        "final_time_s": 800.0,
+        "requested_duration_s": 800.0,
+        "samples": 81,
+        "rhs_evaluations": 1327
+      },
+      "audit": {
+        "max_residual": {
+          "mass_kg": 2.7284841053187847e-12,
+          "energy_J": 4.172325134277344e-07,
+          "tracer_kg": 1.1368683772161603e-13
+        },
+        "max_relative_residual": {
+          "mass": 7.542459749347014e-16,
+          "energy": 6.678182025636082e-16,
+          "tracer": 2.9013923835766827e-16
+        },
+        "max_junction_imbalance_m3_s": 0.0,
+        "peak_element_flow_m3_s": 0.024598418387886407,
+        "max_junction_imbalance_relative": 0.0,
+        "max_algebraic_iterations": 6,
+        "min_node_pressure_Pa": 129810.0,
+        "max_pump_flow_over_envelope": 0.3074802298485801,
+        "min_tracer_mass_fraction": 0.0,
+        "max_tracer_mass_fraction": 0.4556517124485929,
+        "scope": "all tanks; ports at pressure boundaries",
+        "evaluated_at": "reported_samples_and_segment_endpoints"
+      },
+      "events": [
+        {
+          "time_s": 200.0,
+          "kind": "input_change",
+          "changes": {
+            "boundaries": {
+              "Sump": {
+                "temperature_K": 323.15,
+                "tracer_mass_fraction": 1.0
+              }
+            }
+          }
+        },
+        {
+          "time_s": 400.0,
+          "kind": "input_change",
+          "changes": {
+            "elements": {
+              "P1": {
+                "speed_fraction": 0.0
+              }
+            }
+          }
+        },
+        {
+          "time_s": 600.0,
+          "kind": "input_change",
+          "changes": {
+            "elements": {
+              "V2": {
+                "opening": 0.0
+              },
+              "V3": {
+                "opening": 0.0
+              }
+            }
+          }
+        }
+      ],
+      "initializations": [
+        {
+          "time_s": 0.0,
+          "trigger": "initial",
+          "converged": true,
+          "iterations": 6,
+          "max_junction_imbalance_m3_s": 0.0,
+          "undetermined_heads": []
+        },
+        {
+          "time_s": 200.0,
+          "trigger": "event",
+          "converged": true,
+          "iterations": 0,
+          "max_junction_imbalance_m3_s": 0.0,
+          "undetermined_heads": []
+        },
+        {
+          "time_s": 400.0,
+          "trigger": "event",
+          "converged": true,
+          "iterations": 2,
+          "max_junction_imbalance_m3_s": 0.0,
+          "undetermined_heads": []
+        },
+        {
+          "time_s": 600.0,
+          "trigger": "event",
+          "converged": true,
+          "iterations": 3,
+          "max_junction_imbalance_m3_s": 0.0,
+          "undetermined_heads": [
+            "J4"
+          ]
+        }
+      ],
+      "configuration_sha256": "69c12212470ade9e15913f7080df12a8918472e0060b3244873e756ef3930824",
+      "solver_settings": {
+        "duration_s": 800.0,
+        "output_interval_s": 10.0,
+        "max_step_s": 5.0,
+        "rtol": 1e-10,
+        "atol": 1e-10,
+        "method": "BDF",
+        "min_temperature_K": 273.16,
+        "max_temperature_K": 373.0,
+        "min_pressure_Pa": 5000.0
+      }
+    },
+    {
+      "name": "incompatible_specifications_diagnosed",
+      "passed": true,
+      "reference": "islas unidas por elementos con ley de carga: cada una necesita referencia de presión; sin ella, sus caudales impuestos deben balancear exactamente",
+      "cases": [
+        {
+          "case": "subdeterminado: unión sin referencia de presión",
+          "expected": "Subdeterminado",
+          "diagnosed": true,
+          "message": "Subdeterminado: las presiones de [['Floating']] no tienen referencia (ningún tanque ni frontera unido por tubería, válvula o bomba)."
+        },
+        {
+          "case": "sobredeterminado: caudales impuestos en serie sin balance",
+          "expected": "Sobredeterminado",
+          "diagnosed": true,
+          "message": "Sobredeterminado: los caudales impuestos en ['Floating'] no se pueden balancear (neto -0.001 m3/s) y esas presiones no tienen referencia."
+        },
+        {
+          "case": "sobredeterminado tras evento: válvulas cerradas",
+          "expected": "Sobredeterminado en t = 50",
+          "diagnosed": true,
+          "message": "Sobredeterminado en t = 50 s: con las válvulas cerradas, los caudales impuestos en ['J'] no tienen salida (neto 0.001 m3/s)."
+        },
+        {
+          "case": "subdeterminado: sin referencias",
+          "expected": "Subdeterminado",
+          "diagnosed": true,
+          "message": "Subdeterminado: la red no tiene ninguna referencia de presión (ni tanques ni fronteras de presión)."
+        }
+      ],
+      "examples_well_posed": true,
+      "events_plant_report": {
+        "unknown_junction_heads": 4,
+        "unknown_element_flows": 6,
+        "prescribed_flows": 0,
+        "junction_balance_equations": 4,
+        "element_law_equations": 6,
+        "differential_states": 3,
+        "pressure_references": [
+          "Drain",
+          "Sump",
+          "TK"
+        ],
+        "dae_index": 1,
+        "islands_isolated_by_closed_valves": [
+          {
+            "state": "event",
+            "time_s": 600.0,
+            "nodes": [
+              "J4"
+            ]
+          }
+        ],
+        "status": "well_posed"
+      }
+    },
+    {
+      "name": "bdf_radau_and_refinement",
+      "passed": true,
+      "reference": "mismas referencias cerradas; BDF y Radau con rtol 1e-6 frente a BDF refinado",
+      "tolerances": {
+        "each_method_error": 0.0001,
+        "refinement_reduction": 5.0,
+        "refinement_floor": 1e-09,
+        "conservation_relative": 1e-10
+      },
+      "cases": [
+        {
+          "case": "pressurized_drain",
+          "runs": [
+            {
+              "method": "BDF",
+              "error": 4.254358162055403e-09,
+              "completed_as_expected": true,
+              "conservation_ok": true,
+              "summary": {
+                "success": false,
+                "status": "limit",
+                "stop_reason": "Vessel.minimum_level",
+                "final_time_s": 712.9416960764185,
+                "requested_duration_s": 2000.0,
+                "samples": 73,
+                "rhs_evaluations": 206
+              },
+              "audit": {
+                "max_residual": {
+                  "mass_kg": 2.2737367544323206e-12,
+                  "energy_J": 1.210719347000122e-07,
+                  "tracer_kg": 0.0
+                },
+                "max_relative_residual": {
+                  "mass": 3.789561257387201e-16,
+                  "energy": 2.413714806619063e-16,
+                  "tracer": 0.0
+                },
+                "max_junction_imbalance_m3_s": 0.0,
+                "peak_element_flow_m3_s": 0.007806963379474181,
+                "max_junction_imbalance_relative": 0.0,
+                "max_algebraic_iterations": 5,
+                "min_node_pressure_Pa": 266164.72243710427,
+                "max_pump_flow_over_envelope": 0.0,
+                "min_tracer_mass_fraction": 0.0,
+                "max_tracer_mass_fraction": 0.0,
+                "scope": "all tanks; ports at pressure boundaries",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [
+                {
+                  "time_s": 712.9416960764185,
+                  "kind": "terminal_limit",
+                  "reason": "Vessel.minimum_level"
+                }
+              ],
+              "initializations": [
+                {
+                  "time_s": 0.0,
+                  "trigger": "initial",
+                  "converged": true,
+                  "iterations": 5,
+                  "max_junction_imbalance_m3_s": 0.0,
+                  "undetermined_heads": []
+                }
+              ],
+              "configuration_sha256": "5639299d3534a245768f411f20f76d0ed818b2ec8de1569d482568f5c9da7970",
+              "solver_settings": {
+                "duration_s": 2000.0,
+                "output_interval_s": 10.0,
+                "max_step_s": 10.0,
+                "rtol": 1e-06,
+                "atol": 1e-09,
+                "method": "BDF",
+                "min_temperature_K": 273.16,
+                "max_temperature_K": 373.0,
+                "min_pressure_Pa": 5000.0
+              }
+            },
+            {
+              "method": "Radau",
+              "error": 2.475781299835767e-14,
+              "completed_as_expected": true,
+              "conservation_ok": true,
+              "summary": {
+                "success": false,
+                "status": "limit",
+                "stop_reason": "Vessel.minimum_level",
+                "final_time_s": 712.9416964240925,
+                "requested_duration_s": 2000.0,
+                "samples": 73,
+                "rhs_evaluations": 591
+              },
+              "audit": {
+                "max_residual": {
+                  "mass_kg": 1.3642420526593924e-12,
+                  "energy_J": 1.1175870895385742e-07,
+                  "tracer_kg": 0.0
+                },
+                "max_relative_residual": {
+                  "mass": 2.2737367544323206e-16,
+                  "energy": 2.228044436879135e-16,
+                  "tracer": 0.0
+                },
+                "max_junction_imbalance_m3_s": 0.0,
+                "peak_element_flow_m3_s": 0.007806963379474181,
+                "max_junction_imbalance_relative": 0.0,
+                "max_algebraic_iterations": 5,
+                "min_node_pressure_Pa": 266164.72243710427,
+                "max_pump_flow_over_envelope": 0.0,
+                "min_tracer_mass_fraction": 0.0,
+                "max_tracer_mass_fraction": 0.0,
+                "scope": "all tanks; ports at pressure boundaries",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [
+                {
+                  "time_s": 712.9416964240925,
+                  "kind": "terminal_limit",
+                  "reason": "Vessel.minimum_level"
+                }
+              ],
+              "initializations": [
+                {
+                  "time_s": 0.0,
+                  "trigger": "initial",
+                  "converged": true,
+                  "iterations": 5,
+                  "max_junction_imbalance_m3_s": 0.0,
+                  "undetermined_heads": []
+                }
+              ],
+              "configuration_sha256": "406f9f47c30cb13eeed34fc96d14b9de61f6707f0cf61cb26a98685d2095a9c5",
+              "solver_settings": {
+                "duration_s": 2000.0,
+                "output_interval_s": 10.0,
+                "max_step_s": 10.0,
+                "rtol": 1e-06,
+                "atol": 1e-09,
+                "method": "Radau",
+                "min_temperature_K": 273.16,
+                "max_temperature_K": 373.0,
+                "min_pressure_Pa": 5000.0
+              }
+            },
+            {
+              "method": "refined",
+              "error": 2.6035635604724484e-14,
+              "completed_as_expected": true,
+              "conservation_ok": true,
+              "summary": {
+                "success": false,
+                "status": "limit",
+                "stop_reason": "Vessel.minimum_level",
+                "final_time_s": 712.9416964240943,
+                "requested_duration_s": 2000.0,
+                "samples": 73,
+                "rhs_evaluations": 790
+              },
+              "audit": {
+                "max_residual": {
+                  "mass_kg": 2.9558577807620168e-12,
+                  "energy_J": 4.172325134277344e-07,
+                  "tracer_kg": 0.0
+                },
+                "max_relative_residual": {
+                  "mass": 4.926429634603361e-16,
+                  "energy": 8.318032564348772e-16,
+                  "tracer": 0.0
+                },
+                "max_junction_imbalance_m3_s": 0.0,
+                "peak_element_flow_m3_s": 0.007806963379474181,
+                "max_junction_imbalance_relative": 0.0,
+                "max_algebraic_iterations": 5,
+                "min_node_pressure_Pa": 266164.72243710427,
+                "max_pump_flow_over_envelope": 0.0,
+                "min_tracer_mass_fraction": 0.0,
+                "max_tracer_mass_fraction": 0.0,
+                "scope": "all tanks; ports at pressure boundaries",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [
+                {
+                  "time_s": 712.9416964240943,
+                  "kind": "terminal_limit",
+                  "reason": "Vessel.minimum_level"
+                }
+              ],
+              "initializations": [
+                {
+                  "time_s": 0.0,
+                  "trigger": "initial",
+                  "converged": true,
+                  "iterations": 5,
+                  "max_junction_imbalance_m3_s": 0.0,
+                  "undetermined_heads": []
+                }
+              ],
+              "configuration_sha256": "4c2e522344706e8af3cbc60dc8c4da245fee1166bad730a07079721808592808",
+              "solver_settings": {
+                "duration_s": 2000.0,
+                "output_interval_s": 10.0,
+                "max_step_s": 2.0,
+                "rtol": 1e-11,
+                "atol": 1e-13,
+                "method": "BDF",
+                "min_temperature_K": 273.16,
+                "max_temperature_K": 373.0,
+                "min_pressure_Pa": 5000.0
+              }
+            }
+          ],
+          "refinement_ok": true
+        },
+        {
+          "case": "two_tanks_pipe",
+          "runs": [
+            {
+              "method": "BDF",
+              "error": 6.817966217247769e-07,
+              "completed_as_expected": true,
+              "conservation_ok": true,
+              "summary": {
+                "success": true,
+                "status": "ok",
+                "stop_reason": "completed",
+                "final_time_s": 1500.0,
+                "requested_duration_s": 1500.0,
+                "samples": 151,
+                "rhs_evaluations": 345
+              },
+              "audit": {
+                "max_residual": {
+                  "mass_kg": 4.547473508864641e-12,
+                  "energy_J": 1.1920928955078125e-07,
+                  "tracer_kg": 0.0
+                },
+                "max_relative_residual": {
+                  "mass": 6.687461042448002e-16,
+                  "energy": 1.697557666193627e-16,
+                  "tracer": 0.0
+                },
+                "max_junction_imbalance_m3_s": 0.0,
+                "peak_element_flow_m3_s": 0.0031948973174126516,
+                "max_junction_imbalance_relative": 0.0,
+                "max_algebraic_iterations": 4,
+                "min_node_pressure_Pa": 111135.0,
+                "max_pump_flow_over_envelope": 0.0,
+                "min_tracer_mass_fraction": 0.0,
+                "max_tracer_mass_fraction": 1.0,
+                "scope": "all tanks; ports at pressure boundaries",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [],
+              "initializations": [
+                {
+                  "time_s": 0.0,
+                  "trigger": "initial",
+                  "converged": true,
+                  "iterations": 4,
+                  "max_junction_imbalance_m3_s": 0.0,
+                  "undetermined_heads": []
+                }
+              ],
+              "configuration_sha256": "45d1e5d241bc1cbabd07cf8daa32e891fac3969635a6130459fff62625f7b0dc",
+              "solver_settings": {
+                "duration_s": 1500.0,
+                "output_interval_s": 10.0,
+                "max_step_s": 10.0,
+                "rtol": 1e-06,
+                "atol": 1e-09,
+                "method": "BDF",
+                "min_temperature_K": 273.16,
+                "max_temperature_K": 373.0,
+                "min_pressure_Pa": 5000.0
+              }
+            },
+            {
+              "method": "Radau",
+              "error": 1.387856255621911e-11,
+              "completed_as_expected": true,
+              "conservation_ok": true,
+              "summary": {
+                "success": true,
+                "status": "ok",
+                "stop_reason": "completed",
+                "final_time_s": 1500.0,
+                "requested_duration_s": 1500.0,
+                "samples": 151,
+                "rhs_evaluations": 1093
+              },
+              "audit": {
+                "max_residual": {
+                  "mass_kg": 5.4569682106375694e-12,
+                  "energy_J": 1.1920928955078125e-07,
+                  "tracer_kg": 0.0
+                },
+                "max_relative_residual": {
+                  "mass": 8.024953250937602e-16,
+                  "energy": 1.697557666193627e-16,
+                  "tracer": 0.0
+                },
+                "max_junction_imbalance_m3_s": 0.0,
+                "peak_element_flow_m3_s": 0.0031948973174126516,
+                "max_junction_imbalance_relative": 0.0,
+                "max_algebraic_iterations": 4,
+                "min_node_pressure_Pa": 111135.0,
+                "max_pump_flow_over_envelope": 0.0,
+                "min_tracer_mass_fraction": 0.0,
+                "max_tracer_mass_fraction": 1.0,
+                "scope": "all tanks; ports at pressure boundaries",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [],
+              "initializations": [
+                {
+                  "time_s": 0.0,
+                  "trigger": "initial",
+                  "converged": true,
+                  "iterations": 4,
+                  "max_junction_imbalance_m3_s": 0.0,
+                  "undetermined_heads": []
+                }
+              ],
+              "configuration_sha256": "3eb23b9cfd86e23dd6b4e855c0860046c25d1170d7a0a10481976c9fe12cb863",
+              "solver_settings": {
+                "duration_s": 1500.0,
+                "output_interval_s": 10.0,
+                "max_step_s": 10.0,
+                "rtol": 1e-06,
+                "atol": 1e-09,
+                "method": "Radau",
+                "min_temperature_K": 273.16,
+                "max_temperature_K": 373.0,
+                "min_pressure_Pa": 5000.0
+              }
+            },
+            {
+              "method": "refined",
+              "error": 6.136994313000702e-11,
+              "completed_as_expected": true,
+              "conservation_ok": true,
+              "summary": {
+                "success": true,
+                "status": "ok",
+                "stop_reason": "completed",
+                "final_time_s": 1500.0,
+                "requested_duration_s": 1500.0,
+                "samples": 151,
+                "rhs_evaluations": 1565
+              },
+              "audit": {
+                "max_residual": {
+                  "mass_kg": 7.275957614183426e-12,
+                  "energy_J": 3.5762786865234375e-07,
+                  "tracer_kg": 0.0
+                },
+                "max_relative_residual": {
+                  "mass": 1.0699937667916802e-15,
+                  "energy": 5.09267299858088e-16,
+                  "tracer": 0.0
+                },
+                "max_junction_imbalance_m3_s": 0.0,
+                "peak_element_flow_m3_s": 0.0031948973174126516,
+                "max_junction_imbalance_relative": 0.0,
+                "max_algebraic_iterations": 4,
+                "min_node_pressure_Pa": 111135.0,
+                "max_pump_flow_over_envelope": 0.0,
+                "min_tracer_mass_fraction": 0.0,
+                "max_tracer_mass_fraction": 1.0,
+                "scope": "all tanks; ports at pressure boundaries",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [],
+              "initializations": [
+                {
+                  "time_s": 0.0,
+                  "trigger": "initial",
+                  "converged": true,
+                  "iterations": 4,
+                  "max_junction_imbalance_m3_s": 0.0,
+                  "undetermined_heads": []
+                }
+              ],
+              "configuration_sha256": "e6bbc73d6b1b278b219c5d7a5ebb69672b584f6bee9d0e48bd1aeb74abdadac0",
+              "solver_settings": {
+                "duration_s": 1500.0,
+                "output_interval_s": 10.0,
+                "max_step_s": 2.0,
+                "rtol": 1e-11,
+                "atol": 1e-13,
+                "method": "BDF",
+                "min_temperature_K": 273.16,
+                "max_temperature_K": 373.0,
+                "min_pressure_Pa": 5000.0
+              }
+            }
+          ],
+          "refinement_ok": true
+        },
+        {
+          "case": "linear_network",
+          "runs": [
+            {
+              "method": "BDF",
+              "error": 1.7821635662748352e-07,
+              "completed_as_expected": true,
+              "conservation_ok": true,
+              "summary": {
+                "success": true,
+                "status": "ok",
+                "stop_reason": "completed",
+                "final_time_s": 2000.0,
+                "requested_duration_s": 2000.0,
+                "samples": 101,
+                "rhs_evaluations": 272
+              },
+              "audit": {
+                "max_residual": {
+                  "mass_kg": 2.2737367544323206e-12,
+                  "energy_J": 2.2351741790771484e-07,
+                  "tracer_kg": 0.0
+                },
+                "max_relative_residual": {
+                  "mass": 6.145234471438705e-16,
+                  "energy": 7.226090065553952e-16,
+                  "tracer": 0.0
+                },
+                "max_junction_imbalance_m3_s": 2.168404344971009e-19,
+                "peak_element_flow_m3_s": 0.0013510086709203257,
+                "max_junction_imbalance_relative": 1.605026223476317e-16,
+                "max_algebraic_iterations": 1,
+                "min_node_pressure_Pa": 111135.0,
+                "max_pump_flow_over_envelope": 0.0,
+                "min_tracer_mass_fraction": 0.0,
+                "max_tracer_mass_fraction": 0.0,
+                "scope": "all tanks; ports at pressure boundaries",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [],
+              "initializations": [
+                {
+                  "time_s": 0.0,
+                  "trigger": "initial",
+                  "converged": true,
+                  "iterations": 1,
+                  "max_junction_imbalance_m3_s": 2.168404344971009e-19,
+                  "undetermined_heads": []
+                }
+              ],
+              "configuration_sha256": "676d9176ab379f42177a2332d16ae3a3f79ceff175dea23ef19961e62c4ae935",
+              "solver_settings": {
+                "duration_s": 2000.0,
+                "output_interval_s": 20.0,
+                "max_step_s": 20.0,
+                "rtol": 1e-06,
+                "atol": 1e-09,
+                "method": "BDF",
+                "min_temperature_K": 273.16,
+                "max_temperature_K": 373.0,
+                "min_pressure_Pa": 5000.0
+              }
+            },
+            {
+              "method": "Radau",
+              "error": 2.3163513166936965e-10,
+              "completed_as_expected": true,
+              "conservation_ok": true,
+              "summary": {
+                "success": true,
+                "status": "ok",
+                "stop_reason": "completed",
+                "final_time_s": 2000.0,
+                "requested_duration_s": 2000.0,
+                "samples": 101,
+                "rhs_evaluations": 788
+              },
+              "audit": {
+                "max_residual": {
+                  "mass_kg": 1.1368683772161603e-12,
+                  "energy_J": 7.450580596923828e-08,
+                  "tracer_kg": 0.0
+                },
+                "max_relative_residual": {
+                  "mass": 3.0726172357193523e-16,
+                  "energy": 2.4086966885179843e-16,
+                  "tracer": 0.0
+                },
+                "max_junction_imbalance_m3_s": 2.168404344971009e-19,
+                "peak_element_flow_m3_s": 0.0013510086709203257,
+                "max_junction_imbalance_relative": 1.605026223476317e-16,
+                "max_algebraic_iterations": 1,
+                "min_node_pressure_Pa": 111135.0,
+                "max_pump_flow_over_envelope": 0.0,
+                "min_tracer_mass_fraction": 0.0,
+                "max_tracer_mass_fraction": 0.0,
+                "scope": "all tanks; ports at pressure boundaries",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [],
+              "initializations": [
+                {
+                  "time_s": 0.0,
+                  "trigger": "initial",
+                  "converged": true,
+                  "iterations": 1,
+                  "max_junction_imbalance_m3_s": 2.168404344971009e-19,
+                  "undetermined_heads": []
+                }
+              ],
+              "configuration_sha256": "a06aee0ba803c28963eed4f10bbc330994c95b7bd1ead40d2e3642ba02ed9d23",
+              "solver_settings": {
+                "duration_s": 2000.0,
+                "output_interval_s": 20.0,
+                "max_step_s": 20.0,
+                "rtol": 1e-06,
+                "atol": 1e-09,
+                "method": "Radau",
+                "min_temperature_K": 273.16,
+                "max_temperature_K": 373.0,
+                "min_pressure_Pa": 5000.0
+              }
+            },
+            {
+              "method": "refined",
+              "error": 7.31856661710955e-12,
+              "completed_as_expected": true,
+              "conservation_ok": true,
+              "summary": {
+                "success": true,
+                "status": "ok",
+                "stop_reason": "completed",
+                "final_time_s": 2000.0,
+                "requested_duration_s": 2000.0,
+                "samples": 101,
+                "rhs_evaluations": 2090
+              },
+              "audit": {
+                "max_residual": {
+                  "mass_kg": 2.2737367544323206e-12,
+                  "energy_J": 3.427267074584961e-07,
+                  "tracer_kg": 0.0
+                },
+                "max_relative_residual": {
+                  "mass": 6.145234471438705e-16,
+                  "energy": 1.1080004767182727e-15,
+                  "tracer": 0.0
+                },
+                "max_junction_imbalance_m3_s": 2.168404344971009e-19,
+                "peak_element_flow_m3_s": 0.0013510086709203257,
+                "max_junction_imbalance_relative": 1.605026223476317e-16,
+                "max_algebraic_iterations": 1,
+                "min_node_pressure_Pa": 111135.0,
+                "max_pump_flow_over_envelope": 0.0,
+                "min_tracer_mass_fraction": 0.0,
+                "max_tracer_mass_fraction": 0.0,
+                "scope": "all tanks; ports at pressure boundaries",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [],
+              "initializations": [
+                {
+                  "time_s": 0.0,
+                  "trigger": "initial",
+                  "converged": true,
+                  "iterations": 1,
+                  "max_junction_imbalance_m3_s": 2.168404344971009e-19,
+                  "undetermined_heads": []
+                }
+              ],
+              "configuration_sha256": "501681901c6cd54eecd7f8f66038e95877109313db3e6a8d8be76c51a3241b9c",
+              "solver_settings": {
+                "duration_s": 2000.0,
+                "output_interval_s": 20.0,
+                "max_step_s": 2.0,
+                "rtol": 1e-11,
+                "atol": 1e-13,
+                "method": "BDF",
+                "min_temperature_K": 273.16,
+                "max_temperature_K": 373.0,
+                "min_pressure_Pa": 5000.0
+              }
+            }
+          ],
+          "refinement_ok": true
+        }
+      ]
+    }
+  ]
+}

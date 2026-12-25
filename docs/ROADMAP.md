@@ -431,8 +431,15 @@ que los propios documentos dejaron escritos:
 - [ ] C5 Presión dinámica, determinación de caudales y cambio de fase
   (prerrequisito de A9).
   *Avance 2026-12-15:* caudales determinados por nivel hidrostático
-  (`docs/REDES_POR_GRAVEDAD.md`, cuádruple tanque de Johansson). Presiones
-  nodales y cambio de fase siguen pendientes.
+  (`docs/REDES_POR_GRAVEDAD.md`, cuádruple tanque de Johansson). El cambio
+  de fase sigue pendiente.
+  - [x] ✅ 2026-12-24 C5a Presiones nodales con caudales determinados por la
+    hidráulica: `dynamic-pressure-network/v1` (`docs/REDES_CON_PRESION.md`),
+    DAE de índice 1 reducida por gradiente global, tanques con gas fijo o
+    colchón cerrado, tuberías, válvulas Kv, bombas con curva y retención,
+    diagnóstico sub/sobredeterminado; gate 10/10 con referencias cerradas,
+    Hardy Cross, `solve_circuit`, Kron + `expm` y linealización (PR #178).
+    Falta cotejar una red mallada publicada; sin inercia del fluido.
 - [x] ✅ 2026-12-24 C6 Comparación **ejecutada** contra otro simulador (OpenModelica o
   DWSIM instalados), no solo leer su código. OpenModelica 1.28.0-dev.beta.2
   (IDA y DASSL) contra nuestro BDF en cinco casos (`dynamic-network/v1` y
