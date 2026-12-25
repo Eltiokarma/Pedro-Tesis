@@ -6233,8 +6233,10 @@ def solve(fs, max_iter=MAX_ITER):
             import steam_station as _ss
             _ss.solve_prvs(fs)
             _ss.solve_desuperheaters(fs)
-            # A3.3: desaireador (mensajes tras el lazo térmico).
+            # A3.3: desaireador (mensajes tras el lazo térmico).  A4: si
+            # su makeup no está fijado, BFW por demanda y makeup por balance.
             import deaerator as _da
+            _da.solve_auto_makeup(fs)
             _da.solve_deaerators(fs)
             # A3.1 trampas de vapor: mensajes una sola vez, tras el
             # solver hidráulico (la descarga depende de P de entrada).
@@ -6432,7 +6434,10 @@ def solve(fs, max_iter=MAX_ITER):
         # entra (p. ej. la de una PRV aguas arriba, que fija este lazo).
         _ss.solve_desuperheaters(fs)
         # A3.3: el vapor del desaireador depende de las T de los retornos.
+        # A4: con el makeup libre, la alimentación de la caldera sale de la
+        # demanda de vapor y el makeup del balance del desaireador.
         import deaerator as _da
+        _da.solve_auto_makeup(fs)
         _da.solve_deaerators(fs)
         # A4: un splitter activo cuya entrada cambió dentro de este lazo
         # (p. ej. el retorno de condensado, que depende del revaporizado de
