@@ -1,0 +1,159 @@
+{
+  "schema_version": "dynamic-pressure-network/v2",
+  "case_id": "network_flash_tank",
+  "title": "Purga del domo a un tanque flash con venteo y drenaje",
+  "provenance": {
+    "classification": "analytical_limit",
+    "source": "Caso propio; referencia independiente con IAPWS-IF97 (steam_tables.py) y las leyes de elemento.",
+    "notes": "Dos recipientes bifásicos: la purga de líquido saturado del domo se evapora en parte en el tanque flash. Comprobación de conservación de masa y energía con libro mayor global, balance de uniones y leyes de elemento recalculadas desde la salida; escalón de apertura de la purga."
+  },
+  "gravity_m_s2": 9.80665,
+  "vessels": [
+    {
+      "id": "drum",
+      "volume_m3": 10.0,
+      "metal_mass_kg": 5000.0,
+      "metal_cp_J_kg_K": 500.0,
+      "level_area_m2": 4.0,
+      "bottom_elevation_m": 10.0,
+      "heat_W": 11000000.0,
+      "initial": {
+        "regime": "two_phase",
+        "pressure_Pa": 5500000.0,
+        "liquid_volume_m3": 5.0
+      },
+      "min_pressure_Pa": 1000000.0,
+      "max_pressure_Pa": 12000000.0,
+      "min_liquid_volume_m3": 0.5,
+      "max_liquid_volume_m3": 9.5
+    },
+    {
+      "id": "flash",
+      "volume_m3": 2.0,
+      "metal_mass_kg": 0.0,
+      "metal_cp_J_kg_K": 0.0,
+      "level_area_m2": 1.0,
+      "bottom_elevation_m": 0.0,
+      "heat_W": 0.0,
+      "initial": {
+        "regime": "two_phase",
+        "pressure_Pa": 500000.0,
+        "liquid_volume_m3": 0.5
+      },
+      "min_pressure_Pa": 476000.0,
+      "max_pressure_Pa": 30000000.0,
+      "min_liquid_volume_m3": 0.02,
+      "max_liquid_volume_m3": 1.98
+    }
+  ],
+  "junctions": [
+    {
+      "id": "discharge",
+      "elevation_m": 0.0
+    }
+  ],
+  "boundaries": [
+    {
+      "id": "feedwater",
+      "phase": "liquid",
+      "elevation_m": 0.0,
+      "pressure_Pa": 1000000.0,
+      "temperature_K": 420.0
+    },
+    {
+      "id": "header",
+      "phase": "vapor",
+      "elevation_m": 12.5,
+      "pressure_Pa": 5300000.0,
+      "temperature_K": 560.0
+    },
+    {
+      "id": "lp_header",
+      "phase": "vapor",
+      "elevation_m": 2.0,
+      "pressure_Pa": 475000.0,
+      "temperature_K": 450.0
+    },
+    {
+      "id": "condensate",
+      "phase": "liquid",
+      "elevation_m": -3.0,
+      "pressure_Pa": 100000.0,
+      "temperature_K": 340.0
+    }
+  ],
+  "elements": [
+    {
+      "id": "feed_pump",
+      "kind": "pump",
+      "source": "feedwater",
+      "target": "discharge",
+      "shutoff_head_m": 900.0,
+      "curve_coefficient_s2_m5": 11835000.0,
+      "speed_fraction": 1.0,
+      "max_flow_m3_s": 1.0
+    },
+    {
+      "id": "feed_valve",
+      "kind": "valve",
+      "source": "discharge",
+      "target": "drum.bottom",
+      "kv_m3_h": 40.0,
+      "opening": 1.0
+    },
+    {
+      "id": "steam_valve",
+      "kind": "valve",
+      "source": "drum.top",
+      "target": "header",
+      "kv_m3_h": 50.0,
+      "opening": 1.0
+    },
+    {
+      "id": "blowdown",
+      "kind": "valve",
+      "source": "drum.bottom",
+      "target": "flash.bottom",
+      "kv_m3_h": 3.0,
+      "opening": 1.0
+    },
+    {
+      "id": "flash_vent",
+      "kind": "valve",
+      "source": "flash.top",
+      "target": "lp_header",
+      "kv_m3_h": 200.0,
+      "opening": 1.0
+    },
+    {
+      "id": "flash_drain",
+      "kind": "valve",
+      "source": "flash.bottom",
+      "target": "condensate",
+      "kv_m3_h": 2.0,
+      "opening": 0.5
+    }
+  ],
+  "simulation": {
+    "duration_s": 200.0,
+    "output_interval_s": 5.0,
+    "max_step_s": 5.0,
+    "rtol": 1e-10,
+    "atol_kg": 1e-06,
+    "atol_J": 1.0,
+    "method": "BDF",
+    "min_junction_pressure_Pa": 1000.0
+  },
+  "events": [
+    {
+      "time_s": 100.0,
+      "changes": {
+        "elements": {
+          "blowdown": {
+            "opening": 0.5
+          }
+        }
+      }
+    }
+  ]
+}
