@@ -446,7 +446,13 @@ que los propios documentos dejaron escritos:
   `utility_reservoir_temperature_K`), con verdad sintética por exponencial
   matricial independiente. Diseño del ensayo revisado tras ver resultados y
   documentado (regla σ prevista ≤ umbral/3; casos informativos 15 W/K y
-  arranque 0,7). Falta: el diálogo Qt sigue bloqueando v3.
+  arranque 0,7). El diálogo Qt que seguía bloqueando v3 se resolvió en C1b.
+  - [x] ✅ 2026-12-25 C1b El diálogo Qt de calibración y el piloto aceptan
+    `dynamic-tank/v3`: demostración v3, alcance del circuito en la vista del
+    estudio, etiquetas en español y rechazos propios de v3 explicados con el
+    detalle técnico original; ajuste real en el hilo del diálogo
+    (40,12 W/K; 0,9015) y caso v3 exportado. Gate de calibración idéntico.
+    Capturas `docs/capturas/C1b_*` (PR #209).
 - [ ] C2 Cerrar el hito del intercambiador: reproducir **un caso publicado
   completo** (mismas ecuaciones, propiedades, inicialización y
   perturbaciones), no una adaptación.
