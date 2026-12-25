@@ -1,5 +1,9 @@
 """Qt workbench for explicit calibration and held-out experiment assessment.
 
+Accepts the same studies as ``calibrate_study``: tank cases ``dynamic-tank/v1``
+and ``v2`` and the finite thermal loop ``dynamic-tank/v3`` (C1b).  Loader
+rejections that concern v3 are explained in Spanish next to the original text.
+
 Only the worker runs the numerical fit. Results are exported deliberately, never
 applied to the open pilot. A converged fit and met thresholds are not evidence
 that a synthetic dataset, an instrument or a plant model is experimentally valid.
@@ -28,7 +32,11 @@ _PARAMETER_LABELS = {
     "wall.ua_jacket_W_K": "UA camisa–pared",
     "wall.ua_ambient_W_K": "UA pared–ambiente",
     "wall.heat_capacity_J_K": "Capacidad térmica de pared",
+    "utility_loop.ua_ambient_W_K": "UA depósito de servicio–ambiente",
+    "utility_loop.heater_efficiency": "Eficiencia térmica del calentador",
 }
+# PARAMETER_UNITS writes "1" for dimensionless values; spell it out on screen.
+_UNIT_LABELS = {"1": "adimensional"}
 _VARIABLE_LABELS = {
     "tank_temperature_K": "Temperatura física del tanque",
     "jacket_temperature_K": "Temperatura física de camisa",
@@ -36,7 +44,59 @@ _VARIABLE_LABELS = {
     "tank_indicated_temperature_K": "Temperatura indicada del tanque",
     "wall_indicated_temperature_K": "Temperatura indicada de pared",
     "jacket_indicated_temperature_K": "Temperatura indicada de camisa",
+    "utility_reservoir_temperature_K": "Temperatura física del depósito de servicio (= suministro)",
 }
+_SCHEMA_LABELS = {
+    "dynamic-tank/v1": "tanque con suministro prescrito y sensores ideales (dynamic-tank/v1)",
+    "dynamic-tank/v2": "tanque con instrumentación explícita (dynamic-tank/v2)",
+    "dynamic-tank/v3": "circuito térmico finito con depósito y calentador (dynamic-tank/v3)",
+}
+_THERMAL_LOOP_SCHEMA = "dynamic-tank/v3"
+_EXAMPLES = Path(__file__).resolve().parent / "data" / "calibration_examples"
+# Loader rejections tied to the thermal loop, matched by a stable fragment of
+# the English message from dynamic_study.load_study.  The original text stays
+# visible as technical detail; unmatched errors are shown unchanged.
+_REJECTION_HINTS = (
+    ("utility_loop parameters require dynamic-tank/v3",
+     "Los parámetros del circuito de servicio (UA del depósito y eficiencia del "
+     "calentador) solo existen en casos dynamic-tank/v3. Estos ensayos usan un "
+     "suministro prescrito: ajuste parámetros de pared o use casos v3."),
+    ("Reservoir/supply temperature observations require",
+     "La temperatura del depósito de servicio solo se observa en casos "
+     "dynamic-tank/v3. En v1 y v2 el suministro es una entrada prescrita, no un estado."),
+    ("cannot mix case schemas",
+     "Un estudio no mezcla esquemas de caso: todos los ensayos deben ser v3, "
+     "o todos v2, o todos v1, porque describen un mismo modelo de equipo."),
+    ("observables: select explicit",
+     "Observable no admitido. Se aceptan las temperaturas físicas de tanque, pared "
+     "y camisa, sus lecturas indicadas (v2 y v3) y, solo en v3, "
+     "utility_reservoir_temperature_K. En v3 el suministro es el mismo depósito: "
+     "utility_supply_temperature_K no se acepta para no contar dos veces un estado."),
+    ("unsupported thermal parameter",
+     "Parámetro no calibrable. Se ajustan UA y capacidad de pared y, solo en v3, "
+     "UA del depósito de servicio y eficiencia del calentador. Masa del depósito, "
+     "potencia máxima del calentador, curva de bomba, resistencias, fracción de "
+     "pérdidas de bomba e instrumentación son entradas declaradas fijas."),
+    ("heater efficiency bounds must lie in (0, 1]",
+     "Los límites de la eficiencia del calentador deben quedar dentro de (0, 1]."),
+    ("disable the PI",
+     "El ajuste exige el PI deshabilitado y las entradas registradas como escalones "
+     "en events (en v3 también potencia del calentador y velocidad de bomba)."),
+    ("fixed physical properties must describe the same equipment",
+     "Todos los ensayos deben describir el mismo equipo. En v3 eso incluye el "
+     "circuito de servicio salvo su temperatura inicial; la velocidad de bomba es "
+     "una entrada del ensayo."),
+)
+
+
+def _rejection_hint(message):
+    """Spanish explanation for a known v3-related loader rejection, or None."""
+    text = str(message)
+    return next((hint for fragment, hint in _REJECTION_HINTS if fragment in text), None)
+
+
+def _unit_text(unit):
+    return _UNIT_LABELS.get(unit, unit)
 _ROLE_LABELS = {"calibration": "Ajuste", "validation": "Validación reservada"}
 
 
@@ -109,7 +169,7 @@ class DynamicCalibrationDialog(QDialog):
         pfd_fonts.load_all()
         if pfd_fonts.available():
             self.setFont(QFont(pfd_fonts.SANS, 10))
-        self.setWindowTitle("Calibración del tanque con ensayos")
+        self.setWindowTitle("Calibración con ensayos: tanque y circuito térmico")
         self.resize(1200, 780)
         self.setMinimumSize(900, 580)
 
@@ -122,17 +182,25 @@ class DynamicCalibrationDialog(QDialog):
         hint = QLabel(
             "Se ajustan parámetros térmicos con los ensayos de ajuste y se evalúan "
             "con ensayos reservados. Cada ensayo contiene sus condiciones y "
-            "perturbaciones prescritas. Los CSV usan segundos y kelvin.")
+            "perturbaciones prescritas. Los CSV usan segundos y kelvin. Se admiten "
+            "casos del tanque (v1, v2) y del circuito térmico finito (v3), sin mezclarlos.")
         hint.setWordWrap(True)
         layout.addWidget(hint)
 
         open_row = QHBoxLayout()
         self.open_button = QPushButton("Abrir estudio JSON…")
         self.open_button.clicked.connect(self._open_study)
-        self.example_button = QPushButton("Abrir demostración sintética")
+        self.example_button = QPushButton("Demostración sintética: tanque (v1)")
         self.example_button.clicked.connect(self._open_example)
+        self.thermal_loop_example_button = QPushButton(
+            "Demostración sintética: circuito térmico (v3)")
+        self.thermal_loop_example_button.setToolTip(
+            "Ajusta UA del depósito de servicio y eficiencia del calentador con dos "
+            "ensayos y reserva un enfriamiento. Datos sintéticos, no mediciones.")
+        self.thermal_loop_example_button.clicked.connect(self._open_thermal_loop_example)
         open_row.addWidget(self.open_button)
         open_row.addWidget(self.example_button)
+        open_row.addWidget(self.thermal_loop_example_button)
         open_row.addStretch()
         layout.addLayout(open_row)
         self.path_label = QLabel("Sin estudio cargado.")
@@ -186,7 +254,7 @@ class DynamicCalibrationDialog(QDialog):
         export_row.addWidget(self.export_case_button)
         layout.addLayout(export_row)
         export_note = QLabel(
-            "Las exportaciones no modifican los archivos de entrada ni el tanque abierto. "
+            "Las exportaciones no modifican los archivos de entrada ni el caso abierto en el piloto. "
             "Revise los diagnósticos antes de utilizar un caso ajustado.")
         export_note.setWordWrap(True)
         layout.addWidget(export_note)
@@ -289,13 +357,17 @@ class DynamicCalibrationDialog(QDialog):
                 f"error absoluto máximo ≤ {_number_text(values['max_validation_abs_error_K'])} K.</li>")
         params = []
         for item in study["parameters"]:
-            unit = PARAMETER_UNITS[item["path"]]
+            unit = _unit_text(PARAMETER_UNITS[item["path"]])
             params.append(
                 f"<li>{esc(_PARAMETER_LABELS.get(item['path'], item['path']))}: "
                 f"inicial {_number_text(item['initial'])} {esc(unit)}; "
                 f"límites {_number_text(item['lower'])}–{_number_text(item['upper'])} {esc(unit)}.</li>")
+        schema = self._case_schema()
+        model_html = (f"<p>Modelo de los casos: {esc(_SCHEMA_LABELS.get(schema, schema or 'sin declarar'))}.</p>"
+                      + (self._thermal_loop_scope_html() if schema == _THERMAL_LOOP_SCHEMA else ""))
         self.study_view.setHtml(
             f"<h3>{esc(study['study_id'])}</h3><p>Equipo declarado: {esc(study['equipment_id'])}</p>"
+            + model_html +
             "<p>Los ensayos reservados no participan en el ajuste. Su independencia "
             "experimental y las condiciones de los instrumentos deben comprobarse aparte.</p>"
             "<table cellpadding='5' border='1'><tr><th>Ensayo</th><th>Uso</th><th>Origen</th>"
@@ -308,9 +380,38 @@ class DynamicCalibrationDialog(QDialog):
             f"<p>Presupuesto de evaluaciones del objetivo: {esc(study['options']['max_evaluations'])}.</p>"
             f"<p>Huella del estudio: {esc(study['provenance'].get('study_sha256', ''))}</p>")
 
+    def _case_schema(self):
+        if not self._study:
+            return None
+        schema = self._study.get("provenance", {}).get("case_schema_version")
+        if schema is None and self._study.get("experiments"):
+            schema = self._study["experiments"][0].get("case", {}).get("schema_version")
+        return schema
+
+    def _thermal_loop_scope_html(self):
+        """What a v3 study fits, what it keeps fixed and when it is identifiable."""
+        paths = {item["path"] for item in self._study["parameters"]}
+        efficiency = ("<li>La eficiencia del calentador solo es identificable si los ensayos "
+                      "de ajuste encienden y apagan el calentador; si no, el diagnóstico "
+                      "local da rango deficiente y la estimación no es utilizable.</li>"
+                      if "utility_loop.heater_efficiency" in paths else "")
+        return (
+            "<h3>Circuito térmico finito (v3)</h3><ul>"
+            "<li>Parámetros calibrables del circuito: UA del depósito de servicio y "
+            "eficiencia del calentador, además de los de pared.</li>"
+            "<li>Fijos declarados, no estimados: masa del depósito, potencia máxima del "
+            "calentador, curva de bomba, resistencias, fracción de pérdidas de bomba e "
+            "instrumentación.</li>"
+            "<li>La temperatura de suministro es el estado del depósito mezclado: se "
+            "observa solo como utility_reservoir_temperature_K.</li>"
+            + efficiency +
+            "<li>Potencia del calentador, válvula y velocidad de bomba son entradas "
+            "registradas del ensayo, con el PI deshabilitado.</li></ul>")
+
     def _set_busy(self, busy):
         self.open_button.setEnabled(not busy)
         self.example_button.setEnabled(not busy)
+        self.thermal_loop_example_button.setEnabled(not busy)
         self.run_button.setEnabled(not busy and self._study_path is not None)
         self.cancel_button.setEnabled(busy)
         self.export_report_button.setEnabled(not busy and self._result is not None)
@@ -421,7 +522,7 @@ class DynamicCalibrationDialog(QDialog):
         self.parameter_table.setRowCount(len(parameters))
         for row, item in enumerate(parameters):
             path = item.get("path", "")
-            cells = [_PARAMETER_LABELS.get(path, path), PARAMETER_UNITS.get(path, ""),
+            cells = [_PARAMETER_LABELS.get(path, path), _unit_text(PARAMETER_UNITS.get(path, "")),
                      *[_number_text(item.get(key)) for key in ("initial", "value", "lower", "upper")],
                      "Sí" if item.get("at_bound") else "No"]
             self._fill_row(self.parameter_table, row, cells)
@@ -489,8 +590,13 @@ class DynamicCalibrationDialog(QDialog):
 
     @Slot(str)
     def _task_failed(self, message):
-        self.status_label.setText(f"No se completó la tarea: {message}")
-        self.diagnostics_view.setPlainText(message)
+        hint = _rejection_hint(message)
+        if hint is None:
+            self.status_label.setText(f"No se completó la tarea: {message}")
+            self.diagnostics_view.setPlainText(message)
+        else:
+            self.status_label.setText(f"No se completó la tarea: {hint}")
+            self.diagnostics_view.setPlainText(f"{hint}\n\nDetalle técnico: {message}")
         self.tabs.setCurrentWidget(self.diagnostics_view)
 
     @Slot()
@@ -509,7 +615,10 @@ class DynamicCalibrationDialog(QDialog):
             self._load_path(path)
 
     def _open_example(self):
-        self._load_path(Path(__file__).resolve().parent / "data" / "calibration_examples" / "study.json")
+        self._load_path(_EXAMPLES / "study.json")
+
+    def _open_thermal_loop_example(self):
+        self._load_path(_EXAMPLES / "thermal_loop" / "study.json")
 
     def _load_path(self, path):
         if self._worker is not None:
@@ -582,7 +691,9 @@ class DynamicCalibrationDialog(QDialog):
             return
         item = self._export_cases[index]
         path, _ = QFileDialog.getSaveFileName(
-            self, "Guardar copia del caso ajustado", "tanque_ajustado.json", "JSON (*.json)")
+            self, "Guardar copia del caso ajustado",
+            "circuito_ajustado.json" if self._case_schema() == _THERMAL_LOOP_SCHEMA else "tanque_ajustado.json",
+            "JSON (*.json)")
         if path:
             try:
                 self._write_output(path, item["fitted_case"])
