@@ -159,12 +159,27 @@ def test_horno_con_servicio_fijado_por_el_usuario_se_respeta():
 
 # Hornos cuyo combustible ya está en opex_extras: quedan con
 # heat_source_locked y "" (patrón de #194) para no cobrarlo dos veces.
+# Karma (2026-12-25) decidió el choque con D11 (#234): en ethane_pfr,
+# ethylene_crk y glass el horno paga fuel_gas desde el duty y #234 quita la
+# fila de opex_extras.  cement sigue abierto (¿la fila es de FH-101 o del
+# calcinador R-101?) y conserva el bloqueo.
 HORNOS_CON_COMBUSTIBLE_DECLARADO = [
-    ("ethane_pfr", "F-101", "Gas natural (F-101 horno)"),
-    ("ethylene_crk", "F-101", "Gas natural (horno F-101)"),
-    ("glass", "F-GLASS horno de fusión", "Gas natural (horno)"),
     ("cement", "FH-101", "Combustible horno (coque + biomasa)"),
 ]
+
+
+@pytest.mark.parametrize("clave,horno", [
+    ("ethane_pfr", "F-101"),
+    ("ethylene_crk", "F-101"),
+    ("glass", "F-GLASS horno de fusión"),
+])
+def test_horno_D11_paga_combustible_desde_el_duty(clave, horno):
+    fs, _, summ = _resuelto(clave)
+    b = next(b for b in fs.blocks.values() if b.name == horno)
+    assert not b.heat_source_locked and not b.heat_source
+    assert summ[horno][1] == "fuel_gas"
+    assert summ[horno][3] == pytest.approx(
+        ep.utility_consumption("fuel_gas", b.duty))
 
 
 @pytest.mark.parametrize("clave,horno,extra", HORNOS_CON_COMBUSTIBLE_DECLARADO)

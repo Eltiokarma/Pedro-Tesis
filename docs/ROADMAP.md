@@ -573,9 +573,10 @@ que los propios documentos dejaron escritos:
   de 16 ejemplos.
   - [x] ✅ 2026-12-25 (PR #232) D13.1 Todo equipo de fuego directo paga `fuel_gas`
     (antes, vapor por su T media: talara F-101, 195 040 t/año de vapor HP).
-  - [x] ✅ 2026-12-25 (PR #232) D13.2 Sin doble cobro de combustible en ethane_pfr,
-    ethylene_crk, glass y cement (su combustible ya estaba en
-    `opex_extras`).
+  - [x] ✅ 2026-12-25 (PR #232) D13.2 Sin doble cobro de combustible en cement (su
+    combustible ya estaba en `opex_extras`). En ethane_pfr, ethylene_crk y
+    glass Karma decidió el choque a favor de D11 (#234): pagan desde el
+    duty y #234 quita la fila de `opex_extras`.
   - [x] ✅ 2026-12-25 (PR #232) D13.3 La torre CT-101 de `cooling` no paga su propia
     agua de enfriamiento.
   - [x] ✅ 2026-12-25 (PR #232) D13.4 Servicio factible: vapor con T_sat sobre la
@@ -678,8 +679,9 @@ Siguen abiertas:
   #194): todo
   equipo de fuego directo paga `fuel_gas` (talara F-101 deja de pagar
   195 040 t/año de vapor HP; servicios de talara 9,80 → 8,14 M USD/año),
-  cuatro hornos que ya declaraban su combustible en `opex_extras` dejan de
-  pagarlo dos veces (ethane_pfr, ethylene_crk, glass, cement) y la torre
+  cement deja de pagar dos veces su combustible (en ethane_pfr,
+  ethylene_crk y glass el choque con D11 se resolvió a favor de #234: el
+  horno paga desde el duty y #234 quita la fila de `opex_extras`) y la torre
   CT-101 de `cooling` deja de pagar su propia agua. Goldens sin cambio.
   Quedan para decidir: ¿el ×0,40 de integración térmica se aplica al
   combustible de calderas, de hornos o de ninguno (sin fuente en el

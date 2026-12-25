@@ -604,6 +604,15 @@ R-101 (reactor encamisado, 900 °C) sigue pagando `fuel_gas` por su T.
 Si esa fila era del calcinador y no de FH-101, el bloqueo va en R-101:
 queda como pregunta.
 
+**Decisión de Karma (2026-12-25): gana D11 (#234).** En ethane_pfr,
+ethylene_crk y glass se revierte el bloqueo: el horno vuelve a pagar
+`fuel_gas` desde su duty, como el resto, y la fila de `opex_extras` la
+quita #234. Mientras #234 no entre a `main`, esos tres ejemplos siguen con
+doble cobro (la fila automática más la de `opex_extras`); se resuelve al
+mergear #234. cement conserva el bloqueo porque su pregunta sigue abierta.
+En la tabla de abajo, las filas de ethane_pfr, ethylene_crk y glass
+muestran lo que hacía el commit `e917d08` antes de la decisión.
+
 ### Torre de enfriamiento (commit aparte)
 
 La torre CT-101 de `cooling` (duty −2 025,5 kW, T media 36,5 °C) caía en
