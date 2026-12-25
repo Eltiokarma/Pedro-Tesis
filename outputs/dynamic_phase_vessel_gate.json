@@ -1,0 +1,897 @@
+{
+  "schema_version": "dynamic-phase-vessel-verification/v1",
+  "success": true,
+  "data_kind": "synthetic_theoretical_verification",
+  "comparison_with_external_simulator_executed": false,
+  "experimental_validation": false,
+  "published_reproduction": false,
+  "checks": [
+    {
+      "name": "if97_saturation_identities",
+      "passed": true,
+      "reference": "h = u + p v en cada fase; igualdad de g = h - T s entre fases; Clapeyron dp_sat/dT = h_fg/(T v_fg) con la Ec. (30) derivada por diferencias centrales; T_sat(p_sat(T)) = T",
+      "note": "Gibbs y Clapeyron miden la consistencia propia de IF97 entre la región 4 y las regiones 1 y 2 (no son exactas en la formulación industrial); el modelo no usa Clapeyron, solo propiedades directas, así que no afecta a la conservación",
+      "tolerances": {
+        "enthalpy_identity_liquid": 1e-14,
+        "enthalpy_identity_vapor": 1e-14,
+        "gibbs_equality": 1e-05,
+        "clapeyron": 0.0002,
+        "tsat_psat_roundtrip_K": 1e-09
+      },
+      "worst": {
+        "enthalpy_identity_liquid": 1.775964848410087e-16,
+        "enthalpy_identity_vapor": 1.7833977716121323e-16,
+        "gibbs_equality": 5.060593516916356e-06,
+        "clapeyron": 0.0001354636925684836,
+        "tsat_psat_roundtrip_K": 1.3642420526593924e-12
+      },
+      "rows": [
+        {
+          "temperature_K": 300.0,
+          "enthalpy_identity_liquid": 1.4471439638768937e-16,
+          "enthalpy_identity_vapor": 1.7833977716121323e-16,
+          "gibbs_equality": 2.4238000386787926e-06,
+          "clapeyron": 8.86524276501021e-06,
+          "tsat_psat_roundtrip_K": 1.1368683772161603e-13
+        },
+        {
+          "temperature_K": 373.15,
+          "enthalpy_identity_liquid": 1.1821475152859504e-16,
+          "enthalpy_identity_vapor": 9.560399872625647e-17,
+          "gibbs_equality": 5.060593516916356e-06,
+          "clapeyron": 1.4165794640920723e-05,
+          "tsat_psat_roundtrip_K": 1.7053025658242404e-13
+        },
+        {
+          "temperature_K": 450.0,
+          "enthalpy_identity_liquid": 9.305034791345624e-17,
+          "enthalpy_identity_vapor": 2.0488469615980233e-17,
+          "gibbs_equality": 3.679832280004253e-06,
+          "clapeyron": 2.717664682458345e-05,
+          "tsat_psat_roundtrip_K": 3.410605131648481e-13
+        },
+        {
+          "temperature_K": 500.0,
+          "enthalpy_identity_liquid": 8.012559886656442e-17,
+          "enthalpy_identity_vapor": 7.098861140127712e-17,
+          "gibbs_equality": 1.6794221129967961e-06,
+          "clapeyron": 6.944397041549078e-05,
+          "tsat_psat_roundtrip_K": 2.2737367544323206e-13
+        },
+        {
+          "temperature_K": 550.0,
+          "enthalpy_identity_liquid": 1.775964848410087e-16,
+          "enthalpy_identity_vapor": 3.063488357191074e-17,
+          "gibbs_equality": 1.3531450946858327e-06,
+          "clapeyron": 4.590924676547117e-05,
+          "tsat_psat_roundtrip_K": 1.3642420526593924e-12
+        },
+        {
+          "temperature_K": 600.0,
+          "enthalpy_identity_liquid": 1.4633657373881704e-16,
+          "enthalpy_identity_vapor": 1.0613066540078165e-16,
+          "gibbs_equality": 3.382947314982076e-07,
+          "clapeyron": 0.0001354636925684836,
+          "tsat_psat_roundtrip_K": 6.821210263296962e-13
+        }
+      ]
+    },
+    {
+      "name": "closed_heating_dryout_exact",
+      "passed": true,
+      "reference": "U = U0 + Q t exacta; frontera cuando v_f(T) = v o v_g(T) = v (bisección en T con saturation_properties) y estado bifásico por bisección en p con properties_px",
+      "tolerances": {
+        "relative": 1e-10,
+        "conservation_relative": 1e-10
+      },
+      "expected_event": "dryout",
+      "reference_event": {
+        "time_s": 517.4604263372458,
+        "temperature_K": 553.4586641643567,
+        "pressure_Pa": 6446388.154628075
+      },
+      "errors": {
+        "event_time_relative": 8.788060453343546e-16,
+        "event_pressure_relative": 1.4447199769484114e-15,
+        "event_temperature_K": 4.547473508864641e-13,
+        "trajectory_pressure_relative": 4.15005809982578e-15,
+        "trajectory_quality": 6.217248937900877e-15
+      },
+      "run": {
+        "summary": {
+          "success": false,
+          "status": "limit",
+          "stop_reason": "if97_domain_temperature",
+          "final_time_s": 857.3088936420259,
+          "requested_duration_s": 1200.0,
+          "final_regime": "vapor",
+          "phase_changes": 1,
+          "samples": 37,
+          "rhs_evaluations": 92
+        },
+        "audit": {
+          "max_relative_residual": {
+            "mass": 0.0,
+            "energy": 2.838316417875745e-16
+          },
+          "phase_changes": [
+            {
+              "time_s": 517.4604263372463,
+              "event": "dryout",
+              "from": "two_phase",
+              "to": "vapor",
+              "pressure_Pa": 6446388.154628084,
+              "temperature_K": 553.4586641643572
+            }
+          ],
+          "scope": "vessel water and metal; feed, steam, drain and heat",
+          "evaluated_at": "reported_samples_and_segment_endpoints"
+        },
+        "events": [
+          {
+            "time_s": 517.4604263372463,
+            "kind": "phase_change",
+            "event": "dryout",
+            "from": "two_phase",
+            "to": "vapor"
+          },
+          {
+            "time_s": 857.3088936420259,
+            "kind": "terminal_limit",
+            "reason": "if97_domain_temperature"
+          }
+        ],
+        "diagnostics": [
+          "Parada terminal: if97_domain_temperature alcanzado en t = 857.308894 s."
+        ],
+        "configuration_sha256": "a93b4fddab8c1e101772931fc1ef104c8f5dbc37e0764269461edefc8bc9369c",
+        "solver_settings": {
+          "duration_s": 1200.0,
+          "output_interval_s": 25.0,
+          "max_step_s": 25.0,
+          "rtol": 1e-10,
+          "atol_kg": 1e-08,
+          "atol_J": 0.01,
+          "method": "BDF",
+          "min_pressure_Pa": 10000.0,
+          "max_pressure_Pa": 30000000.0,
+          "min_liquid_volume_m3": 0.0,
+          "max_liquid_volume_m3": 1.0
+        }
+      }
+    },
+    {
+      "name": "closed_heating_liquid_fill_exact",
+      "passed": true,
+      "reference": "U = U0 + Q t exacta; frontera cuando v_f(T) = v o v_g(T) = v (bisección en T con saturation_properties) y estado bifásico por bisección en p con properties_px",
+      "tolerances": {
+        "relative": 1e-10,
+        "conservation_relative": 1e-10
+      },
+      "expected_event": "vapor_disappears",
+      "reference_event": {
+        "time_s": 2270.180053673607,
+        "temperature_K": 593.317758816355,
+        "pressure_Pa": 11308943.61642568
+      },
+      "errors": {
+        "event_time_relative": 0.0,
+        "event_pressure_relative": 1.3472909440081616e-13,
+        "event_temperature_K": 1.1368683772161603e-12,
+        "trajectory_pressure_relative": 1.496063761325214e-14,
+        "trajectory_quality": 5.969075060618945e-16
+      },
+      "run": {
+        "summary": {
+          "success": false,
+          "status": "limit",
+          "stop_reason": "if97_domain_temperature",
+          "final_time_s": 2567.618903896493,
+          "requested_duration_s": 3000.0,
+          "final_regime": "liquid",
+          "phase_changes": 1,
+          "samples": 54,
+          "rhs_evaluations": 114
+        },
+        "audit": {
+          "max_relative_residual": {
+            "mass": 0.0,
+            "energy": 4.674451704577199e-16
+          },
+          "phase_changes": [
+            {
+              "time_s": 2270.180053673607,
+              "event": "vapor_disappears",
+              "from": "two_phase",
+              "to": "liquid",
+              "pressure_Pa": 11308943.616427204,
+              "temperature_K": 593.3177588163561
+            }
+          ],
+          "scope": "vessel water and metal; feed, steam, drain and heat",
+          "evaluated_at": "reported_samples_and_segment_endpoints"
+        },
+        "events": [
+          {
+            "time_s": 2270.180053673607,
+            "kind": "phase_change",
+            "event": "vapor_disappears",
+            "from": "two_phase",
+            "to": "liquid"
+          },
+          {
+            "time_s": 2567.618903896493,
+            "kind": "terminal_limit",
+            "reason": "if97_domain_temperature"
+          }
+        ],
+        "diagnostics": [
+          "Parada terminal: if97_domain_temperature alcanzado en t = 2567.6189 s."
+        ],
+        "configuration_sha256": "6eac509f80265845790446a2e3c301104ba84f27a6eaae3288d7ffe7867bbc85",
+        "solver_settings": {
+          "duration_s": 3000.0,
+          "output_interval_s": 50.0,
+          "max_step_s": 50.0,
+          "rtol": 1e-10,
+          "atol_kg": 1e-08,
+          "atol_J": 0.01,
+          "method": "BDF",
+          "min_pressure_Pa": 10000.0,
+          "max_pressure_Pa": 40000000.0,
+          "min_liquid_volume_m3": 0.0,
+          "max_liquid_volume_m3": 1.0
+        }
+      }
+    },
+    {
+      "name": "closed_cooling_condensation_exact",
+      "passed": true,
+      "reference": "U = U0 + Q t exacta; frontera cuando v_f(T) = v o v_g(T) = v (bisección en T con saturation_properties) y estado bifásico por bisección en p con properties_px",
+      "tolerances": {
+        "relative": 1e-10,
+        "conservation_relative": 1e-10
+      },
+      "expected_event": "condensation_starts",
+      "reference_event": {
+        "time_s": 489.95980898774883,
+        "temperature_K": 438.3466735057255,
+        "pressure_Pa": 704243.4946821316
+      },
+      "errors": {
+        "event_time_relative": 4.640659729070092e-16,
+        "event_pressure_relative": 4.959164949595177e-16,
+        "event_temperature_K": 5.684341886080802e-14,
+        "trajectory_pressure_relative": 4.41022318523597e-15,
+        "trajectory_quality": 2.886579864025407e-15
+      },
+      "run": {
+        "summary": {
+          "success": true,
+          "status": "ok",
+          "stop_reason": "completed",
+          "final_time_s": 3000.0,
+          "requested_duration_s": 3000.0,
+          "final_regime": "two_phase",
+          "phase_changes": 1,
+          "samples": 62,
+          "rhs_evaluations": 132
+        },
+        "audit": {
+          "max_relative_residual": {
+            "mass": 0.0,
+            "energy": 1.9470287765126498e-16
+          },
+          "phase_changes": [
+            {
+              "time_s": 489.9598089877486,
+              "event": "condensation_starts",
+              "from": "vapor",
+              "to": "two_phase",
+              "pressure_Pa": 704243.4946821319,
+              "temperature_K": 438.34667350572556
+            }
+          ],
+          "scope": "vessel water and metal; feed, steam, drain and heat",
+          "evaluated_at": "reported_samples_and_segment_endpoints"
+        },
+        "events": [
+          {
+            "time_s": 489.9598089877486,
+            "kind": "phase_change",
+            "event": "condensation_starts",
+            "from": "vapor",
+            "to": "two_phase"
+          }
+        ],
+        "diagnostics": [],
+        "configuration_sha256": "a4141fa6689a9e1261d4732880ed93522d0d4871da0e8163c96d055a70b7cb99",
+        "solver_settings": {
+          "duration_s": 3000.0,
+          "output_interval_s": 50.0,
+          "max_step_s": 50.0,
+          "rtol": 1e-10,
+          "atol_kg": 1e-08,
+          "atol_J": 0.01,
+          "method": "BDF",
+          "min_pressure_Pa": 10000.0,
+          "max_pressure_Pa": 30000000.0,
+          "min_liquid_volume_m3": 0.0,
+          "max_liquid_volume_m3": 1.0
+        }
+      }
+    },
+    {
+      "name": "liquid_drain_vapor_appears",
+      "passed": true,
+      "reference": "en el evento, el estado bifásico y el de líquido comprimido calculados desde el mismo (M, U) coinciden (título 0, misma p y T); M(t) = M0 - m t exacta",
+      "tolerances": {
+        "quality": 1e-09,
+        "pressure_relative": 1e-07,
+        "temperature_K": 1e-06
+      },
+      "errors": {
+        "quality_at_event": 1.0360784037193055e-18,
+        "pressure_jump_relative": 1.4639567963745476e-13,
+        "temperature_jump_K": 1.1368683772161603e-13,
+        "mass_vs_exact_relative": 0.0
+      },
+      "run": {
+        "summary": {
+          "success": true,
+          "status": "ok",
+          "stop_reason": "completed",
+          "final_time_s": 200.0,
+          "requested_duration_s": 200.0,
+          "final_regime": "two_phase",
+          "phase_changes": 1,
+          "samples": 42,
+          "rhs_evaluations": 188
+        },
+        "audit": {
+          "max_relative_residual": {
+            "mass": 2.5461983187328123e-16,
+            "energy": 9.779562382346359e-16
+          },
+          "phase_changes": [
+            {
+              "time_s": 4.127797531652725,
+              "event": "vapor_appears",
+              "from": "liquid",
+              "to": "two_phase",
+              "pressure_Pa": 920058.0760807031,
+              "temperature_K": 449.4467523651165
+            }
+          ],
+          "scope": "vessel water and metal; feed, steam, drain and heat",
+          "evaluated_at": "reported_samples_and_segment_endpoints"
+        },
+        "events": [
+          {
+            "time_s": 4.127797531652725,
+            "kind": "phase_change",
+            "event": "vapor_appears",
+            "from": "liquid",
+            "to": "two_phase"
+          }
+        ],
+        "diagnostics": [],
+        "configuration_sha256": "43669e7376e678b9e9553b90e9b753fc712e3ff903810e08d585f325d4a508e0",
+        "solver_settings": {
+          "duration_s": 200.0,
+          "output_interval_s": 5.0,
+          "max_step_s": 5.0,
+          "rtol": 1e-10,
+          "atol_kg": 1e-08,
+          "atol_J": 0.001,
+          "method": "BDF",
+          "min_pressure_Pa": 10000.0,
+          "max_pressure_Pa": 30000000.0,
+          "min_liquid_volume_m3": 0.05,
+          "max_liquid_volume_m3": 1.0
+        }
+      }
+    },
+    {
+      "name": "adiabatic_venting_flash",
+      "passed": true,
+      "reference": "balance entálpico dU = h_g dM integrado con T como variable independiente (masas de líquido y vapor; derivadas por diferencias centrales de IF97, Radau rtol 1e-12)",
+      "tolerances": {
+        "relative": 1e-07,
+        "conservation_relative": 1e-10
+      },
+      "errors": {
+        "pressure_relative": 6.671375850981841e-09,
+        "liquid_volume_m3": 1.6087930987396248e-10,
+        "flashed_mass_relative": 9.504766048154645e-11
+      },
+      "flash": {
+        "vented_mass_kg": 242.3784976072428,
+        "flashed_mass_kg_model": 209.64584184143268,
+        "flashed_mass_kg_reference": 209.64584182150634,
+        "flashed_fraction_of_vented": 0.8649523117402212,
+        "final_pressure_Pa": 499999.9999999999
+      },
+      "run": {
+        "summary": {
+          "success": false,
+          "status": "limit",
+          "stop_reason": "minimum_pressure",
+          "final_time_s": 242.3784976072428,
+          "requested_duration_s": 300.0,
+          "final_regime": "two_phase",
+          "phase_changes": 0,
+          "samples": 26,
+          "rhs_evaluations": 146
+        },
+        "audit": {
+          "max_relative_residual": {
+            "mass": 5.858279650255587e-16,
+            "energy": 8.724184364372934e-16
+          },
+          "phase_changes": [],
+          "scope": "vessel water and metal; feed, steam, drain and heat",
+          "evaluated_at": "reported_samples_and_segment_endpoints"
+        },
+        "events": [
+          {
+            "time_s": 242.3784976072428,
+            "kind": "terminal_limit",
+            "reason": "minimum_pressure"
+          }
+        ],
+        "diagnostics": [
+          "Parada terminal: minimum_pressure alcanzado en t = 242.378498 s."
+        ],
+        "configuration_sha256": "aa70ab98e5f5a30caab92d07e48ba815a034c474d4ab2c30fc0b1e1638f5d11d",
+        "solver_settings": {
+          "duration_s": 300.0,
+          "output_interval_s": 10.0,
+          "max_step_s": 10.0,
+          "rtol": 1e-10,
+          "atol_kg": 1e-08,
+          "atol_J": 0.01,
+          "method": "BDF",
+          "min_pressure_Pa": 500000.0,
+          "max_pressure_Pa": 30000000.0,
+          "min_liquid_volume_m3": 0.05,
+          "max_liquid_volume_m3": 1.95
+        }
+      }
+    },
+    {
+      "name": "astrom_bell_drum_balances",
+      "passed": true,
+      "classification": "documented_adaptation",
+      "reference": "ecuaciones (V_w, p) del modelo simple de Åström y Bell (2000) con coeficientes e_ij de IF97 por diferencias centrales, Radau rtol 1e-11; régimen estacionario por balance",
+      "tolerances": {
+        "pressure_relative": 1e-08,
+        "water_volume_m3": 1e-06,
+        "steady_drift_relative": 1e-12,
+        "initial_slope_relative": 0.05
+      },
+      "errors": {
+        "pressure_relative": 1.4513813548798025e-10,
+        "water_volume_m3": 1.2618954770005075e-09
+      },
+      "steady_drift_relative": 0.0,
+      "initial_slope": {
+        "reference_dp_dt_Pa_s": -2243.238567597125,
+        "reference_dVw_dt_m3_s": -0.010089626907939617,
+        "model_secant_dp_dt_Pa_s": -2244.275443330407
+      },
+      "pressure_drop_Pa": 666696.2443621773,
+      "provenance": {
+        "classification": "documented_adaptation",
+        "source": "Åström, K. J.; Bell, R. D. (2000). Drum-boiler dynamics. Automatica 36(3), 363-378, modelo de segundo orden (balances globales).",
+        "notes": "Adaptación documentada; volumen total 88 m3, metal 300 t y c_p 550 J/(kg K) transcritos sin la fuente a mano: cotejo pendiente. Presión de 8,5 MPa, 57 m3 de agua, 50 kg/s, agua de alimentación a 515 K y escalón de +10 % en el vapor a t = 10 s son escenario propio. Nivel = volumen de agua / 20 m2 (sin la geometría ni el «swell» del artículo)."
+      },
+      "run": {
+        "summary": {
+          "success": true,
+          "status": "ok",
+          "stop_reason": "completed",
+          "final_time_s": 300.0,
+          "requested_duration_s": 300.0,
+          "final_regime": "two_phase",
+          "phase_changes": 0,
+          "samples": 61,
+          "rhs_evaluations": 195
+        },
+        "audit": {
+          "max_relative_residual": {
+            "mass": 1.7370757654811397e-16,
+            "energy": 3.9195677632300607e-16
+          },
+          "phase_changes": [],
+          "scope": "vessel water and metal; feed, steam, drain and heat",
+          "evaluated_at": "reported_samples_and_segment_endpoints"
+        },
+        "events": [
+          {
+            "time_s": 10.0,
+            "kind": "input_change",
+            "changes": {
+              "steam_mass_flow_kg_s": 55.00000000000001
+            }
+          }
+        ],
+        "diagnostics": [],
+        "configuration_sha256": "177ec790c1ad374f17fd0f30d9e194de5dd2b5d7f586de22af89a6656cf4e87e",
+        "solver_settings": {
+          "duration_s": 300.0,
+          "output_interval_s": 5.0,
+          "max_step_s": 5.0,
+          "rtol": 1e-10,
+          "atol_kg": 1e-06,
+          "atol_J": 1.0,
+          "method": "BDF",
+          "min_pressure_Pa": 1000000.0,
+          "max_pressure_Pa": 15000000.0,
+          "min_liquid_volume_m3": 20.0,
+          "max_liquid_volume_m3": 80.0
+        }
+      }
+    },
+    {
+      "name": "invalid_specifications_rejected",
+      "passed": true,
+      "cases": [
+        {
+          "case": "alimentación no subenfriada",
+          "rejected": true,
+          "message": "Agua de alimentación no subenfriada: p_alim debe superar p_sat(T_alim)."
+        },
+        {
+          "case": "líquido inicial fuera de la región 1",
+          "rejected": true,
+          "message": "initial: (p, T) no está en la región IF97 de liquid."
+        },
+        {
+          "case": "vapor inicial fuera de la región 2",
+          "rejected": true,
+          "message": "initial: (p, T) no está en la región IF97 de vapor."
+        },
+        {
+          "case": "recipiente sin espacio de vapor declarado bifásico",
+          "rejected": true,
+          "message": "initial.liquid_volume_m3: debe quedar espacio de vapor (use regime liquid)."
+        },
+        {
+          "case": "campo desconocido",
+          "rejected": true,
+          "message": "vessel: faltan []; claves desconocidas ['swell']."
+        },
+        {
+          "case": "saturación sobre la región 3",
+          "rejected": true,
+          "message": "initial.pressure_Pa: valor fuera del dominio permitido."
+        }
+      ]
+    },
+    {
+      "name": "bdf_radau_and_refinement",
+      "passed": true,
+      "reference": "mismas referencias independientes; BDF y Radau con rtol 1e-6 frente a BDF rtol 1e-10",
+      "tolerances": {
+        "each_method_error": 0.0001,
+        "refinement_reduction": 5.0,
+        "refinement_floor": 1e-09
+      },
+      "cases": [
+        {
+          "case": "vented_drum",
+          "runs": [
+            {
+              "method": "BDF",
+              "error": 1.623817019600617e-06,
+              "conservation_ok": true,
+              "stop_reason": "minimum_pressure",
+              "summary": {
+                "success": false,
+                "status": "limit",
+                "stop_reason": "minimum_pressure",
+                "final_time_s": 242.37856874825235,
+                "requested_duration_s": 300.0,
+                "final_regime": "two_phase",
+                "phase_changes": 0,
+                "samples": 26,
+                "rhs_evaluations": 99
+              },
+              "audit": {
+                "max_relative_residual": {
+                  "mass": 2.9291398251277933e-16,
+                  "energy": 2.3264491638327827e-16
+                },
+                "phase_changes": [],
+                "scope": "vessel water and metal; feed, steam, drain and heat",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [
+                {
+                  "time_s": 242.37856874825235,
+                  "kind": "terminal_limit",
+                  "reason": "minimum_pressure"
+                }
+              ],
+              "diagnostics": [
+                "Parada terminal: minimum_pressure alcanzado en t = 242.378569 s."
+              ],
+              "configuration_sha256": "fc421b9fd282abcc8eb0ea44bd3c3d096af8248ec1d5e1a25b3d837044663856",
+              "solver_settings": {
+                "duration_s": 300.0,
+                "output_interval_s": 10.0,
+                "max_step_s": 10.0,
+                "rtol": 1e-06,
+                "atol_kg": 1e-08,
+                "atol_J": 0.01,
+                "method": "BDF",
+                "min_pressure_Pa": 500000.0,
+                "max_pressure_Pa": 30000000.0,
+                "min_liquid_volume_m3": 0.05,
+                "max_liquid_volume_m3": 1.95
+              }
+            },
+            {
+              "method": "Radau",
+              "error": 5.359302230789403e-09,
+              "conservation_ok": true,
+              "stop_reason": "minimum_pressure",
+              "summary": {
+                "success": false,
+                "status": "limit",
+                "stop_reason": "minimum_pressure",
+                "final_time_s": 242.37849734078222,
+                "requested_duration_s": 300.0,
+                "final_regime": "two_phase",
+                "phase_changes": 0,
+                "samples": 26,
+                "rhs_evaluations": 208
+              },
+              "audit": {
+                "max_relative_residual": {
+                  "mass": 3.6614247814097417e-17,
+                  "energy": 3.489673745749174e-16
+                },
+                "phase_changes": [],
+                "scope": "vessel water and metal; feed, steam, drain and heat",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [
+                {
+                  "time_s": 242.37849734078222,
+                  "kind": "terminal_limit",
+                  "reason": "minimum_pressure"
+                }
+              ],
+              "diagnostics": [
+                "Parada terminal: minimum_pressure alcanzado en t = 242.378497 s."
+              ],
+              "configuration_sha256": "789621cd9f78bfbc6625b877bde7117f4eeef73e7a68ad4fe9544cb5a22e8236",
+              "solver_settings": {
+                "duration_s": 300.0,
+                "output_interval_s": 10.0,
+                "max_step_s": 10.0,
+                "rtol": 1e-06,
+                "atol_kg": 1e-08,
+                "atol_J": 0.01,
+                "method": "Radau",
+                "min_pressure_Pa": 500000.0,
+                "max_pressure_Pa": 30000000.0,
+                "min_liquid_volume_m3": 0.05,
+                "max_liquid_volume_m3": 1.95
+              }
+            },
+            {
+              "method": "refined",
+              "error": 6.671375850981841e-09,
+              "conservation_ok": true,
+              "stop_reason": "minimum_pressure",
+              "summary": {
+                "success": false,
+                "status": "limit",
+                "stop_reason": "minimum_pressure",
+                "final_time_s": 242.3784976072428,
+                "requested_duration_s": 300.0,
+                "final_regime": "two_phase",
+                "phase_changes": 0,
+                "samples": 26,
+                "rhs_evaluations": 146
+              },
+              "audit": {
+                "max_relative_residual": {
+                  "mass": 5.858279650255587e-16,
+                  "energy": 8.724184364372934e-16
+                },
+                "phase_changes": [],
+                "scope": "vessel water and metal; feed, steam, drain and heat",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [
+                {
+                  "time_s": 242.3784976072428,
+                  "kind": "terminal_limit",
+                  "reason": "minimum_pressure"
+                }
+              ],
+              "diagnostics": [
+                "Parada terminal: minimum_pressure alcanzado en t = 242.378498 s."
+              ],
+              "configuration_sha256": "aa70ab98e5f5a30caab92d07e48ba815a034c474d4ab2c30fc0b1e1638f5d11d",
+              "solver_settings": {
+                "duration_s": 300.0,
+                "output_interval_s": 10.0,
+                "max_step_s": 10.0,
+                "rtol": 1e-10,
+                "atol_kg": 1e-08,
+                "atol_J": 0.01,
+                "method": "BDF",
+                "min_pressure_Pa": 500000.0,
+                "max_pressure_Pa": 30000000.0,
+                "min_liquid_volume_m3": 0.05,
+                "max_liquid_volume_m3": 1.95
+              }
+            }
+          ],
+          "refinement_ok": true
+        },
+        {
+          "case": "astrom_bell",
+          "runs": [
+            {
+              "method": "BDF",
+              "error": 9.631164120635704e-11,
+              "conservation_ok": true,
+              "stop_reason": "completed",
+              "summary": {
+                "success": true,
+                "status": "ok",
+                "stop_reason": "completed",
+                "final_time_s": 300.0,
+                "requested_duration_s": 300.0,
+                "final_regime": "two_phase",
+                "phase_changes": 0,
+                "samples": 61,
+                "rhs_evaluations": 189
+              },
+              "audit": {
+                "max_relative_residual": {
+                  "mass": 1.9447145596057072e-16,
+                  "energy": 4.854919161273598e-16
+                },
+                "phase_changes": [],
+                "scope": "vessel water and metal; feed, steam, drain and heat",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [
+                {
+                  "time_s": 10.0,
+                  "kind": "input_change",
+                  "changes": {
+                    "steam_mass_flow_kg_s": 55.00000000000001
+                  }
+                }
+              ],
+              "diagnostics": [],
+              "configuration_sha256": "084dd3ec07717b39d00bf750dd3511a7a323b6145154480335519a6ea6b06354",
+              "solver_settings": {
+                "duration_s": 300.0,
+                "output_interval_s": 5.0,
+                "max_step_s": 5.0,
+                "rtol": 1e-06,
+                "atol_kg": 1e-06,
+                "atol_J": 1.0,
+                "method": "BDF",
+                "min_pressure_Pa": 1000000.0,
+                "max_pressure_Pa": 15000000.0,
+                "min_liquid_volume_m3": 20.0,
+                "max_liquid_volume_m3": 80.0
+              }
+            },
+            {
+              "method": "Radau",
+              "error": 2.222792484723554e-12,
+              "conservation_ok": true,
+              "stop_reason": "completed",
+              "summary": {
+                "success": true,
+                "status": "ok",
+                "stop_reason": "completed",
+                "final_time_s": 300.0,
+                "requested_duration_s": 300.0,
+                "final_regime": "two_phase",
+                "phase_changes": 0,
+                "samples": 61,
+                "rhs_evaluations": 496
+              },
+              "audit": {
+                "max_relative_residual": {
+                  "mass": 1.7269470438165265e-16,
+                  "energy": 3.875027220466083e-16
+                },
+                "phase_changes": [],
+                "scope": "vessel water and metal; feed, steam, drain and heat",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [
+                {
+                  "time_s": 10.0,
+                  "kind": "input_change",
+                  "changes": {
+                    "steam_mass_flow_kg_s": 55.00000000000001
+                  }
+                }
+              ],
+              "diagnostics": [],
+              "configuration_sha256": "a1b10f34fe4954a4da56fe208cbfb07c7d7eb8e231932c1dbd7799605e12447e",
+              "solver_settings": {
+                "duration_s": 300.0,
+                "output_interval_s": 5.0,
+                "max_step_s": 5.0,
+                "rtol": 1e-06,
+                "atol_kg": 1e-06,
+                "atol_J": 1.0,
+                "method": "Radau",
+                "min_pressure_Pa": 1000000.0,
+                "max_pressure_Pa": 15000000.0,
+                "min_liquid_volume_m3": 20.0,
+                "max_liquid_volume_m3": 80.0
+              }
+            },
+            {
+              "method": "refined",
+              "error": 1.4513813548798025e-10,
+              "conservation_ok": true,
+              "stop_reason": "completed",
+              "summary": {
+                "success": true,
+                "status": "ok",
+                "stop_reason": "completed",
+                "final_time_s": 300.0,
+                "requested_duration_s": 300.0,
+                "final_regime": "two_phase",
+                "phase_changes": 0,
+                "samples": 61,
+                "rhs_evaluations": 195
+              },
+              "audit": {
+                "max_relative_residual": {
+                  "mass": 1.7370757654811397e-16,
+                  "energy": 3.9195677632300607e-16
+                },
+                "phase_changes": [],
+                "scope": "vessel water and metal; feed, steam, drain and heat",
+                "evaluated_at": "reported_samples_and_segment_endpoints"
+              },
+              "events": [
+                {
+                  "time_s": 10.0,
+                  "kind": "input_change",
+                  "changes": {
+                    "steam_mass_flow_kg_s": 55.00000000000001
+                  }
+                }
+              ],
+              "diagnostics": [],
+              "configuration_sha256": "177ec790c1ad374f17fd0f30d9e194de5dd2b5d7f586de22af89a6656cf4e87e",
+              "solver_settings": {
+                "duration_s": 300.0,
+                "output_interval_s": 5.0,
+                "max_step_s": 5.0,
+                "rtol": 1e-10,
+                "atol_kg": 1e-06,
+                "atol_J": 1.0,
+                "method": "BDF",
+                "min_pressure_Pa": 1000000.0,
+                "max_pressure_Pa": 15000000.0,
+                "min_liquid_volume_m3": 20.0,
+                "max_liquid_volume_m3": 80.0
+              }
+            }
+          ],
+          "refinement_ok": true
+        }
+      ]
+    }
+  ]
+}
