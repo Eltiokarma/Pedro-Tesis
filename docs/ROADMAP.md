@@ -547,7 +547,7 @@ que los propios documentos dejaron escritos:
   - [ ] D3.5 Decidir si `limestone` y `soap` (hoy `info`) deben avisar
     igual que lo hacía `quicklime` (pregunta en la sección 8).
     *Requiere: Karma.*
-  - [x] ✅ 2026-12-25 (PR #PRNUM) D3.6 Gases disueltos en el flash NRTL
+  - [x] ✅ 2026-12-25 (PR #223) D3.6 Gases disueltos en el flash NRTL
     (hallazgos 4 y 10 de la auditoría del solver): el CO₂ de `ethanol`
     V-101 (32 °C, sobre su Tc) se trataba con Raoult y Antoine extrapolado
     (K = 69). Ahora sigue la ley de Henry en agua (Sander 2015, `henry.py`):
