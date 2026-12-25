@@ -1592,6 +1592,9 @@ def steam_trap_text(block, fs) -> Optional[str]:
                     f"Napier:       W = 51,45·C·A·P₁ = {st['napier_kgh']:,.1f} "
                     f"kg/h  (d = {st['d_mm']:g} mm, C = {st['coef']:g}: "
                     f"supuestos)")
+            if st.get("demanda"):
+                lines.append("Demanda:      la fuga se toma del cabezal "
+                             "aguas arriba (entrada = W)")
             lines.append("Balance: masa Σin = Σout; Σ(ṁ·h) conservada "
                          "(isoentálpica, misma h del solver)")
         lines.append(f"Fuente: {_trap._FUENTE}")
@@ -1628,7 +1631,8 @@ def steam_trap_metrics(block, fs) -> Optional[dict]:
             {"key": "loss", "label": "Vapor perdido",
              "value": f"{st['perdida_kgh']:,.1f}", "unit": "kg/h",
              "state": "danger" if st["perdida_kgh"] > 0 else "auto",
-             "sub": "en el balance"},
+             "sub": ("tomado del cabezal" if st.get("demanda")
+                     else "en el balance")},
             {"key": "napier", "label": "Napier",
              "value": (f"{st['napier_kgh']:,.1f}" if st["fallada"]
                        and st["napier_kgh"] > 0 else "—"),
@@ -1878,7 +1882,10 @@ def economizer_text(block, fs) -> Optional[str]:
                 f"h agua:       {st['h_agua_in']:.1f} → {st['h_agua_out']:.1f} "
                 f"kJ/kg  (h_l a T_sat {st['T_sat']:.1f} °C: {st['h_l']:.1f})",
                 f"Aproximación: T_sat − T_agua,out = {st['approach']:.1f} K",
-                f"Rocío ácido:  límite declarado {st['dew']:.0f} °C",
+                ("Rocío agua:   " if st["dew_info"]["origen"] == "agua"
+                 else "Rocío ácido:  ")
+                + f"{st['dew']:.1f} °C — "
+                f"{st['dew_info']['detalle']}",
                 "Balance: Σ(ṁ·h) conservada (sin pérdidas, misma h del "
                 "solver)",
             ]
@@ -1887,6 +1894,14 @@ def economizer_text(block, fs) -> Optional[str]:
         return "\n".join(lines)
     except Exception:
         return None
+
+
+def _dew_sub(st) -> str:
+    """Rótulo corto del límite de rocío y su origen."""
+    o = st["dew_info"]["origen"]
+    nombre = {"agua": "rocío del agua", "acido": "rocío H₂SO₄",
+              "declarado": "rocío declarado"}.get(o, "rocío supuesto")
+    return f"{nombre} {st['dew']:.0f} °C (límite)"
 
 
 def economizer_metrics(block, fs) -> Optional[dict]:
@@ -1904,7 +1919,12 @@ def economizer_metrics(block, fs) -> Optional[dict]:
         status = [{"text": "Vaporizante" if hierve else "Sin ebullición",
                    "kind": "warn" if hierve else "accent"}]
         if acido:
-            status.append({"text": "Bajo rocío ácido", "kind": "warn"})
+            status.append({"text": ("Bajo rocío del agua"
+                                    if st["dew_info"]["origen"] == "agua"
+                                    else "Bajo rocío ácido"),
+                           "kind": "warn"})
+        if st["dew_info"]["supuesto"]:
+            status.append({"text": "Rocío supuesto", "kind": "warn"})
         metrics = [
             {"key": "Q", "label": "Calor recuperado",
              "value": f"{st['Q_kW']:,.1f}", "unit": "kW", "state": "auto",
@@ -1912,7 +1932,7 @@ def economizer_metrics(block, fs) -> Optional[dict]:
             {"key": "gas", "label": "Gas",
              "value": f"{st['T_gas_in']:.0f} → {st['T_gas_out']:.0f}",
              "unit": "°C", "state": "alert" if acido else "spec",
-             "sub": f"rocío ácido {st['dew']:.0f} °C (límite)"},
+             "sub": _dew_sub(st)},
             {"key": "agua", "label": "Agua",
              "value": f"{st['T_agua_in']:.0f} → {st['T_agua_out']:.1f}",
              "unit": "°C", "state": "alert" if hierve else "auto",
