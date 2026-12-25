@@ -219,4 +219,13 @@ resultado · qué quedó pendiente.
   `tracking_time_s` ignorado sin declarar en v3. Los núcleos de red,
   intercambiador, tanque e hidráulica, sin hallazgos; 4 puntos no confirmados ·
   gates y goldens sin cambios · pendiente: C7b.
+- 2026-12-25 · C1b (diálogo Qt de calibración con v3) · PR #209 · rama
+  `claude/zen-pasteur-83xy9y-c1b` · el piloto ya no bloquea «Calibrar con
+  ensayos…» con el circuito cerrado y el diálogo carga, ajusta y exporta
+  estudios `dynamic-tank/v3` (demostración v3, alcance del circuito, etiquetas
+  en español, 7 rechazos propios de v3 explicados con el detalle original);
+  ajuste real de la demostración en el hilo del diálogo: 40,12 W/K y 0,9015
+  (verdad sintética 40 W/K y 0,90); `gate_dynamic_calibration.py` idéntico;
+  capturas `docs/capturas/C1b_*` · pendiente: nada propio de C1b; los datos
+  siguen siendo sintéticos (caso límite analítico, sin validación experimental).
 - 2026-12-25 · B16 Lo escrito sobrevive al cambio de sección · PR #238 · rama `claude/keen-keller-9sos5i-ui-secciones` · el inspector de bloque guarda lo escrito como pendiente, sin tocar el modelo, hasta «Guardar»; prueba `tests/test_ui4_cambio_de_seccion.py` (falla en `main`, pasa aquí)
