@@ -1445,8 +1445,17 @@ class StreamInspectorPanel(QWidget):
         T_C = float(getattr(s, "temperature", 25.0) or 25.0)
         T_K = T_C + 273.15
         P_bar = float(getattr(s, "pressure_bar", 1.013) or 1.013)
-        phase = (getattr(s, "phase", "") or "liquid").lower()
+        phase = (getattr(s, "phase", "") or "").lower()
         vfrac = float(getattr(s, "vapor_fraction", 0.0) or 0.0)
+        if not phase:
+            # Sin fase rotulada: la misma fase inferida que usa el solver
+            # para la entalpía (auditoría del solver H1), no líquido.
+            import stream_enthalpy as _se_phase
+            try:
+                resolved = _se_phase.empty_phase_resolution(s)
+            except Exception:
+                resolved = None
+            phase, vfrac = (resolved[0], resolved[1]) if resolved else ("liquid", 0.0)
         mdot_kg_s = float(s.mass_flow or 0.0) * TM_TO_KG / SEC_PER_YEAR
 
         ND = ("n/d", "[sin datos en Capa 2]")
