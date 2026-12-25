@@ -2677,13 +2677,16 @@ def solve_columns(fs):
         # componentes en el feed
         full_comp = feed.composition
         if len(full_comp) > 2:
-            # Calcular α_i_to_HK para todos los componentes
+            # Calcular α_i_to_HK para todos los componentes.  γ de NRTL
+            # con fracciones MOLARES (D3.1; antes recibía las másicas).
+            # FH sigue en masa: dᵢ/bᵢ es el mismo en masa y en moles.
+            full_comp_mol = _mass_to_mol(full_comp)
             alphas = {}
             for comp in full_comp:
                 if comp == HK:
                     alphas[comp] = 1.0
                 else:
-                    a = _fug.relative_volatility(comp, HK, full_comp,
+                    a = _fug.relative_volatility(comp, HK, full_comp_mol,
                                                    T_feed_K, P_col_bar)
                     if a is not None:
                         alphas[comp] = a
@@ -2695,6 +2698,16 @@ def solve_columns(fs):
                             f"distribución de este componente puede ser "
                             f"incorrecta."
                         )
+            # Los α tienen que ser los mismos con que Fenske calculó N_min
+            # y Underwood R_min (promedio tope-fondo, D3.1).  Con α a
+            # T_feed, Hengstebeck no reproduce la spec de los claves: en
+            # `rxn_flash_col` el destilado salía con etanol/(etanol+agua)
+            # = 0,51 contra la spec de 0,85.
+            if res.get("alpha_avg"):
+                alphas[LK] = float(res["alpha_avg"])
+            for comp, a_fug in (res.get("alphas") or {}).items():
+                if comp in alphas and comp != HK:
+                    alphas[comp] = float(a_fug)
             fh = _fug.fenske_hengstebeck(alphas, full_comp,
                                             res["N_min"], LK, HK,
                                             b.column_x_D_LK, b.column_x_B_LK)

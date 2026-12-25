@@ -6,7 +6,7 @@ para diseño preliminar de columnas binarias y multicomponente.
 
 API:
     fenske(alpha_avg, x_D_LK, x_D_HK, x_B_LK, x_B_HK) → N_min
-    underwood(alphas, z, q, x_D)                       → (θ, R_min)
+    underwood(alphas, z, q, x_D, i_LK, i_HK)           → (θ, R_min)
     gilliland(N_min, R, R_min)                         → N
     kirkbride(alphas, x_F, x_D, x_B, N)                → N_feed (rectif)
 
@@ -64,90 +64,191 @@ def fenske(alpha_avg: float,
 # Underwood — Reflujo mínimo
 # ============================================================
 
+def _underwood_root(F, lo_pole: float, hi_pole: float) -> Optional[float]:
+    """Raíz de F(θ) en el intervalo abierto (lo_pole, hi_pole).
+
+    Entre dos polos consecutivos con zᵢ > 0, F va de −∞ (θ → lo_pole⁺) a
+    +∞ (θ → hi_pole⁻) y es estrictamente creciente
+    (dF/dθ = Σ αᵢzᵢ/(αᵢ−θ)² > 0): hay exactamente una raíz y la
+    bisección la encuentra sin salir del intervalo.
+    """
+    width = hi_pole - lo_pole
+    if width <= 0:
+        return None
+    # Margen relativo pequeño: suficiente para que el polo domine el signo.
+    for frac in (1e-9, 1e-7, 1e-5, 1e-3):
+        lo = lo_pole + frac * width
+        hi = hi_pole - frac * width
+        F_lo, F_hi = F(lo), F(hi)
+        if F_lo < 0 < F_hi:
+            break
+    else:
+        return None
+    for _ in range(200):
+        mid = 0.5 * (lo + hi)
+        Fm = F(mid)
+        if Fm == 0.0 or (hi - lo) < 1e-14 * max(1.0, abs(mid)):
+            return mid
+        if Fm < 0:
+            lo = mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi)
+
+
+def underwood_roots(alphas: List[float], z: List[float], q: float,
+                    alpha_LK: float, alpha_HK: float) -> List[float]:
+    """Todas las raíces θ de la primera ecuación de Underwood que caen
+    entre α_HK y α_LK, una por cada intervalo entre volatilidades
+    consecutivas (Underwood 1948; Seader, Henley y Roper, *Separation
+    Process Principles*, §9.3, caso de componentes que distribuyen).
+
+    Con claves adyacentes (ningún α entre α_HK y α_LK) devuelve una sola
+    raíz, α_HK < θ < α_LK.  Con m componentes intermedios devuelve m+1.
+    """
+    if alpha_LK <= alpha_HK:
+        return []
+    n = len(alphas)
+
+    def F(theta):
+        s = 0.0
+        for i in range(n):
+            d = alphas[i] - theta
+            if d == 0.0:
+                return float("inf")
+            s += alphas[i] * z[i] / d
+        return s - (1.0 - q)
+
+    poles = sorted({alphas[i] for i in range(n)
+                    if z[i] > 0 and alpha_HK - 1e-12 <= alphas[i] <= alpha_LK + 1e-12})
+    if len(poles) < 2:
+        return []
+    roots = []
+    for a_lo, a_hi in zip(poles[:-1], poles[1:]):
+        r = _underwood_root(F, a_lo, a_hi)
+        if r is None:
+            return []
+        roots.append(r)
+    return roots
+
+
 def underwood(alphas: List[float], z: List[float], q: float,
-              x_D: List[float]) -> Optional[Tuple[float, float]]:
-    """Reflujo mínimo por Underwood (multicomponente).
+              x_D: List[float],
+              i_LK: Optional[int] = None,
+              i_HK: Optional[int] = None) -> Optional[Tuple[float, float]]:
+    """Reflujo mínimo por Underwood (multicomponente), en base MOLAR.
 
-    Paso 1: encontrar raíz θ en α_HK < θ < α_LK que satisface:
-        Σᵢ (αᵢ · zᵢ) / (αᵢ - θ) = 1 - q
-
+    Paso 1: encontrar θ con α_HK < θ < α_LK que satisface
+        Σᵢ (αᵢ · zᵢ) / (αᵢ − θ) = 1 − q
     Paso 2: con θ, calcular R_min:
-        R_min + 1 = Σᵢ (αᵢ · x_D_i) / (αᵢ - θ)
+        R_min + 1 = Σᵢ (αᵢ · x_D,i) / (αᵢ − θ)
+
+    La raíz se busca **solo** entre las volatilidades de los claves
+    (Underwood 1948; Seader, Henley y Roper, *Separation Process
+    Principles*, §9.3; Wankat, *Separation Process Engineering*, cap. 7).
+    Un ligero no clave (α > α_LK) agrega otra raíz por encima de α_LK
+    que no sirve: hasta D3.1 la bisección buscaba en (α_HK, α_max) y la
+    devolvía (CO₂ en `ethanol`, H₂ en `ethylene_crk`).
+
+    Si hay componentes intermedios (α_HK < αᵢ < α_LK, que distribuyen),
+    hay una raíz en cada subintervalo y la segunda ecuación se escribe
+    para todas: queda un sistema lineal en R_min + 1 y en los x_D de los
+    intermedios (Seader, Henley y Roper, §9.3, «Class 2»).  Se resuelve
+    ese sistema; los x_D de los intermedios que vienen en `x_D` se toman
+    como estimación y se reemplazan.
 
     Args:
         alphas: volatilidades relativas (al HK) de todos los componentes
-        z: fracciones molares en el feed
-        q: factor de feed (1.0 = sat líquido, 0.0 = sat vapor)
-        x_D: fracciones molares en el destilado
+        z: fracciones MOLARES en el feed
+        q: factor de feed (1.0 = sat líquido, 0.0 = sat vapor), molar
+        x_D: fracciones MOLARES en el destilado
+        i_LK, i_HK: índices de los claves.  Si faltan: HK = el α más
+            cercano a 1 (convención α_HK = 1) y LK = el menor α > α_HK.
 
-    Returns: (θ, R_min) o None si no converge.
+    Returns: (θ, R_min) o None si no converge.  Con intermedios, θ es la
+        raíz más cercana a α_LK.
     """
     n = len(alphas)
-    if n != len(z) or n != len(x_D):
+    if n != len(z) or n != len(x_D) or n < 2:
         return None
-    # Identificar α_LK (mayor) y α_HK (1.0 por convención de Underwood)
-    # Para multicomp: θ está entre α_HK y α_LK
-    # Buscar θ tal que Σ αᵢ·zᵢ/(αᵢ-θ) = 1-q por bisección
-    # entre 1.0+ε y α_max-ε
-    alpha_sorted = sorted(alphas, reverse=True)
-    a_max = alpha_sorted[0]
-    a_HK = min(a for a in alphas if a >= 0.99)  # típicamente HK=1.0
-    if a_HK <= 0:
-        return None
-
-    def F(theta):
-        try:
-            return sum(alphas[i] * z[i] / (alphas[i] - theta)
-                       for i in range(n)) - (1.0 - q)
-        except ZeroDivisionError:
-            return float('inf')
-
-    # Buscar raíz en (a_HK, a_LK).  Underwood tiene n-1 raíces; nos
-    # interesa la primera, entre los dos α más altos.
-    # Para casos binarios o pseudo-binarios, intervalo (1+ε, α_LK-ε).
-    eps = 1e-4
-    lo = a_HK + eps
-    hi = a_max - eps
-    if lo >= hi:
-        return None
-    F_lo, F_hi = F(lo), F(hi)
-    # F(θ) tiene polos en los αᵢ; entre dos αᵢ consecutivos cambia de signo
-    # Si lo y hi no encierran raíz, buscar en subintervalo
-    if F_lo * F_hi > 0:
-        # Probar intervalo intermedio
-        # Tomar los dos α adyacentes más cercanos al LK
-        if len(alpha_sorted) >= 2:
-            lo = alpha_sorted[1] + eps
-            hi = alpha_sorted[0] - eps
-            F_lo, F_hi = F(lo), F(hi)
-            if F_lo * F_hi > 0:
-                return None
-        else:
+    if i_HK is None:
+        i_HK = min(range(n), key=lambda i: abs(alphas[i] - 1.0))
+    a_HK = alphas[i_HK]
+    if i_LK is None:
+        above = [i for i in range(n) if alphas[i] > a_HK and z[i] > 0]
+        if not above:
             return None
-    # Bisección
-    for _ in range(100):
-        mid = 0.5 * (lo + hi)
-        Fm = F(mid)
-        if abs(Fm) < 1e-9:
-            theta = mid
-            break
-        if F_lo * Fm < 0:
-            hi, F_hi = mid, Fm
-        else:
-            lo, F_lo = mid, Fm
-    else:
-        theta = 0.5 * (lo + hi)
-
-    # Calcular R_min con esta θ
-    try:
-        R_min_plus_1 = sum(alphas[i] * x_D[i] / (alphas[i] - theta)
-                           for i in range(n))
-    except ZeroDivisionError:
+        i_LK = min(above, key=lambda i: alphas[i])
+    a_LK = alphas[i_LK]
+    if a_HK <= 0 or a_LK <= a_HK:
         return None
+    if z[i_LK] <= 0 or z[i_HK] <= 0:
+        return None
+
+    roots = underwood_roots(alphas, z, q, a_LK, a_HK)
+    if not roots:
+        return None
+    inter = [i for i in range(n)
+             if i not in (i_LK, i_HK) and z[i] > 0 and a_HK < alphas[i] < a_LK]
+
+    if not inter:
+        theta = roots[0]
+        try:
+            R_min_plus_1 = sum(alphas[i] * x_D[i] / (alphas[i] - theta)
+                               for i in range(n))
+        except ZeroDivisionError:
+            return None
+    else:
+        # Sistema lineal: para cada raíz θ_j
+        #   Σ_{i fijo} αᵢ dᵢ/(αᵢ−θ_j) + Σ_k α_k d_k/(α_k−θ_j) − V = 0
+        # incógnitas: V (= (R_min+1)·D) y d_k de los intermedios.  Base:
+        # dᵢ = x_D,i para los no intermedios (D de referencia = 1).
+        m = len(inter)
+        if len(roots) != m + 1:
+            return None
+        A = []
+        b = []
+        fixed = [i for i in range(n) if i not in inter]
+        for th in roots:
+            row = [alphas[k] / (alphas[k] - th) for k in inter] + [-1.0]
+            A.append(row)
+            b.append(-sum(alphas[i] * x_D[i] / (alphas[i] - th) for i in fixed))
+        sol = _solve_linear(A, b)
+        if sol is None:
+            return None
+        d_k = sol[:m]
+        V = sol[m]
+        # Los intermedios no pueden ir al destilado más de lo que entra
+        # ni en cantidad negativa: si la solución sale de [0, z·D/F] el
+        # componente no distribuye y Underwood clase 2 no aplica tal cual.
+        D_tot = sum(x_D[i] for i in fixed) + sum(d_k)
+        if D_tot <= 0 or any(d < -1e-9 for d in d_k):
+            return None
+        R_min_plus_1 = V / D_tot
+        theta = roots[-1]
     R_min = R_min_plus_1 - 1.0
     if R_min < 0:
         R_min = 0.0
     return (theta, R_min)
+
+
+def _solve_linear(A: List[List[float]], b: List[float]) -> Optional[List[float]]:
+    """Eliminación gaussiana con pivoteo parcial (sistemas chicos)."""
+    n = len(A)
+    M = [list(A[i]) + [b[i]] for i in range(n)]
+    for c in range(n):
+        p = max(range(c, n), key=lambda r: abs(M[r][c]))
+        if abs(M[p][c]) < 1e-300:
+            return None
+        M[c], M[p] = M[p], M[c]
+        for r in range(c + 1, n):
+            f = M[r][c] / M[c][c]
+            for k in range(c, n + 1):
+                M[r][k] -= f * M[c][k]
+    x = [0.0] * n
+    for r in range(n - 1, -1, -1):
+        x[r] = (M[r][n] - sum(M[r][k] * x[k] for k in range(r + 1, n))) / M[r][r]
+    return x
 
 
 # ============================================================
@@ -247,8 +348,13 @@ def relative_volatility(LK: str, HK: str, x_vec: Dict[str, float],
             P_LK = 1e-10
     P_LK /= 100.0   # kPa → bar
     P_HK /= 100.0
-    # γ via NRTL si hay parámetros, sino Raoult ideal (γ=1)
-    names_present = [n for n in x_vec.keys() if x_vec[n] > 0.001]
+    # γ via NRTL si hay parámetros, sino Raoult ideal (γ=1).
+    # x_vec debe venir en fracciones MOLARES (D3.1).  Los dos claves
+    # entran siempre aunque estén diluidos: hasta D3.1 un clave con
+    # x ≤ 0,001 (el LK en el fondo) quedaba fuera y α caía a Raoult
+    # (etanol en agua: α = 2,2 en vez de ≈ 11 a dilución infinita).
+    names_present = [n for n in x_vec.keys()
+                     if x_vec[n] > 0.001 or (n in (LK, HK) and x_vec[n] > 0)]
     x_list = [x_vec[n] for n in names_present]
     s = sum(x_list)
     if s > 0:
@@ -272,6 +378,75 @@ def relative_volatility(LK: str, HK: str, x_vec: Dict[str, float],
     else:
         gamma_LK, gamma_HK = g
     return (gamma_LK * P_LK) / (gamma_HK * P_HK)
+
+
+# ============================================================
+# Base molar (D3.1)
+# ============================================================
+
+def _molar_mass(comp: str) -> Optional[float]:
+    """Masa molar (g/mol) de `thermo_db`, la misma fuente que usa el
+    solver para pasar de masa a moles (`flowsheet_solver._mass_to_mol`).
+    None si el componente no está o no tiene M."""
+    try:
+        import thermo_db as _td
+    except ImportError:
+        return None
+    co = _td.get(comp)
+    if co is None or not co.mw or co.mw <= 0:
+        return None
+    return float(co.mw)
+
+
+def _mass_to_mol_fracs(w: Dict[str, float],
+                       mw: Dict[str, float]) -> Dict[str, float]:
+    """Fracciones másicas → molares con las M de `mw`. Normaliza."""
+    n = {c: wi / mw[c] for c, wi in w.items() if wi > 0}
+    tot = sum(n.values())
+    return {c: v / tot for c, v in n.items()} if tot > 0 else {}
+
+
+def _binary_mass_to_mol(x_LK_mass: float, M_LK: float, M_HK: float) -> float:
+    """Fracción másica del LK en una mezcla LK/HK → fracción molar."""
+    a = x_LK_mass / M_LK
+    b = (1.0 - x_LK_mass) / M_HK
+    return a / (a + b) if (a + b) > 0 else 0.0
+
+
+def _latent_kJ_kg(w: Dict[str, float], T_K: float) -> Optional[float]:
+    """ΔH_vap de una mezcla (kJ/kg), ponderado por fracción másica.
+
+    Los componentes por encima de su Tc (CO₂ a 78 °C, H₂…) no condensan:
+    aportan latente 0 pero su masa cuenta en el denominador (sí viajan en
+    el vapor).  Los que no tienen ΔH_vap en `thermo_db` (sólidos
+    disueltos, glucosa) quedan fuera del promedio.  None si no hay ningún
+    dato."""
+    try:
+        import thermo_db as _td
+    except ImportError:
+        return None
+    T_C = T_K - 273.15
+    num = 0.0
+    den = 0.0
+    any_data = False
+    for c, wi in w.items():
+        if wi <= 0:
+            continue
+        co = _td.get(c)
+        if co is None or not co.mw or co.mw <= 0:
+            continue
+        if co.tc_c is not None and T_C >= co.tc_c:
+            den += wi          # supercrítico: viaja en el vapor, no condensa
+            continue
+        dh = co.delta_h_vap_kJ_mol(T_C)
+        if dh is None:
+            continue
+        num += wi * dh / co.mw * 1000.0
+        den += wi
+        any_data = True
+    if not any_data or den <= 0:
+        return None
+    return num / den
 
 
 # ============================================================
@@ -311,6 +486,16 @@ def design_column(feed_composition: Dict[str, float],
         x_D, x_B  (composiciones, mass fractions multi-componente)
         Q_cond, Q_reb  (kW si F en kg/s, sino caudal·ΔH_vap)
         warnings (lista de strings)
+        theta (raíz de Underwood si se usó), z_mol, x_D_LK_mol, x_B_LK_mol
+
+    Base (D3.1): las entradas y las salidas de caudal y composición son
+    MÁSICAS, como en el resto del solver.  Fenske, Underwood y Kirkbride
+    trabajan en base MOLAR: la composición del feed y las specs se
+    convierten con la M de `thermo_db` antes de usarlas.  Fenske no
+    cambia (su cociente es el mismo en masa y en moles); Underwood, la
+    fórmula binaria y Kirkbride sí.  R es L/D en el tope, igual en masa
+    y en moles con condensador total (L y D tienen la misma composición),
+    así que Gilliland y los duties no necesitan conversión.
 
     None si specs imposibles (α≤1, etc).
     """
@@ -343,12 +528,38 @@ def design_column(feed_composition: Dict[str, float],
     x_D_HK = 1.0 - x_D_LK
     x_B_HK = 1.0 - x_B_LK
 
+    # ---- Base molar (D3.1) ----
+    # Hasta D3.1 Underwood, la fórmula binaria y Kirkbride recibían las
+    # fracciones másicas como si fueran molares.
+    mw = {}
+    mw_missing = []
+    for c in feed_composition:
+        m = _molar_mass(c)
+        if m is None:
+            mw_missing.append(c)
+            m = 1.0     # mismo fallback que flowsheet_solver._mass_to_mol
+        mw[c] = m
+    if mw_missing:
+        warnings_list.append(
+            "⚠ M no disponible en thermo_db para "
+            + ", ".join(sorted(mw_missing))
+            + ": se usa M = 1 g/mol en la conversión a moles (FUG).")
+    z_mol = _mass_to_mol_fracs(feed_composition, mw)
+    M_LK, M_HK = mw[light_key], mw[heavy_key]
+    z_LK_mol = z_mol.get(light_key, 0.0)
+    z_HK_mol = z_mol.get(heavy_key, 0.0)
+    x_D_LK_mol = _binary_mass_to_mol(x_D_LK, M_LK, M_HK)
+    x_B_LK_mol = _binary_mass_to_mol(x_B_LK, M_LK, M_HK)
+    x_D_HK_mol = 1.0 - x_D_LK_mol
+    x_B_HK_mol = 1.0 - x_B_LK_mol
+
     # ---- Volatilidad relativa α_LK/HK ----
     T_t = T_top_K if T_top_K is not None else T_K
     T_b = T_bot_K if T_bot_K is not None else T_K
     # Volatilidad a las composiciones de tope/fondo
-    x_top = {light_key: x_D_LK, heavy_key: x_D_HK}
-    x_bot = {light_key: x_B_LK, heavy_key: x_B_HK}
+    # γ de NRTL con fracciones MOLARES (D3.1; antes recibía las másicas).
+    x_top = {light_key: x_D_LK_mol, heavy_key: x_D_HK_mol}
+    x_bot = {light_key: x_B_LK_mol, heavy_key: x_B_HK_mol}
     alpha_top = relative_volatility(light_key, heavy_key, x_top, T_t, P_bar)
     alpha_bot = relative_volatility(light_key, heavy_key, x_bot, T_b, P_bar)
     if alpha_top is None or alpha_bot is None:
@@ -371,8 +582,8 @@ def design_column(feed_composition: Dict[str, float],
     if alpha_top < 1.0:
         warnings_list.append(
             f"⚠ AZEOTROPO PASADO: α en tope = {alpha_top:.3f} < 1. "
-            f"La composición pedida (x_D_LK={x_D_LK}) está más allá del "
-            f"azeotropo eth-water (~0.89) o similar. Destilación simple NO "
+            f"La composición pedida (x_D_LK={x_D_LK} en masa) está más allá del "
+            f"azeotropo eth-water (~0.89 molar, 95.6 % en masa) o similar. Destilación simple NO "
             f"puede alcanzar esta pureza. Usar destilación azeotrópica/"
             f"extractiva con un tercer componente."
         )
@@ -382,7 +593,9 @@ def design_column(feed_composition: Dict[str, float],
             f"La composición pedida en fondo es no-alcanzable.")
 
     # ---- Fenske: N_min ----
-    N_min = fenske(alpha_avg, x_D_LK, x_B_LK, x_D_HK, x_B_HK)
+    # En moles (D3.1).  El cociente de Fenske es el mismo en masa: las M
+    # de LK y HK se cancelan entre tope y fondo.
+    N_min = fenske(alpha_avg, x_D_LK_mol, x_B_LK_mol, x_D_HK_mol, x_B_HK_mol)
     if N_min is None:
         return dict(warnings=warnings_list + ["Fenske falló"])
 
@@ -400,7 +613,8 @@ def design_column(feed_composition: Dict[str, float],
     # Para feed no saturado (q≠1) y para multicomp usar underwood(...)
     # multicomponente — siempre correcto para 2+ componentes.
     R_min_bin = (1.0 / (alpha_avg - 1.0)) * (
-        x_D_LK / z_LK - alpha_avg * (1.0 - x_D_LK) / (1.0 - z_LK)
+        x_D_LK_mol / z_LK_mol
+        - alpha_avg * (1.0 - x_D_LK_mol) / (1.0 - z_LK_mol)
     )
     if R_min_bin < 0:
         R_min_bin = 0.05    # caso límite: separación trivial
@@ -419,6 +633,9 @@ def design_column(feed_composition: Dict[str, float],
     n_signif = sum(1 for c, zc in feed_composition.items() if zc >= 0.001)
     underwood_multicomp = False
     underwood_fallback = False
+    theta_uw = None
+    fh_est = None
+    alphas_dict = None
     is_multicomp = n_signif >= 3
     use_underwood = is_multicomp or (abs(q - 1.0) > 1e-3)
     if use_underwood:
@@ -431,28 +648,35 @@ def design_column(feed_composition: Dict[str, float],
         for c in z_dict:
             if c in (light_key, heavy_key):
                 continue
-            a_t = relative_volatility(c, heavy_key, feed_composition, T_t, P_bar)
-            a_b = relative_volatility(c, heavy_key, feed_composition, T_b, P_bar)
+            a_t = relative_volatility(c, heavy_key, z_mol, T_t, P_bar)
+            a_b = relative_volatility(c, heavy_key, z_mol, T_b, P_bar)
             if a_t is None or a_b is None or a_t <= 1e-9 or a_b <= 1e-9:
                 alphas_dict[c] = 0.0   # P_sat≈0 → no-volátil, 100% al fondo
             else:
                 alphas_dict[c] = math.sqrt(a_t * a_b)
-        # x_D estimado: Fenske-Hengstebeck para multicomp; directo si binario
+        # x_D estimado: Fenske-Hengstebeck para multicomp; directo si binario.
+        # FH reparte cada componente con dᵢ/bᵢ, que es el mismo en masa y
+        # en moles: se corre en masa (las specs son másicas) y el
+        # resultado se pasa a moles para Underwood.
         if is_multicomp:
             fh_est = fenske_hengstebeck(alphas_dict, z_dict, N_min,
                                         light_key, heavy_key, x_D_LK, x_B_LK)
-            x_D_est = fh_est["x_D"] if fh_est else None
+            x_D_est = (_mass_to_mol_fracs(fh_est["x_D"], mw)
+                       if fh_est else None)
         else:
-            x_D_est = {light_key: x_D_LK, heavy_key: x_D_HK}
+            x_D_est = {light_key: x_D_LK_mol, heavy_key: x_D_HK_mol}
         # Listas para underwood: solo componentes volátiles (α>0).  Los
         # no-volátiles (α=0) aportan término 0 y se excluyen (van al fondo).
         comps_uw = [c for c in z_dict if alphas_dict.get(c, 0.0) > 1e-9]
         if x_D_est is not None and len(comps_uw) >= 2:
             alphas_list = [alphas_dict[c] for c in comps_uw]
-            z_list = [z_dict[c] for c in comps_uw]
+            z_list = [z_mol.get(c, 0.0) for c in comps_uw]
             xD_list = [x_D_est.get(c, 0.0) for c in comps_uw]
-            uw = underwood(alphas_list, z_list, q, xD_list)
+            uw = underwood(alphas_list, z_list, q, xD_list,
+                           i_LK=comps_uw.index(light_key),
+                           i_HK=comps_uw.index(heavy_key))
             if uw is not None and uw[1] is not None and uw[1] >= 0:
+                theta_uw = uw[0]
                 R_min_used = uw[1]
                 underwood_multicomp = is_multicomp
             elif is_multicomp:
@@ -476,45 +700,45 @@ def design_column(feed_composition: Dict[str, float],
         N = N_min * 2    # fallback heurístico
 
     # ---- Kirkbride: posición del feed ----
-    N_feed = kirkbride(z_LK, z_HK, x_D_LK, x_B_HK, N, B/D)
+    # Kirkbride en moles: B/D molar con la composición binaria de claves
+    # de cada producto (la misma aproximación que x_D_HK = 1 − x_D_LK).
+    M_D = 1.0 / (x_D_LK / M_LK + x_D_HK / M_HK)
+    M_B = 1.0 / (x_B_LK / M_LK + x_B_HK / M_HK)
+    B_over_D_mol = (B / M_B) / (D / M_D)
+    N_feed = kirkbride(z_LK_mol, z_HK_mol, x_D_LK_mol, x_B_HK_mol, N,
+                       B_over_D_mol)
     if N_feed is None:
         N_feed = N / 2    # fallback medio
 
     # ---- Estimación duties Q_cond, Q_reb ----
-    # Q_cond = (R + 1) · D · ΔH_vap_avg
-    # Q_reb  = Q_cond + F·(1-q)·ΔH_vap_avg  (energy balance overall, q=1 → Q_reb≈Q_cond)
-    # ΔH_vap se obtiene de los componentes principales
-    try:
-        import thermo_db as _td
-        # Promedio ponderado por composición destilado
-        dh_avg_kJ_kg = 0.0
-        total_w = 0.0
-        for c, w in feed_composition.items():
-            comp_obj = _td.get(c)
-            if comp_obj is None:
-                continue
-            dh = comp_obj.delta_h_vap_kJ_mol(T_K - 273.15)
-            if dh is None or comp_obj.mw <= 0:
-                continue
-            dh_kg = dh / comp_obj.mw * 1000  # kJ/mol / (g/mol) · 1000 = kJ/kg
-            dh_avg_kJ_kg += w * dh_kg
-            total_w += w
-        if total_w > 0:
-            dh_avg_kJ_kg /= total_w
-        else:
-            dh_avg_kJ_kg = 800.0  # default ~ agua/etanol promedio
-    except ImportError:
-        dh_avg_kJ_kg = 800.0
+    # Q_cond = −(R + 1) · D · ΔH_vap(destilado, T_tope)
+    # Q_reb  = −Q_cond − F·(1−q)·ΔH_vap(feed, T_feed)
+    #   (balance global con productos saturados: el vapor que trae el
+    #   feed ya no lo tiene que generar el rehervidor).
+    # Revisado en D3.1: antes ΔH_vap se promediaba con la composición del
+    # FEED a T_feed (no la del destilado, como decía el comentario), se
+    # le daba un ΔH_vap extrapolado a gases por encima de su Tc (CO₂, H₂)
+    # y el término del feed vapor se SUMABA al rehervidor.  Con el R_min
+    # corregido esos errores pasaban a dominar el duty.
+    x_D_mass_est = {light_key: x_D_LK, heavy_key: x_D_HK}
+    x_B_mass_est = {light_key: x_B_LK, heavy_key: x_B_HK}
+    if fh_est:
+        x_D_mass_est = fh_est["x_D"]
+        x_B_mass_est = fh_est["x_B"]
+    dh_D = _latent_kJ_kg(x_D_mass_est, T_t)
+    dh_F = _latent_kJ_kg(feed_composition, T_K)
+    dh_avg_kJ_kg = dh_D if dh_D is not None else 800.0  # default histórico
 
     # Q en kW si F en kg/s (mass basis)
     # Si F está en tm/año, convertir
     # F [tm/año] · 1000 / (8760·3600) = kg/s
     F_kg_s = F * 1000.0 / (8760 * 3600)
     D_kg_s = D * 1000.0 / (8760 * 3600)
-    # V vapor en tope = D·(R+1)
+    # V vapor en tope = D·(R+1)  (R = L/D es el mismo en masa y en moles)
     V_kg_s = D_kg_s * (R + 1.0)
     Q_cond_kW = -V_kg_s * dh_avg_kJ_kg     # negativo: extrae calor
-    Q_reb_kW  = V_kg_s * dh_avg_kJ_kg + F_kg_s * (1.0 - q) * dh_avg_kJ_kg
+    Q_reb_kW = -Q_cond_kW - F_kg_s * (1.0 - q) * (
+        dh_F if dh_F is not None else dh_avg_kJ_kg)
 
     return dict(
         # Etapas
@@ -531,6 +755,12 @@ def design_column(feed_composition: Dict[str, float],
         n_signif_comps=n_signif,
         underwood_multicomp=underwood_multicomp,
         underwood_fallback=underwood_fallback,
+        theta=theta_uw,
+        alphas=dict(alphas_dict) if alphas_dict else None,
+        # Base molar usada por Underwood/Kirkbride (D3.1)
+        z_mol=z_mol,
+        x_D_LK_mol=x_D_LK_mol,
+        x_B_LK_mol=x_B_LK_mol,
         # Volatilidad
         alpha_avg=alpha_avg,
         alpha_top=alpha_top,

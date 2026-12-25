@@ -27,6 +27,10 @@ aviso que dice que ese Cp es estimado y probablemente bajo. Quedan **7**
 en `warning`. Detalle, fuentes y goldens movidos en
 [`docs/D3_3_CP_SOLIDOS.md`](D3_3_CP_SOLIDOS.md).
 
+*Actualización 2026-12-25 (D3.1):* `ethanol` y `rxn_flash_col` pasan a
+`ok`: Underwood busca θ entre los claves y el FUG trabaja en moles. Quedan
+**5** en `warning`. Detalle en la sección «D3.1» al final.
+
 ## De dónde sale el `warning`
 
 `gate_physical_examples.py` imprime `result.overall_status`. El solver lo pone
@@ -342,4 +346,228 @@ for key in keys:
     for f in r.audit_report.by_category("phase_saturation"):
         print(key, r.overall_status, "|", f.message)
 PY
+```
+
+## D3.1 — Underwood con θ entre los claves y FUG en base molar (2026-12-25)
+
+**Alcance:** `distillation_fug.py` (Underwood, conversión a moles, latente
+de los duties), el reparto de Fenske-Hengstebeck en
+`flowsheet_solver.solve_columns`, el balance de energía y el texto de diseño
+FUG del inspector (`inspector_evidence.py`) y la purga fijada de `hda`.
+Ningún umbral cambió y ningún aviso se silenció.
+
+### Qué estaba mal
+
+1. **Raíz de Underwood fuera de los claves.** `underwood()` buscaba θ por
+   bisección en (α_HK, α_max). Con un ligero no clave (CO₂ en `ethanol` y
+   `rxn_flash_col`, H₂ en `ethylene_crk`) ese intervalo contiene el polo de
+   α_LK y la bisección devolvía la raíz de arriba (θ = 199,8, 165,6 y 7,14).
+   La raíz útil es la única que cumple α_HK < θ < α_LK (Underwood 1948;
+   Seader, Henley y Roper, *Separation Process Principles*, §9.3, métodos
+   aproximados FUG; Wankat, *Separation Process Engineering*, cap. 7; citado
+   de memoria, sin página verificada: en esta sesión no hubo acceso a los
+   libros). Entre dos polos consecutivos F(θ) = Σαᵢzᵢ/(αᵢ−θ) − (1−q) va de
+   −∞ a +∞ y es creciente, así que hay una sola raíz y la bisección acotada
+   la encuentra siempre.
+2. **Componentes intermedios.** Si hay componentes con α entre los claves
+   (distribuyen), hay una raíz por cada subintervalo; la segunda ecuación se
+   escribe para todas y queda un sistema lineal en R_min + 1 y en el destilado
+   de los intermedios (Underwood «clase 2», misma sección de Seader, Henley y
+   Roper). `underwood()` lo resuelve así. Ningún ejemplo del catálogo tiene
+   intermedios; lo cubre una prueba.
+3. **Fracciones másicas tomadas como molares.** Underwood, la fórmula binaria
+   de R_min y Kirkbride recibían las fracciones másicas del solver.
+   `design_column` ahora convierte a moles con la M de `thermo_db` (la misma
+   fuente que `flowsheet_solver._mass_to_mol`; en `main` no existe
+   `thermo_db.molar_mass`), y devuelve caudales y composiciones en masa como
+   antes. Fenske no cambia: su cociente es el mismo en las dos bases (las M de
+   LK y HK se cancelan entre tope y fondo); se le pasan moles igual. Gilliland
+   y los duties usan R = L/D, que con condensador total es el mismo en masa y
+   en moles. Fenske-Hengstebeck reparte cada componente por dᵢ/bᵢ, también
+   igual en las dos bases, así que sigue en masa.
+4. **γ de NRTL con másicas.** `relative_volatility` recibía la composición
+   másica de tope y fondo como si fuera molar, y dejaba fuera de γ a un clave
+   con x ≤ 0,001 (el etanol en el fondo de `ethanol`): α caía a Raoult (2,2 en
+   vez de ≈ 9 a dilución). Ahora recibe moles y los dos claves entran siempre.
+5. **Hengstebeck con otros α.** El solver repartía los productos con α
+   calculados a T_feed, distintos de los α con que Fenske sacó N_min. Con
+   eso el destilado no cumplía la spec de los claves: en `rxn_flash_col`
+   etanol/(etanol+agua) = 0,51 contra 0,85; en `ethylene_crk` 0,86 contra
+   0,98; en `hda` el fondo salía con 1,95 % de benceno contra 2 %. Ahora usa
+   los α de `design_column` (promedio tope-fondo).
+6. **Latente de los duties (revisión del cierre de energía).** Q_cond se
+   calculaba con el ΔH_vap promediado con la composición del **feed** a
+   T_feed (el comentario decía «destilado»), daba ΔH_vap extrapolado de
+   Antoine a gases por encima de su Tc (CO₂ a 78 °C: 374 kJ/kg; H₂ a
+   −40 °C: 394 kJ/kg) y sumaba el vapor del feed al rehervidor en vez de
+   restarlo. Con R corregido (×30 en `ethanol`) esos errores dominaban:
+   el condensador de `ethanol` salía en −839 kW con ΔH_vap del agua. Ahora:
+   Q_cond = −(R+1)·D·ΔH_vap(destilado, T_tope), con latente 0 para los
+   supercríticos, y Q_reb(FUG) = −Q_cond − F·(1−q)·ΔH_vap(feed).
+
+### Cierre de energía de cada columna
+
+El solver no usa el Q_reb del FUG: deriva el rehervidor por primera ley,
+Q_reb = (H_D + H_B − H_F) − Q_cond (`flowsheet_solver.py`, «Energía por
+PRIMERA LEY»). Por construcción el bloque cierra exacto (residuo 0,000 kW en
+las 8 columnas; 0,669 kW en `hda`, igual que antes, por la traza de H₂). Lo
+que se revisó es que los dos duties sean físicos: Q_cond < 0 y Q_reb > 0 en
+las 8, y Q_reb del FUG del mismo orden que el de primera ley.
+
+El canario `max_energy_imbalance` del golden mide |H_out − H_in − duty| con
+`duty` = Q_reb solo, así que para una columna vale |Q_cond|. Es una
+convención del canario (su docstring lo dice: «incluye convenciones de
+modelado»), no un desbalance: por eso sube en `ethanol` (23 → 194 kW) y en
+`rxn_flash_col` (22 → 258 kW). La «subida a 1084 kW» que D3 anotó para
+`ethanol` era ese mismo |Q_cond| con el latente del agua; con el latente del
+destilado queda en 194 kW.
+
+El inspector mostraba el mismo error: su tarjeta «Balance de energía»
+comparaba ΔH con Q_reb solo y en `ethanol` pasaba de «cierra» a «err
+−88 %». Ahora suma el condensador de la columna (`_Q_cond_kW`, el mismo que
+cuenta el aviso W-ENERGY-BLOCK del solver) y lo muestra como «Q cond».
+
+### Antes y después, columna por columna
+
+«Antes» = `main` en eda2553; «después» = esta rama. Q_reb es el del bloque
+(primera ley); ΔH = H_D + H_B − H_F. Medido con el guion de
+`docs/D3_EJEMPLOS_WARNING.md` (envolviendo `design_column` y `underwood`).
+
+| Ejemplo | θ | R_min | R | N | Q_cond (kW) | Q_reb (kW) | ΔH (kW) | Estado |
+|---|---|---|---|---|---|---|---|---|
+| `ethanol` | 199,82 → 3,657 | 0 (recortado) → 7,36 | 0 → 11,03 | 34,72 → 10,25 | 0,0 → −193,6 | 17,1 → 220,0 | 17,1 → 26,4 | warning → ok |
+| `rxn_flash_col` | 165,59 → 3,357 | 0 (recortado) → 9,45 | 0 → 14,18 | 11,09 → 8,35 | 0,0 → −257,7 | 58,4 → 289,4 | 58,4 → 31,7 | warning → ok |
+| `ethylene_crk` | 7,135 → 1,402 | 1,136 → 1,624 | 2,044 → 2,922 | 20,95 → 20,01 | −14,1 → −19,4 | 3,6 → 7,9 | −10,5 → −11,5 | ok → ok |
+| `acetic` | — | 5,747 → 3,167 | 8,620 → 4,750 | 12,44 → 12,82 | −10,3 → −10,2 | 2,2 → 2,1 | −8,1 → −8,1 | ok → ok |
+| `distillation` | — | 1,252 → 1,160 | 1,878 → 1,740 | 15,87 → 16,02 | −118,7 → −113,1 | 187,7 → 182,2 | 69,1 → 69,1 | ok → ok |
+| `hda` | — | 0,709 → 0,701 | 1,063 → 1,051 | 17,28 → 17,31 | −103,3 → −102,5 | 203,1 → 202,1 | 100,5 → 100,3 | ok → ok |
+| `hda_full` | — | 1,078 → 1,016 | 1,402 → 1,321 | 24,93 → 25,11 | −993,7 → −967,4 | 1582,6 → 1556,2 | 588,9 → 588,9 | ok → ok |
+| `industrial` | — | 0,050 → 0,050 | 0,070 → 0,070 | 18,49 → 18,89 | −127,3 → −124,9 | 231,5 → 229,6 | 104,2 → 104,7 | ok → ok |
+
+«—»: binario con q = 1, sin Underwood (fórmula binaria cerrada). En
+`industrial` la fórmula binaria sale negativa (el feed ya tiene 98,8 % de
+metanol para una spec de 99 %) y se usa el piso de 0,05 que ya existía.
+
+Por qué los números no son los que anticipó D3 (15,3, 5,70 y 3,12): esos se
+calcularon con θ acotado pero **con fracciones másicas**. En `ethylene_crk`
+el H₂ es 3,4 % en masa pero 34 % molar; en `ethanol` el etanol es 5,75 % en
+masa y 2,4 % molar. En `ethanol` y `rxn_flash_col` además cambia α (punto 4
+de arriba: 1,61 → 3,87 y 3,13 → 3,58).
+
+**Límite del método, no del código:** para etanol–agua el R_min de
+Underwood con α constante (7,36) queda muy por encima del pinch riguroso
+con NRTL. Como referencia (comparación ejecutada, no dato publicado): el
+pseudobinario de `ethanol` (z = 0,024, x_D = 0,61 molar, q = 1) tiene su
+pinch en la alimentación con R_min ≈ 2,8 (máximo de (x_D − y*)/(x_D − x)
+sobre la curva de `nrtl.bubble_point`). α varía de 1,6 en el tope a 9,4 en el
+fondo y ningún promedio constante lo representa. Para estas columnas el
+método riguroso del repo es Wang-Henke (`column_method = "wanghenke"`);
+cambiarlo es decisión del ejemplo (pregunta en la §8 del roadmap).
+
+### Cambios de estado
+
+- `ethanol` y `rxn_flash_col` pasan de `warning` a `ok`. Su único aviso era
+  «R=0.000 ≤ R_min=0.000: imposible» de su columna (tabla de arriba de este
+  documento); con θ entre los claves R_min es positivo, R = 1,5·R_min y
+  Gilliland converge. No queda ningún otro aviso en `energy_warnings`,
+  `consistency_warnings` ni `hx_warnings`. Barrido físico: 66/66, con **5**
+  en `warning` (antes 7): `haber_rec`, `talara`, `soap`, `glass`,
+  `boiler_ft`.
+- `hda` no cambia de estado, pero lo habría hecho: con la columna cumpliendo
+  su spec de fondo el reciclo baja de 2076 a 2013 t/a, se produce menos
+  metano y la purga fijada (flujo y composición, sin fuente: calculada para
+  el reciclo viejo) dejaba a V-101 con 1,3 % de metano sin cerrar (aviso
+  `component_balance_strict` y gate de balance por componente en rojo).
+  Se recalculó la purga con el mismo criterio con que se había fijado (purga
+  = H₂ + CH₄ de S-5 menos lo disuelto en S-6), por iteración hasta
+  ±0,01 t/a: 1828,35 → 1809,28 t/a y x_H₂ 0,1574 → 0,1590
+  (`hda.json`, corriente S-purga-H2). Con el valor viejo el error ya era de
+  0,6 %. La prueba `test_hda_sigue_pasando` pasa de S-1 = 10 926 a 10 864.
+
+### Goldens
+
+`export_examples.py` regeneró `_golden.json`; cambian **solo** las 8 claves
+con columna FUG:
+
+| Ejemplo | Campos que cambian | Justificación |
+|---|---|---|
+| `ethanol` | `overall_status` warning → ok; `sum_duty` 21,82 → 215,11; `max_energy_imbalance` 23,40 → 193,55; `sum_abs_temperature` 553,30 → 555,96; hashes de composición, caudal y T | R_min deja de estar recortado (θ entre claves, moles, α molar); el destilado cumple etanol/(etanol+agua) = 0,80; el canario sube porque vale \|Q_cond\| |
+| `rxn_flash_col` | `overall_status` warning → ok; `sum_duty` 149,60 → 380,63; `max_energy_imbalance` 21,62 → 257,71; hashes de composición y caudal | Igual; el destilado pasa de 0,51 a 0,85 de etanol/(etanol+agua), la spec |
+| `ethylene_crk` | `sum_duty` 83,44 → 87,68; `sum_abs_temperature` 2483,71 → 2486,68; hashes de composición, caudal y T | θ entre claves y H₂ en moles; el destilado cumple 0,98 (antes 0,86) |
+| `hda` | `sum_duty` 69,14 → 69,02; `sum_abs_mass_flow` 96 448,6 → 95 990,5; `max_energy_imbalance` 114,86 → 114,21; hashes de composición y caudal | Fondo de T-101 en su spec (2 % de benceno), reciclo menor y purga recalculada |
+| `industrial` | `sum_duty` −3811,26 → −3813,62; `sum_abs_mass_flow` y `sum_abs_temperature`; hashes de composición, caudal y T | El fondo de T-201 pasa de 13,4 % a 0,51 % de metanol (spec 0,5 %) con los α de Fenske |
+| `distillation` | `sum_duty` 129,73 → 124,20; `max_energy_imbalance` 118,66 → 113,12 | R_min en moles (0,50 en masa = 0,54 molar) y latente del destilado |
+| `hda_full` | `sum_duty` 624,94 → 598,63; `max_energy_imbalance` 993,69 → 967,39 | Igual que `distillation` |
+| `acetic` | `sum_duty` −99,953 → −100,042 | R_min en moles (5,75 → 3,17): metanol 32 y ácido acético 60 g/mol |
+
+Ningún `ISBL` cambia (el dimensionado de las columnas no depende de R).
+
+### Inspector
+
+El texto «Columna — Diseño FUG / MESH» adivinaba LK y HK por el componente
+mayoritario de cada salida; en `ethanol` (feed 90 % agua) salían al revés
+(«LK / HK water / ethanol», α = 0,29 y el aviso «separación NO factible»).
+Si la columna declara sus claves (`column_LK`, `column_HK`, la spec del
+solver) ahora usa esas, con la presión del feed y el `column_R_factor` del
+bloque, y muestra θ. La tarjeta de balance de energía suma el condensador
+(arriba). Capturas (Qt offscreen, `widget.grab()`, sin estilos nuevos),
+sección «Diagnóstico» de T-101:
+
+- `docs/capturas/d3_1_ethanol_antes_claro.png` /
+  `d3_1_ethanol_despues_claro.png` (y `_oscuro`): R = 6,07 de McCabe pero
+  Q_cond = −0,0 y R_min «0» en el FUG; después θ = 3,657, R_min 7,36,
+  Q_cond −193,6 kW y el balance de energía «cierra» con Q cond.
+- `docs/capturas/d3_1_ethylene_crk_antes_claro.png` /
+  `d3_1_ethylene_crk_despues_claro.png` (y `_oscuro`).
+
+Queda igual (no es de esta tarea): el chip «N = 10.254846842253706» sin
+formato de «Columna — Cargas térmicas» y la tarjeta McCabe, que calcula su
+propio R con otro método.
+
+### Pruebas
+
+`tests/test_d3_1_underwood.py`: la raíz cae en (α_HK, α_LK) en 40 casos
+aleatorios con ligeros y pesados no clave y q entre 0 y 1, y en el caso de
+`ethanol` con CO₂ (α = 312); el binario con q = 1 coincide con la fórmula
+cerrada (límite analítico); el ejemplo 7-2 de Wankat (benceno, tolueno,
+cumeno; datos de memoria, ver abajo); un intermedio que distribuye (dos
+raíces y el sistema lineal); `design_column` con etanol/agua (M 46 y 18)
+usa las fracciones molares y su R_min difiere en más de 20 % del que daría
+con las másicas; Fenske igual en las dos bases con H₂/etano; el latente no
+cuenta a los supercríticos; y los tres ejemplos con ligero no clave tienen
+R > 0, cumplen la spec de los claves y cierran por primera ley.
+
+**Ejemplo publicado, clasificación.** Wankat, *Separation Process
+Engineering*, 3.ª ed., ejemplos 7-1 y 7-2: 100 kmol/h de líquido saturado,
+benceno/tolueno/cumeno 0,40/0,30/0,30, α 2,25/1,0/0,21 respecto al tolueno,
+95 % de recuperación de los claves. Los datos se citan **de memoria** y la
+página no está verificada; el control es que Fenske da N_min = 3,77, el
+valor del ejemplo 7-1. El θ (0,2820) y el R_min (0,158) se comparan con una
+bisección propia de la prueba, **no** con el valor impreso, que no se pudo
+cotejar. Es una reproducción con datos publicados pendiente de verificar
+contra el libro; el límite analítico binario sí es exacto.
+
+Pruebas de antes que cambian, con su razón: `test_distillation_p1.py` A
+(cota inferior de R_min 0,35 → 0,30: 0,5 en masa es 0,28 molar) y B (x_D
+0,95 → 0,97 en masa: 0,95 en masa es 0,88 molar y no pasa el azeótropo de
+0,89 molar; antes avisaba solo por tomar 0,95 como molar);
+`test_example_locks.py` (S-1 de `hda`).
+
+### Cómo reproducir
+
+```bash
+python - <<'EOF'
+import examples_registry, flowsheet_solver, distillation_fug as fug
+orig = fug.underwood
+def uw(*a, **k):
+    r = orig(*a, **k); print("  θ, R_min =", r); return r
+fug.underwood = uw
+for key in ["ethanol", "rxn_flash_col", "ethylene_crk"]:
+    fs = examples_registry.load_example(key)
+    r = flowsheet_solver.solve(fs)
+    col = next(b for b in fs.blocks.values() if getattr(b, "column_active", False))
+    print(key, r.overall_status, "R =", col._column_R, "N =", col._column_N,
+          "Q_reb =", col.duty, "Q_cond =", col._Q_cond_kW)
+EOF
+QT_QPA_PLATFORM=offscreen python tools/capturas_d3_1.py despues claro
 ```
