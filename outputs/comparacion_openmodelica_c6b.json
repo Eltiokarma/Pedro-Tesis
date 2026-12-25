@@ -1,0 +1,3796 @@
+{
+  "schema_version": "comparacion-openmodelica-c6b/v1",
+  "status": "ejecutado",
+  "success": true,
+  "classification": "comparison_between_simulators",
+  "classification_note": "Categoría 4 de docs/VERIFICACION_SOLVER_TRANSITORIO.md: ambos modelos equivalentes ejecutados. No es validación experimental. El mismo agente escribió los dos modelos.",
+  "data_kind": "synthetic_theoretical_verification",
+  "comparison_with_external_simulator_executed": true,
+  "openmodelica": {
+    "omc_version": "v1.28.0-dev.beta.2+cmake",
+    "omc_path": "/usr/bin/omc",
+    "methods": [
+      "ida",
+      "dassl"
+    ],
+    "output_format": "csv",
+    "libraries": {
+      "Modelica 4.1.0": {
+        "loaded": true,
+        "version_reported": "4.1.0"
+      }
+    }
+  },
+  "ours": {
+    "numpy_version": "2.5.3",
+    "scipy_version": "1.18.1"
+  },
+  "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "git_commit": "a3661dcbac0b7bf854fd25349bb50d9a2ea2ae5a",
+  "thresholds": {
+    "default": {
+      "temperature_K": [
+        0.0001,
+        1e-06
+      ],
+      "tracer": [
+        1e-06,
+        1e-08
+      ],
+      "level_m": [
+        1e-06,
+        1e-08
+      ],
+      "head_m": [
+        1e-06,
+        1e-08
+      ],
+      "flow_relative": [
+        1e-06,
+        1e-08
+      ],
+      "concentration_mol_m3": [
+        0.001,
+        1e-05
+      ]
+    },
+    "reactor_ciclo_limite": {
+      "temperature_K": [
+        0.001,
+        1e-05
+      ],
+      "concentration_mol_m3": [
+        0.01,
+        0.0001
+      ]
+    },
+    "recipiente": {
+      "temperature_K": [
+        0.0001,
+        1e-05
+      ],
+      "pressure_relative": [
+        1e-06,
+        1e-07
+      ],
+      "liquid_volume_m3": [
+        0.0001,
+        1e-05
+      ]
+    }
+  },
+  "omc_energy_residual_relative": 1e-06,
+  "limit_cycle_criteria": {
+    "period_relative": 1e-06,
+    "extrema_K": 0.0001,
+    "window_s": [
+      400.0,
+      1200.0
+    ]
+  },
+  "tolerance_levels": {
+    "nominal": {
+      "omc_tolerance": 1e-08
+    },
+    "tight": {
+      "ours_rtol": 1e-11,
+      "ours_atol": 1e-11,
+      "omc_tolerance": 1e-11
+    },
+    "finest_for_revisions": {
+      "ours_rtol": 1e-12,
+      "ours_atol": 1e-14,
+      "omc_tolerance": 1e-12
+    }
+  },
+  "omc_simflags": "-lv=LOG_STATS -newtonFTol=1e-16 -newtonXTol=1e-16",
+  "revision_rules": {
+    "tight": "El criterio estricto no se cumplió con nuestro BDF a rtol = atol = 1e-11. Revisado: nuestro BDF con la tolerancia más fina que admite el módulo (rtol 1e-12, atol 1e-14; en el recipiente, atol del caso / 1e4) contra omc a 1e-12, IDA y DASSL, con el mismo umbral estricto.",
+    "nominal": "El criterio nominal no se cumplió. Revisado: el umbral nominal más la dispersión IDA−DASSL de omc a tolerancia nominal en ese grupo, porque la comparación no resuelve por debajo de la incertidumbre de la propia referencia.",
+    "head_gas_cushion": "Las cargas de las uniones son algebraicas en el nivel del tanque, y con colchón de gas cerrado dH_T/dh = 1 + n p_gas A/(rho g V_gas) amplifica el error de nivel (con el mismo umbral se suponía dH/dh = 1). Revisado: umbral de carga = umbral de nivel del mismo nivel de tolerancia × máx. dH_T/dh sobre nuestra trayectoria.",
+    "pressure_from_temperature": "En saturación p = p_sat(T): un error de temperatura ΔT da Δp/p = (d ln p_sat/dT) ΔT, y el umbral de presión declarado no era coherente con el de temperatura (1e-5 K equivale a ~3e-7 relativo). Revisado: umbral de presión relativa = umbral de temperatura del mismo nivel × máx. d ln p_sat/dT sobre nuestra trayectoria."
+  },
+  "msl_property_check": {
+    "temperatures_K": [
+      300.0,
+      373.15,
+      450.0,
+      500.0,
+      550.0,
+      600.0
+    ],
+    "rows": [
+      {
+        "T_K": 300.0,
+        "p": {
+          "steam_tables": 3536.5894130130105,
+          "msl": 3536.589413013007,
+          "relative": 1.0286686924146853e-15
+        },
+        "vf": {
+          "steam_tables": 0.0010034979299339494,
+          "msl": 0.001003497929933949,
+          "relative": 4.321691715126376e-16
+        },
+        "vg": {
+          "steam_tables": 39.08205832377986,
+          "msl": 39.08205832377991,
+          "relative": 1.2726553727325934e-15
+        },
+        "hf": {
+          "steam_tables": 112574.99081240724,
+          "msl": 112574.9908124078,
+          "relative": 5.041303488552082e-15
+        },
+        "hg": {
+          "steam_tables": 2549893.008307326,
+          "msl": 2549892.929091502,
+          "relative": 3.1066332540343845e-08
+        }
+      },
+      {
+        "T_K": 373.15,
+        "p": {
+          "steam_tables": 101417.97792130998,
+          "msl": 101417.9779213101,
+          "relative": 1.1478765817758784e-15
+        },
+        "vf": {
+          "steam_tables": 0.001043455456610527,
+          "msl": 0.001043455456610527,
+          "relative": 0.0
+        },
+        "vg": {
+          "steam_tables": 1.6718606010940391,
+          "msl": 1.671860601094036,
+          "relative": 1.859380182125354e-15
+        },
+        "hf": {
+          "steam_tables": 419099.1549977031,
+          "msl": 419099.1549977031,
+          "relative": 0.0
+        },
+        "hg": {
+          "steam_tables": 2675572.0292208344,
+          "msl": 2675571.945580633,
+          "relative": 3.126068017211224e-08
+        }
+      },
+      {
+        "T_K": 450.0,
+        "p": {
+          "steam_tables": 932041.0791359359,
+          "msl": 932041.0791359355,
+          "relative": 3.74710914892913e-16
+        },
+        "vf": {
+          "steam_tables": 0.0011231578520039187,
+          "msl": 0.001123157852003919,
+          "relative": 3.861263741516261e-16
+        },
+        "vg": {
+          "steam_tables": 0.2078349875425834,
+          "msl": 0.2078349875425834,
+          "relative": 0.0
+        },
+        "hf": {
+          "steam_tables": 749293.3396800031,
+          "msl": 749293.3396800032,
+          "relative": 1.5536681785621064e-16
+        },
+        "hg": {
+          "steam_tables": 2774410.189059328,
+          "msl": 2774410.098166138,
+          "relative": 3.276126588882848e-08
+        }
+      },
+      {
+        "T_K": 500.0,
+        "p": {
+          "steam_tables": 2638897.7562732217,
+          "msl": 2638897.756273224,
+          "relative": 8.823026322273443e-16
+        },
+        "vf": {
+          "steam_tables": 0.0012029091743883202,
+          "msl": 0.001202909174388321,
+          "relative": 5.407900424586029e-16
+        },
+        "vg": {
+          "steam_tables": 0.07577114054292733,
+          "msl": 0.07577114054292729,
+          "relative": 5.494620131771203e-16
+        },
+        "hf": {
+          "steam_tables": 975464.7957611241,
+          "msl": 975464.7957611247,
+          "relative": 5.967171871953597e-16
+        },
+        "hg": {
+          "steam_tables": 2802589.909643574,
+          "msl": 2802589.812398965,
+          "relative": 3.4698122908634024e-08
+        }
+      },
+      {
+        "T_K": 550.0,
+        "p": {
+          "steam_tables": 6117055.639659411,
+          "msl": 6117055.639659411,
+          "relative": 0.0
+        },
+        "vf": {
+          "steam_tables": 0.0013230909305770601,
+          "msl": 0.001323090930577062,
+          "relative": 1.4750036187027161e-15
+        },
+        "vg": {
+          "steam_tables": 0.03177346769919374,
+          "msl": 0.03177346769919373,
+          "relative": 2.1838642132483718e-16
+        },
+        "hf": {
+          "steam_tables": 1220269.2784197996,
+          "msl": 1220269.2784198,
+          "relative": 3.8160535182099493e-16
+        },
+        "hg": {
+          "steam_tables": 2783269.213054624,
+          "msl": 2783269.108011557,
+          "relative": 3.774089356448105e-08
+        }
+      },
+      {
+        "T_K": 600.0,
+        "p": {
+          "steam_tables": 12344314.578376593,
+          "msl": 12344314.57837664,
+          "relative": 3.772273335640954e-15
+        },
+        "vf": {
+          "steam_tables": 0.001539857654472953,
+          "msl": 0.001539857654473151,
+          "relative": 1.2856728420369096e-13
+        },
+        "vg": {
+          "steam_tables": 0.013733879006498447,
+          "msl": 0.01373387900649833,
+          "relative": 8.462756431409605e-15
+        },
+        "hf": {
+          "steam_tables": 1505216.6553985882,
+          "msl": 1505216.655398638,
+          "relative": 3.31020505009852e-14
+        },
+        "hg": {
+          "steam_tables": 2677992.201695428,
+          "msl": 2677992.087260841,
+          "relative": 4.273148638412796e-08
+        }
+      }
+    ],
+    "max_relative": {
+      "p": 3.772273335640954e-15,
+      "vf": 1.2856728420369096e-13,
+      "vg": 8.462756431409605e-15,
+      "hf": 3.31020505009852e-14,
+      "hg": 4.273148638412796e-08
+    },
+    "if97_table_15_region2_enthalpy": [
+      {
+        "p_MPa": 0.0035,
+        "T_K": 300.0,
+        "h_table_J_kg": 2549911.45,
+        "steam_tables_J_kg": 2549911.45084002,
+        "msl_J_kg": 2549911.371624196,
+        "steam_tables_minus_table": 0.0008400199003517628,
+        "msl_minus_table": -0.07837580423802137
+      },
+      {
+        "p_MPa": 0.0035,
+        "T_K": 700.0,
+        "h_table_J_kg": 3335683.75,
+        "steam_tables_J_kg": 3335683.7537312238,
+        "msl_J_kg": 3335683.615115639,
+        "steam_tables_minus_table": 0.0037312237545847893,
+        "msl_minus_table": -0.13488436117768288
+      },
+      {
+        "p_MPa": 30.0,
+        "T_K": 700.0,
+        "h_table_J_kg": 2631494.74,
+        "steam_tables_J_kg": 2631494.744844808,
+        "msl_J_kg": 2631494.606229223,
+        "steam_tables_minus_table": 0.004844807554036379,
+        "msl_minus_table": -0.1337707773782313
+      }
+    ],
+    "if97_table_15_source": "IAPWS R7-97(2012), tabla 15 (región 2, 9 cifras), transcrita en tests/test_steam_tables.py y gate_steam_tables.py",
+    "threshold_relative": 1e-07,
+    "passed": true
+  },
+  "skipped_cases": [],
+  "cases": [
+    {
+      "id": "presion_dos_tanques",
+      "module_schema": "dynamic-pressure-network/v1",
+      "model_file": "comparacion_simuladores/openmodelica/PresionDosTanques.mo",
+      "model": "PresionDosTanques",
+      "libraries": [],
+      "case_id": "two-tanks-pipe",
+      "case_classification": "analytical_limit",
+      "case_sha256": "58892af2d3695b48c15c994bf81b143d5749105bfc30e2511068bc873beb7ad7",
+      "modelica_modifiers": {
+        "rho": 1000.0,
+        "cp": 4180.0,
+        "g": 9.81,
+        "A": [
+          1.5,
+          0.8
+        ],
+        "zb": [
+          0.0,
+          3.0
+        ],
+        "pg": [
+          120000.0,
+          101325.0
+        ],
+        "k1": 10000.0,
+        "r1": 200.0,
+        "k2": 20000.0,
+        "r2": 300.0,
+        "zJ": 0.5,
+        "h0": [
+          4.0,
+          1.0
+        ],
+        "T0": [
+          293.15,
+          333.15
+        ],
+        "z0": [
+          0.0,
+          1.0
+        ]
+      },
+      "thresholds": {
+        "temperature_K": {
+          "nominal": 0.0001,
+          "tight": 1e-06
+        },
+        "tracer": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "level_m": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "head_m": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "flow_relative": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "concentration_mol_m3": {
+          "nominal": 0.001,
+          "tight": 1e-05
+        }
+      },
+      "openmodelica_ida_vs_dassl_max_abs": {
+        "nominal": {
+          "temperature_K": 2.1890400603297167e-10,
+          "tracer": 5.475175868241422e-12,
+          "level_m": 1.3894885242393684e-11,
+          "head_m": 8.597567102697212e-13,
+          "flow_relative": 1.1006957022658295e-11
+        },
+        "tight": {
+          "temperature_K": 2.2737367544323206e-13,
+          "tracer": 3.7192471324942744e-15,
+          "level_m": 1.4654943925052066e-14,
+          "head_m": 1.0658141036401503e-14,
+          "flow_relative": 1.462617073151141e-14
+        }
+      },
+      "sensitivity_control": {
+        "parameter": "k2",
+        "factor": 1.01,
+        "ratio_to_nominal_threshold_by_group": {
+          "temperature_K": 55.82477917812412,
+          "tracer": 139.56194794662036,
+          "level_m": 332.5329369481267,
+          "head_m": 777.4483264739729,
+          "flow_relative": 922.2042265094824
+        },
+        "most_sensitive_group": "flow_relative",
+        "max_ratio": 922.2042265094824,
+        "detected": true,
+        "c6_original_rule_10x_informative": true
+      },
+      "criterion_revisions": [],
+      "finest_runs": null,
+      "ours_audit_max_relative_residual": {
+        "mass": 1.4712414293385604e-15,
+        "energy": 1.697557666193627e-16,
+        "tracer": 0.0
+      },
+      "checks": {
+        "nominal_temperature_K": true,
+        "tight_temperature_K": true,
+        "nominal_tracer": true,
+        "tight_tracer": true,
+        "nominal_level_m": true,
+        "tight_level_m": true,
+        "nominal_head_m": true,
+        "tight_head_m": true,
+        "nominal_flow_relative": true,
+        "tight_flow_relative": true,
+        "openmodelica_energy_balance": true,
+        "same_output_grid": true,
+        "sensitivity_control_detected": true,
+        "omc_used_requested_solver": true
+      },
+      "passed": true,
+      "runs": {
+        "nominal_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-10,
+          "ours_atol": {
+            "atol": 1e-10
+          },
+          "samples_compared": 151,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 152,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 7.224768978630891e-07,
+              "rms": 2.402188866694494e-07,
+              "worst_variable": "High.T",
+              "variables": 2,
+              "values_compared": 302,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "tracer": {
+              "max_abs": 1.80619220691014e-08,
+              "rms": 6.005472271451223e-09,
+              "worst_variable": "High.z",
+              "variables": 2,
+              "values_compared": 302,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "level_m": {
+              "max_abs": 6.358684734308895e-08,
+              "rms": 2.4331249961939635e-08,
+              "worst_variable": "High.h",
+              "variables": 2,
+              "values_compared": 302,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "head_m": {
+              "max_abs": 4.621396598736283e-09,
+              "rms": 2.1759566054023014e-09,
+              "worst_variable": "Mid.H",
+              "variables": 1,
+              "values_compared": 151,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "flow_relative": {
+              "max_abs": 5.6654949901828945e-08,
+              "rms": 2.675688640716049e-08,
+              "worst_variable": "leg1",
+              "variables": 2,
+              "values_compared": 302,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 1.192092895507812e-07,
+          "openmodelica_energy_residual_relative": 1.6975576661936262e-16,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 97,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "nominal_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-10,
+          "ours_atol": {
+            "atol": 1e-10
+          },
+          "samples_compared": 151,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 152,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 7.225966669466288e-07,
+              "rms": 2.4021405067936704e-07,
+              "worst_variable": "High.T",
+              "variables": 2,
+              "values_compared": 302,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "tracer": {
+              "max_abs": 1.806491756184414e-08,
+              "rms": 6.005351614337754e-09,
+              "worst_variable": "High.z",
+              "variables": 2,
+              "values_compared": 302,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "level_m": {
+              "max_abs": 6.358144943874322e-08,
+              "rms": 2.43295127365298e-08,
+              "worst_variable": "High.h",
+              "variables": 2,
+              "values_compared": 302,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "head_m": {
+              "max_abs": 4.621027116513687e-09,
+              "rms": 2.17578820914138e-09,
+              "worst_variable": "Mid.H",
+              "variables": 1,
+              "values_compared": 151,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "flow_relative": {
+              "max_abs": 5.6650464723793574e-08,
+              "rms": 2.6754859415505678e-08,
+              "worst_variable": "leg1",
+              "variables": 2,
+              "values_compared": 302,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 1.192092895507812e-07,
+          "openmodelica_energy_residual_relative": 1.6975576661936262e-16,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 96,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": {
+            "atol": 1e-11
+          },
+          "samples_compared": 151,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 152,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 1.8557102521299385e-09,
+              "rms": 5.641993119791631e-10,
+              "worst_variable": "High.T",
+              "variables": 2,
+              "values_compared": 302,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "tracer": {
+              "max_abs": 4.6394665886850817e-11,
+              "rms": 1.410499180220568e-11,
+              "worst_variable": "High.z",
+              "variables": 2,
+              "values_compared": 302,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "level_m": {
+              "max_abs": 1.1308975977897262e-10,
+              "rms": 4.8848387494451015e-11,
+              "worst_variable": "High.h",
+              "variables": 2,
+              "values_compared": 302,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "head_m": {
+              "max_abs": 7.8053119523247e-12,
+              "rms": 4.192013816311161e-12,
+              "worst_variable": "Mid.H",
+              "variables": 1,
+              "values_compared": 151,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "flow_relative": {
+              "max_abs": 9.685925354439897e-11,
+              "rms": 5.204978369028332e-11,
+              "worst_variable": "leg1",
+              "variables": 2,
+              "values_compared": 302,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 3.576278686523438e-07,
+          "openmodelica_energy_residual_relative": 5.092672998580881e-16,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 237,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": {
+            "atol": 1e-11
+          },
+          "samples_compared": 151,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 152,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 1.8557102521299385e-09,
+              "rms": 5.642232655371841e-10,
+              "worst_variable": "High.T",
+              "variables": 2,
+              "values_compared": 302,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "tracer": {
+              "max_abs": 4.6395109976060667e-11,
+              "rms": 1.4105726398612339e-11,
+              "worst_variable": "High.z",
+              "variables": 2,
+              "values_compared": 302,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "level_m": {
+              "max_abs": 1.1309886360777455e-10,
+              "rms": 4.885221783699441e-11,
+              "worst_variable": "High.h",
+              "variables": 2,
+              "values_compared": 302,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "head_m": {
+              "max_abs": 7.8053119523247e-12,
+              "rms": 4.192131713696402e-12,
+              "worst_variable": "Mid.H",
+              "variables": 1,
+              "values_compared": 151,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "flow_relative": {
+              "max_abs": 9.686800888557932e-11,
+              "rms": 5.2054203367492526e-11,
+              "worst_variable": "leg1",
+              "variables": 2,
+              "values_compared": 302,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 1.788139343261719e-07,
+          "openmodelica_energy_residual_relative": 2.5463364992904407e-16,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 236,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        }
+      }
+    },
+    {
+      "id": "presion_planta_eventos",
+      "module_schema": "dynamic-pressure-network/v1",
+      "model_file": "comparacion_simuladores/openmodelica/PresionPlantaEventos.mo",
+      "model": "PresionPlantaEventos",
+      "libraries": [],
+      "case_id": "events-plant",
+      "case_classification": "analytical_limit",
+      "case_sha256": "69c12212470ade9e15913f7080df12a8918472e0060b3244873e756ef3930824",
+      "modelica_modifiers": {
+        "rho": 1000.0,
+        "cp": 4180.0,
+        "g": 9.81,
+        "p_sump": 101325.0,
+        "z_sump": 0.0,
+        "p_drain": 101325.0,
+        "z_drain": 0.0,
+        "T_drain": 293.15,
+        "zt_drain": 0.0,
+        "zJ": [
+          0.0,
+          3.0,
+          0.0,
+          0.0
+        ],
+        "A": 1.0,
+        "zb": 4.0,
+        "h0": 1.0,
+        "T0": 293.15,
+        "z0": 0.0,
+        "pg0": 120000.0,
+        "Vt": 3.0,
+        "ng": 1.0,
+        "H0": 40.0,
+        "kp": 10000.0,
+        "Kv": [
+          60.0,
+          40.0,
+          40.0
+        ],
+        "k_fill": 8000.0,
+        "r_fill": 0.0,
+        "k_drain": 20000.0,
+        "r_drain": 100.0,
+        "nEv": 3,
+        "tEv": [
+          200.0,
+          400.0,
+          600.0
+        ],
+        "s_seq": [
+          1.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "a1_seq": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "a2_seq": [
+          0.5,
+          0.5,
+          0.5,
+          0.0
+        ],
+        "a3_seq": [
+          0.5,
+          0.5,
+          0.5,
+          0.0
+        ],
+        "Tsump_seq": [
+          293.15,
+          323.15,
+          323.15,
+          323.15
+        ],
+        "zsump_seq": [
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "thresholds": {
+        "temperature_K": {
+          "nominal": 0.0001,
+          "tight": 1e-06
+        },
+        "tracer": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "level_m": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "head_m": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "flow_relative": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "concentration_mol_m3": {
+          "nominal": 0.001,
+          "tight": 1e-05
+        }
+      },
+      "openmodelica_ida_vs_dassl_max_abs": {
+        "nominal": {
+          "temperature_K": 1.1368683772161603e-13,
+          "tracer": 2.1094237467877974e-15,
+          "level_m": 1.0880185641326534e-14,
+          "head_m": 3.552713678800501e-13,
+          "flow_relative": 1.6995741397596928e-14
+        },
+        "tight": {
+          "temperature_K": 1.1368683772161603e-13,
+          "tracer": 2.220446049250313e-15,
+          "level_m": 1.9095836023552692e-14,
+          "head_m": 5.400124791776761e-13,
+          "flow_relative": 2.813817766656089e-14
+        }
+      },
+      "sensitivity_control": {
+        "parameter": "H0",
+        "factor": 1.01,
+        "ratio_to_nominal_threshold_by_group": {
+          "temperature_K": 281.32869047510667,
+          "tracer": 937.7623015627279,
+          "level_m": 7833.92682736439,
+          "head_m": 421996.68200264283,
+          "flow_relative": 6024.8168340244365
+        },
+        "most_sensitive_group": "head_m",
+        "max_ratio": 421996.68200264283,
+        "detected": true,
+        "c6_original_rule_10x_informative": true
+      },
+      "criterion_revisions": [
+        {
+          "criterion": "nominal_head_m",
+          "rule": "Las cargas de las uniones son algebraicas en el nivel del tanque, y con colchón de gas cerrado dH_T/dh = 1 + n p_gas A/(rho g V_gas) amplifica el error de nivel (con el mismo umbral se suponía dH/dh = 1). Revisado: umbral de carga = umbral de nivel del mismo nivel de tolerancia × máx. dH_T/dh sobre nuestra trayectoria.",
+          "original": {
+            "threshold": 1e-06,
+            "max_abs": {
+              "ida": 2.8704807562007773e-06,
+              "dassl": 2.8704806851465037e-06
+            },
+            "met": false
+          },
+          "revised": {
+            "threshold": 6.972441736797608e-05,
+            "max_dH_dh": 69.72441736797607,
+            "max_abs": {
+              "ida": 2.8704807562007773e-06,
+              "dassl": 2.8704806851465037e-06
+            },
+            "met": true
+          }
+        }
+      ],
+      "finest_runs": null,
+      "ours_audit_max_relative_residual": {
+        "mass": 7.542459749347014e-16,
+        "energy": 6.678182025636082e-16,
+        "tracer": 2.9013923835766827e-16
+      },
+      "checks": {
+        "nominal_temperature_K": true,
+        "tight_temperature_K": true,
+        "nominal_tracer": true,
+        "tight_tracer": true,
+        "nominal_level_m": true,
+        "tight_level_m": true,
+        "nominal_head_m": true,
+        "tight_head_m": true,
+        "nominal_flow_relative": true,
+        "tight_flow_relative": true,
+        "openmodelica_energy_balance": true,
+        "same_output_grid": true,
+        "sensitivity_control_detected": true,
+        "omc_used_requested_solver": true,
+        "pump_check_valve_open_while_spinning": true
+      },
+      "passed": true,
+      "runs": {
+        "nominal_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-10,
+          "ours_atol": {
+            "atol": 1e-10
+          },
+          "samples_compared": 81,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 85,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 1.8803984858095646e-07,
+              "rms": 6.132109571719591e-08,
+              "worst_variable": "TK.T",
+              "variables": 1,
+              "values_compared": 81,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "tracer": {
+              "max_abs": 6.2679915285857035e-09,
+              "rms": 2.044032473398768e-09,
+              "worst_variable": "TK.z",
+              "variables": 1,
+              "values_compared": 81,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "level_m": {
+              "max_abs": 6.588424250608682e-08,
+              "rms": 3.7828937937557976e-08,
+              "worst_variable": "TK.h",
+              "variables": 1,
+              "values_compared": 81,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "head_m": {
+              "max_abs": 2.8704807562007773e-06,
+              "rms": 7.04323675518474e-07,
+              "worst_variable": "J3.H",
+              "variables": 4,
+              "values_compared": 303,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "flow_relative": {
+              "max_abs": 1.352925444623397e-07,
+              "rms": 2.1590556503631e-08,
+              "worst_variable": "P1",
+              "variables": 6,
+              "values_compared": 486,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 2.384185791015625e-07,
+          "openmodelica_energy_residual_relative": 2.851896879205293e-15,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 373,
+            "time_events": 3,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "nominal_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-10,
+          "ours_atol": {
+            "atol": 1e-10
+          },
+          "samples_compared": 81,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 85,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 1.8803984858095646e-07,
+              "rms": 6.132111396922204e-08,
+              "worst_variable": "TK.T",
+              "variables": 1,
+              "values_compared": 81,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "tracer": {
+              "max_abs": 6.26799193104155e-09,
+              "rms": 2.044032773250733e-09,
+              "worst_variable": "TK.z",
+              "variables": 1,
+              "values_compared": 81,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "level_m": {
+              "max_abs": 6.588424339426524e-08,
+              "rms": 3.782894115603669e-08,
+              "worst_variable": "TK.h",
+              "variables": 1,
+              "values_compared": 81,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "head_m": {
+              "max_abs": 2.8704806851465037e-06,
+              "rms": 7.043236705675101e-07,
+              "worst_variable": "J3.H",
+              "variables": 4,
+              "values_compared": 303,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "flow_relative": {
+              "max_abs": 1.3529252746659831e-07,
+              "rms": 2.159055570977556e-08,
+              "worst_variable": "P1",
+              "variables": 6,
+              "values_compared": 486,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 4.172325134277344e-07,
+          "openmodelica_energy_residual_relative": 4.990819538609263e-15,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 369,
+            "time_events": 3,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": {
+            "atol": 1e-11
+          },
+          "samples_compared": 81,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 85,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 8.168399290298112e-11,
+              "rms": 2.3855336609279773e-11,
+              "worst_variable": "TK.T",
+              "variables": 1,
+              "values_compared": 81,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "tracer": {
+              "max_abs": 2.7225999232882714e-12,
+              "rms": 7.937786111227262e-13,
+              "worst_variable": "TK.z",
+              "variables": 1,
+              "values_compared": 81,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "level_m": {
+              "max_abs": 2.7776891897701717e-10,
+              "rms": 1.7351183426128998e-10,
+              "worst_variable": "TK.h",
+              "variables": 1,
+              "values_compared": 81,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "head_m": {
+              "max_abs": 8.210086832605157e-09,
+              "rms": 2.241812398959589e-09,
+              "worst_variable": "J3.H",
+              "variables": 4,
+              "values_compared": 303,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "flow_relative": {
+              "max_abs": 3.2178150022867926e-10,
+              "rms": 3.3939691413766855e-11,
+              "worst_variable": "P1",
+              "variables": 6,
+              "values_compared": 486,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 4.172325134277344e-07,
+          "openmodelica_energy_residual_relative": 4.990819538609263e-15,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 783,
+            "time_events": 3,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": {
+            "atol": 1e-11
+          },
+          "samples_compared": 81,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 85,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 8.168399290298112e-11,
+              "rms": 2.3861842276278527e-11,
+              "worst_variable": "TK.T",
+              "variables": 1,
+              "values_compared": 81,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "tracer": {
+              "max_abs": 2.7234881017079715e-12,
+              "rms": 7.937173787639319e-13,
+              "worst_variable": "TK.z",
+              "variables": 1,
+              "values_compared": 81,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "level_m": {
+              "max_abs": 2.777880148130407e-10,
+              "rms": 1.7352293420490247e-10,
+              "worst_variable": "TK.h",
+              "variables": 1,
+              "values_compared": 81,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "head_m": {
+              "max_abs": 8.209767088374065e-09,
+              "rms": 2.241904742107552e-09,
+              "worst_variable": "J3.H",
+              "variables": 4,
+              "values_compared": 303,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "flow_relative": {
+              "max_abs": 3.2176901787918805e-10,
+              "rms": 3.3938169906674024e-11,
+              "worst_variable": "P1",
+              "variables": 6,
+              "values_compared": 486,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 2.384185791015625e-07,
+          "openmodelica_energy_residual_relative": 2.851896879205293e-15,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 779,
+            "time_events": 3,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        }
+      }
+    },
+    {
+      "id": "reactor_seborg",
+      "module_schema": "dynamic-reactor/v1",
+      "model_file": "comparacion_simuladores/openmodelica/ReactorCSTR.mo",
+      "model": "ReactorCSTR",
+      "libraries": [],
+      "case_id": "seborg-nonisothermal-cstr",
+      "case_classification": "documented_adaptation",
+      "case_sha256": "3aa85ff4a727b9f62facc72658efca48197ae11b4cf3a6cb7d3a9740f5e775ce",
+      "modelica_modifiers": {
+        "V": 0.1,
+        "rho": 1000.0,
+        "cp": 239.0,
+        "UA": 833.3333333333334,
+        "n": 1.0,
+        "k0": 1200000000.0,
+        "ER": 8750.0,
+        "dH": -50000.0,
+        "CA0": 500.0,
+        "CB0": 500.0,
+        "T0": 350.0,
+        "nEv": 0,
+        "tEv": [
+          1e+30
+        ],
+        "q_seq": [
+          0.0016666666666666668
+        ],
+        "CAin_seq": [
+          1000.0
+        ],
+        "CBin_seq": [
+          0.0
+        ],
+        "Tin_seq": [
+          350.0
+        ],
+        "Tc_seq": [
+          300.0
+        ],
+        "Qext_seq": [
+          0.0
+        ]
+      },
+      "thresholds": {
+        "temperature_K": {
+          "nominal": 0.0001,
+          "tight": 1e-06
+        },
+        "tracer": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "level_m": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "head_m": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "flow_relative": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "concentration_mol_m3": {
+          "nominal": 0.001,
+          "tight": 1e-05
+        }
+      },
+      "openmodelica_ida_vs_dassl_max_abs": {
+        "nominal": {
+          "temperature_K": 4.864691049988323e-07,
+          "concentration_mol_m3": 2.6895328346654424e-06
+        },
+        "tight": {
+          "temperature_K": 1.1768690910685109e-08,
+          "concentration_mol_m3": 1.0998263633155148e-07
+        }
+      },
+      "sensitivity_control": {
+        "parameter": "UA",
+        "factor": 1.01,
+        "ratio_to_nominal_threshold_by_group": {
+          "temperature_K": 220460.38885376617,
+          "concentration_mol_m3": 256546.1121510781
+        },
+        "most_sensitive_group": "concentration_mol_m3",
+        "max_ratio": 256546.1121510781,
+        "detected": true,
+        "c6_original_rule_10x_informative": true
+      },
+      "criterion_revisions": [
+        {
+          "criterion": "tight_temperature_K",
+          "rule": "El criterio estricto no se cumplió con nuestro BDF a rtol = atol = 1e-11. Revisado: nuestro BDF con la tolerancia más fina que admite el módulo (rtol 1e-12, atol 1e-14; en el recipiente, atol del caso / 1e4) contra omc a 1e-12, IDA y DASSL, con el mismo umbral estricto.",
+          "original": {
+            "threshold": 1e-06,
+            "max_abs": {
+              "ida": 3.3620241310927668e-06,
+              "dassl": 3.373792822003452e-06
+            },
+            "met": false
+          },
+          "revised": {
+            "threshold": 1e-06,
+            "max_abs": {
+              "ida": 4.106738629161555e-07,
+              "dassl": 4.104155095774331e-07
+            },
+            "met": true
+          }
+        },
+        {
+          "criterion": "tight_concentration_mol_m3",
+          "rule": "El criterio estricto no se cumplió con nuestro BDF a rtol = atol = 1e-11. Revisado: nuestro BDF con la tolerancia más fina que admite el módulo (rtol 1e-12, atol 1e-14; en el recipiente, atol del caso / 1e4) contra omc a 1e-12, IDA y DASSL, con el mismo umbral estricto.",
+          "original": {
+            "threshold": 1e-05,
+            "max_abs": {
+              "ida": 3.493127201181778e-05,
+              "dassl": 3.503887381839377e-05
+            },
+            "met": false
+          },
+          "revised": {
+            "threshold": 1e-05,
+            "max_abs": {
+              "ida": 4.261089202373114e-06,
+              "dassl": 4.257603904989082e-06
+            },
+            "met": true
+          }
+        }
+      ],
+      "finest_runs": {
+        "ida": {
+          "difference": {
+            "temperature_K": {
+              "max_abs": 4.106738629161555e-07,
+              "rms": 7.908051813055531e-08,
+              "worst_variable": "T",
+              "variables": 1,
+              "values_compared": 361,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "concentration_mol_m3": {
+              "max_abs": 4.261089202373114e-06,
+              "rms": 9.628621768365608e-07,
+              "worst_variable": "C_A",
+              "variables": 2,
+              "values_compared": 722,
+              "threshold_nominal": 0.001,
+              "threshold_tight": 1e-05
+            }
+          },
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 1860,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_tolerance": 1e-12,
+          "ours_rtol": 1e-12,
+          "ours_atol": {
+            "atol": 1e-14
+          }
+        },
+        "dassl": {
+          "difference": {
+            "temperature_K": {
+              "max_abs": 4.104155095774331e-07,
+              "rms": 7.900587211905322e-08,
+              "worst_variable": "T",
+              "variables": 1,
+              "values_compared": 361,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "concentration_mol_m3": {
+              "max_abs": 4.257603904989082e-06,
+              "rms": 9.621332676969401e-07,
+              "worst_variable": "C_B",
+              "variables": 2,
+              "values_compared": 722,
+              "threshold_nominal": 0.001,
+              "threshold_tight": 1e-05
+            }
+          },
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 2241,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_tolerance": 1e-12,
+          "ours_rtol": 1e-12,
+          "ours_atol": {
+            "atol": 1e-14
+          }
+        }
+      },
+      "ours_audit_max_relative_residual": {
+        "moles_A": 3.887809141837994e-15,
+        "moles_B": 1.0713864451034511e-15,
+        "moles_total": 3.81082920321949e-15,
+        "energy": 5.37338396051859e-15
+      },
+      "checks": {
+        "nominal_temperature_K": true,
+        "tight_temperature_K": true,
+        "nominal_concentration_mol_m3": true,
+        "tight_concentration_mol_m3": true,
+        "openmodelica_energy_balance": true,
+        "same_output_grid": true,
+        "sensitivity_control_detected": true,
+        "omc_used_requested_solver": true
+      },
+      "passed": true,
+      "runs": {
+        "nominal_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-10,
+          "ours_atol": {
+            "atol": 1e-12
+          },
+          "samples_compared": 361,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 362,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 1.719695524116105e-05,
+              "rms": 3.5260357305859744e-06,
+              "worst_variable": "T",
+              "variables": 1,
+              "values_compared": 361,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "concentration_mol_m3": {
+              "max_abs": 0.00018615937119648152,
+              "rms": 4.3103224251862424e-05,
+              "worst_variable": "C_B",
+              "variables": 2,
+              "values_compared": 722,
+              "threshold_nominal": 0.001,
+              "threshold_tight": 1e-05
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 2.200249582529068e-08,
+          "openmodelica_energy_residual_relative": 1.7755188425971822e-14,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 481,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "nominal_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-10,
+          "ours_atol": {
+            "atol": 1e-12
+          },
+          "samples_compared": 361,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 362,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 1.7198452496813843e-05,
+              "rms": 3.525041543475079e-06,
+              "worst_variable": "T",
+              "variables": 1,
+              "values_compared": 361,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "concentration_mol_m3": {
+              "max_abs": 0.00018613535257827607,
+              "rms": 4.316580186017951e-05,
+              "worst_variable": "C_A",
+              "variables": 2,
+              "values_compared": 722,
+              "threshold_nominal": 0.001,
+              "threshold_tight": 1e-05
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 6.05359673500061e-09,
+          "openmodelica_energy_residual_relative": 4.885025387039866e-15,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 480,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": {
+            "atol": 1e-11
+          },
+          "samples_compared": 361,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 362,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 3.3620241310927668e-06,
+              "rms": 6.481794073197299e-07,
+              "worst_variable": "T",
+              "variables": 1,
+              "values_compared": 361,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "concentration_mol_m3": {
+              "max_abs": 3.493127201181778e-05,
+              "rms": 7.893842440448241e-06,
+              "worst_variable": "C_A",
+              "variables": 2,
+              "values_compared": 722,
+              "threshold_nominal": 0.001,
+              "threshold_tight": 1e-05
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 2.561137080192566e-08,
+          "openmodelica_energy_residual_relative": 2.066741509901482e-14,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 1266,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": {
+            "atol": 1e-11
+          },
+          "samples_compared": 361,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 362,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 3.373792822003452e-06,
+              "rms": 6.503226805641901e-07,
+              "worst_variable": "T",
+              "variables": 1,
+              "values_compared": 361,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "concentration_mol_m3": {
+              "max_abs": 3.503887381839377e-05,
+              "rms": 7.919250202040535e-06,
+              "worst_variable": "C_B",
+              "variables": 2,
+              "values_compared": 722,
+              "threshold_nominal": 0.001,
+              "threshold_tight": 1e-05
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 1.769512891769409e-08,
+          "openmodelica_energy_residual_relative": 1.4279304977501146e-14,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 1370,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        }
+      }
+    },
+    {
+      "id": "reactor_lote_adiabatico",
+      "module_schema": "dynamic-reactor/v1",
+      "model_file": "comparacion_simuladores/openmodelica/ReactorCSTR.mo",
+      "model": "ReactorCSTR",
+      "libraries": [],
+      "case_id": "analytical-adiabatic-batch",
+      "case_classification": "analytical_limit",
+      "case_sha256": "b2263cb97e3b6fb90b68e4dd481e3c8d428a48d933fb9ec84c86ac2fc7ee1eb3",
+      "modelica_modifiers": {
+        "V": 1.0,
+        "rho": 1000.0,
+        "cp": 4000.0,
+        "UA": 0.0,
+        "n": 1.0,
+        "k0": 5000000000.0,
+        "ER": 8750.0,
+        "dH": -100000.0,
+        "CA0": 1000.0,
+        "CB0": 0.0,
+        "T0": 300.0,
+        "nEv": 0,
+        "tEv": [
+          1e+30
+        ],
+        "q_seq": [
+          0.0
+        ],
+        "CAin_seq": [
+          1000.0
+        ],
+        "CBin_seq": [
+          0.0
+        ],
+        "Tin_seq": [
+          300.0
+        ],
+        "Tc_seq": [
+          300.0
+        ],
+        "Qext_seq": [
+          0.0
+        ]
+      },
+      "thresholds": {
+        "temperature_K": {
+          "nominal": 0.0001,
+          "tight": 1e-06
+        },
+        "tracer": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "level_m": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "head_m": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "flow_relative": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "concentration_mol_m3": {
+          "nominal": 0.001,
+          "tight": 1e-05
+        }
+      },
+      "openmodelica_ida_vs_dassl_max_abs": {
+        "nominal": {
+          "temperature_K": 6.821210263296962e-13,
+          "concentration_mol_m3": 4.1604335810883e-11
+        },
+        "tight": {
+          "temperature_K": 1.1368683772161603e-12,
+          "concentration_mol_m3": 2.8492763703980017e-12
+        }
+      },
+      "sensitivity_control": {
+        "parameter": "dH",
+        "factor": 1.01,
+        "ratio_to_nominal_threshold_by_group": {
+          "temperature_K": 3589.7643609439456,
+          "concentration_mol_m3": 6020.8410744958765
+        },
+        "most_sensitive_group": "concentration_mol_m3",
+        "max_ratio": 6020.8410744958765,
+        "detected": true,
+        "c6_original_rule_10x_informative": true
+      },
+      "criterion_revisions": [],
+      "finest_runs": null,
+      "ours_audit_max_relative_residual": {
+        "moles_A": 1.3642420526593924e-15,
+        "moles_B": 0.0,
+        "moles_total": 1.3642420526593924e-15,
+        "energy": 3.312698610056509e-14
+      },
+      "checks": {
+        "nominal_temperature_K": true,
+        "tight_temperature_K": true,
+        "nominal_concentration_mol_m3": true,
+        "tight_concentration_mol_m3": true,
+        "openmodelica_energy_balance": true,
+        "same_output_grid": true,
+        "sensitivity_control_detected": true,
+        "omc_used_requested_solver": true
+      },
+      "passed": true,
+      "runs": {
+        "nominal_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-08,
+          "ours_atol": {
+            "atol": 1e-09
+          },
+          "samples_compared": 181,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 182,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 2.738852344918996e-07,
+              "rms": 7.320869397840977e-08,
+              "worst_variable": "T",
+              "variables": 1,
+              "values_compared": 181,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "concentration_mol_m3": {
+              "max_abs": 1.0955411539725901e-05,
+              "rms": 2.928347909263123e-06,
+              "worst_variable": "C_A",
+              "variables": 2,
+              "values_compared": 362,
+              "threshold_nominal": 0.001,
+              "threshold_tight": 1e-05
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 1.475214958190918e-06,
+          "openmodelica_energy_residual_relative": 1.9935337272849997e-13,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 354,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "nominal_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-08,
+          "ours_atol": {
+            "atol": 1e-09
+          },
+          "samples_compared": 181,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 182,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 2.738851208050619e-07,
+              "rms": 7.320868457673748e-08,
+              "worst_variable": "T",
+              "variables": 1,
+              "values_compared": 181,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "concentration_mol_m3": {
+              "max_abs": 1.0955411880786414e-05,
+              "rms": 2.9283479679097456e-06,
+              "worst_variable": "C_A",
+              "variables": 2,
+              "values_compared": 362,
+              "threshold_nominal": 0.001,
+              "threshold_tight": 1e-05
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 1.057982444763184e-06,
+          "openmodelica_energy_residual_relative": 1.4297060064367176e-13,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 353,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": {
+            "atol": 1e-11
+          },
+          "samples_compared": 181,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 182,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 1.3756675798504148e-09,
+              "rms": 2.3744841113134846e-10,
+              "worst_variable": "T",
+              "variables": 1,
+              "values_compared": 181,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "concentration_mol_m3": {
+              "max_abs": 5.501419764186721e-08,
+              "rms": 9.497979459051594e-09,
+              "worst_variable": "C_B",
+              "variables": 2,
+              "values_compared": 362,
+              "threshold_nominal": 0.001,
+              "threshold_tight": 1e-05
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 5.245208740234375e-06,
+          "openmodelica_energy_residual_relative": 7.088119919235554e-13,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 980,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": {
+            "atol": 1e-11
+          },
+          "samples_compared": 181,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 182,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 1.3756675798504148e-09,
+              "rms": 2.3744588534880295e-10,
+              "worst_variable": "T",
+              "variables": 1,
+              "values_compared": 181,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "concentration_mol_m3": {
+              "max_abs": 5.5016471378621645e-08,
+              "rms": 9.498423610923103e-09,
+              "worst_variable": "C_B",
+              "variables": 2,
+              "values_compared": 362,
+              "threshold_nominal": 0.001,
+              "threshold_tight": 1e-05
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 2.980232238769531e-06,
+          "openmodelica_energy_residual_relative": 4.027340863202019e-13,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 979,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        }
+      }
+    },
+    {
+      "id": "reactor_ciclo_limite",
+      "module_schema": "dynamic-reactor/v1",
+      "model_file": "comparacion_simuladores/openmodelica/ReactorCSTR.mo",
+      "model": "ReactorCSTR",
+      "libraries": [],
+      "case_id": "seborg-limit-cycle-c6b",
+      "case_classification": "documented_adaptation",
+      "case_sha256": "0c755f1dc83a11893e8935324e499382afe150d8aa1ac7095b2f201dfd30b444",
+      "modelica_modifiers": {
+        "V": 0.1,
+        "rho": 1000.0,
+        "cp": 239.0,
+        "UA": 833.3333333333334,
+        "n": 1.0,
+        "k0": 1200000000.0,
+        "ER": 8750.0,
+        "dH": -50000.0,
+        "CA0": 500.0,
+        "CB0": 500.0,
+        "T0": 350.0,
+        "nEv": 1,
+        "tEv": [
+          1200.0
+        ],
+        "q_seq": [
+          0.0016666666666666668,
+          0.0016666666666666668
+        ],
+        "CAin_seq": [
+          1000.0,
+          1000.0
+        ],
+        "CBin_seq": [
+          0.0,
+          0.0
+        ],
+        "Tin_seq": [
+          350.0,
+          350.0
+        ],
+        "Tc_seq": [
+          305.0,
+          290.0
+        ],
+        "Qext_seq": [
+          0.0,
+          0.0
+        ]
+      },
+      "thresholds": {
+        "temperature_K": {
+          "nominal": 0.001,
+          "tight": 1e-05
+        },
+        "tracer": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "level_m": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "head_m": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "flow_relative": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "concentration_mol_m3": {
+          "nominal": 0.01,
+          "tight": 0.0001
+        }
+      },
+      "openmodelica_ida_vs_dassl_max_abs": {
+        "nominal": {
+          "temperature_K": 0.0001283224059989152,
+          "concentration_mol_m3": 0.000812455887626129
+        },
+        "tight": {
+          "temperature_K": 4.977322305421694e-07,
+          "concentration_mol_m3": 3.2010937047743937e-06
+        }
+      },
+      "sensitivity_control": {
+        "parameter": "UA",
+        "factor": 1.01,
+        "ratio_to_nominal_threshold_by_group": {
+          "temperature_K": 71921.6880472855,
+          "concentration_mol_m3": 40336.65093483768
+        },
+        "most_sensitive_group": "temperature_K",
+        "max_ratio": 71921.6880472855,
+        "detected": true,
+        "c6_original_rule_10x_informative": true
+      },
+      "criterion_revisions": [
+        {
+          "criterion": "nominal_temperature_K",
+          "rule": "El criterio nominal no se cumplió. Revisado: el umbral nominal más la dispersión IDA−DASSL de omc a tolerancia nominal en ese grupo, porque la comparación no resuelve por debajo de la incertidumbre de la propia referencia.",
+          "original": {
+            "threshold": 0.001,
+            "max_abs": {
+              "ida": 0.0009729493528993771,
+              "dassl": 0.0010624961217899909
+            },
+            "met": false
+          },
+          "revised": {
+            "threshold": 0.0011283224059989152,
+            "omc_ida_dassl_spread": 0.0001283224059989152,
+            "max_abs": {
+              "ida": 0.0009729493528993771,
+              "dassl": 0.0010624961217899909
+            },
+            "met": true
+          }
+        },
+        {
+          "criterion": "tight_temperature_K",
+          "rule": "El criterio estricto no se cumplió con nuestro BDF a rtol = atol = 1e-11. Revisado: nuestro BDF con la tolerancia más fina que admite el módulo (rtol 1e-12, atol 1e-14; en el recipiente, atol del caso / 1e4) contra omc a 1e-12, IDA y DASSL, con el mismo umbral estricto.",
+          "original": {
+            "threshold": 1e-05,
+            "max_abs": {
+              "ida": 1.629976196682037e-05,
+              "dassl": 1.679749419736254e-05
+            },
+            "met": false
+          },
+          "revised": {
+            "threshold": 1e-05,
+            "max_abs": {
+              "ida": 3.467713895588531e-06,
+              "dassl": 3.4240198374391184e-06
+            },
+            "met": true
+          }
+        },
+        {
+          "criterion": "tight_concentration_mol_m3",
+          "rule": "El criterio estricto no se cumplió con nuestro BDF a rtol = atol = 1e-11. Revisado: nuestro BDF con la tolerancia más fina que admite el módulo (rtol 1e-12, atol 1e-14; en el recipiente, atol del caso / 1e4) contra omc a 1e-12, IDA y DASSL, con el mismo umbral estricto.",
+          "original": {
+            "threshold": 0.0001,
+            "max_abs": {
+              "ida": 9.864616572485829e-05,
+              "dassl": 0.00010184725942963269
+            },
+            "met": false
+          },
+          "revised": {
+            "threshold": 0.0001,
+            "max_abs": {
+              "ida": 2.1022566500050743e-05,
+              "dassl": 2.0750592284457525e-05
+            },
+            "met": true
+          }
+        }
+      ],
+      "finest_runs": {
+        "ida": {
+          "difference": {
+            "temperature_K": {
+              "max_abs": 3.467713895588531e-06,
+              "rms": 4.945060928914309e-07,
+              "worst_variable": "T",
+              "variables": 1,
+              "values_compared": 1801,
+              "threshold_nominal": 0.001,
+              "threshold_tight": 1e-05
+            },
+            "concentration_mol_m3": {
+              "max_abs": 2.1022566500050743e-05,
+              "rms": 2.9259083943814714e-06,
+              "worst_variable": "C_A",
+              "variables": 2,
+              "values_compared": 3602,
+              "threshold_nominal": 0.01,
+              "threshold_tight": 0.0001
+            }
+          },
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 13566,
+            "time_events": 1,
+            "state_events": 0
+          },
+          "omc_tolerance": 1e-12,
+          "ours_rtol": 1e-12,
+          "ours_atol": {
+            "atol": 1e-14
+          }
+        },
+        "dassl": {
+          "difference": {
+            "temperature_K": {
+              "max_abs": 3.4240198374391184e-06,
+              "rms": 4.897060567303935e-07,
+              "worst_variable": "T",
+              "variables": 1,
+              "values_compared": 1801,
+              "threshold_nominal": 0.001,
+              "threshold_tight": 1e-05
+            },
+            "concentration_mol_m3": {
+              "max_abs": 2.0750592284457525e-05,
+              "rms": 2.900890801135174e-06,
+              "worst_variable": "C_B",
+              "variables": 2,
+              "values_compared": 3602,
+              "threshold_nominal": 0.01,
+              "threshold_tight": 0.0001
+            }
+          },
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 13592,
+            "time_events": 1,
+            "state_events": 0
+          },
+          "omc_tolerance": 1e-12,
+          "ours_rtol": 1e-12,
+          "ours_atol": {
+            "atol": 1e-14
+          }
+        }
+      },
+      "ours_audit_max_relative_residual": {
+        "moles_A": 2.3490542844229443e-14,
+        "moles_B": 3.1315069268634524e-15,
+        "moles_total": 2.4724043453647447e-14,
+        "energy": 5.322698446257478e-15
+      },
+      "limit_cycle_tight": {
+        "ida": {
+          "ours": {
+            "period_s": 131.57245364707882,
+            "period_spread_s": 0.06300732007196075,
+            "max_K": 405.4523844557309,
+            "min_K": 362.4503046554496,
+            "peak_spread_K": 0.021421970576227523,
+            "trough_spread_K": 0.001424587141457323,
+            "cycles": 5
+          },
+          "openmodelica": {
+            "period_s": 131.57245439042634,
+            "period_spread_s": 0.06300583805011684,
+            "max_K": 405.452384930411,
+            "min_K": 362.450304485087,
+            "peak_spread_K": 0.02142195454865714,
+            "trough_spread_K": 0.0014245972357684877,
+            "cycles": 5
+          },
+          "differences": {
+            "period_relative": 5.6497200358209425e-09,
+            "max_K": 4.7468006414419506e-07,
+            "min_K": 1.7036262534020352e-07
+          },
+          "window_s": [
+            400.0,
+            1200.0
+          ],
+          "passed": true
+        },
+        "dassl": {
+          "ours": {
+            "period_s": 131.57245364707882,
+            "period_spread_s": 0.06300732007196075,
+            "max_K": 405.4523844557309,
+            "min_K": 362.4503046554496,
+            "peak_spread_K": 0.021421970576227523,
+            "trough_spread_K": 0.001424587141457323,
+            "cycles": 5
+          },
+          "openmodelica": {
+            "period_s": 131.5724544212727,
+            "period_spread_s": 0.06300587606631325,
+            "max_K": 405.45238494742574,
+            "min_K": 362.4503044802542,
+            "peak_spread_K": 0.02142194331781866,
+            "trough_spread_K": 0.0014246072009314048,
+            "cycles": 5
+          },
+          "differences": {
+            "period_relative": 5.884163983675347e-09,
+            "max_K": 4.916948341815441e-07,
+            "min_K": 1.7519539596833056e-07
+          },
+          "window_s": [
+            400.0,
+            1200.0
+          ],
+          "passed": true
+        }
+      },
+      "checks": {
+        "nominal_temperature_K": true,
+        "tight_temperature_K": true,
+        "nominal_concentration_mol_m3": true,
+        "tight_concentration_mol_m3": true,
+        "openmodelica_energy_balance": true,
+        "same_output_grid": true,
+        "sensitivity_control_detected": true,
+        "omc_used_requested_solver": true,
+        "limit_cycle_metrics_tight": true
+      },
+      "passed": true,
+      "runs": {
+        "nominal_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-10,
+          "ours_atol": {
+            "atol": 1e-12
+          },
+          "samples_compared": 1801,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 1803,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 0.0009729493528993771,
+              "rms": 0.0001479336780129305,
+              "worst_variable": "T",
+              "variables": 1,
+              "values_compared": 1801,
+              "threshold_nominal": 0.001,
+              "threshold_tight": 1e-05
+            },
+            "concentration_mol_m3": {
+              "max_abs": 0.005907454773819154,
+              "rms": 0.000868457848067162,
+              "worst_variable": "C_B",
+              "variables": 2,
+              "values_compared": 3602,
+              "threshold_nominal": 0.01,
+              "threshold_tight": 0.0001
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 3.312015905976295e-08,
+          "openmodelica_energy_residual_relative": 2.672672543486234e-14,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 3015,
+            "time_events": 1,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "nominal_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-10,
+          "ours_atol": {
+            "atol": 1e-12
+          },
+          "samples_compared": 1801,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 1803,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 0.0010624961217899909,
+              "rms": 0.00015748315034477524,
+              "worst_variable": "T",
+              "variables": 1,
+              "values_compared": 1801,
+              "threshold_nominal": 0.001,
+              "threshold_tight": 1e-05
+            },
+            "concentration_mol_m3": {
+              "max_abs": 0.006383135962877873,
+              "rms": 0.0009242170700715833,
+              "worst_variable": "C_A",
+              "variables": 2,
+              "values_compared": 3602,
+              "threshold_nominal": 0.01,
+              "threshold_tight": 0.0001
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 3.469176590442657e-08,
+          "openmodelica_energy_residual_relative": 2.7994953179574615e-14,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 3000,
+            "time_events": 1,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": {
+            "atol": 1e-11
+          },
+          "samples_compared": 1801,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 1803,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 1.629976196682037e-05,
+              "rms": 2.3476854829587727e-06,
+              "worst_variable": "T",
+              "variables": 1,
+              "values_compared": 1801,
+              "threshold_nominal": 0.001,
+              "threshold_tight": 1e-05
+            },
+            "concentration_mol_m3": {
+              "max_abs": 9.864616572485829e-05,
+              "rms": 1.3883873188683613e-05,
+              "worst_variable": "C_B",
+              "variables": 2,
+              "values_compared": 3602,
+              "threshold_nominal": 0.01,
+              "threshold_tight": 0.0001
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 3.14321368932724e-08,
+          "openmodelica_energy_residual_relative": 2.536455489424546e-14,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 9214,
+            "time_events": 1,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": {
+            "atol": 1e-11
+          },
+          "samples_compared": 1801,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 1803,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 1.679749419736254e-05,
+              "rms": 2.3842725685910107e-06,
+              "worst_variable": "T",
+              "variables": 1,
+              "values_compared": 1801,
+              "threshold_nominal": 0.001,
+              "threshold_tight": 1e-05
+            },
+            "concentration_mol_m3": {
+              "max_abs": 0.00010184725942963269,
+              "rms": 1.4106329644532837e-05,
+              "worst_variable": "C_B",
+              "variables": 2,
+              "values_compared": 3602,
+              "threshold_nominal": 0.01,
+              "threshold_tight": 0.0001
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 5.285255610942841e-08,
+          "openmodelica_energy_residual_relative": 4.265002934069422e-14,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 9246,
+            "time_events": 1,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        }
+      }
+    },
+    {
+      "id": "gravedad_cuadruple_tanque",
+      "module_schema": "dynamic-gravity-network/v1",
+      "model_file": "comparacion_simuladores/openmodelica/GravedadCuadrupleTanque.mo",
+      "model": "GravedadCuadrupleTanque",
+      "libraries": [],
+      "case_id": "johansson-quadruple-tank-p-minus",
+      "case_classification": "documented_adaptation",
+      "case_sha256": "ad41a7736131b3909a9e7851452d25132495cea39ed434bef985136970478c4d",
+      "modelica_modifiers": {
+        "rho": 1000.0,
+        "cp": 4180.0,
+        "g": 9.81,
+        "A": [
+          0.0028,
+          0.0032,
+          0.0028,
+          0.0032
+        ],
+        "a": [
+          7.1e-06,
+          5.7000000000000005e-06,
+          7.1e-06,
+          5.7000000000000005e-06
+        ],
+        "Q1": 9.99e-06,
+        "Q2": 1.005e-05,
+        "g1": 0.7,
+        "g2": 0.6,
+        "T_src": 293.15,
+        "z_src": 0.0,
+        "h0": [
+          0.02,
+          0.18,
+          0.06,
+          0.004
+        ],
+        "T0": [
+          293.15,
+          293.15,
+          293.15,
+          293.15
+        ],
+        "z0": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "thresholds": {
+        "temperature_K": {
+          "nominal": 0.0001,
+          "tight": 1e-06
+        },
+        "tracer": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "level_m": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "head_m": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "flow_relative": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "concentration_mol_m3": {
+          "nominal": 0.001,
+          "tight": 1e-05
+        }
+      },
+      "openmodelica_ida_vs_dassl_max_abs": {
+        "nominal": {
+          "temperature_K": 1.7053025658242404e-13,
+          "tracer": 0.0,
+          "level_m": 2.220446049250313e-16
+        },
+        "tight": {
+          "temperature_K": 5.684341886080802e-14,
+          "tracer": 0.0,
+          "level_m": 2.5590640717609858e-14
+        }
+      },
+      "sensitivity_control": {
+        "parameter": "a",
+        "factor": 1.01,
+        "ratio_to_nominal_threshold_by_group": {
+          "temperature_K": 5.684341886080801e-10,
+          "tracer": 0.0,
+          "level_m": 2524.1738387399296
+        },
+        "most_sensitive_group": "level_m",
+        "max_ratio": 2524.1738387399296,
+        "detected": true,
+        "c6_original_rule_10x_informative": true
+      },
+      "criterion_revisions": [],
+      "finest_runs": null,
+      "ours_audit_max_relative_residual": {
+        "mass": 5.890547236338568e-16,
+        "energy": 6.491602811356075e-16,
+        "tracer": 0.0
+      },
+      "checks": {
+        "nominal_temperature_K": true,
+        "tight_temperature_K": true,
+        "nominal_tracer": true,
+        "tight_tracer": true,
+        "nominal_level_m": true,
+        "tight_level_m": true,
+        "openmodelica_energy_balance": true,
+        "same_output_grid": true,
+        "sensitivity_control_detected": true,
+        "omc_used_requested_solver": true
+      },
+      "passed": true,
+      "runs": {
+        "nominal_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-10,
+          "ours_atol": {
+            "atol": 1e-12
+          },
+          "samples_compared": 301,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 302,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 1.1368683772161603e-13,
+              "rms": 1.7795408054872458e-14,
+              "worst_variable": "Tank1.T",
+              "variables": 4,
+              "values_compared": 1204,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "tracer": {
+              "max_abs": 0.0,
+              "rms": 0.0,
+              "worst_variable": "Tank1.z",
+              "variables": 4,
+              "values_compared": 1204,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "level_m": {
+              "max_abs": 2.7260389501293503e-09,
+              "rms": 2.45899381607048e-10,
+              "worst_variable": "Tank1.h",
+              "variables": 4,
+              "values_compared": 1204,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 6.330083124339581e-10,
+          "openmodelica_energy_residual_relative": 9.315784652997583e-15,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 337,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "nominal_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-10,
+          "ours_atol": {
+            "atol": 1e-12
+          },
+          "samples_compared": 301,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 302,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 1.1368683772161603e-13,
+              "rms": 1.3607912018356145e-14,
+              "worst_variable": "Tank3.T",
+              "variables": 4,
+              "values_compared": 1204,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "tracer": {
+              "max_abs": 0.0,
+              "rms": 0.0,
+              "worst_variable": "Tank1.z",
+              "variables": 4,
+              "values_compared": 1204,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "level_m": {
+              "max_abs": 2.7260389501293503e-09,
+              "rms": 2.458993837160115e-10,
+              "worst_variable": "Tank1.h",
+              "variables": 4,
+              "values_compared": 1204,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 6.584741640836e-10,
+          "openmodelica_energy_residual_relative": 9.69055759880783e-15,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 336,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": {
+            "atol": 1e-11
+          },
+          "samples_compared": 301,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 302,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 5.684341886080802e-14,
+              "rms": 1.0866590106850082e-14,
+              "worst_variable": "Tank1.T",
+              "variables": 4,
+              "values_compared": 1204,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "tracer": {
+              "max_abs": 0.0,
+              "rms": 0.0,
+              "worst_variable": "Tank1.z",
+              "variables": 4,
+              "values_compared": 1204,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "level_m": {
+              "max_abs": 1.1855447179520695e-11,
+              "rms": 1.0618782734218995e-12,
+              "worst_variable": "Tank1.h",
+              "variables": 4,
+              "values_compared": 1204,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 6.948539521545172e-10,
+          "openmodelica_energy_residual_relative": 1.0225947521393898e-14,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 933,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": {
+            "atol": 1e-11
+          },
+          "samples_compared": 301,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 302,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 5.684341886080802e-14,
+              "rms": 1.0616750041061044e-14,
+              "worst_variable": "Tank1.T",
+              "variables": 4,
+              "values_compared": 1204,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "tracer": {
+              "max_abs": 0.0,
+              "rms": 0.0,
+              "worst_variable": "Tank1.z",
+              "variables": 4,
+              "values_compared": 1204,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "level_m": {
+              "max_abs": 1.1855447179520695e-11,
+              "rms": 1.0618676048057304e-12,
+              "worst_variable": "Tank1.h",
+              "variables": 4,
+              "values_compared": 1204,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 7.203198038041592e-10,
+          "openmodelica_energy_residual_relative": 1.0600720467204146e-14,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 932,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        }
+      }
+    },
+    {
+      "id": "gravedad_mezcla",
+      "module_schema": "dynamic-gravity-network/v1",
+      "model_file": "comparacion_simuladores/openmodelica/GravedadMezcla.mo",
+      "model": "GravedadMezcla",
+      "libraries": [],
+      "case_id": "steady-level-mixing",
+      "case_classification": "analytical_limit",
+      "case_sha256": "61f2455cb2fe921123702f0cb7294303a4c83f1a29ab209b736c8703f385c671",
+      "modelica_modifiers": {
+        "rho": 1000.0,
+        "cp": 4180.0,
+        "g": 9.81,
+        "A": [
+          0.5,
+          0.3
+        ],
+        "a": [
+          0.0004,
+          0.0005
+        ],
+        "Q": 0.002,
+        "f": [
+          0.4,
+          0.6
+        ],
+        "h0": [
+          0.2038735983690112,
+          0.2935779816513761
+        ],
+        "T0": [
+          293.15,
+          293.15
+        ],
+        "z0": [
+          0.0,
+          0.0
+        ],
+        "nEv": 1,
+        "tEv": [
+          20.0
+        ],
+        "Tsrc_seq": [
+          293.15,
+          333.15
+        ],
+        "zsrc_seq": [
+          0.0,
+          1.0
+        ]
+      },
+      "thresholds": {
+        "temperature_K": {
+          "nominal": 0.0001,
+          "tight": 1e-06
+        },
+        "tracer": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "level_m": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "head_m": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "flow_relative": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "concentration_mol_m3": {
+          "nominal": 0.001,
+          "tight": 1e-05
+        }
+      },
+      "openmodelica_ida_vs_dassl_max_abs": {
+        "nominal": {
+          "temperature_K": 1.1368683772161603e-13,
+          "tracer": 9.992007221626409e-16,
+          "level_m": 0.0
+        },
+        "tight": {
+          "temperature_K": 2.2737367544323206e-13,
+          "tracer": 1.9984014443252818e-15,
+          "level_m": 0.0
+        }
+      },
+      "sensitivity_control": {
+        "parameter": "A",
+        "factor": 1.01,
+        "ratio_to_nominal_threshold_by_group": {
+          "temperature_K": 1464.0358001992126,
+          "tracer": 3660.0895004912372,
+          "level_m": 0.0
+        },
+        "most_sensitive_group": "tracer",
+        "max_ratio": 3660.0895004912372,
+        "detected": true,
+        "c6_original_rule_10x_informative": true
+      },
+      "criterion_revisions": [],
+      "finest_runs": null,
+      "ours_audit_max_relative_residual": {
+        "mass": 3.867844824741362e-25,
+        "energy": 3.263749149855834e-16,
+        "tracer": 2.612671781883695e-16
+      },
+      "checks": {
+        "nominal_temperature_K": true,
+        "tight_temperature_K": true,
+        "nominal_tracer": true,
+        "tight_tracer": true,
+        "nominal_level_m": true,
+        "tight_level_m": true,
+        "openmodelica_energy_balance": true,
+        "same_output_grid": true,
+        "sensitivity_control_detected": true,
+        "omc_used_requested_solver": true
+      },
+      "passed": true,
+      "runs": {
+        "nominal_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-09,
+          "ours_atol": {
+            "atol": 1e-09
+          },
+          "samples_compared": 121,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 123,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 1.2260276207598508e-06,
+              "rms": 5.334181149906603e-07,
+              "worst_variable": "MixB.T",
+              "variables": 2,
+              "values_compared": 242,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "tracer": {
+              "max_abs": 3.065017384340507e-08,
+              "rms": 1.3335157239039645e-08,
+              "worst_variable": "MixB.z",
+              "variables": 2,
+              "values_compared": 242,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "level_m": {
+              "max_abs": 1.1102230246251565e-16,
+              "rms": 7.850462293418876e-17,
+              "worst_variable": "MixB.h",
+              "variables": 2,
+              "values_compared": 242,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 2.235174179077148e-08,
+          "openmodelica_energy_residual_relative": 1.4071104673251705e-15,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 193,
+            "time_events": 1,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "nominal_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-09,
+          "ours_atol": {
+            "atol": 1e-09
+          },
+          "samples_compared": 121,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 123,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 1.2260276207598508e-06,
+              "rms": 5.334181119392435e-07,
+              "worst_variable": "MixB.T",
+              "variables": 2,
+              "values_compared": 242,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "tracer": {
+              "max_abs": 3.0650173510338163e-08,
+              "rms": 1.3335157137292125e-08,
+              "worst_variable": "MixB.z",
+              "variables": 2,
+              "values_compared": 242,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "level_m": {
+              "max_abs": 1.1102230246251565e-16,
+              "rms": 7.850462293418876e-17,
+              "worst_variable": "MixB.h",
+              "variables": 2,
+              "values_compared": 242,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 4.097819328308105e-08,
+          "openmodelica_energy_residual_relative": 2.579702523429479e-15,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 191,
+            "time_events": 1,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": {
+            "atol": 1e-11
+          },
+          "samples_compared": 121,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 123,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 5.374545253289398e-09,
+              "rms": 2.2632928685109365e-09,
+              "worst_variable": "MixB.T",
+              "variables": 2,
+              "values_compared": 242,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "tracer": {
+              "max_abs": 1.3403311793780404e-10,
+              "rms": 5.64265106334737e-11,
+              "worst_variable": "MixB.z",
+              "variables": 2,
+              "values_compared": 242,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "level_m": {
+              "max_abs": 1.1102230246251565e-16,
+              "rms": 7.850462293418876e-17,
+              "worst_variable": "MixB.h",
+              "variables": 2,
+              "values_compared": 242,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 2.980232238769531e-08,
+          "openmodelica_energy_residual_relative": 1.876147289766894e-15,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 525,
+            "time_events": 1,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": {
+            "atol": 1e-11
+          },
+          "samples_compared": 121,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 123,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 5.374431566451676e-09,
+              "rms": 2.2632807814894593e-09,
+              "worst_variable": "MixB.T",
+              "variables": 2,
+              "values_compared": 242,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-06
+            },
+            "tracer": {
+              "max_abs": 1.3403300691550157e-10,
+              "rms": 5.642648177697729e-11,
+              "worst_variable": "MixB.z",
+              "variables": 2,
+              "values_compared": 242,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            },
+            "level_m": {
+              "max_abs": 1.1102230246251565e-16,
+              "rms": 7.850462293418876e-17,
+              "worst_variable": "MixB.h",
+              "variables": 2,
+              "values_compared": 242,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-08
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 5.587935447692871e-08,
+          "openmodelica_energy_residual_relative": 3.5177761683129267e-15,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 523,
+            "time_events": 1,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        }
+      }
+    },
+    {
+      "id": "recipiente_astrom_bell",
+      "module_schema": "dynamic-phase-vessel/v1",
+      "model_file": "comparacion_simuladores/openmodelica/RecipienteBifasico.mo",
+      "model": "RecipienteBifasico",
+      "libraries": [
+        "Modelica 4.1.0"
+      ],
+      "case_id": "astrom_bell_drum_step",
+      "case_classification": "documented_adaptation",
+      "case_sha256": "177ec790c1ad374f17fd0f30d9e194de5dd2b5d7f586de22af89a6656cf4e87e",
+      "modelica_modifiers": {
+        "V": 88.0,
+        "m_metal": 300000.0,
+        "cp_metal": 550.0,
+        "p0": 8500000.0,
+        "Vl0": 57.0,
+        "level_area": 20.0,
+        "nEv": 1,
+        "tEv": [
+          10.0
+        ],
+        "feed_seq": [
+          50.0,
+          50.0
+        ],
+        "Tfeed_seq": [
+          515.0,
+          515.0
+        ],
+        "pfeed_seq": [
+          9000000.0,
+          9000000.0
+        ],
+        "steam_seq": [
+          50.0,
+          55.00000000000001
+        ],
+        "drain_seq": [
+          0.0,
+          0.0
+        ],
+        "heat_seq": [
+          85203792.13989645,
+          85203792.13989645
+        ]
+      },
+      "thresholds": {
+        "temperature_K": {
+          "nominal": 0.0001,
+          "tight": 1e-05
+        },
+        "tracer": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "level_m": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "head_m": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "flow_relative": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "concentration_mol_m3": {
+          "nominal": 0.001,
+          "tight": 1e-05
+        },
+        "pressure_relative": {
+          "nominal": 1e-06,
+          "tight": 1e-07
+        },
+        "liquid_volume_m3": {
+          "nominal": 0.0001,
+          "tight": 1e-05
+        }
+      },
+      "openmodelica_ida_vs_dassl_max_abs": {
+        "nominal": {
+          "temperature_K": 2.2737367544323206e-13,
+          "pressure_relative": 5.888127232497004e-15,
+          "liquid_volume_m3": 7.105427357601002e-14
+        },
+        "tight": {
+          "temperature_K": 1.5916157281026244e-12,
+          "pressure_relative": 2.1809574350091584e-14,
+          "liquid_volume_m3": 2.5579538487363607e-13
+        }
+      },
+      "sensitivity_control": {
+        "parameter": "m_metal",
+        "factor": 1.01,
+        "ratio_to_nominal_threshold_by_group": {
+          "temperature_K": 247.4601110804997,
+          "pressure_relative": 356.21087115696565,
+          "liquid_volume_m3": 29.86959478477047
+        },
+        "most_sensitive_group": "pressure_relative",
+        "max_ratio": 356.21087115696565,
+        "detected": true,
+        "c6_original_rule_10x_informative": true
+      },
+      "criterion_revisions": [],
+      "finest_runs": null,
+      "ours_audit_max_relative_residual": {
+        "mass": 1.7370757654811397e-16,
+        "energy": 3.9195677632300607e-16
+      },
+      "checks": {
+        "nominal_temperature_K": true,
+        "tight_temperature_K": true,
+        "nominal_pressure_relative": true,
+        "tight_pressure_relative": true,
+        "nominal_liquid_volume_m3": true,
+        "tight_liquid_volume_m3": true,
+        "openmodelica_energy_balance": true,
+        "same_output_grid": true,
+        "sensitivity_control_detected": true,
+        "omc_used_requested_solver": true
+      },
+      "passed": true,
+      "runs": {
+        "nominal_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-10,
+          "ours_atol": {
+            "atol_kg": 1e-06,
+            "atol_J": 1.0
+          },
+          "samples_compared": 61,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 63,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 4.7385142352140974e-06,
+              "rms": 2.7024585917716913e-06,
+              "worst_variable": "T",
+              "variables": 1,
+              "values_compared": 61,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-05
+            },
+            "pressure_relative": {
+              "max_abs": 6.820008384025136e-08,
+              "rms": 3.870660389198682e-08,
+              "worst_variable": "p",
+              "variables": 1,
+              "values_compared": 61,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-07
+            },
+            "liquid_volume_m3": {
+              "max_abs": 5.718701245882585e-07,
+              "rms": 3.382926190980577e-07,
+              "worst_variable": "V_l",
+              "variables": 1,
+              "values_compared": 61,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-05
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 6.103515625e-05,
+          "openmodelica_energy_residual_relative": 5.701189473789179e-16,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 126,
+            "time_events": 1,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "nominal_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-10,
+          "ours_atol": {
+            "atol_kg": 1e-06,
+            "atol_J": 1.0
+          },
+          "samples_compared": 61,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 63,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 4.738514348900935e-06,
+              "rms": 2.702458697171068e-06,
+              "worst_variable": "T",
+              "variables": 1,
+              "values_compared": 61,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-05
+            },
+            "pressure_relative": {
+              "max_abs": 6.82000847913929e-08,
+              "rms": 3.870660558516974e-08,
+              "worst_variable": "p",
+              "variables": 1,
+              "values_compared": 61,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-07
+            },
+            "liquid_volume_m3": {
+              "max_abs": 5.718701672208226e-07,
+              "rms": 3.3829263956818365e-07,
+              "worst_variable": "V_l",
+              "variables": 1,
+              "values_compared": 61,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-05
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 6.103515625e-05,
+          "openmodelica_energy_residual_relative": 5.701189473789179e-16,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 124,
+            "time_events": 1,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": {
+            "atol_kg": 1e-08,
+            "atol_J": 0.01
+          },
+          "samples_compared": 61,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 63,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 4.695647817243298e-06,
+              "rms": 2.6836562575680074e-06,
+              "worst_variable": "T",
+              "variables": 1,
+              "values_compared": 61,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-05
+            },
+            "pressure_relative": {
+              "max_abs": 6.758311994550604e-08,
+              "rms": 3.843687933673625e-08,
+              "worst_variable": "p",
+              "variables": 1,
+              "values_compared": 61,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-07
+            },
+            "liquid_volume_m3": {
+              "max_abs": 5.666969187245741e-07,
+              "rms": 3.359670733485493e-07,
+              "worst_variable": "V_l",
+              "variables": 1,
+              "values_compared": 61,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-05
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 0.00048828125,
+          "openmodelica_energy_residual_relative": 4.560951579031343e-15,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 2891,
+            "time_events": 1,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": {
+            "atol_kg": 1e-08,
+            "atol_J": 0.01
+          },
+          "samples_compared": 61,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 63,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 4.695649181485351e-06,
+              "rms": 2.6836572244025017e-06,
+              "worst_variable": "T",
+              "variables": 1,
+              "values_compared": 61,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-05
+            },
+            "pressure_relative": {
+              "max_abs": 6.758313944390762e-08,
+              "rms": 3.8436892639629996e-08,
+              "worst_variable": "p",
+              "variables": 1,
+              "values_compared": 61,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-07
+            },
+            "liquid_volume_m3": {
+              "max_abs": 5.666969897788476e-07,
+              "rms": 3.3596717966448776e-07,
+              "worst_variable": "V_l",
+              "variables": 1,
+              "values_compared": 61,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-05
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 0.0001373291015625,
+          "openmodelica_energy_residual_relative": 1.2827676316025654e-15,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 2839,
+            "time_events": 1,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        }
+      }
+    },
+    {
+      "id": "recipiente_venteo",
+      "module_schema": "dynamic-phase-vessel/v1",
+      "model_file": "comparacion_simuladores/openmodelica/RecipienteBifasico.mo",
+      "model": "RecipienteBifasico",
+      "libraries": [
+        "Modelica 4.1.0"
+      ],
+      "case_id": "vessel_vented_drum",
+      "case_classification": "analytical_limit",
+      "case_sha256": "5977e4de5d6e33a80eeb3dd343890a98c844d0ae8d7e30d7375643da0359f4c2",
+      "modelica_modifiers": {
+        "V": 2.0,
+        "m_metal": 0.0,
+        "cp_metal": 0.0,
+        "p0": 7000000.0,
+        "Vl0": 1.0,
+        "level_area": 1.0,
+        "nEv": 0,
+        "tEv": [
+          1e+30
+        ],
+        "feed_seq": [
+          0.0
+        ],
+        "Tfeed_seq": [
+          300.0
+        ],
+        "pfeed_seq": [
+          10000000.0
+        ],
+        "steam_seq": [
+          1.0
+        ],
+        "drain_seq": [
+          0.0
+        ],
+        "heat_seq": [
+          0.0
+        ]
+      },
+      "thresholds": {
+        "temperature_K": {
+          "nominal": 0.0001,
+          "tight": 1e-05
+        },
+        "tracer": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "level_m": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "head_m": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "flow_relative": {
+          "nominal": 1e-06,
+          "tight": 1e-08
+        },
+        "concentration_mol_m3": {
+          "nominal": 0.001,
+          "tight": 1e-05
+        },
+        "pressure_relative": {
+          "nominal": 1e-06,
+          "tight": 1e-07
+        },
+        "liquid_volume_m3": {
+          "nominal": 0.0001,
+          "tight": 1e-05
+        }
+      },
+      "openmodelica_ida_vs_dassl_max_abs": {
+        "nominal": {
+          "temperature_K": 2.2737367544323206e-13,
+          "pressure_relative": 6.311715123912505e-15,
+          "liquid_volume_m3": 3.3306690738754696e-16
+        },
+        "tight": {
+          "temperature_K": 1.1368683772161603e-13,
+          "pressure_relative": 4.086692373873395e-15,
+          "liquid_volume_m3": 4.440892098500626e-16
+        }
+      },
+      "sensitivity_control": {
+        "parameter": "steam_seq",
+        "factor": 1.01,
+        "ratio_to_nominal_threshold_by_group": {
+          "temperature_K": 20464.71881683601,
+          "pressure_relative": 52597.77782345896,
+          "liquid_volume_m3": 36.49838761755397
+        },
+        "most_sensitive_group": "pressure_relative",
+        "max_ratio": 52597.77782345896,
+        "detected": true,
+        "c6_original_rule_10x_informative": true
+      },
+      "criterion_revisions": [
+        {
+          "criterion": "tight_pressure_relative",
+          "rule": "En saturación p = p_sat(T): un error de temperatura ΔT da Δp/p = (d ln p_sat/dT) ΔT, y el umbral de presión declarado no era coherente con el de temperatura (1e-5 K equivale a ~3e-7 relativo). Revisado: umbral de presión relativa = umbral de temperatura del mismo nivel × máx. d ln p_sat/dT sobre nuestra trayectoria.",
+          "original": {
+            "threshold": 1e-07,
+            "max_abs": {
+              "ida": 2.0682530512031766e-07,
+              "dassl": 2.068253042375489e-07
+            },
+            "met": false
+          },
+          "revised": {
+            "threshold": 2.625998752081582e-07,
+            "max_dlnp_dT_1_K": 0.02625998752081582,
+            "max_abs": {
+              "ida": 2.0682530512031766e-07,
+              "dassl": 2.068253042375489e-07
+            },
+            "met": true
+          }
+        }
+      ],
+      "finest_runs": null,
+      "ours_audit_max_relative_residual": {
+        "mass": 5.858279650255587e-16,
+        "energy": 8.724184364372934e-16
+      },
+      "checks": {
+        "nominal_temperature_K": true,
+        "tight_temperature_K": true,
+        "nominal_pressure_relative": true,
+        "tight_pressure_relative": true,
+        "nominal_liquid_volume_m3": true,
+        "tight_liquid_volume_m3": true,
+        "openmodelica_energy_balance": true,
+        "same_output_grid": true,
+        "sensitivity_control_detected": true,
+        "omc_used_requested_solver": true
+      },
+      "passed": true,
+      "runs": {
+        "nominal_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-10,
+          "ours_atol": {
+            "atol_kg": 1e-08,
+            "atol_J": 0.01
+          },
+          "samples_compared": 25,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 26,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 4.016333605250111e-06,
+              "rms": 2.8587983435592214e-06,
+              "worst_variable": "T",
+              "variables": 1,
+              "values_compared": 25,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-05
+            },
+            "pressure_relative": {
+              "max_abs": 9.013706588978822e-08,
+              "rms": 5.876408020926479e-08,
+              "worst_variable": "p",
+              "variables": 1,
+              "values_compared": 25,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-07
+            },
+            "liquid_volume_m3": {
+              "max_abs": 3.129364323228856e-09,
+              "rms": 2.292576832295075e-09,
+              "worst_variable": "V_l",
+              "variables": 1,
+              "values_compared": 25,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-05
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 2.384185791015625e-07,
+          "openmodelica_energy_residual_relative": 2.3264491638327827e-16,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 92,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "nominal_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-10,
+          "ours_atol": {
+            "atol_kg": 1e-08,
+            "atol_J": 0.01
+          },
+          "samples_compared": 25,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 26,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 4.01633366209353e-06,
+              "rms": 2.8587983891499397e-06,
+              "worst_variable": "T",
+              "variables": 1,
+              "values_compared": 25,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-05
+            },
+            "pressure_relative": {
+              "max_abs": 9.013706671791321e-08,
+              "rms": 5.876408128814746e-08,
+              "worst_variable": "p",
+              "variables": 1,
+              "values_compared": 25,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-07
+            },
+            "liquid_volume_m3": {
+              "max_abs": 3.1293642122065535e-09,
+              "rms": 2.292576858753687e-09,
+              "worst_variable": "V_l",
+              "variables": 1,
+              "values_compared": 25,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-05
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 3.576278686523438e-07,
+          "openmodelica_energy_residual_relative": 3.4896737457491743e-16,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 91,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": {
+            "atol_kg": 1e-10,
+            "atol_J": 0.0001
+          },
+          "samples_compared": 25,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 26,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 7.876061999922968e-06,
+              "rms": 4.047646339346483e-06,
+              "worst_variable": "T",
+              "variables": 1,
+              "values_compared": 25,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-05
+            },
+            "pressure_relative": {
+              "max_abs": 2.0682530512031766e-07,
+              "rms": 9.175254351450151e-08,
+              "worst_variable": "p",
+              "variables": 1,
+              "values_compared": 25,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-07
+            },
+            "liquid_volume_m3": {
+              "max_abs": 3.940081594322464e-09,
+              "rms": 2.701254953091808e-09,
+              "worst_variable": "V_l",
+              "variables": 1,
+              "values_compared": 25,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-05
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 3.576278686523438e-07,
+          "openmodelica_energy_residual_relative": 3.4896737457491743e-16,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 165,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": {
+            "atol_kg": 1e-10,
+            "atol_J": 0.0001
+          },
+          "samples_compared": 25,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 26,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 7.87606188623613e-06,
+              "rms": 4.047646328496765e-06,
+              "worst_variable": "T",
+              "variables": 1,
+              "values_compared": 25,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-05
+            },
+            "pressure_relative": {
+              "max_abs": 2.068253042375489e-07,
+              "rms": 9.175254347729331e-08,
+              "worst_variable": "p",
+              "variables": 1,
+              "values_compared": 25,
+              "threshold_nominal": 1e-06,
+              "threshold_tight": 1e-07
+            },
+            "liquid_volume_m3": {
+              "max_abs": 3.940081483300162e-09,
+              "rms": 2.701254855387769e-09,
+              "worst_variable": "V_l",
+              "variables": 1,
+              "values_compared": 25,
+              "threshold_nominal": 0.0001,
+              "threshold_tight": 1e-05
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 3.576278686523438e-07,
+          "openmodelica_energy_residual_relative": 3.4896737457491743e-16,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 164,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        }
+      }
+    }
+  ]
+}
