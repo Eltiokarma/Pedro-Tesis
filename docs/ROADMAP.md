@@ -566,7 +566,7 @@ que los propios documentos dejaron escritos:
     se marca «parcial» y dice cuál y qué fracción quedó fuera. S-slurry:
     M = 20,54 g/mol, Cp = 3,681 kJ/(kg·K) (el del solver); ρ y μ, parciales
     (sin dato para la caliza, 15 %). Ningún golden se mueve.
-- [ ] **D5** Flujo de caja de Turton: el código deducía COM_d + (α −
+- [x] ✅ 2026-12-25 (PR #230) **D5** Flujo de caja de Turton: el código deducía COM_d + (α −
   2α_d)·FCI y dejaba 0,025·FCI de costo fijo en efectivo en lugar de los
   0,180·FCI de COM_d (que no incluye la depreciación). Ahora hay una sola
   definición, CF = (R − COM_d − d)(1 − t) + d
