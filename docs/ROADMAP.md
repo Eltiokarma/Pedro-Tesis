@@ -566,7 +566,7 @@ que los propios documentos dejaron escritos:
     se marca «parcial» y dice cuál y qué fracción quedó fuera. S-slurry:
     M = 20,54 g/mol, Cp = 3,681 kJ/(kg·K) (el del solver); ρ y μ, parciales
     (sin dato para la caliza, 15 %). Ningún golden se mueve.
-- [x] ✅ 2026-12-25 (PR #231) **D5** Decantador líquido-líquido con las fases
+- [x] ✅ 2026-12-25 (PR #231) **D8** Decantador líquido-líquido con las fases
   cambiadas (auditoría del solver 2, hallazgos 1 y 9). Sin puertos
   `fase_pesada`/`fase_liviana`, `_sep_liquid_liquid` tomaba la primera
   salida declarada como fase pesada: en `solvent_rec` S-hexano salía con
@@ -690,7 +690,7 @@ Siguen abiertas:
   fases, o válvulas de fuelle balanceado (K_b del fabricante)? Hoy solo
   vapor de agua con K_b = 1.
 
-- Decantador (D5, 2026-12-25, PR #231): en `biodiesel` todo el metanol sale con el
+- Decantador (D8, 2026-12-25, PR #231): en `biodiesel` todo el metanol sale con el
   biodiésel, porque el decantador reparte por densidad pura. En la
   realidad la mayor parte del metanol libre va a la fase de glicerina (de
   memoria: Zhou y Boocock, JAOCS 2006, sin página ni valores verificados).
