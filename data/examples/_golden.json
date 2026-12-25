@@ -759,6 +759,26 @@
   "sum_abs_vapor_fraction": 2.0,
   "sum_duty": -3811.261048
  },
+ "lazo_vapor_lacteo": {
+  "ISBL": 2095404.64,
+  "energy_errors": 0,
+  "hash_composition": "b72ddd8510049034",
+  "hash_mass_flow": "16aaf4948024a7c6",
+  "hash_pressure_bar": "f7a988a5286b0315",
+  "hash_temperature": "bbe9195b4ddcb935",
+  "hash_vapor_fraction": "1c1c639cfad5ec09",
+  "mass_errors": 0,
+  "max_energy_imbalance": 0.079567,
+  "max_mass_imbalance": 0.0,
+  "n_blocks": 39,
+  "n_streams": 64,
+  "overall_status": "ok",
+  "sum_abs_mass_flow": 65272.623973,
+  "sum_abs_pressure_bar": 250.137,
+  "sum_abs_temperature": 6869.454935,
+  "sum_abs_vapor_fraction": 1.524688,
+  "sum_duty": 83.986265
+ },
  "ldpe": {
   "ISBL": 4361120.48,
   "energy_errors": 0,
