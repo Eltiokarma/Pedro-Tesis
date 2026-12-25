@@ -134,3 +134,9 @@ resultado · qué quedó pendiente.
   del dato (quedan 7 `warning`), golden solo de esas dos claves ·
   pendiente: Karma decide si `limestone` y `soap` avisan (D3.5).
 - 2026-12-24 · D1 Entalpía residual · PR #183 · el vapor de mezclas suma H^R de Peng-Robinson a toda presión (Karma pidió quitar la rampa 5–10 bar; agua pura sigue por IF97) y el compresor usa S^R y H^R; verificado con la identidad de ln φ y CoolProp PR (≤ 1,4e-4) y con pasos de ±0,1 bar en 5 y 10 bar (W = v·Δp ± 0,1 %); 33 goldens movidos (15 nuevos a 1–5 bar, ≤ 0,9 % del duty por bloque; la torre de enfriamiento suma la residual del aire para seguir cerrando), `haber_rec` pasa a `warning` por el Joule-Thomson de la purga, 8 avisos `[W-EOS-RESIDUAL]` nuevos sin cambio de estado; barrido 65/65 con 8 `warning`; suite 2313 passed, 3 skipped, salida 0 · pendiente: D1.1 Z de PR en el inspector, D1.2 k_ij, D1.3 caso publicado, D1.4 datos de ejemplos, D1.5 constantes faltantes.
+- 2026-12-24 · D4.3 Inspector: M, ρ y Cp con la fuente del solver · PR #186 ·
+  S-slurry de `centrifuge` pasa de M = 18,02 a 20,54 g/mol y de Cp 3,555 a
+  3,681 kJ/(kg·K) (el del solver); ρ y μ, sin dato para la caliza, salen
+  «parcial» diciendo qué falta (15 % en masa). Corriente sin faltantes,
+  idéntica. Pendiente para Karma (§8): el solver usa M = 1 g/mol y la
+  hidráulica 800 kg/m³ supuestos para especies sin dato.
