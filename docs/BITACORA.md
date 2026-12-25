@@ -203,3 +203,12 @@ resultado · qué quedó pendiente.
   rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
   lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
   intercambiador de dos corrientes como componente distribuido (hoy agrupado).
+- 2026-12-25 · C1b (diálogo Qt de calibración con v3) · PR #N · rama
+  `claude/zen-pasteur-83xy9y-c1b` · el piloto ya no bloquea «Calibrar con
+  ensayos…» con el circuito cerrado y el diálogo carga, ajusta y exporta
+  estudios `dynamic-tank/v3` (demostración v3, alcance del circuito, etiquetas
+  en español, 7 rechazos propios de v3 explicados con el detalle original);
+  ajuste real de la demostración en el hilo del diálogo: 40,12 W/K y 0,9015
+  (verdad sintética 40 W/K y 0,90); `gate_dynamic_calibration.py` idéntico;
+  capturas `docs/capturas/C1b_*` · pendiente: nada propio de C1b; los datos
+  siguen siendo sintéticos (caso límite analítico, sin validación experimental).
