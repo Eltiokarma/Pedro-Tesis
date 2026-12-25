@@ -1,0 +1,50 @@
+{
+  "schema_version": "dynamic-phase-vessel/v1",
+  "case_id": "astrom_bell_drum_step",
+  "title": "Domo de Åström y Bell (2000): escalón de vapor",
+  "provenance": {
+    "classification": "documented_adaptation",
+    "source": "Åström, K. J.; Bell, R. D. (2000). Drum-boiler dynamics. Automatica 36(3), 363-378, modelo de segundo orden (balances globales).",
+    "notes": "Adaptación documentada; volumen total 88 m3, metal 300 t y c_p 550 J/(kg K) transcritos sin la fuente a mano: cotejo pendiente. Presión de 8,5 MPa, 57 m3 de agua, 50 kg/s, agua de alimentación a 515 K y escalón de +10 % en el vapor a t = 10 s son escenario propio. Nivel = volumen de agua / 20 m2 (sin la geometría ni el «swell» del artículo)."
+  },
+  "vessel": {
+    "volume_m3": 88.0,
+    "metal_mass_kg": 300000.0,
+    "metal_cp_J_kg_K": 550.0,
+    "level_area_m2": 20.0
+  },
+  "initial": {
+    "regime": "two_phase",
+    "pressure_Pa": 8500000.0,
+    "liquid_volume_m3": 57.0
+  },
+  "inputs": {
+    "feed_mass_flow_kg_s": 50.0,
+    "feed_temperature_K": 515.0,
+    "feed_pressure_Pa": 9000000.0,
+    "steam_mass_flow_kg_s": 50.0,
+    "drain_mass_flow_kg_s": 0.0,
+    "heat_W": 85203792.13989645
+  },
+  "simulation": {
+    "duration_s": 300.0,
+    "output_interval_s": 5.0,
+    "max_step_s": 5.0,
+    "rtol": 1e-10,
+    "atol_kg": 1e-06,
+    "atol_J": 1.0,
+    "method": "BDF",
+    "min_pressure_Pa": 1000000.0,
+    "max_pressure_Pa": 15000000.0,
+    "min_liquid_volume_m3": 20.0,
+    "max_liquid_volume_m3": 80.0
+  },
+  "events": [
+    {
+      "time_s": 10.0,
+      "changes": {
+        "steam_mass_flow_kg_s": 55.00000000000001
+      }
+    }
+  ]
+}
