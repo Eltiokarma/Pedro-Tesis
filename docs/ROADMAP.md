@@ -46,6 +46,9 @@
   `cement` pasa a `ok` con Cp con fuente; `soap` sigue en `warning`
   porque su Cp es estimado (decisión de Karma;
   `docs/D3_3_CP_SOLIDOS.md`).*
+  *Actualización 2026-12-24 (D1, PR #183): quedan 7 en `warning`;
+  `haber_rec` pasa a `warning` por el Joule-Thomson de su purga
+  (`docs/D1_ENTALPIA_RESIDUAL.md`).*
 - No existía un roadmap ni un documento de visión. Lo más cercano es
   `docs/CONCEPTO_FICHA_SIMULABLE.md`, que se declara a sí mismo «concepto,
   no plan».
@@ -383,9 +386,31 @@ que los propios documentos dejaron escritos:
 
 ## 6. Frente D — Límites del motor estacionario
 
-- [ ] D1 Entalpía residual a alta presión: existe `eos.py` (Peng-Robinson)
-  pero `stream_enthalpy.py` declara que no representa desviaciones de
-  presión. Conectarlo donde importa (metanol integrado a 80 bar, HDA).
+- [x] ✅ 2026-12-24 (PR #183) **D1** Entalpía residual a alta presión: el
+  vapor de las mezclas (no el agua pura, que va por IF97) suma H^R de
+  Peng-Robinson a toda presión (sin rampa, decisión de Karma del
+  2026-12-24); el compresor de gas real usa S^R y H^R por etapa. Sin
+  Tc/Pc/ω o sin raíz de vapor: aviso `[W-EOS-RESIDUAL]` y gas ideal.
+  Verificado contra la identidad con ln φ y el backend PR de CoolProp
+  (≤ 1,4e-4). 33 goldens movidos (18 sobre 5 bar y 15 a 1–5 bar, estos
+  ≤ 0,9 % del duty de cada bloque); la torre de enfriamiento incluye la
+  residual del aire en su balance; `haber_rec` pasa a `warning`
+  (Joule-Thomson de la purga). Detalle en `docs/D1_ENTALPIA_RESIDUAL.md`.
+  Barrido 65/65 con 8 `warning`.
+  - [ ] D1.1 Inspector: densidad y caudal volumétrico con el Z de PR (hoy
+    Z = 1; en S-3 de `methanol` PR da 0,976).
+  - [ ] D1.2 Parámetros binarios k_ij de PR con fuente para los pares de
+    los lazos de H₂, CO₂ y NH₃. *Requiere: Karma.*
+  - [ ] D1.3 Reproducir un caso publicado de H^R (Smith-Van Ness-Abbott o
+    Poling-Prausnitz-O'Connell con página, o NIST WebBook si la red lo
+    permite).
+  - [ ] D1.4 Datos de ejemplos que PR delata: `hda` S-2/S-8 (líquidos
+    rotulados vapor), `haber_rec` S-gases (NH₃ sobresaturado) y
+    `reformer_whb` S-frio (bajo su rocío). *Requiere: Karma.*
+  - [ ] D1.5 Constantes o tratamiento de partícula para las especies sin
+    Tc/Pc/ω que hoy avisan a 1–1,5 bar (`limestone`, `quicklime`,
+    `silica`, `glucose`, `crude_oil`, `atmospheric_residue`).
+    *Requiere: Karma.*
 - [x] ✅ 2026-12-24 (PR #179) **D2** Falta un ejemplo dedicado al compresor
   axial (lo dice `AUDITORIA_MOTOR_2026-11.md`). Nuevo `axial_compressor`:
   compresor de turbina de gas, adaptación documentada del ejemplo de diseño
@@ -479,6 +504,9 @@ Siguen abiertas:
   balance si el flowsheet le manda ese vapor a la trampa (hoy se declara
   aguas arriba). ¿En A4/A5 la fuga debe tirar vapor vivo del cabezal
   automáticamente, como una demanda? *(2026-12-24, PR #169.)*
+- Entalpía residual (D1, `docs/D1_ENTALPIA_RESIDUAL.md` §8): ¿extenderla
+  al líquido? ¿Incorporar k_ij de PR con fuente? (Activarla a cualquier
+  presión ya lo decidió Karma el 2026-12-24: sí, sin rampa.)
 - Hidráulica con agua pura (A2.5, 2026-12-24): el inspector ya muestra ρ
   y μ de IF97 / IAPWS 2008, pero `pressure_drop` (ΔP de tuberías) sigue
   con el modelo, que para agua pura se desvía bastante (BFW a 60 bar y
