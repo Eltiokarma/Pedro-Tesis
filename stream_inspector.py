@@ -949,17 +949,11 @@ class StreamInspectorPanel(QWidget):
             src_ports = []; dst_ports = []
 
         if src_ports:
-            cb = _combo()
-            for p in src_ports: cb.addItem(p)
-            cur = s.src_port or ""
-            if cur in src_ports: cb.setCurrentIndex(src_ports.index(cur))
+            cb = self._combo_puerto(src_ports, s.src_port or "")
             self._extras["src_port"] = cb
             l.addWidget(_form_row("Puerto origen", cb))
         if dst_ports:
-            cb = _combo()
-            for p in dst_ports: cb.addItem(p)
-            cur = s.dst_port or ""
-            if cur in dst_ports: cb.setCurrentIndex(dst_ports.index(cur))
+            cb = self._combo_puerto(dst_ports, s.dst_port or "")
             self._extras["dst_port"] = cb
             l.addWidget(_form_row("Puerto destino", cb))
 
@@ -972,6 +966,22 @@ class StreamInspectorPanel(QWidget):
             l.addWidget(_form_row("Precio", sf_pr))
 
         return sect
+
+    @staticmethod
+    def _combo_puerto(puertos, actual):
+        """Combo de puertos que siempre puede mostrar el valor del modelo.
+
+        Si el puerto guardado no está en la lista del equipo (vacío = lo
+        elige el programa, o un nombre de otra versión) se agrega como
+        opción: sin eso el combo mostraba el primero y «Guardar» lo
+        escribía, cambiando la conexión sin que nadie la tocara."""
+        cb = _combo()
+        if actual not in puertos:
+            cb.addItem(actual or "(automático)", actual)
+        for p in puertos:
+            cb.addItem(p, p)
+        cb.setCurrentIndex(cb.findData(actual))
+        return cb
 
     def _on_role_pick(self, btn):
         # Guard RuntimeError: si el user cambia de sección rápido entre
@@ -1833,9 +1843,9 @@ class StreamInspectorPanel(QWidget):
                     s.role = b.property("role") or "internal"
                     break
         if "src_port" in x:
-            s.src_port = x["src_port"].currentText()
+            s.src_port = x["src_port"].currentData()
         if "dst_port" in x:
-            s.dst_port = x["dst_port"].currentText()
+            s.dst_port = x["dst_port"].currentData()
         if "price_usd_per_tm" in f:
             v = self._parse_num(f["price_usd_per_tm"].value())
             try:

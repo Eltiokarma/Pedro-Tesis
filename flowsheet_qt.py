@@ -8264,6 +8264,7 @@ class FlowsheetMainWindow(QMainWindow):
         # Esto es lo que permite que Cancelar / validación-fallida
         # revierta limpiamente a estado original.
         before_snapshot = self.begin_action()
+        puertos_antes = (stream.src_port, stream.dst_port)
 
         def _on_save():
             self._mark_dirty()
@@ -8274,6 +8275,10 @@ class FlowsheetMainWindow(QMainWindow):
                     stream.src_port, stream.dst_port,
                 )
             else:
+                sev, msg = "ok", None
+            if (stream.src_port, stream.dst_port) == puertos_antes:
+                # La conexión no se tocó: no se cuestiona ni se revierte una
+                # edición de temperatura por cómo ya estaba conectada.
                 sev, msg = "ok", None
             if sev == "error":
                 QMessageBox.critical(self, "Conexión inválida",
