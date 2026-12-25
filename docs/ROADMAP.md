@@ -54,7 +54,7 @@
   sobre #170, #183, #186, #187, #188, #189, #191 y #193 juntos: 66/66 y
   7 en `warning` (ethanol, haber_rec, rxn_flash_col, talara, soap, glass,
   boiler_ft).*
-  *Actualización 2026-12-25 (D3.1, PR #XXX): quedan 5 en `warning`;
+  *Actualización 2026-12-25 (D3.1, PR #224): quedan 5 en `warning`;
   `ethanol` y `rxn_flash_col` pasan a `ok` con R_min de Underwood bien
   calculado (`docs/D3_EJEMPLOS_WARNING.md`, sección D3.1). Barrido 66/66.*
 - No existía un roadmap ni un documento de visión. Lo más cercano es
@@ -516,7 +516,7 @@ que los propios documentos dejaron escritos:
   4 honestos (`talara`, `glass`, `soap`, `cement`), 2 a la tarea nueva D3.1
   (`ethanol`, `rxn_flash_col`) y 2 remitidos (`centrifuge` a D4, `boiler_ft`
   a A2). Ningún umbral cambió. Barrido 64/64 con 8 `warning`.
-  - [x] ✅ 2026-12-25 (PR #XXX) D3.1 Underwood: acotar θ entre α_HK y α_LK cuando hay un ligero no
+  - [x] ✅ 2026-12-25 (PR #224) D3.1 Underwood: acotar θ entre α_HK y α_LK cuando hay un ligero no
     clave (`distillation_fug.py:110`). Hoy devuelve una raíz fuera de los
     claves en `ethanol` y `rxn_flash_col` (R_min recortado a 0) y en
     `ethylene_crk` (R_min 1,14 en vez de 3,12). Mueve esos tres goldens, y
