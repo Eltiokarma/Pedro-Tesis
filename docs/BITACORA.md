@@ -236,3 +236,4 @@ resultado · qué quedó pendiente.
   DASSL; cinco criterios revisados con el original en `met: false`; hallazgo:
   `h_g` de la MSL no reproduce la tabla 15 de IF97 en la octava cifra (cotejo
   pendiente). Evidencia `outputs/comparacion_openmodelica_c6b.json`.
+- 2026-12-25 · B20 Guardar una corriente no cambia sus puertos · PR #242 · rama `claude/keen-keller-9sos5i-ui-puertos` · el combo muestra el puerto del modelo aunque no esté en la lista del equipo; antes guardaba el primero; prueba `tests/test_ui4_puertos_intactos.py` (falla en `main`, pasa aquí)
