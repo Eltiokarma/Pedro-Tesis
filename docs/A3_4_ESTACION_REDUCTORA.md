@@ -52,6 +52,11 @@ Dato del bloque (Modo especial del inspector):
   aviso. La regla es deliberadamente permisiva (cualquier PSV aguas abajo
   cuenta). Las demás advertencias de seguridad del lazo, y cuándo exigir la
   PSV según la presión máxima admisible del lado de baja, son de A6.
+  *Actualización A6.2 (2026-12-25):* la búsqueda ya no atraviesa trampas,
+  tanques, intercambiadores ni otras válvulas: la PSV tiene que estar en
+  el mismo lado de presión. La advertencia la publica el validador del
+  lazo (`steam_loop_audit`, categoría `steam_safety`), no
+  `energy_warnings`. Ver `docs/A6_PSV_AREA_API520.md` § A6.2.
 - Sin presión de ajuste (0, el default) es una válvula de paso como cualquier
   otra.
 

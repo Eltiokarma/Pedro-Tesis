@@ -77,7 +77,7 @@ Dimensionamiento del orificio (A6.1, ``psv_sizing``)
 Lo que NO hace (queda para A6 y A4)
 -----------------------------------
   · El validador del lazo (PRV sin PSV aguas abajo, flash sin venteo…)
-    espera al ejemplo A4.
+    está en steam_loop_audit.py (A6.2).
   · K_b de válvulas de fuelle balanceado (API 520-I, figura de K_b) y
     flujo subcrítico: solo se advierte.
   · No verifica el ramal de entrada (regla del 3 %).

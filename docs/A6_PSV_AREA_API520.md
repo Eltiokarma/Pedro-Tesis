@@ -7,8 +7,8 @@ Primera parte de A6 (seguridad del lazo). La PSV de A3.7
 capacidad declarada y carga a aliviar. Ahora el inspector calcula, para
 vapor de agua, el **área de orificio requerida** y elige el **orificio
 normalizado de API 526** que la cubre. El validador del lazo («PRV sin
-PSV aguas abajo», «flash sin venteo»…) **no** está aquí: espera al ejemplo
-A4.
+PSV aguas abajo», «flash sin venteo»…) es A6.2, al final de este
+documento.
 
 Es un cálculo de diseño. El solver no lo usa: ningún balance, mensaje del
 solver ni golden cambia.
@@ -161,8 +161,138 @@ Capturas (Qt offscreen, `tools/capturas_a6.py`):
 - No verifica la pérdida del ramal de entrada (regla del 3 %) ni la
   contrapresión desarrollada en la descarga.
 
+## A6.2 Validador del lazo de vapor
+
+Fecha: 2026-12-25 · Rama: `claude/zealous-johnson-qqt4r9-a6-2-validador`
+
+Cuatro advertencias de diseño en `steam_loop_audit.py`. Las publica el
+auditor unificado (`flowsheet_consistency_audit`) en la categoría
+`steam_safety`, con severidad **warning**. El informe del solver las
+muestra en su propia tarjeta, «Seguridad del lazo de vapor», y el bloque
+afectado se pinta de advertencia en el lienzo. Son advertencias y no
+errores: el balance cierra igual, y el estado es una revisión de diseño,
+como el aviso de A3.4 que ya era warning. El solver no cambia ningún
+número.
+
+**Topología, no nombres.** Cada criterio mira el tipo de equipo, los
+puertos, las conexiones y el estado resuelto de las corrientes. El nombre
+o el tag de un bloque no cuentan (lo prueba
+`test_el_criterio_es_topologico_no_por_nombre`). «Mismo lado de presión»
+quiere decir que el recorrido del grafo sólo atraviesa bloques que no
+cambian la presión a propósito: divisores, mezcladores estáticos y en
+línea, cabezales de servicio, mirillas y desobrecalentadores. Cualquier
+otro bloque corta el recorrido: válvulas, trampas, tanques,
+intercambiadores y máquinas.
+
+### Criterios
+
+| # | Código | Dispara cuando | Fuente |
+|---|---|---|---|
+| 1 | `prv_sin_psv` | una PRV activa (con ajuste) no tiene una `Valve — relief` en su mismo lado de presión | API Std 521, alivio por falla de un control automático: la PRV que falla abierta expone el lado de baja a la presión de entrada; ASME BPVC VIII-1 UG-125, todo recipiente lleva protección contra sobrepresión. **De memoria**, sin sección ni página verificadas |
+| 2a | `vapor_humedo` | una corriente de agua pura con título 0 < x < 0,999 llega a un elemento de línea de vapor (divisor o cabezal de servicio, PRV o entrada de vapor de un desobrecalentador) y no viene de la descarga de una trampa ni de la salida líquida de un tanque flash | Spirax Sarco, *The Steam and Condensate Loop*, bloque 10 (distribución de vapor): el condensado que corre por una línea de vapor causa golpe de ariete y se drena con pierna de drenaje y trampa. **De memoria**, sin página |
+| 2b | `usuario_sin_trampa` | un usuario de vapor (le entra agua pura con x ≥ 0,999 y no es un equipo del propio lazo ni una máquina) descarga agua líquida o bifásica que llega, por el mismo lado de presión, a un tanque flash o a un desaireador sin pasar por una trampa ni por una válvula de control (drenaje por nivel) | U.S. DOE, Steam Tip Sheet #1 (trampas); Spirax Sarco, bloque 11. El vapor vivo que entra al retorno provoca golpe de ariete por condensación. **De memoria** |
+| 3 | `flash_sin_alivio` | un `Flash tank — condensate` con entrada no tiene PSV en su espacio de vapor, ni en el mismo lado de presión aguas abajo; o, si está a ≤ 1,113 bar a (1,013 + 0,1), su vapor no sale a un extremo abierto (venteo) | ASME VIII-1 UG-125 y UG-133(c): recipientes unidos por tubería sin válvulas de bloqueo se protegen como una unidad. Ediciones anteriores a 2021; desde 2021 la Div. 1 remite a la Sección XIII. **De memoria** |
+| 4 | `contrapresion` | la descarga de una trampa llega a una presión P₂ mayor que la que admite: termodinámica, P₂ > 0,80·P₁; flotador o termostática, P₁ − P₂ < 0,1 bar. También cuando la presión del retorno (tanque flash, desaireador o la entrada del bloque siguiente) supera en más de 0,05 bar a la `trap_back_pressure_bar` declarada: la trampa se calculó contra una presión que no es la real | 80 %: hojas técnicas de trampas termodinámicas de Spirax Sarco (TD52 y similares), **de memoria**. 0,1 bar: **supuesto** (las tablas de capacidad de catálogo empiezan cerca de ese ΔP). 0,05 bar: tolerancia numérica |
+
+Notas sobre cada criterio:
+
+1. **PRV.** Reemplaza el gancho de A3.4. Aquel aceptaba cualquier PSV
+   aguas abajo, aunque estuviera detrás de un usuario, una trampa y un
+   tanque flash, es decir, en otro nivel de presión. Ahora la PSV tiene
+   que estar en el cabezal de baja. El inspector de la PRV sigue mostrando
+   «PSV aguas abajo» con la misma búsqueda (`steam_station.psv_downstream`
+   delega en `steam_loop_audit`). La advertencia sale una sola vez, por la
+   auditoría: ya no llega por `energy_warnings`. No se verifica que el
+   ajuste de la PSV quede por debajo de la presión máxima admisible del
+   lado de baja, porque el bloque no la tiene.
+2. **Trampa ausente.** El flowsheet no tiene cotas ni longitudes, así que
+   «punto bajo» y «final de cabezal» no se pueden leer de él. Tampoco
+   modela pérdidas de calor en las líneas: el vapor seco sigue seco. Lo
+   que el modelo sí ve es dónde hay condensado. Por eso el criterio 2a
+   dispara donde el condensado llega a un cabezal, a una PRV o a un
+   desobrecalentador. La corrección es la trampa de pierna de drenaje de
+   A3.1: su puerto `vapor` sigue hacia el cabezal y el condensado sale por
+   la descarga. El retorno de condensado aguas abajo de una trampa es
+   bifásico por diseño y no dispara. El criterio 2b cubre el otro caso de
+   trampa ausente, un usuario que descarga directo al sistema de
+   condensado. No dispara si el condensado va a una bomba (condensador de
+   un ciclo Rankine con bomba de extracción) ni si sale a un extremo
+   abierto (un PFD que no dibuja el retorno). Si se debe exigir una pierna
+   de drenaje al final de cada cabezal aunque el modelo no tenga
+   condensado ahí, lo decide Karma (§8 del ROADMAP).
+3. **Flash.** El venteo sólo cuenta como alivio en un receptor
+   atmosférico. Un tanque a presión cuyo vapor sale del dibujo hacia un
+   cabezal no dibujado dispara, porque el validador no puede ver si ese
+   cabezal tiene PSV.
+4. **Contrapresión.** P₁ es la presión de la entrada de la trampa. P₂ es
+   la mayor entre la contrapresión declarada y la del elemento que recibe
+   la descarga, atravesando mirillas, mezcladores y divisores. Si la
+   descarga va a una bomba, la bomba fija su succión y no se compara. No
+   se suma la columna de elevación del retorno (0,1 bar por metro), porque
+   no hay cotas.
+
+### Medición en los 66 ejemplos
+
+Primero se midió, antes de conectar el validador al auditor: se resolvió
+cada ejemplo del manifiesto y se corrió `audit_steam_loop` sobre el
+estado resuelto. Resultado: **0 advertencias en los 66**, también en
+`lazo_vapor_lacteo`. Sólo dos ejemplos tienen equipos del lazo
+(`lazo_vapor_lacteo`, y `cw_natural` con una PSV de agua). Ningún ejemplo
+cambia de estado: `gate_examples.py` y `gate_physical_examples.py` siguen
+66/66 con los mismos 7 en `warning`, y ningún golden se mueve.
+
+`lazo_vapor_lacteo` sale limpio en los cuatro criterios:
+
+- PRV-101 tiene PSV-102 en el divisor SP-102. PRV-102 tiene PSV-103 en
+  SP-103, a través de MX-101 y DSH-101, que no cambian la presión.
+- Ninguna línea de vapor lleva condensado. El vapor de caldera es
+  saturado seco, las PRV lo sobrecalientan y el DSH deja 5 K sobre la
+  saturación.
+- Los cuatro usuarios descargan por trampa.
+- V-201, a 2,013 bar a, tiene PSV-201 en SP-202. V-202 es un receptor
+  atmosférico y ventea S-205 a un extremo abierto. La pregunta de la §8
+  («¿basta el venteo de V-202 o se pide PSV?») sigue abierta, pero el
+  criterio de aquí acepta el venteo.
+- Las trampas son de flotador y su contrapresión declarada es la del
+  tanque que recibe: 11,013 → 2,013, 5,013 → 2,013 y 2,013 → 1,013 bar a.
+  La ΔP más chica es 1,0 bar.
+
+Si se le quita PSV-102 al lazo, dispara una sola advertencia,
+`prv_sin_psv` en PRV-101. Con la regla de A3.4 ese caso salía limpio,
+porque contaba PSV-201, que está detrás de E-102, ST-102 y V-201.
+
+### Pruebas y capturas
+
+`tests/test_a6_2_validador.py`, 14 tests. Cada advertencia tiene un
+flowsheet sintético que la dispara y su versión corregida que no:
+
+- PRV sin PSV, y con PSV en el cabezal; PSV detrás de una válvula de
+  control (dispara); nombres cambiados (dispara igual).
+- Vapor húmedo en un cabezal, y con pierna de drenaje; descarga bifásica
+  de trampa en un divisor (no dispara).
+- Usuario sin trampa, y con trampa; condensado a bomba (no dispara).
+- Flash a 3 bar a sin PSV, y con PSV; receptor atmosférico venteado (no
+  dispara) y sin salida de vapor (dispara).
+- Termodinámica a 90 % de P₁, y a 75 %; flotador con 0,05 bar de ΔP, y
+  con 0,2; contrapresión declarada menor que la del tanque, y la
+  corregida.
+- El lazo lácteo limpio, y sin PSV-102.
+- La tarjeta del informe y su contador.
+
+`tests/test_a3_estacion_reductora.py` ahora busca el aviso de la PRV en
+`consistency_warnings`.
+
+Capturas (`tools/capturas_a6_2.py`, Qt offscreen; «antes» corrido sobre
+`origin/main`), con el lazo sin PSV-102:
+`docs/capturas/a6_2_informe_{antes,despues}_{claro,oscuro}.png` y
+`a6_2_inspector_prv_{antes,despues}_{claro,oscuro}.png`. Antes, el
+informe salía «Convergió» y el inspector daba «PSV aguas abajo: PSV-201».
+Después, el informe muestra la tarjeta «Seguridad del lazo de vapor» y el
+inspector dice «ninguna».
+
 ## Lo que queda de A6
 
-- Validador del lazo: PRV sin PSV aguas abajo, trampa ausente en un punto
-  bajo, flash sin venteo, retorno contra contrapresión excesiva. Espera a
-  A4: sin el ejemplo del lazo no hay contra qué probarlo.
+- Presión máxima admisible del lado de baja de cada PRV, para exigir la
+  PSV sólo cuando hace falta y verificar su ajuste.
+- Cotas y longitudes de las líneas, para el drenaje de puntos bajos y
+  finales de cabezal, y la columna de elevación del retorno.

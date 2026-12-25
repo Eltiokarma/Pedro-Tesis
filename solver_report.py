@@ -70,6 +70,11 @@ _EXPLAIN = {
                  "entre corchetes): límites del modelo, propiedades "
                  "aproximadas o entalpías no disponibles. El balance cierra, "
                  "pero el resultado depende de esos supuestos.",
+    "steam":     "Revisión de seguridad del lazo de vapor por topología "
+                 "(A6.2): PSV aguas abajo de cada PRV, trampas que drenen "
+                 "el condensado, alivio de los tanques flash y contrapresión "
+                 "de las trampas. Son advertencias de diseño: el balance "
+                 "cierra igual.",
     "hx":        "Intercambiadores con cruce de temperaturas, approach menor "
                  "al mínimo o factor F bajo, o intercambios cruzados que no "
                  "cierran energía. Revisá las temperaturas o la "
@@ -92,8 +97,21 @@ def _consistency_rows(result):
             else line
         if msg in ya or line in ya or line in rows:
             continue
+        if line.startswith(_STEAM_TAG):
+            continue          # tarjeta propia (_steam_rows)
         rows.append(line)
     return rows
+
+
+_STEAM_TAG = "[steam_safety] "
+
+
+def _steam_rows(result):
+    """Advertencias del validador del lazo de vapor (A6.2), sin la
+    etiqueta de categoría: tienen tarjeta propia."""
+    return [line[len(_STEAM_TAG):]
+            for line in getattr(result, "consistency_warnings", None) or []
+            if line.startswith(_STEAM_TAG)]
 
 
 def _warn_sections(result, sem_issues):
@@ -121,6 +139,13 @@ def _warn_sections(result, sem_issues):
                      "title": "Advertencias de consistencia",
                      "explain": _EXPLAIN["consistency"],
                      "rows": consistency, "collapsible": False})
+
+    steam = _steam_rows(result)
+    if steam:
+        secs.append({"kind": "warn",
+                     "title": "Seguridad del lazo de vapor",
+                     "explain": _EXPLAIN["steam"],
+                     "rows": steam, "collapsible": False})
 
     if getattr(result, "hx_warnings", None):
         secs.append({"kind": "warn",

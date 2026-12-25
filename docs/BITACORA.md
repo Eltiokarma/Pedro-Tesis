@@ -203,3 +203,15 @@ resultado · qué quedó pendiente.
   1,4e-14, conservación ≤ 9e-16); v1 de la red y del recipiente sin cambios;
   C5 cerrado · pendiente: lazo de vapor (A9), flujo crítico del vapor, flash
   en las líneas, cotejo de Åström y Bell, «swell», región 3.
+- 2026-12-25 · A6.2 Validador del lazo de vapor · PR #219 · rama
+  `claude/zealous-johnson-qqt4r9-a6-2-validador` · `steam_loop_audit.py` en
+  el auditor (categoría `steam_safety`, warning, tarjeta propia en el
+  informe): PSV en el mismo lado de presión de cada PRV (reemplaza el gancho
+  de A3.4), condensado en cabezal/PRV/DSH sin trampa, usuario a flash o
+  desaireador sin trampa, flash a presión sin PSV o receptor sin venteo, y
+  contrapresión de trampas (TD > 80 % de P₁ de memoria; ΔP < 0,1 bar
+  supuesto; declarada menor que la del retorno); medido antes: 0
+  advertencias en los 66 ejemplos, ningún estado ni golden cambia;
+  `lazo_vapor_lacteo` limpio y sin PSV-102 dispara solo en PRV-101 · 14
+  tests y capturas `a6_2_*` · pendiente (§8): drenaje al final de cada
+  cabezal sin cotas, umbrales de contrapresión con página.

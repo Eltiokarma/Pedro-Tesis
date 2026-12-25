@@ -337,11 +337,25 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
     1 103 mm², orificio K. El estándar no se leyó: ecuación, tabla y
     ejemplo vienen de su transcripción en fluids 1.3.1. Ver
     `docs/A6_PSV_AREA_API520.md`.
-  - [ ] A6.2 Advertencias del validador: PRV sin PSV aguas abajo, trampa
+  - [x] ✅ 2026-12-25 (PR #219) A6.2 Advertencias del validador: PRV sin PSV aguas abajo, trampa
     ausente en un punto bajo o al final de un cabezal (riesgo de golpe de
     ariete), flash sin venteo, retorno contra contrapresión excesiva.
     Espera al ejemplo del lazo: sin él no hay contra qué probarlas.
     *Requiere: A4.*
+    *Hecho:* `steam_loop_audit.py`, publicado por el auditor (categoría
+    `steam_safety`, warning) y con tarjeta propia en el informe. Criterios
+    por topología (tipo, puertos, conexiones y estado; no por nombre):
+    PSV en el mismo lado de presión de cada PRV (reemplaza el gancho
+    permisivo de A3.4), condensado en cabezal/PRV/DSH sin trampa, usuario
+    que descarga a flash o desaireador sin trampa, flash a presión sin PSV
+    (o receptor atmosférico sin venteo), y trampa contra contrapresión
+    excesiva (termodinámica > 80 % de P₁, Spirax Sarco de memoria;
+    flotador o termostática con ΔP < 0,1 bar, supuesto) o declarada menor
+    que la del retorno. Medido antes de conectarlo: 0 advertencias en los
+    66 ejemplos; `lazo_vapor_lacteo` limpio, y sin PSV-102 dispara solo
+    `prv_sin_psv` en PRV-101 (la regla de A3.4 lo daba por protegido con
+    la PSV del flash). Sin cotas no se ven puntos bajos (§8). Ver
+    `docs/A6_PSV_AREA_API520.md` § A6.2.
 - [ ] **A7 Catálogo de máquinas actuales del mercado** (siguiendo la cultura
   de `data/equipos_comerciales.json` y `docs/BRIEF_CATALOGO_COMERCIAL.md`):
   trampas con monitoreo inalámbrico, bombas de condensado accionadas por
@@ -663,6 +677,18 @@ Siguen abiertas:
     espera al frente de costos fuera de rango?
   - **Vapor de `leche_gloria`.** Su `opex_extras` dice 15 000 t/año de
     vapor; este lazo da 1 168 t/año sin los evaporadores. ¿Se concilia?
+- Validador del lazo (A6.2, 2026-12-25):
+  - **Drenaje de cabezales.** El flowsheet no tiene cotas, longitudes ni
+    pérdidas de calor en las líneas, así que el validador sólo pide trampa
+    donde el modelo ve condensado (cabezal, PRV o DSH con vapor húmedo).
+    Los cabezales HP, MP y LP del lazo lácteo no tienen pierna de drenaje
+    al final, como pide la práctica de diseño. ¿Se exige igual una trampa
+    al final de cada cabezal (y se agrega al ejemplo), o basta el criterio
+    del condensado visible?
+  - **Umbrales de contrapresión.** 80 % de P₁ para la termodinámica es de
+    memoria (Spirax Sarco) y 0,1 bar de ΔP mínima para flotador y
+    termostática es un supuesto. ¿Se consiguen las hojas técnicas con
+    página?
 - PSV (A6.1): ¿se habilitan en la red de las sesiones los manuales de
   fabricantes (emerson.com, spiraxsarco.com) o se consigue una copia de
   API 520 Parte I? Hoy la ecuación, la tabla K_SH y el ejemplo verificado
