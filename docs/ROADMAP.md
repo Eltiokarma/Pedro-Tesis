@@ -410,9 +410,8 @@ que los propios documentos dejaron escritos:
   comparar con sus valores tabulados.
 - [x] ✅ 2026-12-24 C3 Adaptador PFD estacionario → red transitoria: el editor
   deduce inventarios y condiciones iniciales del lienzo con supuestos
-  declarados (`docs/PFD_A_RED_TRANSITORIA.md`) (PR #173). Fuera de C3 queda
-  traducir el intercambiador de dos corrientes al componente distribuido (hoy
-  es agrupado: dos inventarios y un UA deducido).
+  declarados (`docs/PFD_A_RED_TRANSITORIA.md`) (PR #173). El intercambiador
+  de dos corrientes pasó de agrupado a distribuido en C3d.
   - [x] ✅ 2026-12-15 Adaptador explícito del piloto v1/v3 a
     `dynamic-network/v1` (`docs/PILOTO_EN_RED.md`).
   - [x] ✅ 2026-12-15 C3a Red con varios fluidos `dynamic-network/v3`
@@ -424,6 +423,12 @@ que los propios documentos dejaron escritos:
   - [x] ✅ 2026-12-24 C3c Editor Qt de redes con v3 (fluidos por circuito,
     contactos térmicos, ejemplos multifluido) e «Importar lienzo» con la
     pestaña Supuestos (PR #173).
+  - [x] ✅ 2026-12-25 C3d Intercambiador de dos corrientes del lienzo como
+    componente distribuido `dynamic-heat-exchanger/v1` en la red v3: UA
+    ajustado a N celdas (estacionario = PFD, dT/dt ≤ 2,2e-13 K/s), UA ε-NTU
+    informado (+2,5 % con 20 celdas, primer orden en 1/N), escalón contra
+    exponencial matricial ≤ 5,8e-6 K; agrupado como opción
+    (`docs/PFD_A_RED_TRANSITORIA.md`) (PR #N).
 - [x] ✅ 2026-12-15 C4 Reactor con cinética y energía acopladas:
   `dynamic-reactor/v1` (`docs/REACTOR_TRANSITORIO.md`), 7/7 tras revisar tres
   criterios de la especificación original (registrados con `met: false`).

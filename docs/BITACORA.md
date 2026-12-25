@@ -203,3 +203,15 @@ resultado · qué quedó pendiente.
   rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
   lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
   intercambiador de dos corrientes como componente distribuido (hoy agrupado).
+- 2026-12-25 · C3d (intercambiador de dos corrientes distribuido) · PR #N · rama
+  `claude/zen-pasteur-83xy9y-c3d` · el adaptador del lienzo traduce los
+  intercambiadores tube/shell a `dynamic-heat-exchanger/v1` (20 celdas,
+  contracorriente salvo indicación, área S del bloque) con UA ajustado para que
+  el estacionario de las celdas dé las temperaturas del PFD; arranca en reposo
+  (dT/dt ≤ 2,2e-13 K/s, deriva ≤ 6,3e-13 K); UA ajustado/UA ε-NTU − 1 = 6,5 % →
+  0,38 % de 8 a 128 celdas (orden 1,00); escalón frente a exponencial matricial
+  ≤ 5,8e-6 K (BDF), 3,2e-7 K (Radau); agrupado con `exchanger_model="lumped"`;
+  atol 1e-4 con distribuidos (con 1e-9 el libro externo en reposo daba pasos de
+  centésimas de segundo); capturas `docs/capturas/C3d_*` · pendiente: el bloque
+  del lienzo no guarda disposición ni coeficientes de película; pasos múltiples
+  y mezcla transversal fuera.
