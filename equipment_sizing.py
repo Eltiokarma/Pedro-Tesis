@@ -829,6 +829,12 @@ def size_boiler_steam(block, fs) -> Optional[float]:
         util_key = ep.resolve_heat_source(block, T_avg)
     except Exception:
         util_key = ""
+    if (util_key == "fuel_gas" and block.eq_type in ep.BOILER_EQ_TYPES
+            and not getattr(block, "heat_source", "")):
+        # La caldera paga combustible (autoselect → fuel_gas), pero el
+        # nivel de vapor supuesto cuando no hay corrientes sigue eligiéndose
+        # por la T media, como antes del arreglo del cobro de vapor.
+        util_key = ep.autoselect_heat_source("", Q_kW, T_avg)
     st = su.boiler_steam_state(block, fs, util_key)
     if st is None or not st["delta_h"] or st["delta_h"] <= 0:
         return None
