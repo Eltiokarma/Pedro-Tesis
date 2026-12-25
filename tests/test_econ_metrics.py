@@ -53,7 +53,8 @@ def test_cashflow_length_and_values():
 
 
 def test_pnl_ebt_tied_to_source():
-    """CONDICIÓN dura: EBT == revenue − COM_d con valores REALES del dict."""
+    """CONDICIÓN dura: EBT == revenue − COM_d − dep (Turton cap. 10) con
+    valores REALES del dict, y el flujo operativo == el del motor."""
     econ = _econ("hda_full")
     m = econ_metrics(econ)
     inc = m["income_statement"]
@@ -62,10 +63,14 @@ def test_pnl_ebt_tied_to_source():
     com_d = econ["com"]["COM_d_usd_yr"]
     assert inc["revenue"] == rev
     assert inc["com_d"] == com_d
-    assert inc["ebt"] == pytest.approx(rev - com_d)   # atado a la fuente
+    dep = econ["com"]["depreciation_SL_usd_yr"]
+    assert inc["ebt"] == pytest.approx(rev - com_d - dep)   # atado a la fuente
     # tax = max(EBT,0)·tax_rate con el tax_rate real
     tr = econ["inputs"]["tax_rate"]
-    assert inc["tax"] == pytest.approx(max(rev - com_d, 0.0) * tr)
+    assert inc["tax"] == pytest.approx(max(rev - com_d - dep, 0.0) * tr)
+    # el P&L del panel y el flujo de caja del motor son la misma cuenta
+    assert inc["operating_cash_flow"] == pytest.approx(
+        econ["cash_flow_usd_yr"])
     # net + dep == operating_cash_flow (cierre interno del P&L)
     if inc["operating_cash_flow"] is not None:
         assert inc["operating_cash_flow"] == pytest.approx(

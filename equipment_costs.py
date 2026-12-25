@@ -870,7 +870,6 @@ def profitability_indicators(revenue_usd_yr, com_d_usd_yr, fci_usd,
                               depreciable_base_usd=None,
                               working_capital_usd=0.0,
                               useful_life_yr=None,
-                              alpha_d=0.180, alpha=0.305,
                               dep_method="straight_line",
                               dep_years=None, macrs_class=5,
                               construction_schedule=None, rampup_schedule=None,
@@ -878,7 +877,8 @@ def profitability_indicators(revenue_usd_yr, com_d_usd_yr, fci_usd,
                               variable_opex_usd_yr=None):
     """Calcula indicadores económicos clásicos a partir de:
         revenue_usd_yr:        ingresos anuales (Σ products + byproducts)
-        com_d_usd_yr:          cost of manufacture con dep (Turton 8.2)
+        com_d_usd_yr:          COM_d de Turton: costo de manufactura SIN
+                                depreciación (ver cost_of_manufacture).
         fci_usd:               FCI usado para el COM (Grass Roots o fixed)
         depreciable_base_usd:  base depreciable.  Default = fci_usd.
                                 NO incluye working capital.
@@ -912,24 +912,17 @@ def profitability_indicators(revenue_usd_yr, com_d_usd_yr, fci_usd,
         useful_life_yr = years_op
     if depreciable_base_usd is None:
         depreciable_base_usd = fci_usd
-    # Tax-deductible OPEX (consistente con compute_income_statement):
-    #   = β·COL + γ·(CRM+CUT+CWT) + (α−α_d)·FCI
-    #   = [COM_d − α_d·FCI]    + [(α−α_d)·FCI]
-    #   = COM_d + (α − 2·α_d)·FCI
-    # Donde (α−α_d)·FCI = Dep + M+T+I (Turton FCI-pegged burden total).
-    # Dep se reporta separado para CF (add-back no-cash).  Esta
-    # convención da la MISMA NPV que el Income Statement (bug-fix
-    # consistencia financiera).
-    tax_deductible_opex = com_d_usd_yr + (alpha - 2.0 * alpha_d) * fci_usd
-    gross_profit = revenue_usd_yr - com_d_usd_yr      # Turton display
-    # Depreciación lineal embebida en la deducción (base/vida).  dep_years
-    # (período lineal del panel), si se pasa, override de useful_life_yr.
+    # Flujo de caja de Turton (cap. 10): la deducción fiscal es COM_d + d,
+    # con COM_d SIN depreciación y d la depreciación real (lineal sobre la
+    # base depreciable).  Ver turton_cash_flow: única definición.
+    # dep_years (período lineal del panel), si se pasa, override de
+    # useful_life_yr.
     sl_life      = int(dep_years) if dep_years else useful_life_yr
     depreciation = depreciable_base_usd / max(sl_life, 1)
-    taxable      = revenue_usd_yr - tax_deductible_opex
-    tax          = max(0.0, taxable) * tax_rate
+    gross_profit = revenue_usd_yr - com_d_usd_yr      # R − COM_d (antes de d)
+    taxable, tax, cash_flow = turton_cash_flow(
+        revenue_usd_yr, com_d_usd_yr, depreciation, tax_rate)
     net_profit   = taxable - tax
-    cash_flow    = net_profit + depreciation
     # CAPEX total año 0 = FCI + WC.  WC se recupera year_op final.
     capex_year0  = fci_usd + working_capital_usd
     roi_simple   = (net_profit / fci_usd * 100.0) if fci_usd > 0 else 0.0
@@ -943,7 +936,7 @@ def profitability_indicators(revenue_usd_yr, com_d_usd_yr, fci_usd,
     if _enriched:
         import cash_flow as _cf
         import depreciation as _dep
-        ccop = tax_deductible_opex - depreciation     # costo cash (sin dep)
+        ccop = com_d_usd_yr                           # costo cash (sin dep)
         var_cash = (variable_opex_usd_yr
                     if variable_opex_usd_yr is not None else ccop)
         fix_cash = ccop - var_cash
@@ -981,24 +974,23 @@ def profitability_indicators(revenue_usd_yr, com_d_usd_yr, fci_usd,
         cf_schedule  = op_cf
     elif _method in ("macrs",):
         # ── MACRS: depreciación acelerada → tax-shield variable año a año.
-        # Modelo tax-shield estándar sobre EBITDA = revenue − (cash-opex +
-        # M+T+I) = revenue − tax_deductible_opex + Dep_SL.  Con Dep_SL
-        # constante reproduce EXACTO la rama lineal (mismo cash_flow); con
+        # EBITDA = revenue − COM_d (COM_d ya es todo el costo en efectivo).
+        # Con Dep_SL constante reproduce EXACTO la rama lineal; con
         # MACRS, dep(t) reduce el tax temprano → CF temprano mayor → NPV
         # mayor.  NPV/IRR vía indicators sobre el VECTOR de cash flow.
         import depreciation as _dep
         import indicators as _ind
-        ebitda   = revenue_usd_yr - tax_deductible_opex + depreciation
+        ebitda   = revenue_usd_yr - com_d_usd_yr
         sched    = _dep.depreciation_schedule(
             depreciable_base_usd, method="macrs", macrs_class=macrs_class)
         # alinear contra años de operación (pad ceros / truncar cola)
         dep_vec  = (sched + [0.0] * years_op)[:years_op]
         cf_years, net_years, tax_years = [], [], []
         for d_t in dep_vec:
-            taxable_t = ebitda - d_t
-            tax_t     = max(0.0, taxable_t) * tax_rate
+            taxable_t, tax_t, cf_t = turton_cash_flow(
+                revenue_usd_yr, com_d_usd_yr, d_t, tax_rate)
             net_t     = taxable_t - tax_t
-            cf_years.append(net_t + d_t)           # = ebitda − tax_t
+            cf_years.append(cf_t)                  # = ebitda − tax_t
             net_years.append(net_t)
             tax_years.append(tax_t)
         # vector completo: año 0 = −CAPEX; último año + recuperación WC
@@ -1067,6 +1059,27 @@ def profitability_indicators(revenue_usd_yr, com_d_usd_yr, fci_usd,
     }
 
 
+def turton_cash_flow(revenue_usd_yr, com_d_usd_yr, depreciation_usd_yr,
+                     tax_rate):
+    """Flujo de caja anual después de impuestos (Turton, cap. 10):
+
+        CF = (R − COM_d − d)·(1 − t) + d
+
+    con COM_d el costo de manufactura SIN depreciación (Turton ec. 8.3:
+    0,180·FCI + 2,73·COL + 1,23·(CUT + CWT + CRM)) y d la depreciación del
+    año.  Convención del repo cuando R − COM_d − d < 0: el impuesto es 0
+    (no hay crédito fiscal), así que CF = R − COM_d.  El arrastre de
+    pérdidas (NOL) solo lo modela compute_income_statement.
+
+    Es la ÚNICA definición del flujo de caja: profitability_indicators,
+    compute_income_statement y econ_evidence la usan.
+
+    Returns (base imponible, impuesto, flujo de caja)."""
+    taxable = revenue_usd_yr - com_d_usd_yr - depreciation_usd_yr
+    tax = max(0.0, taxable) * tax_rate
+    return taxable, tax, taxable - tax + depreciation_usd_yr
+
+
 def _cumulative_payback(capex_year0, cf_years):
     """Payback simple por flujo acumulado (ignora WC, como la rama lineal).
     Para CF constante reproduce capex_year0/CF.  ∞ si nunca se recupera."""
@@ -1117,17 +1130,25 @@ def _solve_irr_wc(cash_flow_yr, capex_year0, wc_recovery, years_op,
 
 
 # ======================================================
-# COST OF MANUFACTURE — Turton Eq 8.2 (with depreciation)
+# COST OF MANUFACTURE — Turton ec. 8.2 (COM) y 8.3 (COM_d)
 # ======================================================
 def cost_of_manufacture(FCI_usd, COL_usd, CUT_usd, CRM_usd, CWT_usd,
                          alpha_d=None, alpha=None, beta=None, gamma=None):
-    """Calcula COM (Cost of Manufacture) según Turton Eq 8.2:
+    """Costo de manufactura según Turton (cap. 8, tabla 8.2):
 
-        COM_d  =  α_d·FCI + β·COL + γ·(CUT + CRM + CWT)        (con dep)
-        COM    =  α·FCI   + β·COL + γ·(CUT + CRM + CWT)        (sin dep)
+        COM    =  α·FCI   + β·COL + γ·(CUT + CRM + CWT)   (CON depreciación)
+        COM_d  =  α_d·FCI + β·COL + γ·(CUT + CRM + CWT)   (SIN depreciación)
 
-    Defaults Turton standalone chemical plant (desde econ_defaults):
-        α_d=0.180, α=0.305, β=2.73, γ=1.23
+    Defaults Turton (planta química, desde econ_defaults):
+        α=0,305 (≈0,304), α_d=0,180, β=2,73, γ=1,23
+
+    Los 0,180·FCI de COM_d son costos fijos EN EFECTIVO ligados al capital:
+    mantenimiento y reparaciones, suministros de operación, impuestos
+    locales y seguros, la parte de FCI del overhead de planta y de la
+    administración, todo dividido por 0,81 (la fracción de COM que no son
+    regalías, ventas ni I+D).  COM agrega además la depreciación que Turton
+    estima en 0,1·FCI/0,81 ≈ 0,123·FCI.  El flujo de caja usa COM_d más la
+    depreciación REAL (turton_cash_flow), nunca COM.
 
     γ es el más relevante para tunear según el negocio:
         1.05-1.10 → refinería integrada / commodity bulk
@@ -1164,7 +1185,7 @@ def cost_of_manufacture(FCI_usd, COL_usd, CUT_usd, CRM_usd, CWT_usd,
         "CWT":     CWT_usd,
         # Términos individuales — keys actualizados al α/β/γ activo
         f"{alpha_d:.3f}·FCI":            alpha_d * FCI_usd,
-        f"{alpha:.3f}·FCI (sin dep)":    alpha   * FCI_usd,
+        f"{alpha:.3f}·FCI (con dep)":    alpha   * FCI_usd,
         f"{beta:.2f}·COL":               labor_term,
         f"{gamma:.2f}·(CUT+CRM+CWT)":    base,
         # Aliases legacy para no romper código existente
@@ -1186,24 +1207,24 @@ def cost_of_manufacture_components(FCI_usd, COL_usd, CUT_usd, CRM_usd, CWT_usd,
                                      alpha_d=None, alpha=None,
                                      beta=None, gamma=None,
                                      fci_base_for_com="fci_fixed"):
-    """Descompone COM en líneas explícitas para Income Statement.
+    """Descompone COM_d en líneas explícitas para el estado de resultados.
 
-    Devuelve además de COM_d/COM (Turton 8.2):
-      · Depreciation_SL — línea recta REAL sobre depreciable_base
-        (NO la implícita en α_d).  Default useful_life=10 yr.
-      · Maintenance_Tax_Insurance — = (COM − COM_d) − Depreciation_SL.
-        Cargos FCI-pegged según Turton.  Se reporta como línea
-        separada, NO se cuadra a cero.  Permite distinguir
-        depreciación (no-cash) de gastos cash FCI-dependientes.
+    Devuelve además de COM_d/COM (Turton 8.2/8.3):
+      · Fixed_charges_FCI — α_d·FCI: costos fijos en efectivo ligados al
+        capital (mantenimiento, suministros, impuestos locales, seguros,
+        overhead y administración en su parte de FCI).
+      · Maintenance_Tax_Insurance — alias de Fixed_charges_FCI (nombre
+        histórico de la clave).
+      · Overheads — (β−1)·COL + (γ−1)·(CRM+CUT+CWT).
+      · Depreciation_SL — línea recta REAL sobre depreciable_base.  NO
+        forma parte de COM_d: el flujo de caja la deduce aparte.
+
+    Identidad: COM_d = CRM + CUT + CWT + COL + Overheads + Fixed_charges_FCI.
 
     fci_base_for_com:
       · "fci_fixed"   → α_d/α se aplican al FCI fijo (Turton text default).
       · "grass_roots" → α_d/α se aplican al CGR.
       Si depreciable_base_usd no se da, se usa FCI_usd directamente.
-
-    Returns dict con todas las claves de cost_of_manufacture() + las
-    nuevas (Depreciation_SL, Maintenance_Tax_Insurance,
-    depreciable_base, useful_life_yr, fci_base_for_com).
     """
     com_dict = cost_of_manufacture(
         FCI_usd=FCI_usd, COL_usd=COL_usd, CUT_usd=CUT_usd,
@@ -1213,16 +1234,13 @@ def cost_of_manufacture_components(FCI_usd, COL_usd, CUT_usd, CRM_usd, CWT_usd,
     base = depreciable_base_usd if depreciable_base_usd is not None else FCI_usd
     base = max(0.0, float(base) - float(salvage_value_usd or 0.0))
     dep_sl = base / float(useful_life_yr) if useful_life_yr > 0 else 0.0
-    # Maintenance + Tax & Insurance (cargos FCI-pegged cash, sin
-    # depreciación).  Es la brecha entre COM y COM_d MENOS la
-    # depreciación real.  Turton's (α − α_d)·FCI = 0.125·FCI engloba
-    # depreciación implícita + mant + tax/seguros; al sacarle la
-    # depreciación real queda el componente cash puro.
-    com   = com_dict["COM"]
-    com_d = com_dict["COM_d"]
-    mti   = (com - com_d) - dep_sl
+    fixed = com_dict["alpha_d"] * FCI_usd
+    overheads = ((com_dict["beta"] - 1.0) * COL_usd
+                 + (com_dict["gamma"] - 1.0) * (CRM_usd + CUT_usd + CWT_usd))
     com_dict["Depreciation_SL"]             = dep_sl
-    com_dict["Maintenance_Tax_Insurance"]   = mti
+    com_dict["Fixed_charges_FCI"]           = fixed
+    com_dict["Maintenance_Tax_Insurance"]   = fixed
+    com_dict["Overheads"]                   = overheads
     com_dict["depreciable_base"]            = base
     com_dict["useful_life_yr"]              = useful_life_yr
     com_dict["fci_base_for_com"]            = fci_base_for_com

@@ -15,7 +15,7 @@ acá y el cambio se propaga a todos los costing/profitability calcs.
 NO se ponen acá:
   · Propiedades físicas de utilities (delta_h vapor, LHV gas, Cp agua)
     — esas son leyes termodinámicas, no economía.
-  · Coeficientes de la ecuación Turton 8.2 (0.180, 0.305, 2.73, 1.23)
+  · Coeficientes de las ecuaciones Turton 8.2/8.3 (0.180, 0.305, 2.73, 1.23)
     — son LA fórmula, no parámetros ajustables.
   · Correlaciones Cp Turton (K1, K2, K3) — base CEPCI=397 año 2001.
   · Valores técnicos de sizing (U coef HX, τ residencia, ρ liq/gas)
@@ -195,13 +195,18 @@ COLUMN_DEFAULTS = {
 
 
 # ─────────────────────────────────────────────────────────────
-# COM FORMULA COEFFICIENTS (Turton Eq 8.2)
+# COM FORMULA COEFFICIENTS (Turton ec. 8.2 y 8.3)
 # ─────────────────────────────────────────────────────────────
-# COM_d = α·FCI + β·COL + γ·(CUT + CRM + CWT)
+# COM   = α·FCI   + β·COL + γ·(CUT + CRM + CWT)   CON depreciación (8.2)
+# COM_d = α_d·FCI + β·COL + γ·(CUT + CRM + CWT)   SIN depreciación (8.3)
 #
 # Defaults Turton (planta química standalone con G&A típicos):
-#   α = 0.180  →  fixed costs sin labor = 18 % de FCI
-#                 (maintenance + supplies + taxes + insurance + overhead)
+#   α_d = 0.180 → costos fijos en efectivo ligados al FCI (mantenimiento,
+#                 suministros, impuestos locales, seguros, overhead y
+#                 administración), ya divididos por 0,81
+#   α   = 0.305 → α_d + depreciación estimada 0,1·FCI/0,81 (Turton da
+#                 0,304); solo de referencia: el flujo de caja usa COM_d
+#                 más la depreciación real (equipment_costs.turton_cash_flow)
 #   β = 2.73   →  Labor + supervision + direct salary overhead
 #   γ = 1.23   →  variable costs × 1.23 incluye:
 #                   · ventas y distribución (+10 %)
@@ -222,8 +227,8 @@ COLUMN_DEFAULTS = {
 #   1.50  →  high-tech / pequeño volumen (semicons, agroquímicos)
 # ─────────────────────────────────────────────────────────────
 COM_COEFFS = {
-    "alpha_fci_d":      0.180,   # CON depreciación (COM_d)
-    "alpha_fci":        0.305,   # SIN depreciación (COM)
+    "alpha_fci_d":      0.180,   # SIN depreciación (COM_d, Turton 8.3)
+    "alpha_fci":        0.305,   # CON depreciación (COM, Turton 8.2)
     "beta_col":         2.73,
     "gamma_variable":   1.23,    # overhead sobre VCOP — el más editable
 }

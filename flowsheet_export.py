@@ -248,7 +248,7 @@ def compute_turton_costing(fs, df_variable, df_fixed, fci_musd,
         HCl→Hastelloy, etc.) y factor de presión FP por bloque
       · CGR Grass Roots Capital (Turton Eq 7.10) = ΣCBM + cont + aux
       · CRM, CUT, CWT, COL desglosados
-      · COM_d Turton Eq 8.2 con y sin depreciación
+      · COM (Eq 8.2, con depreciación) y COM_d (Eq 8.3, sin ella)
       · SENSIBILIDAD ±25 % en CAPEX y OPEX (AACE Class 4 estimate)
       · RENTABILIDAD: revenue, gross/net profit, payback, ROI,
         NPV (10 yr / 10 %) e IRR
@@ -340,8 +340,8 @@ def compute_turton_costing(fs, df_variable, df_fixed, fci_musd,
         _years, _tax, _disc = 10, 0.30, 0.10
         _f_low, _f_high     = 0.75, 1.25
 
-    # COM Turton Eq 8.2 con desglose explícito (incluye Dep_SL y M+T+I
-    # separados — bug-fix consistencia COM/Dep).
+    # COM Turton (ec. 8.2/8.3) con desglose explícito: COM_d sin
+    # depreciación, costos fijos α_d·FCI y Dep_SL real por separado.
     # Match the headless API: an embedded process-specific variable-cost
     # factor takes precedence over the active economic profile.
     com_gamma = (getattr(fs, "econ_overrides", None) or {}).get("com_gamma")
@@ -427,26 +427,26 @@ def compute_turton_costing(fs, df_variable, df_fixed, fci_musd,
     rows.append(("  CWT (Waste Treatment)", "", f"{cwt:>14,.0f} USD/yr"))
     rows.append(("  COL (Operating Labor)", "", f"{col:>14,.0f} USD/yr"))
     rows.append(("", "", ""))
-    rows.append(("COST OF MANUFACTURE (Turton Eq 8.2)", "", ""))
+    rows.append(("COST OF MANUFACTURE (Turton Eq 8.2/8.3)", "", ""))
     rows.append((f"  {com['alpha_d']:.3f}·FCI",          "",
                   f"{com['0.180·FCI']:>14,.0f}"))
     rows.append((f"  {com['beta']:.2f}·COL",            "",
                   f"{com['2.73·COL']:>14,.0f}"))
     rows.append((f"  {com['gamma']:.2f}·(CUT+CRM+CWT)",  "",
                   f"{com['1.23·(CUT+CRM+CWT)']:>14,.0f}"))
-    rows.append(("  COM_d (con depreciación implícita)","",
+    rows.append(("  COM_d (sin depreciación, Eq 8.3)","",
                   f"{com['COM_d']:>14,.0f} USD/yr"))
-    rows.append(("  COM   (sin depreciación implícita)","",
+    rows.append(("    ─ Costos fijos α_d·FCI (mant., imp., seguros, overhead)", "",
+                  f"{com['Fixed_charges_FCI']:>14,.0f} USD/yr"))
+    rows.append(("  COM   (con depreciación estimada, Eq 8.2; referencia)","",
                   f"{com['COM']:>14,.0f} USD/yr"))
-    rows.append(("    ─ Depreciation_SL (real, base depreciable)", "",
+    rows.append(("  Depreciation_SL (real, aparte de COM_d)", "",
                   f"{com['Depreciation_SL']:>14,.0f} USD/yr"))
-    rows.append(("    ─ Maintenance+Tax+Insurance (FCI-pegged)", "",
-                  f"{com['Maintenance_Tax_Insurance']:>14,.0f} USD/yr"))
     rows.append(("", "", ""))
     rows.append(("PROFITABILITY (Turton Ch 9-10, base case)", "", ""))
     rows.append(("  Revenue (products + byprods)", "",
                   f"{revenue:>14,.0f} USD/yr"))
-    rows.append(("  Gross profit (Rev - COM_d)", "",
+    rows.append(("  Gross profit (Rev - COM_d, antes de dep)", "",
                   f"{prof['Gross profit']:>14,.0f} USD/yr"))
     rows.append((f"  Depreciación SL ({_years} yr / depreciable_base)", "",
                   f"{prof['Depreciation']:>14,.0f} USD/yr"))
@@ -454,7 +454,7 @@ def compute_turton_costing(fs, df_variable, df_fixed, fci_musd,
                   f"{prof['Tax (30%)']:>14,.0f} USD/yr"))
     rows.append(("  Net profit (post-tax)", "",
                   f"{prof['Net profit']:>14,.0f} USD/yr"))
-    rows.append(("  Cash flow (Net + dep)", "",
+    rows.append(("  Cash flow ((R−COM_d−dep)(1−t)+dep)", "",
                   f"{prof['Cash flow']:>14,.0f} USD/yr"))
     rows.append(("  Payback simple",       "", prof['Payback str']))
     rows.append(("  ROI %",                "",
@@ -507,7 +507,7 @@ def compute_turton_costing(fs, df_variable, df_fixed, fci_musd,
         "revenue":            revenue,
         "profit":             prof,
         "sensitivity":        sens,
-        "mti_usd_yr":         com["Maintenance_Tax_Insurance"],
+        "fixed_charges_usd_yr": com["Fixed_charges_FCI"],
     }
 
 
@@ -881,36 +881,26 @@ def compute_income_statement(revenue_usd_yr, crm, cut, cwt, col,
                               depreciable_base_usd=None,
                               working_capital_usd=0.0,
                               useful_life_yr=None,
-                              maintenance_tax_insurance_usd_yr=0.0,
-                              alpha_d=0.180, beta=2.73, gamma=1.23,
-                              alpha=0.305):
-    """Construye el Estado de Resultados año a año, CONSISTENTE con
-    Costing Turton (Eq 8.2).
+                              fixed_charges_usd_yr=None,
+                              alpha_d=0.180, beta=2.73, gamma=1.23):
+    """Construye el Estado de Resultados año a año con el flujo de caja de
+    Turton (cap. 10), CONSISTENTE con profitability_indicators:
 
-    Convención clave (bug-fix consistencia financiera):
-        EBIT (taxable) = Revenue − COM_d_Turton
-    Donde COM_d_Turton = α_d·FCI + β·COL + γ·(CRM+CUT+CWT).
+        EBIT = Revenue − COM_d − Dep
+        CF   = EBIT − Tax + Dep       (= (R − COM_d − d)(1 − t) + d)
 
-    Las líneas mostradas SUMAN a COM_d, en lugar de inventar una
-    suma incompatible.  Breakdown:
+    con COM_d = α_d·FCI + β·COL + γ·(CRM+CUT+CWT) (Turton ec. 8.3, SIN
+    depreciación).  Las líneas de costo en efectivo SUMAN COM_d:
         · Raw OPEX: CRM, CUT, CWT, COL
-        · Overheads Turton:
-            · Labor OH    = (β−1)·COL          [~1.73·COL]
-            · Materials OH= (γ−1)·(CRM+CUT+CWT) [~0.23·(RM+UT+WT)]
-            · M+T+I       = max(0, α_d·FCI − Dep_user)
-            · Depreciation= depreciable_base / useful_life
-        Σ líneas = α_d·FCI + β·COL + γ·(...) = COM_d_Turton ✓
+        · Labor OH       = (β−1)·COL
+        · Materials OH   = (γ−1)·(CRM+CUT+CWT)
+        · Fixed charges  = α_d·FCI (mantenimiento, suministros, impuestos
+                           locales, seguros, overhead y administración)
+    y la depreciación (depreciable_base / useful_life) va en línea aparte.
 
     Loss carry-forward (NOL): EBIT < 0 acumula como saldo a favor;
     en años con EBIT > 0 se aplica contra el taxable income antes de
-    calcular tax.  Refleja práctica fiscal estándar (Perú, USA, etc.).
-
-    CapEx año 0 = −(FCI + WC).  Working capital se recupera en el
-    último año del horizonte (cash inflow positivo).
-
-    Loss carry-forward (NOL): EBIT < 0 acumula como saldo a favor;
-    en años con EBIT > 0 se aplica contra el taxable income antes de
-    calcular tax.  Refleja práctica fiscal estándar (Perú, USA, etc.).
+    calcular tax.  Sin pérdidas, cada año coincide con turton_cash_flow.
 
     CapEx año 0 = −(FCI + WC).  Working capital se recupera en el
     último año del horizonte (cash inflow positivo).
@@ -918,18 +908,17 @@ def compute_income_statement(revenue_usd_yr, crm, cut, cwt, col,
     Args:
         revenue_usd_yr: ingresos anuales
         crm, cut, cwt, col: opex anuales (raw mat, util, waste, labor)
-        fci_usd: FCI total (para reportar CapEx año 0)
+        fci_usd: FCI sobre el que se aplica α_d (el mismo del COM_d)
         depreciable_base_usd: si None, usa fci_usd.  No incluye WC.
         working_capital_usd: WC one-time year-0; recupera year_op final.
         useful_life_yr: vida útil dep SL; default = years_op.
-        maintenance_tax_insurance_usd_yr: cargos FCI-pegged cash
-            calculados desde Turton COM (ver
-            cost_of_manufacture_components).  Default 0 (legacy).
+        fixed_charges_usd_yr: si se da, reemplaza α_d·FCI.
 
     Devuelve list of dicts (uno por año) con:
-      Year, Revenue, CRM, CUT, CWT, COL, M+T+I, Depreciation, EBIT,
-      NOL applied, Taxable Income, Tax, Net Income, CapEx, WC Recov,
-      Cash Flow, Cumulative CF, paga_impuestos (bool).
+      Year, Revenue, CRM, CUT, CWT, COL, Labor OH, Materials OH,
+      Fixed charges, Depreciation, EBIT, NOL applied, Taxable Income, Tax,
+      Net Income, CapEx, WC Recov, Cash Flow, Cumulative CF,
+      paga_impuestos (bool, última fila).
     """
     if years_op is None or tax_rate is None:
         try:
@@ -946,29 +935,8 @@ def compute_income_statement(revenue_usd_yr, crm, cut, cwt, col,
         depreciable_base_usd = fci_usd
     capex_year0  = fci_usd + working_capital_usd
     depreciation = depreciable_base_usd / max(useful_life_yr, 1)
-    # M+T+I según convención usuario (corrección financial-bug §2):
-    #     M+T+I = (COM − COM_d) − Dep = (α − α_d)·FCI − Dep
-    # 0.125·FCI − Dep_user para defaults Turton.  Si Dep > 0.125·FCI
-    # (vida útil muy corta, < 8 yr), M+T+I negativo → clamp a 0 con
-    # warning.  El caller puede sobreescribir vía param explícito.
-    fci_burden_annual = max(0.0, alpha - alpha_d) * fci_usd
-    mti_derived = fci_burden_annual - depreciation
-    if mti_derived < 0:
-        import warnings
-        warnings.warn(
-            f"useful_life_yr={useful_life_yr} → dep_SL "
-            f"({depreciation:,.0f}) > (α−α_d)·FCI "
-            f"({fci_burden_annual:,.0f}). M+T+I clampado a 0; la "
-            f"coherencia se mantiene si dep_user ≤ (α−α_d)·FCI.",
-            UserWarning, stacklevel=2,
-        )
-        mti_derived = 0.0
-    if (maintenance_tax_insurance_usd_yr is None
-            or maintenance_tax_insurance_usd_yr <= 0):
-        maintenance_tax_insurance_usd_yr = mti_derived
-    # Overheads Turton (β−1)·COL y (γ−1)·materiales — suman a la
-    # base deducible junto con (α−α_d)·FCI (= Dep+M+T+I).  Total
-    # deductible coincide con profitability_indicators.
+    if fixed_charges_usd_yr is None:
+        fixed_charges_usd_yr = alpha_d * fci_usd
     labor_oh_factor = max(0.0, beta - 1.0)
     mat_oh_factor   = max(0.0, gamma - 1.0)
     rows = []
@@ -982,7 +950,7 @@ def compute_income_statement(revenue_usd_yr, crm, cut, cwt, col,
         "COL":             0.0,
         "Labor OH":        0.0,
         "Materials OH":    0.0,
-        "M+T+I":           0.0,
+        "Fixed charges":   0.0,
         "Depreciation":    0.0,
         "EBIT":            0.0,
         "NOL applied":     0.0,
@@ -1004,7 +972,7 @@ def compute_income_statement(revenue_usd_yr, crm, cut, cwt, col,
         ut  = cut if operating else 0.0
         wt  = cwt if operating else 0.0
         lab = col if operating else 0.0
-        mti = maintenance_tax_insurance_usd_yr if operating else 0.0
+        fixed = fixed_charges_usd_yr if operating else 0.0
         dep = depreciation if operating else 0.0
         # Depreciación sólo años con activo en uso, hasta useful_life.
         if yr - startup_year + 1 > useful_life_yr:
@@ -1012,7 +980,7 @@ def compute_income_statement(revenue_usd_yr, crm, cut, cwt, col,
         # Overheads Turton — escalan a COL y materiales raw.
         lab_oh = labor_oh_factor * lab
         mat_oh = mat_oh_factor   * (rm + ut + wt)
-        ebit = rev - rm - ut - wt - lab - lab_oh - mat_oh - mti - dep
+        ebit = rev - rm - ut - wt - lab - lab_oh - mat_oh - fixed - dep
         # Loss carry-forward: aplica NOL acumulado contra EBIT positivo
         if ebit > 0 and nol > 0:
             nol_used = min(nol, ebit)
@@ -1039,7 +1007,7 @@ def compute_income_statement(revenue_usd_yr, crm, cut, cwt, col,
             "COL":             lab,
             "Labor OH":        lab_oh,
             "Materials OH":    mat_oh,
-            "M+T+I":           mti,
+            "Fixed charges":   fixed,
             "Depreciation":    dep,
             "EBIT":            ebit,
             "NOL applied":     nol_used,
@@ -1399,9 +1367,8 @@ def write_project_xlsx(path, fs, isbl, feeds, products, base_xlsx=None):
         useful_life_yr=_prof["useful_life_yr"],
         years_op=_prof["years_op"],
         tax_rate=_prof["tax_rate"],
-        maintenance_tax_insurance_usd_yr=costing_data["mti_usd_yr"],
+        fixed_charges_usd_yr=costing_data["fixed_charges_usd_yr"],
         alpha_d=costing_data["com"]["alpha_d"],
-        alpha=costing_data["com"]["alpha"],
         beta=costing_data["com"]["beta"],
         gamma=costing_data["com"]["gamma"],
     )

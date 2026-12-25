@@ -3,8 +3,8 @@ tests/test_financial_consistency.py — Tests de consistencia financiera.
 
 Cubre los bugs de bifurcación FCI / COM / Income Statement reportados:
   · Single source of FCI (capex.compute_fci)
-  · COM_d − COM = (α − α_d)·FCI ≡ Dep_SL + M+T+I (identidad)
-  · Income Statement EBIT incluye M+T+I (no omite 0.18·FCI)
+  · COM_d = directos + sobrecostos + α_d·FCI (identidad; dep. aparte)
+  · Income Statement EBIT = R − COM_d − Dep (Turton cap. 10)
   · NPV Costing Turton == NPV Income Statement (rel_tol 0.1%)
   · Veredicto + payback ∞/IRR None correctos
   · Working capital no se deprecia, se recupera año final
@@ -65,41 +65,36 @@ class TestFCISingleSource(unittest.TestCase):
 
 
 # ─────────────────────────────────────────────────────────────
-# Bug #2 — Income Statement debe incluir M+T+I
+# Bug #2 — Income Statement: EBIT = R − COM_d − Dep (Turton)
 # ─────────────────────────────────────────────────────────────
 
 class TestIncomeStatementUsaMTI(unittest.TestCase):
-    """EBIT del Income Statement debe restar Maint+Tax+Insurance.
-    Antes lo omitía y reportaba cash flow positivo cuando el proyecto
-    perdía plata.
+    """EBIT del Income Statement debe restar COM_d completo (con los
+    costos fijos α_d·FCI en efectivo) y además la depreciación real.
+    Antes deducía (α − 2α_d)·FCI en lugar de α_d·FCI + Dep.
     """
 
-    def test_mti_aplicado_via_overheads_turton(self):
-        # Income Statement EBIT = Revenue − tax_deductible_OPEX donde
-        # tax_deductible_OPEX = β·COL + γ·(CRM+CUT+CWT) + (α−α_d)·FCI.
-        # Esto es lo que profitability_indicators usa también (fix de
-        # consistencia financiera).  M+T+I se reporta separado pero
-        # SUMA con Dep para dar la (α−α_d)·FCI.
+    def test_ebit_es_r_menos_comd_menos_dep(self):
         FCI = 16.8e6
         WC  = 2.52e6
         crm, cut, cwt, col = 3e6, 2e6, 0.5e6, 1e6
-        alpha, alpha_d, beta, gamma = 0.305, 0.180, 2.73, 1.23
+        alpha_d, beta, gamma = 0.180, 2.73, 1.23
         rows = fexp.compute_income_statement(
             revenue_usd_yr=15e6, crm=crm, cut=cut, cwt=cwt, col=col,
             fci_usd=FCI, depreciable_base_usd=FCI, working_capital_usd=WC,
             useful_life_yr=10, years_op=10, tax_rate=0.30,
         )
         r5 = next(r for r in rows if r["Year"] == 5)
-        tax_deductible = (beta * col + gamma * (crm + cut + cwt)
-                          + (alpha - alpha_d) * FCI)
-        ebit_esperado = 15e6 - tax_deductible
+        com_d = alpha_d * FCI + beta * col + gamma * (crm + cut + cwt)
+        ebit_esperado = 15e6 - com_d - FCI / 10
         self.assertAlmostEqual(r5["EBIT"], ebit_esperado, places=0,
             msg=f"EBIT {r5['EBIT']:,.0f} ≠ esperado {ebit_esperado:,.0f}")
-        # M+T+I + Dep ≡ (α−α_d)·FCI por convención
-        self.assertAlmostEqual(
-            r5["M+T+I"] + r5["Depreciation"],
-            (alpha - alpha_d) * FCI, places=0,
-            msg="M+T+I + Dep no suma (α−α_d)·FCI")
+        self.assertAlmostEqual(r5["Fixed charges"], alpha_d * FCI, places=0)
+        self.assertAlmostEqual(r5["Depreciation"], FCI / 10, places=0)
+        # Las líneas en efectivo suman COM_d
+        cash = sum(r5[k] for k in ("CRM", "CUT", "CWT", "COL", "Labor OH",
+                                   "Materials OH", "Fixed charges"))
+        self.assertAlmostEqual(cash, com_d, places=0)
 
 
 # ─────────────────────────────────────────────────────────────
@@ -131,7 +126,7 @@ class TestNPVCoherencia(unittest.TestCase):
             fci_usd=FCI, depreciable_base_usd=FCI,
             working_capital_usd=WC, useful_life_yr=10,
             years_op=10, tax_rate=0.30,
-            maintenance_tax_insurance_usd_yr=com["Maintenance_Tax_Insurance"],
+            fixed_charges_usd_yr=com["Fixed_charges_FCI"],
         )
         # NPV reconstruido desde income statement
         disc = 0.10
@@ -206,7 +201,6 @@ class TestLossCarryForward(unittest.TestCase):
             revenue_usd_yr=10e6, crm=3e6, cut=1e6, cwt=0, col=1e6,
             fci_usd=FCI, depreciable_base_usd=FCI, working_capital_usd=0,
             useful_life_yr=10, years_op=10, tax_rate=0.30,
-            maintenance_tax_insurance_usd_yr=0.0,
         )
         # Sin pérdidas previas → NOL_applied debe ser 0 en todos los años
         for r in rows_a[1:]:
@@ -227,7 +221,6 @@ class TestWorkingCapitalRecovery(unittest.TestCase):
             revenue_usd_yr=5e6, crm=1e6, cut=0.5e6, cwt=0, col=0.5e6,
             fci_usd=FCI, depreciable_base_usd=FCI, working_capital_usd=WC,
             useful_life_yr=10, years_op=10, tax_rate=0.30,
-            maintenance_tax_insurance_usd_yr=0.0,
         )
         # Year 0 = -(FCI + WC) = -11.5 MM
         self.assertAlmostEqual(rows[0]["CapEx"], -(FCI + WC), places=0)
@@ -239,15 +232,15 @@ class TestWorkingCapitalRecovery(unittest.TestCase):
 
 
 # ─────────────────────────────────────────────────────────────
-# Bug #7 — Coherencia COM − COM_d − Dep_SL = M+T+I (explícito)
+# Bug #7 — Identidad de COM_d (sin depreciación)
 # ─────────────────────────────────────────────────────────────
 
 class TestComDepIdentity(unittest.TestCase):
-    """La identidad debe cuadrar exactamente:
-        COM − COM_d ≡ Depreciation_SL + Maintenance_Tax_Insurance
-    """
+    """COM_d ≡ CRM + CUT + CWT + COL + Overheads + Fixed_charges_FCI,
+    sin depreciación; COM − COM_d = (α − α_d)·FCI no depende de la vida
+    útil (es la depreciación ESTIMADA de Turton, no la real)."""
 
-    def test_identidad_com_dep_mti(self):
+    def test_identidad_com_d(self):
         for FCI in [5e6, 10e6, 20e6, 50e6]:
             for life in [5, 10, 15, 20]:
                 com = ec.cost_of_manufacture_components(
@@ -255,13 +248,15 @@ class TestComDepIdentity(unittest.TestCase):
                     CUT_usd=2e6, CRM_usd=3e6, CWT_usd=0.5e6,
                     depreciable_base_usd=FCI, useful_life_yr=life,
                 )
-                lhs = com["COM"] - com["COM_d"]
-                rhs = com["Depreciation_SL"] + com["Maintenance_Tax_Insurance"]
-                self.assertAlmostEqual(
-                    lhs, rhs, places=2,
-                    msg=f"FCI={FCI:,.0f} life={life}: "
-                        f"COM-COM_d={lhs:,.2f} vs Dep+MTI={rhs:,.2f}"
-                )
+                rhs = (3e6 + 2e6 + 0.5e6 + 1e6 + com["Overheads"]
+                       + com["Fixed_charges_FCI"])
+                self.assertAlmostEqual(com["COM_d"], rhs, places=2)
+                self.assertAlmostEqual(com["Fixed_charges_FCI"],
+                                       0.180 * FCI, places=2)
+                self.assertAlmostEqual(com["COM"] - com["COM_d"],
+                                       (0.305 - 0.180) * FCI, places=2)
+                self.assertAlmostEqual(com["Depreciation_SL"], FCI / life,
+                                       places=2)
 
 
 # ─────────────────────────────────────────────────────────────
@@ -308,7 +303,7 @@ class TestRegresionHNO3(unittest.TestCase):
             fci_usd=FCI, depreciable_base_usd=dep_base,
             working_capital_usd=WC, useful_life_yr=10,
             years_op=10, tax_rate=0.30,
-            maintenance_tax_insurance_usd_yr=com["Maintenance_Tax_Insurance"],
+            fixed_charges_usd_yr=com["Fixed_charges_FCI"],
         )
         # NPV reconstruido desde income statement DEBE igualar al
         # de profitability_indicators (rel_tol 0.1 %)

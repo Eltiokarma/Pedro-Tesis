@@ -7864,8 +7864,8 @@ class FlowsheetMainWindow(QMainWindow):
             lines.append("\nFRACCIONES DE CAPITAL")
             for k, val in p["capital_fracs"].items():
                 lines.append(f"  {k:32} = {val*100:>5.1f} %")
-            lines.append("\nCOEFICIENTES COM (Turton Ec. 8.2)")
-            lines.append(f"  α  (FCI con dep)     = 0.180")
+            lines.append("\nCOEFICIENTES COM_d (Turton Ec. 8.3)")
+            lines.append(f"  α_d (FCI, sin dep.)  = 0.180")
             lines.append(f"  β  (coef. mano obra) = 2.73")
             lines.append(f"  γ  (overhead)        = {spin_gamma.value():.2f} ← editable")
             lines.append(f"\nINTEGRACIÓN DE CALOR  = {spin_hi.value():.2f}  ← editable")

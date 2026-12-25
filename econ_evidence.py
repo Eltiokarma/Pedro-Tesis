@@ -18,8 +18,10 @@ Gaps conocidos vs handoff §2 (dict real de simulate, auditados en Fase 0):
   · montecarlo / tornado → NO existen en el dict → None (el tab MC usa el
     MonteCarloPane embebido, que llama run_monte_carlo/run_tornado aparte)
   · income_statement → NO existe → se DERIVA un P&L por aritmética de presentación
-    sobre valores reales (Revenue − COM_d = EBT − tax = neto + dep = flujo op),
-    cada celda trazable a su origen.
+    sobre valores reales con el flujo de caja de Turton (cap. 10):
+    Revenue − COM_d − dep = EBT; EBT − tax = neto; neto + dep = flujo op
+    (equipment_costs.turton_cash_flow, la única definición), cada celda
+    trazable a su origen.
 """
 from __future__ import annotations
 
@@ -87,16 +89,16 @@ def econ_metrics(econ: dict, costing: dict = None) -> Optional[dict]:
     dep = com.get("depreciation_SL_usd_yr")
     tax_rate = inp.get("tax_rate")
     income = None
-    if revenue is not None and com_d is not None:
-        ebt = revenue - com_d                       # = Revenue − COM_d
-        tax = (max(ebt, 0.0) * tax_rate
-               if isinstance(tax_rate, (int, float)) else None)
-        net = (ebt - tax) if tax is not None else None
-        op_cf = (net + dep) if (net is not None and dep is not None) else None
+    if (revenue is not None and com_d is not None and dep is not None
+            and isinstance(tax_rate, (int, float))):
+        from equipment_costs import turton_cash_flow
+        ebt, tax, op_cf = turton_cash_flow(revenue, com_d, dep, tax_rate)
         income = {
-            "revenue": revenue, "com_d": com_d, "ebt": ebt,
-            "tax_rate": tax_rate, "tax": tax, "net": net,
-            "depreciation": dep, "operating_cash_flow": op_cf,
+            "revenue": revenue, "com_d": com_d,
+            "gross": revenue - com_d,               # antes de depreciación
+            "depreciation": dep, "ebt": ebt,        # = R − COM_d − dep
+            "tax_rate": tax_rate, "tax": tax, "net": ebt - tax,
+            "operating_cash_flow": op_cf,
         }
 
     # ── tablas de CAPEX (datos REALES de costing; None si no se pasó) ──
@@ -130,7 +132,9 @@ def econ_metrics(econ: dict, costing: dict = None) -> Optional[dict]:
 
     # ── tabla de OPEX (solo el desglose REAL del motor; las sub-líneas
     #    finas de Turton —supervisión/admin/ventas— NO se exponen → no se
-    #    inventan).  COM_d = directos cash + M+T+I + depreciación.
+    #    inventan).  COM_d (Turton 8.3, sin depreciación) = directos +
+    #    sobrecostos (β−1)·COL + (γ−1)·(CRM+CUT+CWT) + costos fijos α_d·FCI.
+    #    La depreciación va aparte: no es parte de COM_d.
     opex_breakdown = None
     if opex.get("revenue") is not None and com.get("COM_d_usd_yr") is not None:
         opex_breakdown = {
@@ -142,14 +146,20 @@ def econ_metrics(econ: dict, costing: dict = None) -> Optional[dict]:
                 ("Mano de obra (COL)", opex.get("col")),
             ],
             "fijos": [
-                ("Mant. + impuestos + seguros",
-                 com.get("maintenance_tax_insurance_usd_yr")),
-                ("Depreciación (SL)", com.get("depreciation_SL_usd_yr")),
+                ("Sobrecostos de mano de obra y variables",
+                 com.get("overheads_usd_yr")),
+                ("Costos fijos 0,180·FCI (mant., imp., seguros)",
+                 com.get("fixed_charges_usd_yr")),
             ],
-            "note": ("Desglose con los términos que el motor expone "
-                     "(Turton 8.2). Las sub-líneas finas —supervisión, "
-                     "overhead de planta, admin/ventas/I+D— se aplican como "
-                     "coeficientes y no se reportan línea por línea."),
+            "aparte": [
+                ("Depreciación lineal (fuera de COM_d)",
+                 com.get("depreciation_SL_usd_yr")),
+            ],
+            "note": ("COM_d de Turton (ec. 8.3) no incluye la depreciación: "
+                     "el flujo de caja la deduce aparte, (R − COM_d − d)(1 − t)"
+                     " + d. Las sub-líneas finas —supervisión, overhead de "
+                     "planta, admin/ventas/I+D— se aplican como coeficientes "
+                     "y no se reportan línea por línea."),
         }
 
     return {
@@ -177,6 +187,7 @@ def econ_metrics(econ: dict, costing: dict = None) -> Optional[dict]:
             "com": com.get("COM_usd_yr"),
             "depreciation": com.get("depreciation_SL_usd_yr"),
             "maintenance_tax_insurance": com.get("maintenance_tax_insurance_usd_yr"),
+            "fixed_charges": com.get("fixed_charges_usd_yr"),
         },
         "cashflow": cashflow,
         "cashflow_all_op": all_op,

@@ -30,10 +30,9 @@ BASE = dict(
 
 def _ref_linear_npv_irr(p):
     """Reproduce la rama lineal histórica (closed-form constante)."""
-    alpha_d, alpha = 0.180, 0.305
-    tdo = p["com_d_usd_yr"] + (alpha - 2 * alpha_d) * p["fci_usd"]
+    # Turton cap. 10: deducción = COM_d (sin depreciación) + d
     depn = p["depreciable_base_usd"] / max(p["useful_life_yr"], 1)
-    taxable = p["revenue_usd_yr"] - tdo
+    taxable = p["revenue_usd_yr"] - p["com_d_usd_yr"] - depn
     tax = max(0.0, taxable) * p["tax_rate"]
     net = taxable - tax
     cf = net + depn
@@ -64,10 +63,8 @@ class TestLinealIdentidad(unittest.TestCase):
 class TestMacrsCorrecto(unittest.TestCase):
 
     def _manual_macrs_npv(self, p, macrs_class):
-        alpha_d, alpha = 0.180, 0.305
-        tdo = p["com_d_usd_yr"] + (alpha - 2 * alpha_d) * p["fci_usd"]
         dep_sl = p["depreciable_base_usd"] / max(p["useful_life_yr"], 1)
-        ebitda = p["revenue_usd_yr"] - tdo + dep_sl
+        ebitda = p["revenue_usd_yr"] - p["com_d_usd_yr"]
         sched = dep.depreciation_schedule(
             p["depreciable_base_usd"], method="macrs", macrs_class=macrs_class)
         dep_vec = (sched + [0.0] * p["years_op"])[:p["years_op"]]
