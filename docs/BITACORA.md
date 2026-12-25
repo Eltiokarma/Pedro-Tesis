@@ -219,3 +219,4 @@ resultado · qué quedó pendiente.
   `tracking_time_s` ignorado sin declarar en v3. Los núcleos de red,
   intercambiador, tanque e hidráulica, sin hallazgos; 4 puntos no confirmados ·
   gates y goldens sin cambios · pendiente: C7b.
+- 2026-12-25 · B17 Preguntar antes de perder cambios · PR #239 · rama `claude/keen-keller-9sos5i-ui-cerrar` · cerrar la ventana o abrir otro archivo con cambios sin guardar ofrece Guardar / Descartar / Cancelar; prueba `tests/test_ui4_cerrar_sin_guardar.py` (falla en `main`, pasa aquí)
