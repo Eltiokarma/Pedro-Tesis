@@ -359,6 +359,23 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   vapor del U.S. DOE (Steam Tip Sheets, Steam System Assessment Tool),
   manuales técnicos de fabricantes de equipos de vapor. Citar página.
   *Requiere: A4, A3.5, A3.6.*
+  - [x] ✅ 2026-12-25 (PR #218) A5.1 Indicadores y comparador (módulo e
+    informe de texto).
+    *Hecho:* `steam_savings.py` detecta el lazo por tipo y topología en
+    cualquier flowsheet. Da η de caldera (PCI, directa y por chimenea),
+    % de retorno, % de makeup y de purga, flash recuperado y venteado, y
+    costo del vapor con `econ_defaults.py`. Cada medida se aplica a una
+    copia del flowsheet que se vuelve a resolver, con alimentación, makeup
+    y humos cerrados; el aislamiento va por correlación (Churchill-Chu +
+    radiación, +2…+16 % sobre la tabla del DOE #2 citada de memoria).
+    Lácteo en `main` (con evaporadores): 15,35 USD/t, η 94,23 %,
+    retorno 75,2 %. Ahorro en % del combustible: flash 0,96, retorno al
+    95 % 2,2, trampa fallada de 1/16 in 0,99, economizador 4,2, purga
+    1,4, aislar 10 m por cabezal 3,3. `propagate_demand_upstream` cruza el mismo lado de un
+    intercambiador. Goldens sin cambio. Fuentes DOE de memoria, sin
+    página. Ver `docs/A5_AHORRO_VAPOR.md`.
+  - [ ] A5.2 Panel del comparador en la interfaz (estilo actual, capturas
+    `a5_`).
 - [ ] **A6 Seguridad del lazo** (los bloques PSV y mirilla ya existen
   desde A3.7 y A3.8; aquí se calcula y se vigila). *Requiere: A3.7, A4.*
   - [x] ✅ 2026-12-24 (PR #180) A6.1 Dimensionamiento del área de la PSV
@@ -773,6 +790,18 @@ Siguen abiertas:
   estándar. ¿Hace falta dimensionar también PSV de gas, líquido o dos
   fases, o válvulas de fuelle balanceado (K_b del fabricante)? Hoy solo
   vapor de agua con K_b = 1.
+- Ahorro de vapor (A5.1, 2026-12-25, PR #218; `docs/A5_AHORRO_VAPOR.md`):
+  - **Fuentes.** Las Steam Tip Sheets del DOE (#1, #2, #3, #8, #10, #12),
+    el SSAT y los manuales de Spirax Sarco se citan de memoria: la red
+    rechaza energy.gov y spiraxsarco.com. ¿Se habilitan, o se consiguen
+    los PDF para poner página?
+  - **Supuestos de las medidas.** Agua de reposición tratada a 1 USD/t;
+    retorno objetivo 95 %; trampa fallada de 1/16 in en la línea
+    principal; 10 m desnudos por cabezal. ¿Hay valores de la planta o del
+    mercado que reemplacen alguno?
+  - **% de retorno.** Se define sobre el vapor generado (75,2 % en el
+    lácteo). ¿Sirve esa definición, o se prefiere sobre el condensado
+    recogido (80 %)?
 
 ## 9. Ritual diario sugerido para el agente
 
