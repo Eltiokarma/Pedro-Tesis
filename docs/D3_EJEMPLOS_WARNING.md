@@ -583,6 +583,11 @@ NRTL: el H₂ es supercrítico. El 10 % del benceno sobre su Psat ideal era el
 factor de realce del propio PR. Ese flowsheet sintético vuelve a `ok`, sin
 avisos.
 
+**Capturas** (`tools/capturas_d3_6.py`, Qt offscreen, `widget.grab()` del
+informe del solver, estilo actual, claro y oscuro): en `industrial` las
+advertencias bajan de 12 a 8 y la tarjeta de consistencia lista solo S-2 y
+S-3: `docs/capturas/d3_6_industrial_{claro,oscuro}_{antes,despues}.png`.
+
 **Pruebas.** `tests/test_d3_6_flash_eos.py`: la salida del flash PR de
 S2-C y sus dos destinos no disparan (y sin la referencia la cota ideal sí
 los marcaría); la misma composición enfriada a 0 °C dispara; una corriente
