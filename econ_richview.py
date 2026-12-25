@@ -485,7 +485,7 @@ class EconRichView(QWidget):
             if val is not None:
                 og.add(MetricCard(label=lab, value=_musd(val, 2), unit="M/a",
                                   state=st))
-        v.addWidget(_evidence_card("OPEX · costo de manufactura (Turton 8.2)",
+        v.addWidget(_evidence_card("OPEX · costo de manufactura (Turton 8.3)",
                                    [], og))
         v.addStretch(1)
         return host
@@ -558,15 +558,19 @@ class EconRichView(QWidget):
             for lab, val in ob["directos"]:
                 if val is not None:
                     rows.append({"cells": [lab, _musd(val)]})
-            rows.append({"cells": ["Costos fijos (FCI-pegged)", ""], "kind": "grp"})
+            rows.append({"cells": ["Sobrecostos y costos fijos", ""],
+                         "kind": "grp"})
             for lab, val in ob["fijos"]:
                 if val is not None:
                     rows.append({"cells": [lab, _musd(val)]})
-            rows.append({"cells": ["COM_d (total, Turton 8.2)",
+            rows.append({"cells": ["COM_d (total, Turton 8.3)",
                                    _musd(ob["com_d"])], "kind": "total"})
+            for lab, val in ob.get("aparte") or []:
+                if val is not None:
+                    rows.append({"cells": [lab, _musd(val)]})
             card = _evidence_card(
                 "OPEX · costo de manufactura (COM_d)",
-                [("Turton 8.2", "info")],
+                [("Turton 8.3", "info")],
                 FinancialTable(headers=["Concepto", "M USD"], rows=rows))
             v.addWidget(card)
             n = QLabel(ob["note"]); n.setWordWrap(True)
@@ -608,7 +612,9 @@ class EconRichView(QWidget):
                  "pos_neg": True},
                 {"cells": ["Costo de manufactura (COM_d)",
                            "-" + _musd(inc["com_d"])], "pos_neg": True},
-                {"cells": ["Utilidad bruta (EBT)", _musd(inc["ebt"])],
+                {"cells": ["Depreciación", "-" + _musd(inc["depreciation"])],
+                 "pos_neg": True},
+                {"cells": ["Utilidad antes de impuestos", _musd(inc["ebt"])],
                  "kind": "sub", "pos_neg": True},
                 {"cells": [f"Impuesto ({(inc['tax_rate'] or 0)*100:.0f}%)",
                            "-" + _musd(inc["tax"])], "pos_neg": True},

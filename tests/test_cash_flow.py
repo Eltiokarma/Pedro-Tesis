@@ -18,14 +18,12 @@ import cash_flow as cf
 import indicators as ind
 
 
-ALPHA_D, ALPHA = 0.180, 0.305
-
 
 def _ccop_y_dep(base):
-    """CCOP (costo cash) y dep_sl como los deriva profitability_indicators."""
-    tdo = base["com_d_usd_yr"] + (ALPHA - 2 * ALPHA_D) * base["fci_usd"]
+    """CCOP (costo cash) y dep_sl como los deriva profitability_indicators:
+    el costo en efectivo es COM_d entero (Turton 8.3, sin depreciación)."""
     dep_sl = base["depreciable_base_usd"] / max(base["useful_life_yr"], 1)
-    return tdo - dep_sl, dep_sl
+    return base["com_d_usd_yr"], dep_sl
 
 
 class TestGate1aNoRegresion(unittest.TestCase):

@@ -159,3 +159,4 @@ resultado · qué quedó pendiente.
   detectado en los 5 (criterio original ×10 con `met: false` en EnergyPlus);
   sin omc el script informa «omitido» · pendiente: v2/v3, gravedad, reactor,
   ejemplo MSL con componentes y trabajo de CI con omc.
+- 2026-12-25 · D5 Flujo de caja de Turton · PR #N · rama `claude/zealous-johnson-qqt4r9-flujo-caja` · una sola definición CF = (R − COM_d − d)(1 − t) + d con COM_d sin depreciación (antes se deducía COM_d + (α − 2α_d)·FCI y el panel armaba una tercera cuenta); rótulos de COM/COM_d corregidos; CF −0,1085 a −0,155·FCI/año en los 66 ejemplos, `methanol` NPV 10,58 → 4,75 M, viables 7 → 6 (`bread`); goldens sin cambio; capturas `flujo_caja_*` · pendiente: integración térmica 0,4, año CEPCI y precio del agua de enfriamiento (§8, Karma); Turton citado de memoria, sin página.

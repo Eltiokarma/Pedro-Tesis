@@ -525,6 +525,21 @@ que los propios documentos dejaron escritos:
     se marca «parcial» y dice cuál y qué fracción quedó fuera. S-slurry:
     M = 20,54 g/mol, Cp = 3,681 kJ/(kg·K) (el del solver); ρ y μ, parciales
     (sin dato para la caliza, 15 %). Ningún golden se mueve.
+- [ ] **D5** Flujo de caja de Turton: el código deducía COM_d + (α −
+  2α_d)·FCI y dejaba 0,025·FCI de costo fijo en efectivo en lugar de los
+  0,180·FCI de COM_d (que no incluye la depreciación). Ahora hay una sola
+  definición, CF = (R − COM_d − d)(1 − t) + d
+  (`equipment_costs.turton_cash_flow`), con los rótulos corregidos y la
+  depreciación aparte. El CF baja entre 0,1085 y 0,155·FCI/año en los 66
+  ejemplos: `methanol` pasa de NPV 10,58 a 4,75 M y los viables bajan de 7
+  a 6 (`bread` pasa a inviable). Ningún golden se mueve. Detalle en
+  `docs/ECONOMIA_FLUJO_CAJA.md`.
+  - [ ] D5.1 Factor de integración térmica 0,4 por defecto, sin fuente
+    (pregunta en la sección 8). *Requiere: Karma.*
+  - [ ] D5.2 Año y valor del CEPCI 2024–2026 y su rótulo (sección 8).
+    *Requiere: Karma.*
+  - [ ] D5.3 Precio del agua de enfriamiento (4,8 USD/GJ frente a
+    ~0,4 en Turton) y de la refrigeración (sección 8). *Requiere: Karma.*
 
 ## 7. Visión (no es plan todavía)
 
@@ -629,6 +644,23 @@ Siguen abiertas:
   estándar. ¿Hace falta dimensionar también PSV de gas, líquido o dos
   fases, o válvulas de fuelle balanceado (K_b del fabricante)? Hoy solo
   vapor de agua con K_b = 1.
+
+- Economía (D5, 2026-12-25; mediciones en `docs/ECONOMIA_FLUJO_CAJA.md`
+  §8, no se cambió nada):
+  - **Integración térmica.** El factor 0,4 por defecto recorta el 60 % de
+    todos los servicios térmicos, también el combustible de los hornos.
+    No tiene fuente y se suma a los intercambiadores proceso-proceso, que
+    ya no se cobran. Con 1,0 el CUT sumado pasa de 81,0 a 113,3 M USD/año
+    y `reformer_whb` pasa a inviable. ¿1,0 por defecto, un valor con
+    fuente, o aplicarlo solo sin red de intercambio dibujada?
+  - **CEPCI.** El costeo usa el año 2024 y `CEPCI_YEAR_TARGET = 2026` no
+    se usa. Ambos caen al valor de 2023 (797,9), así que no cambia ningún
+    número, pero el panel rotula «CEPCI 2024». ¿Qué año y qué valor con
+    fuente se usan para 2024–2026?
+  - **Agua de enfriamiento.** 0,30 USD/t con 63 kJ/kg da 4,8 USD/GJ;
+    Turton da ~0,4 USD/GJ (de memoria). A 0,4 USD/GJ cambian 37 ejemplos,
+    ninguno de veredicto. ¿Precio de Turton, uno local con fuente, o se
+    deja como supuesto? (La refrigeración tiene el mismo problema.)
 
 ## 9. Ritual diario sugerido para el agente
 

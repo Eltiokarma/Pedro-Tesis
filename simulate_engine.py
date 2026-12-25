@@ -252,7 +252,7 @@ def _economics(fs, econ_inputs):
         gamma=com_gamma,
     )
     # Split variable/fijo del costo cash para el ramp-up: variable =
-    # γ·(CRM+CUT+CWT) (escala con producción); el resto (labor + M+T+I) es fijo.
+    # γ·(CRM+CUT+CWT) (escala con producción); el resto (β·COL + α_d·FCI) es fijo.
     _var_cash = None
     if construction_schedule is not None or rampup_schedule is not None \
        or royalties_pct or tax_lag:
@@ -296,6 +296,10 @@ def _economics(fs, econ_inputs):
         "com": {"COM_d_usd_yr": com.get("COM_d"),
                 "COM_usd_yr": com.get("COM"),
                 "depreciation_SL_usd_yr": com.get("Depreciation_SL"),
+                # α_d·FCI: costos fijos en efectivo dentro de COM_d
+                "fixed_charges_usd_yr": com.get("Fixed_charges_FCI"),
+                "overheads_usd_yr": com.get("Overheads"),
+                # alias histórico de fixed_charges_usd_yr
                 "maintenance_tax_insurance_usd_yr":
                     com.get("Maintenance_Tax_Insurance")},
         "NPV_usd": prof.get("NPV"),
