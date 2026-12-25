@@ -76,3 +76,15 @@ def test_h3_pfd_mass_balance_is_checked_per_inventory(mutate):
     with pytest.raises(PFDTranslationError) as info:
         compile_flowsheet_to_network(_flowsheet(mutate))
     assert any("E-1" in reason and "resuelva el balance" in reason for reason in info.value.reasons), info.value.reasons
+
+
+# H4: el caso v3 también tiene instrumentation.tracking_time_s (solo afecta al
+# PI); el compilador del piloto lo declaraba ignorado solo en v2.
+def test_h4_pilot_v3_declares_ignored_tracking_time():
+    from dynamic_pilot_network import compile_pilot_to_network
+    from dynamic_tank import default_thermal_loop_case
+    case = default_thermal_loop_case()
+    case["controller"]["enabled"] = False
+    case["instrumentation"]["valve_actuator"]["enabled"] = False
+    fields = {item["field"] for item in compile_pilot_to_network(case)["mapping"]["ignored_features"]}
+    assert "instrumentation.tracking_time_s" in fields
