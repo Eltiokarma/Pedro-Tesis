@@ -167,4 +167,21 @@ resultado · qué quedó pendiente.
   rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
   lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
   intercambiador de dos corrientes como componente distribuido (hoy agrupado).
+- 2026-12-24 · C2 (avance) · PR #174 · intercambiador de dos corrientes con
+  pared dominante contra su solución continua por Laplace (Talbot/Euler):
+  3 casos (contracorriente equilibrado y desequilibrado con escalón frío,
+  cocorriente), orden L1 0,994–0,996 con N = 16–128, Richardson 64/128
+  ≤ 1,8e-5, BDF/Radau y expm ≤ 3e-6 K, energía 5e-15; gate 16/16, salida 0;
+  `dynamic_heat_exchanger.py` sin cambios · pendiente: es `analytical_limit`
+  (parámetros propios); para cerrar C2 hay que cotejar Romie 1984 u otra
+  fuente con la misma formulación y comparar con sus valores tabulados.
+- 2026-12-24 · C5a (presiones nodales) · PR #178 · `dynamic-pressure-network/v1`:
+  cargas de unión y caudales algebraicos (gradiente global), tanques con gas
+  fijo o colchón cerrado, bombas con curva y retención, válvulas Kv,
+  diagnóstico sub/sobredeterminado; gate 10/10 (vaciado presurizado 7e-12,
+  Hardy Cross 2e-14, `solve_circuit` 6e-16, Kron + `expm` 7e-10, cociente de
+  linealización 4,0; desbalance de uniones ≤ 2e-19 m³/s); hallazgo: la
+  jacobiana por diferencias con arranque en caliente rompía la conservación
+  (1,4 % con BDF rtol 1e-6), corregido con memoria por nivel · pendiente:
+  cambio de fase (C5b), red mallada publicada, inercia del fluido.
 - 2026-12-25 · D3.1 Underwood con θ entre los claves y FUG en base molar · PR #XXX · rama `claude/zealous-johnson-qqt4r9-d3-1-underwood` · θ acotado en (α_HK, α_LK) (clase 2 si hay intermedios), Underwood/Kirkbride/fórmula binaria y γ de NRTL en moles, Hengstebeck con los α de Fenske, Q_cond con el latente del destilado; R_min `ethanol` 0 → 7,36, `rxn_flash_col` 0 → 9,45, `ethylene_crk` 1,14 → 1,62; los dos primeros pasan a `ok` (barrido 66/66 con 5 `warning`); goldens de las 8 columnas FUG y purga de `hda` recalculada · pendiente: Wang-Henke para las columnas etanol–agua y purga libre de `hda` (§8).
