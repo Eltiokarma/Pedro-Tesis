@@ -535,11 +535,21 @@ def _is_duty_locked(b):
     return getattr(b, "duty_locked", False)
 
 
+def _is_boundary_feed(fs, s):
+    """True si `s` es una alimentación de proceso que entra desde fuera
+    del flowsheet: corriente de materia, sin bloque de origen y con bloque
+    de destino.  Las auxiliares (auto_aux) las dimensiona su propio paso."""
+    return (getattr(s, "stream_kind", "mass") == "mass"
+            and not getattr(s, "auto_aux", False)
+            and s.src not in fs.blocks and s.dst in fs.blocks)
+
+
 def _reset_propagated_values(fs):
     """Limpia todos los valores que el solver propagó en corridas
     anteriores.  Idempotente sobre lo que el USER fijó (sudoku locks):
       - mass_flow → 0 si NOT mass_flow_locked
-      - temperature → T_REF_C si NOT temperature_locked
+      - temperature → T_REF_C si NOT temperature_locked (salvo las
+        alimentaciones de frontera: su T declarada es el dato)
       - composition → {} si NOT composition_locked AND no main_component
       - heat_of_reaction → 0 en bloques con reactions != [] (lo
         recomputa solve_equilibrium_reactors() desde cero).
@@ -574,7 +584,11 @@ def _reset_propagated_values(fs):
         s._flow_specified_by_energy = False
         if not _is_mass_locked(s):
             s.mass_flow = 0.0
-        if not _is_temp_locked(s):
+        # La T de una alimentación de frontera (sin bloque de origen) no la
+        # calcula ningún paso del solver: lo declarado es el dato, con lock o
+        # sin él.  Antes se pisaba con 25 °C (auditoría solver 1, H3): en
+        # `cyclone` la entrada declarada a 180 °C se resolvía a 25 °C.
+        if not _is_temp_locked(s) and not _is_boundary_feed(fs, s):
             s.temperature = T_REF_C
         # composition: solo limpiar si no está locked Y no hay main_component
         # declarado (que actúa como spec implícita "100% de X").
@@ -1591,6 +1605,117 @@ def _propagate_T_compressor_isentropic(b, fs, propagated=None, skipped=None,
     return True
 
 
+def _is_mech_separator(b):
+    """Separador mecánico activo (filtro, centrífuga, ciclón, decantador o
+    separador V-L por fase), con el modelo legacy o el unificado."""
+    return any(getattr(b, flag, False) for flag in
+               ("separator_active", "cyclone_active", "mech_sep_active"))
+
+
+def _common_temperature(streams, target_kW, guess_C):
+    """T única tal que Σ H(T) de `streams` (cada una con su fase y
+    composición) = target_kW.  Usa la misma función de entalpía que el
+    balance, sin mutar las corrientes.  None si no hay solución acotada."""
+    import copy as _copy
+    probes = [_copy.copy(s) for s in streams]
+
+    def _f(T):
+        tot = 0.0
+        for p in probes:
+            p.temperature = T
+            h = _stream_enthalpy_kW(p)
+            if h is None or not math.isfinite(h):
+                return None
+            tot += h
+        return tot - target_kW
+
+    if len(probes) == 1:
+        return temperature_for_enthalpy(streams[0], target_kW)
+    lo_C, hi_C = T_MIN_REASONABLE, T_MAX_REASONABLE
+    centre = min(max(guess_C, lo_C), hi_C)
+    pts = []
+    for width in (0, 10, 30, 100, 300, 1000, hi_C - lo_C):
+        for T in (max(lo_C, centre - width), min(hi_C, centre + width)):
+            v = _f(T)
+            if v is not None:
+                pts.append((T, v))
+        pts.sort()
+        for (a, fa), (c, fc) in zip(pts, pts[1:]):
+            if abs(fa) <= 1e-9:
+                return a
+            if fa * fc <= 0:
+                for _ in range(100):
+                    m = 0.5 * (a + c)
+                    fm_ = _f(m)
+                    if fm_ is None:
+                        return None
+                    if abs(fm_) <= 1e-9 or c - a < 1e-9:
+                        return m
+                    if fa * fm_ <= 0:
+                        c = m
+                    else:
+                        a, fa = m, fm_
+                return 0.5 * (a + c)
+    return None
+
+
+def _propagate_T_multi_outlet(b, ins, outs, try_set, skipped):
+    """T de salida de un separador mecánico o un secador.
+
+    - Entrada: si hay varias, su T de mezcla adiabática (una sola T que
+      conserva Σ H de las entradas, cada una con su fase).
+    - Separador mecánico sin duty: adiabático y sin cambio de fase, así que
+      cada salida libre sale a la T de la entrada.  No se resuelve por
+      entalpía porque una fase rotulada distinto en la salida (p. ej. la
+      purga de un separador V-L) metería un latente que el modelo de
+      separación no calcula.
+    - Con duty (secador, o un separador con duty fijado): una T común para
+      las salidas libres que cierra Σ H_out = Σ H_in + duty (supuesto:
+      producto y vapor salen en equilibrio térmico).
+    - Secador sin duty fijado: no hay modelo de energía (ni aire ni vapor
+      de calefacción); las salidas libres quedan a la T de la entrada y el
+      balance lo vigila [W-ENERGY-BLOCK].  solve_dryers avisa.
+    Las salidas con T fijada por el usuario se respetan (try_set)."""
+    ins = [s for s in ins if s.mass_flow > 0]
+    live = [s for s in outs if s.mass_flow > 0]
+    if not ins or not live:
+        return
+    h_in = [_stream_enthalpy_kW(s) for s in ins]
+    if any(h is None or not math.isfinite(h) for h in h_in):
+        return
+    if len(ins) == 1 or len({round(s.temperature, 9) for s in ins}) == 1:
+        t_feed = ins[0].temperature
+    else:
+        t_feed = _common_temperature(ins, sum(h_in),
+                                     max(ins, key=lambda s: s.mass_flow).temperature)
+        if t_feed is None:
+            skipped.append(f"❌ {b.name}: no se pudo resolver la T de mezcla "
+                           f"de sus entradas; revisar fases y propiedades.")
+            return
+    duty = float(b.duty or 0.0)
+    # Solo un duty fijado por el usuario es dato; uno inferido por
+    # auto_set_duties_from_thermo sale de las T, no al revés.
+    use_balance = _is_duty_locked(b) and abs(duty) > 1e-9
+    free = [s for s in live if not _is_temp_locked(s)]
+    if not free:
+        return
+    if not use_balance:
+        for s in free:
+            try_set(s, t_feed, b.name)
+        return
+    h_fixed = [_stream_enthalpy_kW(s) for s in live if s not in free]
+    if any(h is None or not math.isfinite(h) for h in h_fixed):
+        return
+    t_new = _common_temperature(free, sum(h_in) + duty - sum(h_fixed), t_feed)
+    if t_new is None:
+        skipped.append(f"❌ {b.name}: no se pudo resolver la T de salida desde "
+                       f"la entalpía con duty={duty:.1f} kW; revisar fases, "
+                       f"duty y propiedades.")
+        return
+    for s in free:
+        try_set(s, t_new, b.name)
+
+
 def _solve_energy_iteration(fs, tol_T=0.5, skipped=None):
     """Una pasada propagando T sobre los bloques.
 
@@ -1738,6 +1863,12 @@ def _solve_energy_iteration(fs, tol_T=0.5, skipped=None):
             ins = [s for s in ins if s.mass_flow > 0]
             if not ins:
                 continue
+        # Separadores mecánicos y secadores: varias salidas, no splitter.
+        # Antes sus salidas se quedaban en los 25 °C del reinicio
+        # (auditoría solver 2, hallazgo 2).
+        if _is_mech_separator(b) or getattr(b, "dryer_active", False):
+            _propagate_T_multi_outlet(b, ins, outs, _try_set, skipped)
+            continue
         # Que cada stream tenga Cp resoluble (manual, composition o
         # main_component) y mass_flow > 0.
         def _stream_ok(s):
@@ -4516,6 +4647,17 @@ def solve_dryers(fs):
             f"✓ Dryer {b.name}: dry={m_dry_out:.0f} ({target_frac*100:.1f}% "
             f"{moist_c}), vapor={m_vapor:.0f}"
         )
+        # El secador no tiene modelo de energía propio (ni aire ni vapor de
+        # calefacción): la T de salida sale del duty fijado o de las T que
+        # declare el usuario.  Sin ninguno de los dos, las salidas quedan a
+        # la T de la alimentación y el calor de secado no se calcula.
+        if (m_vapor > 0 and not _is_duty_locked(b)
+                and not (_is_temp_locked(dry_out) and _is_temp_locked(vent_out))):
+            msgs.append(
+                f"⚠ Dryer {b.name}: sin duty fijado ni T de salida declaradas; "
+                f"las salidas quedan a la T de la alimentación y el calor de "
+                f"secado ({m_vapor:.0f} t/a de {moist_c}) no se calcula. "
+                f"Fija el duty o las T de producto y venteo.")
     return msgs
 
 
