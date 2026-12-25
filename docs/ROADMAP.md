@@ -525,6 +525,25 @@ que los propios documentos dejaron escritos:
     se marca «parcial» y dice cuál y qué fracción quedó fuera. S-slurry:
     M = 20,54 g/mol, Cp = 3,681 kJ/(kg·K) (el del solver); ρ y μ, parciales
     (sin dato para la caliza, 15 %). Ningún golden se mueve.
+- [x] ✅ 2026-12-25 **D5** Decantador líquido-líquido con las fases
+  cambiadas (auditoría del solver 2, hallazgos 1 y 9). Sin puertos
+  `fase_pesada`/`fase_liviana`, `_sep_liquid_liquid` tomaba la primera
+  salida declarada como fase pesada: en `solvent_rec` S-hexano salía con
+  1 746 t/a de agua pura y S-agua con 58 254 t/a de hexano al 99,91 %, en
+  `ok` y sin aviso. Ahora `_assign_decanter_outlets` decide por (1) el
+  puerto de fase; (2) el componente que nombra la corriente («S-hexano»,
+  «S-agua», también en español por la etiqueta de `components.py`) o su
+  componente principal declarado antes de resolver; (3) solo si nada de eso
+  decide o las pistas se contradicen, por orden, con aviso ⚠ (estado
+  `warning`). Hallazgo 9, otro mecanismo: el umbral de densidad media
+  mandaba la trioleína (900 kg/m³ a 60 °C, sobre la media de 881) a la
+  glicerina; ahora cada componente sigue a la clave de densidad más
+  cercana (FAME 848 o glicerina 1 230, de `thermo_db`), heurística y no
+  equilibrio L-L. El reparto del
+  metanol (todo al biodiésel) no se tocó: falta dato con fuente (§8).
+  Barrido de los 66 ejemplos: solo `solvent_rec` usaba el orden en un
+  separador; goldens movidos: `solvent_rec` y `biodiesel` (hashes, masa y
+  Σduty), ambos siguen `ok`.
 
 ## 7. Visión (no es plan todavía)
 
@@ -629,6 +648,17 @@ Siguen abiertas:
   estándar. ¿Hace falta dimensionar también PSV de gas, líquido o dos
   fases, o válvulas de fuelle balanceado (K_b del fabricante)? Hoy solo
   vapor de agua con K_b = 1.
+
+- Decantador (D5, 2026-12-25): en `biodiesel` todo el metanol sale con el
+  biodiésel, porque el decantador reparte por densidad pura. En la
+  realidad la mayor parte del metanol libre va a la fase de glicerina (de
+  memoria: Zhou y Boocock, JAOCS 2006, sin página ni valores verificados).
+  ¿Se agrega un coeficiente de reparto con fuente para el metanol (y el
+  agua) en el decantador, o un equilibrio L-L? Movería el golden de
+  `biodiesel`. Otra: el resto de los separadores mecánicos, secadores,
+  cristalizadores y evaporadores sin puertos reconocibles siguen eligiendo
+  por orden y en silencio (`_pick_outs_by_port`); hoy ningún ejemplo cae
+  ahí. ¿Se les agrega el mismo aviso?
 
 ## 9. Ritual diario sugerido para el agente
 

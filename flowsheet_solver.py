@@ -571,6 +571,11 @@ def _reset_propagated_values(fs):
                 s._comp_declared = dict(s.composition) if s.composition else {}
             except Exception:
                 s._comp_declared = {}
+        # Componente principal declarado ANTES de que los separadores lo
+        # reescriban: el decantador lo usa para saber qué fase va por cada
+        # salida cuando los puertos no lo dicen (_decanter_outlet_phase).
+        if not hasattr(s, "_main_declared"):
+            s._main_declared = s.main_component or ""
         s._flow_specified_by_energy = False
         if not _is_mass_locked(s):
             s.mass_flow = 0.0
@@ -4320,25 +4325,164 @@ def _sep_by_phase(b, feed, target_out, reject_out, target_phase, eff,
             f"η={eff:.2f}), reject={m_r:.0f}")
 
 
+_DECANTER_HEAVY_PORTS = ("pesada", "fondo", "solido", "producto")
+_DECANTER_LIGHT_PORTS = ("liviana", "liviano", "tope", "liquido", "venteo")
+
+
+def _norm_word(text):
+    """minúsculas, sin tildes y solo letras/dígitos (para comparar nombres)."""
+    import unicodedata
+    t = unicodedata.normalize("NFKD", text or "")
+    t = "".join(ch for ch in t if not unicodedata.combining(ch)).lower()
+    return "".join(ch if ch.isalnum() else " " for ch in t)
+
+
+def _component_name_words(comp):
+    """Palabras con que se puede nombrar un componente en una corriente:
+    su clave, su etiqueta en thermo_db (inglés) y en components (español),
+    p. ej. water → {water, agua, h2o}, hexane → {hexane, n, c6h14}."""
+    words = set(_norm_word(comp).split())
+    words.add(_norm_word(comp).replace(" ", ""))
+    for mod in ("thermo_db", "components"):
+        try:
+            c = __import__(mod).get(comp)
+        except Exception:
+            c = None
+        label = getattr(c, "label", "") if c is not None else ""
+        words |= set(_norm_word(label).split())
+    return {w for w in words if len(w) >= 3}
+
+
+def _name_mentions(token, word):
+    """El token del nombre de la corriente nombra la palabra del componente:
+    igual, o con raíz común de ≥ 5 letras que solo difiere en la terminación
+    (hexano ↔ hexane, tolueno ↔ toluene)."""
+    if token == word:
+        return True
+    n = 0
+    for a, b in zip(token, word):
+        if a != b:
+            break
+        n += 1
+    return n >= 5 and n >= max(len(token), len(word)) - 2
+
+
+def _decanter_outlet_phase(stream, heavy_comps, light_comps):
+    """Fase que DECLARA una salida del decantador sin puerto reconocible.
+
+    Criterio (en este orden de evidencia, sin mirar el orden de
+    declaración): (1) los componentes que nombra el nombre de la
+    corriente (p. ej. «S-hexano», «S-agua»); (2) el componente principal
+    que la corriente traía declarado antes de resolver.  Cada componente
+    nombrado vota por la fase donde lo pone la separación por densidad.
+    Devuelve ('heavy'|'light'|None, explicación); None si no hay evidencia
+    o si las dos pistas se contradicen."""
+    tokens = [t for t in _norm_word(getattr(stream, "name", "")).split()
+              if len(t) >= 3]
+    votes = {}
+    for comp in list(heavy_comps) + list(light_comps):
+        words = _component_name_words(comp)
+        if any(_name_mentions(t, w) for t in tokens for w in words):
+            votes.setdefault("nombre", set()).add(
+                "heavy" if comp in heavy_comps else "light")
+    main = getattr(stream, "_main_declared", "") or ""
+    if main in heavy_comps:
+        votes.setdefault("principal", set()).add("heavy")
+    elif main in light_comps:
+        votes.setdefault("principal", set()).add("light")
+    phases = set().union(*votes.values()) if votes else set()
+    if len(phases) != 1:
+        return None, ("sin pista" if not phases else
+                      "pistas contradictorias (" + ", ".join(
+                          f"{k}→{'/'.join(sorted(v))}"
+                          for k, v in sorted(votes.items())) + ")")
+    return phases.pop(), "+".join(sorted(votes))
+
+
+def _assign_decanter_outlets(fs, b, heavy_comps, light_comps):
+    """Asigna (heavy_out, light_out, criterio, aviso) a las dos salidas.
+
+    1. Puerto: si alguna salida usa un puerto de fase (pesada/liviana,
+       fondo/tope…), manda el puerto; la otra salida queda por exclusión.
+    2. Sin puertos de fase: la fase que declara cada corriente por su
+       nombre o su componente principal (_decanter_outlet_phase).  Si una
+       sola salida declara fase, la otra queda por exclusión.
+    3. Si nada de eso decide (sin pistas o pistas contradictorias): orden
+       de declaración, pero con aviso ⚠ — nunca en silencio."""
+    outs = [s for s in fs.streams.values() if s.src == b.id]
+    if len(outs) < 2:
+        return None, None, "", ""
+
+    def _port_has(s, kws):
+        port = (s.src_port or "").lower()
+        return any(k in port for k in kws)
+
+    if any(_port_has(s, _DECANTER_HEAVY_PORTS + _DECANTER_LIGHT_PORTS)
+           for s in outs):
+        h, l = _pick_outs_by_port(fs, b, _DECANTER_HEAVY_PORTS,
+                                  _DECANTER_LIGHT_PORTS)
+        return h, l, "puerto", ""
+    o1, o2 = outs[0], outs[1]
+    p1, why1 = _decanter_outlet_phase(o1, heavy_comps, light_comps)
+    p2, why2 = _decanter_outlet_phase(o2, heavy_comps, light_comps)
+    if p1 is not None and p2 is not None and p1 != p2:
+        h, l = (o1, o2) if p1 == "heavy" else (o2, o1)
+        return h, l, f"nombre/componente ({why1}; {why2})", ""
+    if (p1 is None) != (p2 is None):
+        known, other, p = (o1, o2, p1) if p1 is not None else (o2, o1, p2)
+        h, l = (known, other) if p == "heavy" else (other, known)
+        why = why1 if p1 is not None else why2
+        return h, l, f"nombre/componente de {known.name} ({why})", ""
+    detail = (f"{o1.name}: {p1 or why1}; {o2.name}: {p2 or why2}")
+    aviso = (f"⚠ Decanter {b.name}: no se sabe qué salida es la fase pesada "
+             f"(sin puerto pesada/liviana y {detail}); se asignó por orden "
+             f"de declaración: pesada={o1.name}, liviana={o2.name}. "
+             f"Declara los puertos fase_pesada/fase_liviana.")
+    return o1, o2, "orden de declaración", aviso
+
+
+def _split_by_density(comp_in, dens):
+    """Clasifica componentes en (pesados, livianos) por densidad pura.
+
+    Paso 1: umbral = densidad media másica de la alimentación (criterio
+    histórico).  Paso 2: el componente de mayor masa de cada lado es la
+    clave de su fase, y cada componente se asigna a la clave de densidad
+    más cercana.  Así un minoritario de densidad intermedia sigue a la
+    fase a la que se parece y no a la media: la trioleína (900 kg/m³ a
+    60 °C) queda con el FAME (848) y no con la glicerina (1 230), que es lo que
+    se observa (aceite y FAME son miscibles; glicerina y aceite no).
+    Sigue siendo una heurística de densidad, no un equilibrio L-L."""
+    m_tot = sum(comp_in.values())
+    rho_avg = sum(dens[c] * comp_in[c] for c in comp_in) / m_tot if m_tot else 0
+    heavy = {c for c in comp_in if dens[c] >= rho_avg + 1e-6}
+    light = set(comp_in) - heavy
+    if heavy and light:
+        k_h = max(heavy, key=lambda c: comp_in[c])
+        k_l = max(light, key=lambda c: comp_in[c])
+        heavy = {c for c in comp_in
+                 if abs(dens[c] - dens[k_h]) < abs(dens[c] - dens[k_l])}
+        light = set(comp_in) - heavy
+    return heavy, light, rho_avg
+
+
 def _sep_liquid_liquid(fs, b, feed, eff):
     """Decanter por densidad: clasifica componentes en fase pesada/liviana
-    según su densidad vs el promedio másico del feed.  La fase pesada
-    (fase_pesada, target) recupera η de los componentes pesados; el resto
-    fuga a la liviana."""
-    heavy_out, light_out = _pick_outs_by_port(
-        fs, b, ("pesada", "fondo", "solido", "producto"),
-        ("liviana", "liviano", "tope", "liquido", "venteo"))
-    if heavy_out is None or light_out is None:
+    por su densidad (_split_by_density).  La fase pesada recupera η de los
+    componentes pesados; el resto fuga a la liviana.  Qué salida es cada
+    fase lo decide _assign_decanter_outlets (puerto, luego nombre o
+    componente principal de la corriente; por orden solo con aviso)."""
+    outs = [s for s in fs.streams.values() if s.src == b.id]
+    if len(outs) < 2:
         return f"⚠ Decanter {b.name}: faltan 2 salidas conectadas"
     comp_in = _comp_masses(feed)
     if not comp_in:
         return f"⚠ Decanter {b.name}: feed sin composición"
     T_C = getattr(feed, "temperature", 25.0)
     dens = {c: _component_density(c, T_C) for c in comp_in}
-    m_tot = sum(comp_in.values())
-    rho_avg = sum(dens[c] * comp_in[c] for c in comp_in) / m_tot if m_tot else 0
-    heavy = {c for c in comp_in if dens[c] >= rho_avg + 1e-6}
-    if not heavy or len(heavy) == len(comp_in):
+    heavy, light, rho_avg = _split_by_density(comp_in, dens)
+    heavy_out, light_out, criterio, aviso = _assign_decanter_outlets(
+        fs, b, heavy, light)
+    if not heavy or not light:
         # Densidades indistinguibles → no se puede decantar; pass-through.
         _passthrough_to(feed, light_out, heavy_out, phase="liquid")
         return (f"⚠ Decanter {b.name}: densidades no separan "
@@ -4354,8 +4498,11 @@ def _sep_liquid_liquid(fs, b, feed, eff):
     m_l = sum(l_masses.values())
     _write_output(heavy_out, m_h, h_masses, phase="liquid")
     _write_output(light_out, m_l, l_masses, phase="liquid")
-    return (f"✓ Decanter {b.name}: pesada={m_h:.0f}, liviana={m_l:.0f} "
-            f"(η={eff:.2f}, ρ_avg={rho_avg:.0f})")
+    if aviso:
+        return aviso
+    return (f"✓ Decanter {b.name}: pesada={m_h:.0f} → {heavy_out.name}, "
+            f"liviana={m_l:.0f} → {light_out.name} (η={eff:.2f}, "
+            f"ρ_avg={rho_avg:.0f}, salidas por {criterio})")
 
 
 def solve_separators(fs):
