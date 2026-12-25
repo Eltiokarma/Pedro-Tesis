@@ -12,6 +12,14 @@ descrita abajo conserva explícitamente esa clasificación. Por tanto, el hito
 completo de la [ruta de verificación](VERIFICACION_SOLVER_TRANSITORIO.md) sigue
 abierto.
 
+*Actualización 2026-12-24 (C6):* el mismo modelo discretizado, escrito a mano
+en Modelica, se ejecutó con OpenModelica (IDA y DASSL) en la adaptación MSL en
+contracorriente y en cocorriente. Coincide con nuestro solver a 3,7e-5 K con
+tolerancia nominal y a 1,2e-7 K con tolerancias estrictas
+([comparación](COMPARACION_OPENMODELICA.md)). Es una comparación entre
+simuladores del mismo sistema de ecuaciones, no la ejecución del ejemplo MSL
+con sus componentes, y no cambia la clasificación de la adaptación.
+
 ## Estados, geometría y orientación
 
 Cada celda tiene tres estados: temperatura del fluido h, del fluido c y de la
@@ -129,6 +137,10 @@ un estado interno a medio paso como si fuera una muestra verificada.
 | `transport.json` | Sin intercambio, retardo de residencia | Límite analítico propio |
 | `msl_geometry_adaptation.json` | Geometría y pared basadas en MSL; entradas propias con parada/reinicio | Adaptación documentada |
 
+Los casos de verificación contra soluciones continuas viven aparte:
+`data/single_blow_examples/` ([soplo único](INTERCAMBIADOR_SOPLO_UNICO.md)) y
+`data/two_stream_examples/` ([dos corrientes](INTERCAMBIADOR_DOS_CORRIENTES.md)).
+
 ### Fuente de la adaptación
 
 [Modelica Standard Library v4.1.0, `HeatExchanger.mo`](https://github.com/modelica/ModelicaStandardLibrary/blob/v4.1.0/Modelica/Fluid/Examples/HeatExchanger.mo),
@@ -233,15 +245,22 @@ código: esta queda identificada por el commit y la ejecución de CI.
 
 [Soplo único de Anzelius–Schumann](INTERCAMBIADOR_SOPLO_UNICO.md) reproduce una
 solución publicada del límite un fluido + pared, con convergencia espacial y
-temporal. Es una reproducción parcial: el caso publicado de dos corrientes sigue
+temporal. Es una reproducción parcial. [Dos corrientes con pared
+dominante](INTERCAMBIADOR_DOS_CORRIENTES.md) verifica ambas corrientes y la pared
+contra la solución continua por Laplace (contracorriente y cocorriente, escalón
+en cualquiera de las entradas), con orden espacial ≈ 1 y Richardson ≤ 1,8·10⁻⁵;
+la formulación es la de Romie (1984), pero con parámetros propios
+(`analytical_limit`), así que el caso publicado completo de dos corrientes sigue
 pendiente. [`dynamic-network/v3`](REDES_MULTIFLUIDO.md) conecta el intercambiador
 con fluidos distintos en cada lado.
 
 El componente está conectado mediante
 [`dynamic-network/v2`](REDES_CON_INTERCAMBIADOR.md), con editor de conexiones en
 el menú Simulación, API y CLI. La red exige un fluido común y conserva las
-propiedades propias de la pared. El adaptador automático del lienzo PFD
-estacionario sigue pendiente. No resuelve
+propiedades propias de la pared. El [adaptador del lienzo PFD
+estacionario](PFD_A_RED_TRANSITORIA.md) existe desde el 24 de diciembre de 2026,
+pero traduce un intercambiador de dos corrientes como modelo agrupado (dos
+inventarios y un UA deducido), no como este componente distribuido. No resuelve
 presiones, inversión de flujo, propiedades dependientes del estado, cambio de
 fase, sensores ni control. El siguiente cierre del hito requiere seleccionar y
 reproducir un caso publicado completo, con las mismas ecuaciones, propiedades,
