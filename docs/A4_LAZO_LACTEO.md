@@ -335,7 +335,7 @@ existente se movió (gate 66/66).
    solo agua pura en sus corrientes internas. Si al final queda una
    corriente sin resolver o un bloque sin cerrar, lo reportan los chequeos
    de siempre.
-4. **Alimentación y makeup automáticos** (PR propio, después de #193). La
+4. **Alimentación y makeup automáticos** (PR #198, A4.1). La
    caldera toma su alimentación de la demanda de vapor y el desaireador
    fija el makeup por balance (§4). Lleva nueve casos de test en el mismo
    archivo, entre ellos el cambio de carga.

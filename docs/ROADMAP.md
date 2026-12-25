@@ -316,6 +316,15 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   - un SCC de agua pura con desaireador activo se exime de Wegstein.
 
   Ningún golden existente se movió. Ver `docs/A4_LAZO_LACTEO.md`.
+  - [x] ✅ 2026-12-25 (PR #198) A4.1 Makeup y alimentación automáticos:
+    PR #198. El solver los calcula. La alimentación de la caldera sale de
+    la demanda de vapor aguas abajo (`steam_station.steam_demand`) y el
+    makeup del balance del desaireador (`deaerator.solve_auto_makeup`,
+    control de nivel). Los caudales fijados por el usuario se respetan.
+    `lazo_vapor_lacteo` ya no los declara y da lo mismo (< 3e-7 kg/h). Con
+    E-102 × 1,5 sigue `ok`, con makeup 36,320 kg/h y alimentación 143,988
+    kg/h, sin volver a correr el script. Solo se movió su golden
+    (tolerancia; duty de bombas < 3e-4 kW).
 - [ ] **A5 Indicadores y escenarios de ahorro:** eficiencia de caldera,
   % de retorno de condensado, vapor flash recuperado, costo del vapor ($/t)
   con `econ_defaults.py`, y un comparador «caso base vs. medida» para cada
@@ -610,6 +619,8 @@ Siguen abiertas:
     caldera y del control de nivel del desaireador. Si cambia un usuario,
     el ejemplo sale en `error` hasta que se vuelve a correr el script.
     ¿Se quiere una especificación «makeup = pérdidas» en el solver?
+    *Karma aprobó hacerlo; makeup y alimentación automáticos: PR #198
+    (A4.1).*
   - **Receptor V-202.** Es atmosférico y venteado y no tiene PSV. ¿Basta
     el venteo como camino de alivio, o se pide PSV también ahí?
   - **Costos.** Están en el mínimo de cada correlación de Turton, como cota
