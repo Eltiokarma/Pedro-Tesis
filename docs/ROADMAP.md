@@ -566,7 +566,7 @@ que los propios documentos dejaron escritos:
     se marca «parcial» y dice cuál y qué fracción quedó fuera. S-slurry:
     M = 20,54 g/mol, Cp = 3,681 kJ/(kg·K) (el del solver); ρ y μ, parciales
     (sin dato para la caliza, 15 %). Ningún golden se mueve.
-- [x] ✅ 2026-12-25 (PR #N2) **D6** Tipos de equipo fuera del catálogo
+- [x] ✅ 2026-12-25 (PR #228) **D6** Tipos de equipo fuera del catálogo
   (auditoría 3, hallazgo 7). `salt_crystal` usaba guion ASCII en
   «Pump - centrifugal» y dos más: TK-101, P-101 y EV-101 costaban 0 y la
   bomba pagaba vapor LP. Nombres corregidos (también `Valve — control` →
