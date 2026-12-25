@@ -159,7 +159,7 @@ resultado · qué quedó pendiente.
   detectado en los 5 (criterio original ×10 con `met: false` en EnergyPlus);
   sin omc el script informa «omitido» · pendiente: v2/v3, gravedad, reactor,
   ejemplo MSL con componentes y trabajo de CI con omc.
-- 2026-12-25 · Auditoría de los 66 ejemplos · PR #PENDIENTE · seis documentos y
+- 2026-12-25 · Auditoría de los 66 ejemplos · PR #208 · seis documentos y
   un resumen en `docs/auditoria_ejemplos_2026-12/`, con los 25 ejemplos que
   ningún `ANALISIS_GRUPO` cubría; 166 hallazgos confirmados (46 altos) y 35
   sin confirmar, cada uno con su reproducción; código y ejemplos sin cambio ·
