@@ -2474,6 +2474,56 @@ def _is_proc(s) -> bool:
             and (getattr(s, "role", "") or "") not in ("utility", "ambient"))
 
 
+def _balance_sides(block, fs):
+    """(entradas, salidas, servicio_in, servicio_out) del lado de proceso.
+
+    Lo normal: proceso = todo lo que no es utility/ambient.  Excepción
+    (A8): en un evaporador calentado por vapor (``steam_in``/``cond_out``)
+    el lado de calefacción se reconoce por puerto, no por role: en un
+    múltiple efecto los vahos de un efecto salen con role ``utility``
+    porque son el vapor de la calandria siguiente, pero para este bloque
+    son proceso.  Los servicios declarados (role utility, no auto_aux)
+    vuelven aparte: su calor entra al balance de energía como Q de
+    servicio (el duty del bloque queda en 0 cuando el servicio se
+    dimensiona por entalpía)."""
+    try:
+        import evaporator_steam as _evs
+        heated = _evs.is_steam_heated(block, fs)
+    except Exception:
+        heated = False
+    ins_all = [s for s in fs.streams.values()
+               if s.dst == block.id and s.mass_flow > 0]
+    outs_all = [s for s in fs.streams.values()
+                if s.src == block.id and s.mass_flow > 0]
+    if heated:
+        hp = set(_evs.HEATING_PORTS)
+        ins = [s for s in ins_all if (s.dst_port or "") not in hp]
+        outs = [s for s in outs_all if (s.src_port or "") not in hp]
+        u_in = [s for s in ins_all if (s.dst_port or "") in hp]
+        u_out = [s for s in outs_all if (s.src_port or "") in hp]
+        return ins, outs, u_in, u_out
+
+    def _declared(s):
+        return (not getattr(s, "auto_aux", False)
+                and (getattr(s, "role", "") or "") == "utility")
+    return ([s for s in ins_all if _is_proc(s)],
+            [s for s in outs_all if _is_proc(s)],
+            [s for s in ins_all if _declared(s)],
+            [s for s in outs_all if _declared(s)])
+
+
+def _service_heat_kW(u_in, u_out):
+    """Calor que cede un servicio declarado al proceso (kW), o 0."""
+    if not u_in and not u_out:
+        return 0.0
+    import flowsheet_solver as _fsv
+    hs_in = [_fsv._stream_enthalpy_kW(s) for s in u_in]
+    hs_out = [_fsv._stream_enthalpy_kW(s) for s in u_out]
+    if any(h is None for h in hs_in + hs_out):
+        return 0.0
+    return sum(hs_in) - sum(hs_out)
+
+
 def mass_balance_text(block, fs) -> Optional[str]:
     """Tabla IN/OUT del bloque con flujo, comp. principal, fase y T.
     Evidencia clara de que el solver cerró el balance global de masa.
@@ -2484,10 +2534,7 @@ def mass_balance_text(block, fs) -> Optional[str]:
     try:
         if fs is None:
             return None
-        ins  = [s for s in fs.streams.values()
-                if s.dst == block.id and s.mass_flow > 0 and _is_proc(s)]
-        outs = [s for s in fs.streams.values()
-                if s.src == block.id and s.mass_flow > 0 and _is_proc(s)]
+        ins, outs, u_in, u_out = _balance_sides(block, fs)
         aux_n = sum(1 for s in fs.streams.values()
                     if (s.src == block.id or s.dst == block.id)
                     and not _is_proc(s) and s.mass_flow > 0)
@@ -2532,10 +2579,7 @@ def energy_balance_text(block, fs) -> Optional[str]:
         if fs is None:
             return None
         import flowsheet_solver as _fsv
-        ins  = [s for s in fs.streams.values()
-                if s.dst == block.id and s.mass_flow > 0 and _is_proc(s)]
-        outs = [s for s in fs.streams.values()
-                if s.src == block.id and s.mass_flow > 0 and _is_proc(s)]
+        ins, outs, u_in, u_out = _balance_sides(block, fs)
         if not ins and not outs:
             return None
         H_in  = 0.0; H_in_n  = 0
@@ -2565,11 +2609,13 @@ def energy_balance_text(block, fs) -> Optional[str]:
                     W = float(cs["W_act_kW"]) if cs else 0.0
             except Exception:
                 pass
+        # Servicio declarado (vapor por entalpía, A2.6/A4): su calor.
+        Qs = _service_heat_kW(u_in, u_out)
         # convención: Q y W se aportan al fluido → H_out - H_in = Q + W
-        rhs = Q + W
+        rhs = Q + W + Qs
         lhs = H_out - H_in
         err = lhs - rhs
-        scale = max(abs(H_in), abs(H_out), abs(Q), 1.0)
+        scale = max(abs(H_in), abs(H_out), abs(Q), abs(Qs), 1.0)
         err_pct = err / scale * 100.0
         tag = "✓ cierra" if abs(err_pct) < 5.0 else f"⚠ err {err_pct:+.1f}%"
         lines = [
@@ -2578,6 +2624,8 @@ def energy_balance_text(block, fs) -> Optional[str]:
             f"ΔH     = {lhs:+10.2f} kW",
             f"Q duty = {Q:+10.2f} kW",
         ]
+        if abs(Qs) > 1e-6:
+            lines.append(f"Q serv.= {Qs:+10.2f} kW")
         if abs(W) > 1e-6:
             lines.append(f"W_shaft= {W:+10.2f} kW")
         lines.append(f"Cierre : ΔH − (Q+W) = {err:+8.2f} kW   ({tag})")
@@ -4677,10 +4725,7 @@ def mass_balance_metrics(block, fs) -> Optional[dict]:
     try:
         if fs is None:
             return None
-        ins  = [s for s in fs.streams.values()
-                if s.dst == block.id and s.mass_flow > 0 and _is_proc(s)]
-        outs = [s for s in fs.streams.values()
-                if s.src == block.id and s.mass_flow > 0 and _is_proc(s)]
+        ins, outs, u_in, u_out = _balance_sides(block, fs)
         if not ins and not outs:
             return None
         m_in = sum(s.mass_flow for s in ins)
@@ -4720,10 +4765,7 @@ def energy_balance_metrics(block, fs) -> Optional[dict]:
         if fs is None:
             return None
         import flowsheet_solver as _fsv
-        ins  = [s for s in fs.streams.values()
-                if s.dst == block.id and s.mass_flow > 0 and _is_proc(s)]
-        outs = [s for s in fs.streams.values()
-                if s.src == block.id and s.mass_flow > 0 and _is_proc(s)]
+        ins, outs, u_in, u_out = _balance_sides(block, fs)
         if not ins and not outs:
             return None
         H_in = 0.0; H_in_n = 0
@@ -4752,9 +4794,10 @@ def energy_balance_metrics(block, fs) -> Optional[dict]:
                     W = float(cs["W_act_kW"]) if cs else 0.0
             except Exception:
                 pass
+        Qs = _service_heat_kW(u_in, u_out)
         lhs = H_out - H_in
-        err = lhs - (Q + W)
-        scale = max(abs(H_in), abs(H_out), abs(Q), 1.0)
+        err = lhs - (Q + W + Qs)
+        scale = max(abs(H_in), abs(H_out), abs(Q), abs(Qs), 1.0)
         err_pct = err / scale * 100.0
         metrics = [
             {"key": "Hin", "label": "H_in", "value": f"{H_in:.2f}",
@@ -4766,6 +4809,10 @@ def energy_balance_metrics(block, fs) -> Optional[dict]:
             {"key": "Q", "label": "Q duty", "value": f"{Q:+.2f}",
              "unit": "kW", "state": "orange"},
         ]
+        if abs(Qs) > 1e-6:
+            metrics.append({"key": "Qs", "label": "Q servicio",
+                            "value": f"{Qs:+.2f}", "unit": "kW",
+                            "state": "orange"})
         if abs(W) > 1e-6:
             metrics.append({"key": "W", "label": "W_shaft",
                             "value": f"{W:+.2f}", "unit": "kW",

@@ -370,6 +370,18 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   lazo de vapor real y un reporte de ahorro a `sugar` (el doc de auditoría
   dice que hoy no integra el vapor entre efectos), `beer` y `double_effect`.
   Un ejemplo por PR. *Requiere: A4.*
+
+  *Avance 2026-12-25:* `sugar` hecho en el PR #PRNUM (sin mergear; depende
+  de #196 y #198). Ejemplo nuevo `lazo_vapor_azucar`, para no mover el
+  golden de `sugar`. Caldera a gas (supuesto: `sugar` parte del jugo y no
+  tiene bagazo con balance), escape a 1,5 bar g, cuádruple efecto con los
+  vahos de cada efecto en la calandria del siguiente, sangría de vahos 1 al
+  calentador de jugo y al tacho, flash del condensado del primer efecto a
+  los vahos 1 y desaireador con makeup automático. Sale `ok`, sin
+  advertencias, con los mismos productos que `sugar`. Vapor vivo 25 910
+  kg/h contra 72 905 sin integrar: 64,5 % menos; economía 2,22 kg/kg. El
+  solver no acopla los efectos: el script elige los factores de
+  concentración. Ver `docs/A8_AZUCAR.md`.
 - [ ] **A9 (después) Transitorio del lazo:** arranque en frío (carga de
   condensado al calentar líneas), apoyado en la línea transitoria de Codex
   (Frente C). Requiere cambio de fase dinámico: no empezar antes de C5
@@ -645,6 +657,21 @@ Siguen abiertas:
     vapor; este lazo da 1 168 t/año sin los evaporadores. ¿Se concilia?
     *Con los evaporadores (PR #196) son 7 116 t/año, el 47 %, y ya están
     todos los usuarios de calor de la planta.*
+- Lazo azucarero (A8, 2026-12-25, PR #PRNUM):
+  - **Combustible.** La caldera quema gas natural (supuesto). Un ingenio
+    real quema bagazo, pero `sugar` parte del jugo y su auditoría prohíbe
+    inventar bagazo sin balance. ¿Se modela la molienda (caña → jugo +
+    bagazo) para pasar a una caldera de bagazo, con turbinas y
+    cogeneración? *Requiere: Karma.*
+  - **Múltiple efecto en el solver.** El evaporador evapora por factor de
+    concentración; el acople entre efectos lo impone el script eligiendo
+    los factores. Si cambia una carga de forma no proporcional, el ejemplo
+    sale en `error` hasta volver a correr el script. ¿Se agrega un modo de
+    evaporador «por calor» (la evaporación sale del vapor de la
+    calandria)? Movería el modelo de todos los evaporadores.
+  - **Condensado vegetal.** Hoy sale a proceso. En la práctica el de los
+    vahos 1 suele ir a la caldera y el makeup baja casi a cero. ¿Se deja
+    como escenario de A5 o se cambia el caso base?
 - PSV (A6.1): ¿se habilitan en la red de las sesiones los manuales de
   fabricantes (emerson.com, spiraxsarco.com) o se consigue una copia de
   API 520 Parte I? Hoy la ecuación, la tabla K_SH y el ejemplo verificado
