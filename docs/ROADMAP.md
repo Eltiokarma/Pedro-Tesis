@@ -566,7 +566,7 @@ que los propios documentos dejaron escritos:
     se marca «parcial» y dice cuál y qué fracción quedó fuera. S-slurry:
     M = 20,54 g/mol, Cp = 3,681 kJ/(kg·K) (el del solver); ρ y μ, parciales
     (sin dato para la caliza, 15 %). Ningún golden se mueve.
-- [x] ✅ 2026-12-25 (PR #PRNUM) **D6** Factor de presión de recipientes,
+- [x] ✅ 2026-12-25 (PR #220) **D6** Factor de presión de recipientes,
   torres y reactores con la Forma 2 de Turton (ec. A.2, citada de memoria):
   antes nunca se usaba (faltaba D) y todos caían a los coeficientes de
   intercambiador recortados a 140 barg, con F_P ≤ 1,49 aun a 200 bar
@@ -684,7 +684,7 @@ Siguen abiertas:
     espera al frente de costos fuera de rango?
   - **Vapor de `leche_gloria`.** Su `opex_extras` dice 15 000 t/año de
     vapor; este lazo da 1 168 t/año sin los evaporadores. ¿Se concilia?
-- Factor de presión de recipientes (D6, 2026-12-25, PR #PRNUM):
+- Factor de presión de recipientes (D6, 2026-12-25, PR #220):
   - **Reactores.** Hoy usan la Forma 2 de recipiente (el código ya los
     ponía ahí y así se pidió). Explican la mayor parte del aumento de ISBL
     en `ammonia` (+361 %; +88 % si no se tocan), `haber_rec`, `methanol`,
