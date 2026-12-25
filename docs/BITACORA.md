@@ -184,4 +184,23 @@ resultado · qué quedó pendiente.
   jacobiana por diferencias con arranque en caliente rompía la conservación
   (1,4 % con BDF rtol 1e-6), corregido con memoria por nivel · pendiente:
   cambio de fase (C5b), red mallada publicada, inercia del fluido.
+- 2026-12-24 · C5b (cambio de fase) · PR #181 · `dynamic-phase-vessel/v1`:
+  recipiente rígido de agua en equilibrio líquido-vapor con IF97, estados
+  (M, U), eventos de fase explícitos (secado, desaparición/aparición de vapor,
+  condensación); gate 9/9 (tiempos de frontera cerrados 9e-16, venteo
+  adiabático contra integración en T 6,7e-9 con flash 86,5 % del vapor
+  venteado, domo de Åström y Bell en (V_w, p) 1,5e-10, conservación ≤ 1e-15);
+  Gibbs y Clapeyron miden la consistencia interna de IF97 (5e-6, 1,4e-4), que
+  el modelo no usa · pendiente: acoplar el recipiente a la red de presiones,
+  cotejar Åström y Bell con la fuente, «swell», región 3.
+- 2026-12-24 · C5c (recipiente bifásico en la red de presiones) · PR #185 ·
+  `dynamic-pressure-network/v2` (`dynamic_phase_network.py`): recipientes de
+  C5b como referencias de presión con puertos de domo (vapor) y fondo
+  (líquido), leyes de v1 por unidad de peso del fluido donante, índice 1 con
+  punto fijo de densidades aguas arriba; gate 8/8 (venteo por tubería 2,4e-10
+  y por válvula Kv 6,4e-11 contra cuadratura, recipiente aislado 1,4e-10,
+  estacionario de domo con bomba 2e-14, tanque flash con leyes recalculadas
+  1,4e-14, conservación ≤ 9e-16); v1 de la red y del recipiente sin cambios;
+  C5 cerrado · pendiente: lazo de vapor (A9), flujo crítico del vapor, flash
+  en las líneas, cotejo de Åström y Bell, «swell», región 3.
 - 2026-12-25 · D3.1 Underwood con θ entre los claves y FUG en base molar · PR #XXX · rama `claude/zealous-johnson-qqt4r9-d3-1-underwood` · θ acotado en (α_HK, α_LK) (clase 2 si hay intermedios), Underwood/Kirkbride/fórmula binaria y γ de NRTL en moles, Hengstebeck con los α de Fenske, Q_cond con el latente del destilado; R_min `ethanol` 0 → 7,36, `rxn_flash_col` 0 → 9,45, `ethylene_crk` 1,14 → 1,62; los dos primeros pasan a `ok` (barrido 66/66 con 5 `warning`); goldens de las 8 columnas FUG y purga de `hda` recalculada · pendiente: Wang-Henke para las columnas etanol–agua y purga libre de `hda` (§8).
