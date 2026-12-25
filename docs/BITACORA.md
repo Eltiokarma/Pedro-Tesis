@@ -219,3 +219,4 @@ resultado · qué quedó pendiente.
   `tracking_time_s` ignorado sin declarar en v3. Los núcleos de red,
   intercambiador, tanque e hidráulica, sin hallazgos; 4 puntos no confirmados ·
   gates y goldens sin cambios · pendiente: C7b.
+- 2026-12-25 · B19 Editar alimentaciones y productos · PR #241 · rama `claude/keen-keller-9sos5i-ui-alimentaciones` · un extremo `<= 0` es frontera y no se valida como conexión, igual que en el solver; prueba `tests/test_ui4_alimentaciones.py` (falla en `main`, pasa aquí)
