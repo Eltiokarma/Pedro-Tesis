@@ -480,8 +480,13 @@ que los propios documentos dejaron escritos:
   residual del aire en su balance; `haber_rec` pasa a `warning`
   (Joule-Thomson de la purga). Detalle en `docs/D1_ENTALPIA_RESIDUAL.md`.
   Barrido 65/65 con 8 `warning`.
-  - [ ] D1.1 Inspector: densidad y caudal volumétrico con el Z de PR (hoy
-    Z = 1; en S-3 de `methanol` PR da 0,976).
+  - [x] ✅ 2026-12-25 (PR #221) D1.1 Inspector: densidad y caudal
+    volumétrico con el Z de PR (antes Z = 1). El Z es el del mismo estado
+    de PR de la entalpía residual; fila «Factor Z» y etiqueta `PR`, o
+    `Z = 1` con la causa si faltan Tc/Pc/ω o no hay raíz de vapor. S-3 de
+    `methanol`: Z = 0,9758 (contra un PR independiente en la prueba),
+    ρ 32,204 → 33,003 kg/m³. Solo visualización, ningún golden movido.
+    Ver `docs/D1_ENTALPIA_RESIDUAL.md` §9.
   - [ ] D1.2 Parámetros binarios k_ij de PR con fuente para los pares de
     los lazos de H₂, CO₂ y NH₃. *Requiere: Karma.*
   - [ ] D1.3 Reproducir un caso publicado de H^R (Smith-Van Ness-Abbott o
