@@ -1,0 +1,43 @@
+{
+  "schema_version": "dynamic-phase-vessel/v1",
+  "case_id": "vessel_drained_liquid",
+  "title": "Líquido comprimido purgado hasta que aparece vapor",
+  "provenance": {
+    "classification": "analytical_limit",
+    "source": "Caso propio; referencia cerrada con IAPWS-IF97 (steam_tables.py).",
+    "notes": "Purga de líquido sin calor; la presión cae hasta p_sat(T) y aparece el vapor."
+  },
+  "vessel": {
+    "volume_m3": 1.0,
+    "metal_mass_kg": 50.0,
+    "metal_cp_J_kg_K": 500.0,
+    "level_area_m2": 1.0
+  },
+  "initial": {
+    "regime": "liquid",
+    "pressure_Pa": 5000000.0,
+    "temperature_K": 450.0
+  },
+  "inputs": {
+    "feed_mass_flow_kg_s": 0.0,
+    "feed_temperature_K": 300.0,
+    "feed_pressure_Pa": 10000000.0,
+    "steam_mass_flow_kg_s": 0.0,
+    "drain_mass_flow_kg_s": 0.5,
+    "heat_W": 0.0
+  },
+  "simulation": {
+    "duration_s": 200.0,
+    "output_interval_s": 5.0,
+    "max_step_s": 5.0,
+    "rtol": 1e-10,
+    "atol_kg": 1e-08,
+    "atol_J": 0.001,
+    "method": "BDF",
+    "min_pressure_Pa": 10000.0,
+    "max_pressure_Pa": 30000000.0,
+    "min_liquid_volume_m3": 0.05,
+    "max_liquid_volume_m3": 1.0
+  },
+  "events": []
+}
