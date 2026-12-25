@@ -524,6 +524,14 @@ que los propios documentos dejaron escritos:
   3,7e-5 K nominal y 1,2e-7 K con tolerancias estrictas
   (`docs/COMPARACION_OPENMODELICA.md`). Falta: v2/v3, gravedad, reactor y el
   ejemplo MSL con componentes de biblioteca. PR #172.
+- [ ] C7 Revisión independiente del código transitorio: errores de balance, signos,
+  unidades, propiedades del donante, eventos, validación y tests que no prueban lo
+  que dicen; cada hallazgo con un caso que lo reproduce (`docs/REVISION_TRANSITORIO_C7.md`).
+  - [x] ✅ 2026-12-25 C7a Parte 1: redes v1/v2/v3, intercambiador (y referencias de dos
+    corrientes y soplo único), piloto en red, adaptador del lienzo, tanque, lazo térmico e
+    hidráulica. 4 hallazgos reproducidos y arreglados con su test, todos en el adaptador del
+    lienzo (pérdidas al ambiente, opciones, balance por inventario) y en el piloto en red
+    (una lista informativa); núcleos sin hallazgos; 4 puntos no confirmados (PR #210).
 
 ## 6. Frente D — Límites del motor estacionario
 
