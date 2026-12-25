@@ -411,8 +411,8 @@
    "pressure_bar": 25.0,
    "pressure_locked": false,
    "pressure_lock_origin": "",
-   "phase": "vapor",
-   "vapor_fraction": 0.0,
+   "phase": "two_phase",
+   "vapor_fraction": 0.3422,
    "composition": {
     "methane": 0.25,
     "water": 0.75
@@ -447,7 +447,11 @@
    "allow_reactions": false,
    "residence_time_s": null,
    "active_reactions": [],
-   "reaction_warnings": []
+   "reaction_warnings": [],
+   "component_vapor_fractions": {
+    "methane": 1.0,
+    "water": 0.123
+   }
   }
  },
  "_next_id": 8,

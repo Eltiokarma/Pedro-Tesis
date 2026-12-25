@@ -81,7 +81,15 @@ def test_s2c_activa_y_converge_con_balance_cerrado():
     assert "SEP" in rs.s2c_activated, f"S2-C no activó SEP: {rs.s2c_activated}"
     # convergencia REAL
     assert rs.converged
+    # D3.2 anotó que el vapor del flash que activa S2-C sale con el benceno
+    # ~10 % sobre su Psat ideal (y·P 0,147 bar contra Psat Antoine 0,134 bar
+    # a 25 °C y 10 bar).  Ese flash es Peng-Robinson (H₂ supercrítico): el
+    # 10 % es el factor de realce del propio modelo, no una sobresaturación.
+    # Desde D3.6 el detector no contradice al flash en S-vap ni en sus dos
+    # destinos (misma composición, misma T y P).  No hay avisos ni errores.
+    assert res.consistency_warnings == []
     assert res.overall_status == "ok"
+    assert not res.energy_warnings and not res.hx_warnings
     assert len(res.mass_balance_errors) == 0
     g = {s.name: s.mass_flow for s in fs.streams.values()}
     # interior >0 (no colapso)

@@ -128,7 +128,9 @@ Capturas (Qt offscreen, `widget.grab()`, sin estilos nuevos):
    de cierre (ese era de sobreespecificación), pero los dos ejemplos siguen
    teniendo un estado físico inconsistente. Tarea D3.2: el detector ya
    existe (sección «D3.2» al final); la corrección de los ejemplos espera
-   a Karma.
+   a Karma. *Actualización 2026-12-25: corregidos, con la presión de la
+   bomba (tolueno a 21 bar, benceno a 41 bar); ver «D3.2 — Corrección de
+   los ejemplos».*
 
 ## Tareas nuevas (anotadas en el roadmap como subtareas de D3)
 
@@ -184,6 +186,8 @@ argumentos y su resultado antes de llamar a `flowsheet_solver.solve`.
 **Alcance:** solo el detector. Por decisión explícita, este PR **no corrige
 ningún ejemplo**: cambiar la presión o la fase de `feed_effluent`, `hen` y
 los demás casos de abajo queda para Karma (ver §8 del roadmap).
+*Actualización 2026-12-25: Karma aprobó corregirlos y subir el detector
+a `warning`; resultado en «D3.2 — Corrección de los ejemplos», al final.*
 
 ### Qué detecta
 
@@ -210,6 +214,9 @@ Si el Detector 1 (`check_stream_phase`) ya marcó la corriente como `warning`
 o `error`, este no la repite.
 
 ### Severidad: `info`
+
+*Actualización 2026-12-25: subió a `warning` después de corregir los
+ejemplos (sección siguiente). Lo de abajo es la medición del PR #187.*
 
 Medido antes de decidir: con `warning`, **13 ejemplos que hoy están `ok`**
 pasarían a `warning` (`hda`, `smr_eq`, `haber_rec`, `hda_full`,
@@ -343,3 +350,247 @@ for key in keys:
         print(key, r.overall_status, "|", f.message)
 PY
 ```
+
+## D3.2 — Corrección de los ejemplos y detector en `warning` (2026-12-25)
+
+**Alcance:** aprobado por Karma: corregir, ejemplo por ejemplo, las
+corrientes con fase imposible y, al final, subir `phase_saturation` de
+`info` a `warning`. El margen del 5 % y los demás umbrales no cambiaron, y
+no se silenció ningún aviso. **Base:** `main` en 5a84443.
+
+### Medición sobre `main` antes de tocar nada
+
+Con `main` en 5a84443 (66 ejemplos; `lazo_vapor_lacteo` no dispara) la
+tabla de la sección anterior sigue igual: **34 corrientes en 15 ejemplos**.
+Lo único que se movió es `nested_recycle`, de 289,9 a 289,3 °C, por D1.
+
+### Criterio
+
+Para cada corriente se eligió entre dos arreglos:
+
+- **Subir la presión.** Cuando el proceso del ejemplo necesita líquido a
+  esa temperatura (un lazo líquido de precalentamiento y reactor).
+- **Cambiar la fase.** Cuando, a la presión del proceso, el estado real
+  es vapor o bifásico (el enfriador que condensa agua del gas de proceso,
+  la columna de baja presión).
+
+Siempre se partió de lo que el ejemplo ya fija: la bomba aguas arriba,
+la presión declarada del reactor o la columna, las temperaturas bloqueadas.
+No se tocó ninguna temperatura.
+
+Hay dos casos en que no hay arreglo de presión ni de fase:
+
+- **La temperatura mala la calcula el solver.**
+- **Es un separador cuyo reparto declarado deja el gas sobresaturado.** Ahí
+  rotular el gas «bifásico» diría que el separador no separa, y el arreglo
+  real cambia el balance de masa.
+
+Esos casos quedan documentados abajo como pendientes.
+
+Las presiones de vapor salen del mismo modelo que el detector: Antoine de
+`thermo_db` dentro de su rango y, fuera de él, Peng-Robinson
+(`eos.psat_bar`). Las del agua salen de IF97 (`steam_tables`). El reparto
+de las corrientes que pasan a bifásicas sigue el patrón que ya usa `hno3`:
+`component_vapor_fractions`, la fracción másica de cada especie que va en
+el vapor (`docs/AUDITORIA_TERMODINAMICA_2026-11-15.md`). Los no
+condensables van enteros al vapor. El agua condensa hasta que su presión
+parcial iguala la Psat de IF97 a la T de la corriente (Dalton, condensado
+de agua pura, sin solubilidad de gases). Es una asignación declarada, no
+un flash. `tests/test_d3_2_fase_imposible.py` comprueba que el vapor queda
+saturado al 1 %.
+
+### Corrientes corregidas
+
+| Ejemplo | Corriente | T (°C) | Antes → después | Por qué | Fuente |
+|---|---|---|---|---|---|
+| `feed_effluent` | S-hot, S-effluent (y todo el lazo tras P-101) | 250 | P 5,013 → 21,013 bar (ΔP de P-101: 4 → 20 bar) | Tolueno puro líquido en un lazo de precalentamiento y reactor. La Psat a 250 °C es 16,8 bar (Tc 318,6 °C); a 5 bar sería vapor. Con 21 bar queda 1,25 veces sobre la Psat. Cambiar la fase rompería lo que el ejemplo enseña: un intercambiador líquido-líquido sin cambio de fase. | Psat: Peng-Robinson con Tc, Pc y ω de `thermo_db`. El margen del 25 % es un **supuesto** (el ejemplo no documenta la presión del reactor). |
+| `hen` | S-c3 (190), S-hot y S-eff (260), S-eff2 (193,3) | 190–260 | P 6,013 → 41,013 bar (ΔP de P-101: 5 → 40 bar) | El mismo lazo, con benceno. La Psat a 260 °C es 34,1 bar (Tc 289 °C, Pc 48,9 bar). Como contraste, Lee-Kesler con ω = 0,21 da 34,0 bar; el Antoine extrapolado (40,0 bar) sobrestima. 41 bar es 1,2 veces la Psat. | Peng-Robinson; margen del 20 %: **supuesto**. |
+| `hda` | S-2 | 200 | fase vapor → líquido | Tolueno puro a 25 bar, la presión de R-101 que fija el ejemplo. Su Tsat a 25 bar es 279 °C, así que a 200 °C es líquido subenfriado. La vaporización pasa al horno F-101, donde entra el H₂. E-101 pasa de 220,0 a 111,4 kW y F-101 de 406,9 a 515,5 kW: se mueve el latente, la suma no cambia. Con esto desaparece el aviso [W-EOS-RESIDUAL] de S-2. | Peng-Robinson. |
+| `hda` | S-8 (y S-7) | 85 | P 25 → 1,013 bar (`pressure_locked` en S-7 y S-8, las salidas de T-101) | Las temperaturas fijadas de la columna (85 °C arriba, 110 °C abajo) son las de 1 atm: el rocío de S-8 es 80,7 °C a 1,013 bar y 228 °C a 25 bar. Los 25 bar llegaban por propagación desde el reactor, sin válvula; el JSON ya traía 1,013 bar como valor inicial. La alimentación S-6 sigue a 25 bar; la válvula de entrada a la columna queda implícita. No se fijó S-6 a 1 atm porque ahí el H₂ disuelto se separa (V = 0,07) y el Detector 1 avisa. | NRTL (`nrtl.dew_point`). Columna a 1 atm: **supuesto**, coherente con las T del ejemplo. |
+| `hda_full` | S-9 | 115 | fase líquido → vapor | Alimentación de T-102 a 1,3 bar, la presión que fija el ejemplo (P_op y P bloqueada). La mezcla 62/38 benceno-tolueno tiene burbuja a 96,4 °C y rocío a 102,5 °C a 1,3 bar, así que a 115 °C es vapor sobrecalentado. Subir la presión exigiría más de 2,2 bar en la entrada de una columna que opera a 1,3. E-105 pasa de 29 a 1097 kW (vaporiza la alimentación) y el rehervidor de T-102 de 1583 a 1094 kW. | NRTL. |
+| `hda_full` | S-10 (y S-benceno) | 82 | P 1,3 → 1,013 bar | Benceno al 99,5 %: su rocío es 88,6 °C a 1,3 bar y 80,3 °C a 1,013 bar. Con la T del tope fijada en 82 °C, el tope opera a 1 atm y el fondo a 1,3 bar. El fondo S-11 (115 °C, tolueno al 99,5 %) sigue líquido. | NRTL. ΔP de la columna de 0,29 bar: **supuesto**. |
+| `reformer_whb` | S-frio | 160 | fase vapor → bifásica (CH₄ 1; agua 0,123; calidad másica 0,342) | Gas de reformado a 25 bar con 73 % molar de agua. Su presión parcial (18,8 bar) supera la Psat de 6,18 bar, así que condensa casi el 88 % del agua. La presión es la del ejemplo, y bajarla a menos de 8,5 bar no tiene sentido en un reformador. E-202 pasa de −11 617 a −50 056 kW: el latente que faltaba. | IF97 y Dalton. |
+| `talara` | C-syngas-enfriado | 40 | fase gas → bifásica (agua 0,0139; resto 1; calidad 0,691) | Salida del enfriador E-SYNGAS hacia el separador de condensado V-SYNGAS-AGUA. La presión parcial del agua (4,2 bar) es mucho mayor que su Psat (0,074 bar). Antes, el separador cargaba −547 kW, la condensación escondida en un recipiente. Ahora la carga el enfriador (−640 → −1179 kW) y el recipiente queda casi adiabático (−7,1 kW). | IF97 y Dalton. |
+| `quimpac` | S-cl2-cold | 15 | fase gas → bifásica (agua 0,0635; cloro 1; calidad 0,959) | Cloro húmedo enfriado antes de la torre de secado T-301. El agua (0,23 bar contra 0,017 bar de Psat) condensa en E-301. El cloro sigue vapor: su y·P es 1,48 bar, bajo su Psat de 5,91 bar. E-301 pasa de −0,8 a −2,8 kW y T-301 de −2,2 a −0,1 kW. | IF97, Dalton y Peng-Robinson para el cloro. |
+| `hno3` | A11-NOx-ox | 40 | fase gas → bifásica (agua 0,0965; resto 1; calidad 0,964) | Salida de R-301 a 40 °C y 11 bar hacia la absorción R-401. El agua (0,716 bar contra 0,074 bar) condensa. El NO₂ (y·P 1,39 bar, Psat 2,70 bar por Peng-Robinson, sin la dimerización a N₂O₄) sigue vapor, como en las otras corrientes bifásicas del ejemplo. No se modela la formación de ácido débil. R-301 pasa de −166,1 a −203,8 kW y R-401 de −174,6 a −136,9 kW. | IF97 y Dalton; Peng-Robinson para el NO₂. |
+
+### Las que siguen disparando (ahora `warning`)
+
+| Ejemplo | Corrientes | Por qué no se corrigió | Qué haría falta |
+|---|---|---|---|
+| `haber_rec` (ya `warning` por D1) | S-gases, S-recycle (40 °C), S-mix (48,3 °C), a 200 bar | V-101 separa el NH₃ líquido, pero el gas que sale declarado lleva 49,6 % másico de NH₃: y·P = 66,7 bar contra una Psat de 15,6 bar. Subir la presión empeora el problema, y pasar el gas a bifásico diría que el separador no separa. | Cambiar el reparto de V-101 (o su temperatura), lo que mueve el reciclo y el balance de masa. Pregunta en la §8. |
+| `industrial` (ok → `warning`) | S-2, S-3 (agua); S-V201-vapor, S-purge, S-rec-cold, S-recycle (metanol; **ya no avisan desde D3.6**, ver abajo) | El gas fresco, con 1,1 % de agua, se enfría a 40 °C y 80 bar sin separador de condensado, y V-201 deja 2,8 % de metanol en el gas. Se probó pasar solo S-2 a bifásica: M-101 «evapora» ese agua en S-3 y la baja de 40,4 a 35,2 °C, y S-3 pediría un reparto agua-metanol que viene del reciclo sobresaturado. | Un separador de condensado tras E-101 y el reparto de V-201. Pregunta en la §8. |
+| `hno3` (ok → `warning`) | A9b-gas-NOx | Es la salida gaseosa del separador V-201 y lleva 4 % de agua (y·P 0,277 bar contra 0,124 bar). Su alimentación A8 declara toda el agua líquida, pero V-201 manda al condensado solo 1031 de las 1590 unidades de agua. | El reparto de V-201. Pregunta en la §8. |
+| `smr_eq` (ok → `warning`) | S-mix | La causa es el vapor de alimentación S-vapor, a 200 °C y 25 bar con Tsat IF97 de 224 °C: vapor bajo su saturación, la misma decisión pendiente de Karma que `boiler_ft`. El detector no ve S-vapor porque no tiene composición, solo `main_component`; es un límite del detector, que no se cambió aquí. | La T del vapor de proceso (decisión de Karma). |
+| `boiler_ft` (ya `warning`) | S-bfw, S-steam | Decisión pendiente de Karma (A2), no se tocó. | — |
+| `sidedraw` (ok → `warning`) | S-top, S-side, S-bot | La T la calcula el solver, que ya avisa [W-T-OVERRIDE]. La columna es un splitter con duty fijo de 2600 kW, sin condensador, y todas las salidas son líquidas: los 2600 kW se van en calor sensible y las salidas quedan a 338–366 °C. Además, la T de alimentación (70 °C) no está bloqueada y el solver la lleva a 25 °C. No son kelvin tomados como °C, como sugería la sección anterior. | Revisar el ejemplo o el modelo de columna-splitter (D3.7). |
+| `nested_recycle` (ok → `warning`) | S-mix, S-rxout (289,3 °C) | La T la calcula el solver ([W-T-OVERRIDE]). M-101 mezcla el reciclo en vapor (S-rec-vap2, 113,6 °C) con líquido y declara la salida líquida, sin flash: el latente del vapor calienta el líquido hasta 289 °C. | Un mezclador que resuelva la fase de su salida (D3.7). |
+| `double_effect` (ok → `warning`) | S-vap1, S-vap2 | La T la calcula el solver ([W-T-OVERRIDE]): los vapores de los efectos quedan en 25 °C, la T de referencia. Otro frente trabaja hoy en los puertos de vapor del evaporador; no se tocó. | Resolver la T de los efectos del evaporador (D3.7). |
+
+### Estado del barrido
+
+`gate_physical_examples.py`: 66/66, con **13 en `warning`**: los 7 de
+antes (`ethanol`, `haber_rec`, `rxn_flash_col`, `talara`, `soap`,
+`glass`, `boiler_ft`) más 6 que pasan de `ok` a `warning` por una fase
+imposible pendiente (`smr_eq`, `industrial`, `hno3`, `sidedraw`,
+`nested_recycle`, `double_effect`). De los 13 ejemplos que el PR #187
+calculaba que pasarían a `warning`, 7 ya no lo hacen: `hda`, `hda_full`,
+`quimpac`, `feed_effluent`, `hen` y `reformer_whb` siguen `ok`, y
+`haber_rec` ya estaba en `warning`.
+
+### Goldens
+
+Se regeneraron con `export_examples.py` solo las claves que cambian (las
+otras 53 dan el mismo golden byte a byte):
+
+| Ejemplo | Campo | Antes | Después | Por qué |
+|---|---|---|---|---|
+| `feed_effluent` | `sum_duty` | 386,71 kW | 390,66 kW | La bomba con ΔP de 20 bar consume 3,9 kW más |
+| | `ISBL` | 3 313 586 USD | 4 337 041 USD | Equipos a 21 bar |
+| | `max_energy_imbalance` | 0,99 kW | 4,93 kW | Es P-101: el solver no sube la T por el trabajo de la bomba (simplificación previa); crece con el ΔP |
+| | `sum_abs_pressure_bar` | 26,078 | 106,078 | Presión del lazo |
+| `hen` | `sum_duty` | 348,88 kW | 359,13 kW | Bomba con ΔP de 40 bar |
+| | `ISBL` | 3 406 232 USD | 4 898 768 USD | Equipos a 41 bar |
+| | `max_energy_imbalance` | 1,46 kW | 11,71 kW | P-101, como arriba |
+| | `sum_abs_pressure_bar` | 43,104 | 288,104 | Presión del lazo |
+| `hda` | `sum_duty` | 69,139 | 69,808 | E-103 con S-8 a 1 atm (residual del vapor) |
+| | `ISBL` | 9 704 815 USD | 9 650 113 USD | E-101/F-101 se reparten el latente; columna a 1 atm |
+| | `sum_abs_pressure_bar` | 278,039 | 206,078 | T-101 a 1,013 bar |
+| `hda_full` | `sum_duty` | 624,94 | 1202,39 | E-105 vaporiza la alimentación de T-102 |
+| | `max_energy_imbalance` | 993,69 kW | 1571,14 kW | Es T-102: el canario resta solo el rehervidor, así que lo que mide es el condensador, mayor con alimentación vapor |
+| | `ISBL` | 28 833 101,91 | 28 833 101,45 | — |
+| | `sum_abs_pressure_bar` | 410,252 | 409,678 | S-10 y S-benceno a 1,013 bar |
+| `reformer_whb` | `sum_duty` | −15 132,3 kW | −53 571,6 kW | Latente del agua que condensa en E-202 |
+| | `ISBL` | 21 733 107 USD | 21 903 541 USD | E-202 más grande |
+| | `sum_abs_vapor_fraction` | 0 | 0,342 | S-frio bifásica |
+| `talara` | `ISBL` | 50 934 366 USD | 50 010 299 USD | El separador ya no carga −547 kW |
+| | `sum_abs_vapor_fraction` | 4,861 | 5,552 | C-syngas-enfriado bifásica |
+| `quimpac` | `sum_abs_vapor_fraction` | 1,0 | 1,959 | S-cl2-cold bifásica |
+| `hno3` | `overall_status` | ok | warning | A9b pendiente |
+| | `ISBL` | 10 637 955 USD | 10 568 549 USD | Reparto de duty R-301 / R-401 |
+| | `sum_abs_vapor_fraction` | 5,583 | 6,547 | A11 bifásica |
+| `smr_eq`, `industrial`, `sidedraw`, `nested_recycle`, `double_effect` | `overall_status` | ok | warning | Solo el estado: la fase imposible pendiente pasa a `warning` |
+
+Los hashes de presión o de calidad cambian en las mismas claves. Las
+unidades de caudal son las de cada ejemplo (t/año en `hda`).
+
+### Interfaz
+
+Con `warning`, el informe del solver lista el aviso en «Advertencias de
+consistencia» (D3.4). Capturas (`tools/capturas_d3_2_fix.py`, Qt
+offscreen, `widget.grab()`, estilo actual, claro y oscuro):
+
+- `hda`, corregido: desaparecen los dos avisos [W-EOS-RESIDUAL] de
+  «Conciencia física» (el contador baja de 2 a 0):
+  `docs/capturas/d3_2_fix_hda_{claro,oscuro}_{antes,despues}.png`.
+- `smr_eq`, pendiente: «Convergió» → «Convergió con advertencias», con el
+  aviso `phase_saturation` de S-mix:
+  `docs/capturas/d3_2_fix_smr_eq_{claro,oscuro}_{antes,despues}.png`.
+
+En tema oscuro el cuerpo del informe sigue gris claro. Es lo que ya anotó
+D3.4 y no cambia aquí.
+
+### Pruebas
+
+`tests/test_d3_2_fase_imposible.py`:
+
+- Los ejemplos corregidos ya no disparan y mantienen su estado.
+- `hno3` solo dispara en A9b.
+- `feed_effluent` con la bomba vieja (5 bar) vuelve a disparar, ahora como
+  `warning`, y mueve el estado.
+- Una corriente sintética de benceno líquido a 260 °C y 6 bar da `warning`.
+- El reparto declarado de las cuatro corrientes bifásicas deja el agua del
+  vapor saturada al 1 % según IF97.
+
+En `tests/test_d1_residual_enthalpy.py`, `hda` ya no avisa
+[W-EOS-RESIDUAL] y el aviso vuelve si S-2 se rotula vapor otra vez.
+
+Tres pruebas que exigían `ok` ahora aceptan exactamente los avisos
+`phase_saturation` pendientes, con nombre de corriente:
+
+- `test_multitear_broyden` (`nested_recycle`: S-mix y S-rxout, D3.7).
+- `test_wegstein_vectorial` (`haber_rec`: S-gases, S-mix y S-recycle,
+  D3.6).
+- `test_multitear_s2c`, un flowsheet sintético. Hallazgo colateral: el
+  flash que activa S2-C deja el benceno del vapor un 10 % sobre su
+  saturación (y·P 0,147 bar contra una Psat Antoine de 0,134 bar a 25 °C
+  y 10 bar). No se tocó: queda anotado para quien revise S2-C.
+
+## D3.6 — El detector no contradice a un flash del solver (opción D-b)
+
+Diseño completo en `docs/DISENO_D3_6.md` (§0). Aquí se implementó solo la
+opción D-b; las demás (reparto de `hno3`, vapor de `smr_eq`, `boiler_ft`,
+flash de `haber_rec`, separador de condensado de `industrial`) siguen
+esperando la decisión de Karma en la §8 del roadmap.
+
+**Qué fallaba.** La cota del detector para vapores, y_i·P ≤ Psat_i, es
+Raoult modificado: supone vapor ideal y no cuenta el Poynting. A 80–200
+bar, con un gas rico en H₂, el cociente y_i·P/Psat_i en equilibrio (factor
+de realce) es mayor que 1 (Prausnitz, Lichtenthaler y de Azevedo,
+*Molecular Thermodynamics of Fluid-Phase Equilibria*, 3.ª ed., cap. 10;
+**de memoria**, sin página). V-201 de `industrial` es un flash
+Peng-Robinson (40 °C, 79 bar) y su gas sale con y·P/Psat del metanol de
+1,6, en equilibrio según el propio solver: un flash PR del gas a su T y P
+da V/F = 1,000. El detector lo marcaba en el gas y en sus tres destinos, y
+contradecía al solver, que es lo que su diseño dice evitar.
+
+**Qué cambia.**
+
+- `solve_flashes` anota en cada flash activo (rama `eos` y rama `nrtl`)
+  el vapor que dejó en equilibrio: método, T, P y composición másica
+  calculada (`b._flash_vapor_state`, solo diagnóstico).
+- El detector toma como referencia ese estado para la salida vapor del
+  flash y para las corrientes aguas abajo que conservan exactamente su
+  composición (divisor, compresor, válvula, intercambiador). Avisa solo si
+  y_i·P/Psat_i(T) > (1 + 5 %)·max(1, y_i·P_f/Psat_i(T_f)). En la salida
+  misma nunca avisa; aguas abajo avisa si la corriente quedó más cerca de
+  condensar que en el flash (más fría o más comprimida). No hay umbral
+  nuevo: es el mismo margen del 5 %. El motivo devuelto es
+  `equilibrio_flash:<método>`.
+- Una corriente con la composición fijada por el usuario, o que pasó por
+  un mezclador con otra alimentación, no conserva la del flash y se evalúa
+  con la cota ideal como antes.
+- En un flash NRTL el vapor sale por Raoult modificado con γ, así que
+  y_i·P = x_i·γ_i·Psat_i ≤ Psat_i y la cota ideal ya se cumplía: la
+  referencia no cambia nada ahí. Ningún vapor de flash NRTL aparecía en el
+  barrido.
+
+**Barrido de los 66 ejemplos** (solver de esta rama, antes y después):
+
+| | `ok` | `warning` | `error` | corrientes con `phase_saturation` |
+|---|---|---|---|---|
+| Antes | 53 | 13 | 0 | 20 |
+| Después | 53 | 13 | 0 | 16 |
+
+| Ejemplo | Antes | Después | Estado |
+|---|---|---|---|
+| `industrial` | S-2, S-3, S-V201-vapor, S-purge, S-rec-cold, S-recycle | S-2, S-3 | `warning` → `warning` |
+
+S-recycle está a 41,5 °C y 80 bar (salida del compresor de reciclo): la
+compresión de 79 a 80 bar sube y·P un 1,3 % y el calentamiento de 1,5 K
+sube la Psat del metanol más que eso (y·P/Psat 1,5 frente a 1,6 en el
+flash), así que queda más lejos de condensar que en V-201. S-2 y S-3 (agua
+del gas fresco, sin separador de condensado) siguen: esa sobresaturación
+es real, PR también condensa el 81 % del agua. `industrial` queda en
+`warning` solo por ellas.
+
+Ningún golden cambia: el detector entra en el golden solo por
+`overall_status`, y ningún estado cambió.
+
+**Hallazgo de D3.2 resuelto.** El flash que activa S2-C en
+`test_multitear_s2c` (H₂/benceno a 25 °C y 10 bar) es Peng-Robinson, no
+NRTL: el H₂ es supercrítico. El 10 % del benceno sobre su Psat ideal era el
+factor de realce del propio PR. Ese flowsheet sintético vuelve a `ok`, sin
+avisos.
+
+**Capturas** (`tools/capturas_d3_6.py`, Qt offscreen, `widget.grab()` del
+informe del solver, estilo actual, claro y oscuro): en `industrial` las
+advertencias bajan de 12 a 8 y la tarjeta de consistencia lista solo S-2 y
+S-3: `docs/capturas/d3_6_industrial_{claro,oscuro}_{antes,despues}.png`.
+
+**Pruebas.** `tests/test_d3_6_flash_eos.py`: la salida del flash PR de
+S2-C y sus dos destinos no disparan (y sin la referencia la cota ideal sí
+los marcaría); la misma composición enfriada a 0 °C dispara; una corriente
+aguas abajo con otra composición no hereda la referencia y dispara;
+`industrial` avisa solo en S-2 y S-3. `test_multitear_s2c` vuelve a exigir
+`ok` sin avisos.

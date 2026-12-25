@@ -2980,6 +2980,7 @@ def _solve_flash_eos_block(b, fs, feed, all_names, outs, T_K, P_bar):
         vap_out.pressure_bar = P_bar
     if liq_out is not None and not _is_pressure_locked(liq_out):
         liq_out.pressure_bar = P_bar
+    _record_flash_vapor_state(b, "eos", vap_out, y_mass, T_K, P_bar)
 
     if V_frac_mass < 0.005:
         msgs.append(
@@ -3012,6 +3013,26 @@ def _solve_flash_eos_block(b, fs, feed, all_names, outs, T_K, P_bar):
     return msgs
 
 
+def _record_flash_vapor_state(b, method, vap_out, y_mass, T_K, P_bar):
+    """D3.6: deja anotado el vapor que este flash dejó en equilibrio según el
+    modelo del solver (método, T, P y composición másica calculada).
+
+    Solo diagnóstico, no toca corrientes.  Lo lee el detector
+    `phase_saturation` (flowsheet_consistency_audit) para no contradecir al
+    flash: la cota ideal y·P ≤ Psat no vale para un vapor que Peng-Robinson
+    ya equilibró a alta presión (factor de realce; docs/DISENO_D3_6.md §0).
+    La composición se guarda para verificar después que la corriente
+    conserva la del flash (una composición fijada por el usuario no la
+    tiene, y entonces el detector la evalúa como cualquier otra)."""
+    if vap_out is None or not y_mass:
+        return
+    b._flash_vapor_state = {
+        "method": method, "vapor_stream": vap_out.id,
+        "T_C": T_K - 273.15, "P_bar": P_bar,
+        "composition": dict(y_mass),
+    }
+
+
 def solve_flashes(fs):
     """Para cada bloque tipo Vessel con flash_active=True, computa
     automáticamente las composiciones de salida vapor/líquido usando
@@ -3031,6 +3052,9 @@ def solve_flashes(fs):
     for b in fs.blocks.values():
         if not getattr(b, "flash_active", False):
             continue
+        # Un flash que esta vez no corre (o no converge) no deja anotado un
+        # vapor en equilibrio de una iteración anterior.
+        b._flash_vapor_state = None
         ins  = [s for s in fs.streams.values() if s.dst == b.id]
         outs = [s for s in fs.streams.values() if s.src == b.id]
         if not ins or len(outs) < 2:
@@ -3171,6 +3195,7 @@ def solve_flashes(fs):
             vap_out.pressure_bar = P_bar
         if liq_out is not None and not _is_pressure_locked(liq_out):
             liq_out.pressure_bar = P_bar
+        _record_flash_vapor_state(b, "nrtl", vap_out, y_mass, T_K, P_bar)
 
         # Si V_frac es extremo (0 o 1) el flash produjo single-phase:
         # reportar y dejar el output complementario con mass≈0.
