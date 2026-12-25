@@ -54,6 +54,9 @@
   sobre #170, #183, #186, #187, #188, #189, #191 y #193 juntos: 66/66 y
   7 en `warning` (ethanol, haber_rec, rxn_flash_col, talara, soap, glass,
   boiler_ft).*
+  *Actualización 2026-12-25 (D3.1, PR #224): quedan 5 en `warning`;
+  `ethanol` y `rxn_flash_col` pasan a `ok` con R_min de Underwood bien
+  calculado (`docs/D3_EJEMPLOS_WARNING.md`, sección D3.1). Barrido 66/66.*
 - No existía un roadmap ni un documento de visión. Lo más cercano es
   `docs/CONCEPTO_FICHA_SIMULABLE.md`, que se declara a sí mismo «concepto,
   no plan».
@@ -513,12 +516,19 @@ que los propios documentos dejaron escritos:
   4 honestos (`talara`, `glass`, `soap`, `cement`), 2 a la tarea nueva D3.1
   (`ethanol`, `rxn_flash_col`) y 2 remitidos (`centrifuge` a D4, `boiler_ft`
   a A2). Ningún umbral cambió. Barrido 64/64 con 8 `warning`.
-  - [ ] D3.1 Underwood: acotar θ entre α_HK y α_LK cuando hay un ligero no
+  - [x] ✅ 2026-12-25 (PR #224) D3.1 Underwood: acotar θ entre α_HK y α_LK cuando hay un ligero no
     clave (`distillation_fug.py:110`). Hoy devuelve una raíz fuera de los
     claves en `ethanol` y `rxn_flash_col` (R_min recortado a 0) y en
     `ethylene_crk` (R_min 1,14 en vez de 3,12). Mueve esos tres goldens, y
     con el reflujo corregido hay que revisar el cierre de energía de la
     columna. Fenske y Underwood reciben fracciones másicas como molares.
+    *Hecho:* θ acotado (y Underwood clase 2 si hay intermedios), FUG en
+    moles, γ de NRTL con moles, Hengstebeck con los α de Fenske y latente
+    del destilado en Q_cond. R_min: `ethanol` 0 → 7,36, `rxn_flash_col`
+    0 → 9,45, `ethylene_crk` 1,14 → 1,62 (el 3,12 era con másicas).
+    Los dos primeros pasan a `ok`; cambian los goldens de las 8 columnas
+    FUG y la purga fijada de `hda`. Detalle en
+    `docs/D3_EJEMPLOS_WARNING.md` (sección D3.1).
   - [ ] D3.2 `feed_effluent` y `hen`: el efluente se declara líquido por
     encima de su presión de vapor (tolueno a 250 °C: 16,4 bar contra 5 bar).
     Corregir la presión o la fase, y agregar un detector de fase imposible.
@@ -663,6 +673,17 @@ Siguen abiertas:
     espera al frente de costos fuera de rango?
   - **Vapor de `leche_gloria`.** Su `opex_extras` dice 15 000 t/año de
     vapor; este lazo da 1 168 t/año sin los evaporadores. ¿Se concilia?
+- Columnas etanol–agua (D3.1, 2026-12-25): con θ bien acotado, el FUG da
+  R_min = 7,36 en `ethanol` y 9,45 en `rxn_flash_col`, pero α varía de 1,6
+  a 9,4 entre tope y fondo y el pinch riguroso con NRTL del pseudobinario
+  de `ethanol` da R_min ≈ 2,8 (comparación ejecutada). ¿Se pasan esas dos
+  columnas a `column_method = "wanghenke"` (moverían sus goldens), o basta
+  con el FUG y su límite documentado?
+- Purga de `hda` (D3.1, 2026-12-25): estaba fijada (flujo y composición)
+  sin fuente y calculada para el reciclo viejo; se recalculó por script
+  (1828,35 → 1809,28 t/a, x_H₂ 0,1574 → 0,1590) para que V-101 cierre
+  metano. ¿Se prefiere dejarla libre (que la calcule el solver) en vez de
+  fijada?
 - PSV (A6.1): ¿se habilitan en la red de las sesiones los manuales de
   fabricantes (emerson.com, spiraxsarco.com) o se consigue una copia de
   API 520 Parte I? Hoy la ecuación, la tabla K_SH y el ejemplo verificado

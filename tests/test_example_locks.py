@@ -227,7 +227,11 @@ class TestExistingExamplesUnaffected(unittest.TestCase):
                 f"{n} es intermedio: debe propagarse, no quedar hardcoded")
         # S-1 = feed (8850) + reciclo CONVERGIDO por Wegstein (~2076; la spec
         # vieja lockeada decía 2150 — el tear real converge un poco más abajo).
-        self.assertAlmostEqual(by_name["S-1"].mass_flow, 10926, delta=55)
+        # D3.1: la columna T-101 ahora cumple su spec de fondo (x_B = 0,02
+        # de benceno; antes salía 0,0195 con 2076 t/a) y el reciclo baja a
+        # ~2013 t/a: S-1 ≈ 10 864.  La purga fijada se recalculó para que
+        # V-101 cierre metano e hidrógeno (docs/D3_EJEMPLOS_WARNING.md, D3.1).
+        self.assertAlmostEqual(by_name["S-1"].mass_flow, 10864, delta=55)
         # Benceno producido por la química REAL R035 (toluene + H2 → benzene +
         # methane), no por un número pre-cocido.  Balance: 11000 t/a tolueno al
         # reactor × conversión 0.8045 = 8850 t/a reaccionado → 8850/92.14 × 78.11

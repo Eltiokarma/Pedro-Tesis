@@ -203,3 +203,4 @@ resultado · qué quedó pendiente.
   1,4e-14, conservación ≤ 9e-16); v1 de la red y del recipiente sin cambios;
   C5 cerrado · pendiente: lazo de vapor (A9), flujo crítico del vapor, flash
   en las líneas, cotejo de Åström y Bell, «swell», región 3.
+- 2026-12-25 · D3.1 Underwood con θ entre los claves y FUG en base molar · PR #224 · rama `claude/zealous-johnson-qqt4r9-d3-1-underwood` · θ acotado en (α_HK, α_LK) (clase 2 si hay intermedios), Underwood/Kirkbride/fórmula binaria y γ de NRTL en moles, Hengstebeck con los α de Fenske, Q_cond con el latente del destilado; R_min `ethanol` 0 → 7,36, `rxn_flash_col` 0 → 9,45, `ethylene_crk` 1,14 → 1,62; los dos primeros pasan a `ok` (barrido 66/66 con 5 `warning`); goldens de las 8 columnas FUG y purga de `hda` recalculada · pendiente: Wang-Henke para las columnas etanol–agua y purga libre de `hda` (§8).

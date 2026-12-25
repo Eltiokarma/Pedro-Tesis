@@ -1464,8 +1464,8 @@
    "bubble_show_enthalpy": false,
    "bubble_visible": false,
    "composition": {
-    "hydrogen": 0.1574,
-    "methane": 0.8426
+    "hydrogen": 0.1590,
+    "methane": 0.8410
    },
    "composition_locked": true,
    "cp": 0.0,
@@ -1478,7 +1478,7 @@
    "id": 24,
    "is_pipe": false,
    "main_component": "hydrogen",
-   "mass_flow": 1828.35,
+   "mass_flow": 1809.28,
    "mass_flow_locked": true,
    "name": "S-purga-H2",
    "phase": "gas",

@@ -39,7 +39,10 @@ class TestA_BinarioSano(unittest.TestCase):
         # porque integra α etapa-por-etapa; eso lo aporta Wang-Henke (P2/P3),
         # no el FUG. La instrucción P1.1 prohíbe cambiar el binario, así que
         # validamos un rango físico sano del shortcut, no el match con Aspen.
-        self.assertGreaterEqual(res["R_min"], 0.35)
+        # D3.1: las fracciones son MÁSICAS (0,5 en masa = 0,28 molar; x_D
+        # 0,85 en masa = 0,69 molar) y Underwood ahora trabaja en moles:
+        # R_min pasa de 0,40 (másicas tomadas como molares) a 0,33.
+        self.assertGreaterEqual(res["R_min"], 0.30)
         self.assertLessEqual(res["R_min"], 2.5)
         self.assertGreater(res["alpha_avg"], 1.5)
         # NO debe haber warning de azeotropo (x_D=0.85 < 0.89 azeo)
@@ -53,7 +56,11 @@ class TestB_AzeotropoPasado(unittest.TestCase):
             feed_composition={"ethanol": 0.5, "water": 0.5},
             F=1.0, T_K=353.0, P_bar=1.013,
             light_key="ethanol", heavy_key="water",
-            x_D_LK=0.95, x_B_LK=0.05, R_factor=1.5, q=1.0)
+            # D3.1: x_D es MÁSICA.  0,95 en masa = 0,88 molar, por debajo
+            # del azeótropo (0,89 molar = 95,6 % en masa a 1 atm); antes
+            # avisaba solo porque tomaba 0,95 como molar.  0,97 en masa =
+            # 0,93 molar sí lo pasa.
+            x_D_LK=0.97, x_B_LK=0.05, R_factor=1.5, q=1.0)
         self.assertIsNotNone(res)
         joined = " ".join(res.get("warnings", []))
         self.assertIn("AZEOTROPO", joined.upper(),

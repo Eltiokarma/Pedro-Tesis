@@ -2422,6 +2422,18 @@ def mass_balance_text(block, fs) -> Optional[str]:
 #  BALANCE DE ENERGÍA — H_in, H_out, Q, W, error de cierre
 # ─────────────────────────────────────────────────────────────────────
 
+def _column_q_cond(block) -> float:
+    """Q del condensador de una columna FUG (kW, negativo), que el solver
+    guarda aparte en `_Q_cond_kW` porque `duty` es solo el rehervidor.
+    0 para cualquier otro bloque."""
+    if not getattr(block, "column_active", False):
+        return 0.0
+    try:
+        return float(getattr(block, "_Q_cond_kW", 0.0) or 0.0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
 def energy_balance_text(block, fs) -> Optional[str]:
     """Σ H_in vs Σ H_out + Q (duty) + W (eléctrica de bombas/compresores).
     Cierra el primer principio para el bloque (evidencia del solver)."""
@@ -2462,8 +2474,12 @@ def energy_balance_text(block, fs) -> Optional[str]:
                     W = float(cs["W_act_kW"]) if cs else 0.0
             except Exception:
                 pass
+        # Columna con condensador integrado (D3.1): `duty` es Q_reb y el
+        # condensador vive en b._Q_cond_kW; el balance del bloque es
+        # Q_reb + Q_cond (lo mismo que cuenta W-ENERGY-BLOCK del solver).
+        Qc = _column_q_cond(block)
         # convención: Q y W se aportan al fluido → H_out - H_in = Q + W
-        rhs = Q + W
+        rhs = Q + Qc + W
         lhs = H_out - H_in
         err = lhs - rhs
         scale = max(abs(H_in), abs(H_out), abs(Q), 1.0)
@@ -2475,6 +2491,8 @@ def energy_balance_text(block, fs) -> Optional[str]:
             f"ΔH     = {lhs:+10.2f} kW",
             f"Q duty = {Q:+10.2f} kW",
         ]
+        if Qc:
+            lines.append(f"Q cond = {Qc:+10.2f} kW")
         if abs(W) > 1e-6:
             lines.append(f"W_shaft= {W:+10.2f} kW")
         lines.append(f"Cierre : ΔH − (Q+W) = {err:+8.2f} kW   ({tag})")
@@ -4354,31 +4372,53 @@ def column_design_text(block, fs) -> Optional[str]:
         if not (feed.composition and len(feed.composition) >= 2
                 and len(outs) >= 2):
             return None
-        dist_out = max(outs, key=lambda s: (s.composition or {}).get(
-            max((feed.composition or {}).items(),
-                key=lambda kv: kv[1])[0], 0.0))
+        # D3.1: si la columna declara sus claves (column_LK/HK, la spec que
+        # usa el solver) se usan esas, y el destilado es la salida más rica
+        # en el LK.  Antes se adivinaban por el componente mayoritario y,
+        # con un feed diluido (agua en `ethanol`), salían al revés.
+        LK_decl = getattr(block, "column_LK", "") or ""
+        HK_decl = getattr(block, "column_HK", "") or ""
+        if (getattr(block, "column_active", False) and LK_decl and HK_decl
+                and LK_decl != HK_decl):
+            dist_out = max(outs, key=lambda s: (s.composition or {}).get(LK_decl, 0.0))
+        else:
+            LK_decl = HK_decl = ""
+            dist_out = max(outs, key=lambda s: (s.composition or {}).get(
+                max((feed.composition or {}).items(),
+                    key=lambda kv: kv[1])[0], 0.0))
         bot_out = next((s for s in outs if s is not dist_out), None)
         if not (bot_out and dist_out.composition and bot_out.composition):
             return None
-        d_top = max(dist_out.composition.items(), key=lambda kv: kv[1])
-        b_top = max(bot_out.composition.items(), key=lambda kv: kv[1])
-        LK, HK = d_top[0], b_top[0]
+        if LK_decl:
+            LK, HK = LK_decl, HK_decl
+        else:
+            d_top = max(dist_out.composition.items(), key=lambda kv: kv[1])
+            b_top = max(bot_out.composition.items(), key=lambda kv: kv[1])
+            LK, HK = d_top[0], b_top[0]
         if LK == HK or LK not in feed.composition \
                 or HK not in feed.composition:
             return None
         import distillation_fug as fug
         import flowsheet_solver as _fsv
         T_feed_K = feed.temperature + 273.15
-        q_feed = _fsv._column_feed_q(feed, T_feed_K, 1.013)
+        P_col = feed.pressure_bar if LK_decl and feed.pressure_bar > 0 else 1.013
+        R_fac = float(getattr(block, "column_R_factor", 1.3) or 1.3) if LK_decl else 1.3
+        if LK_decl:
+            x_D_spec = float(getattr(block, "column_x_D_LK", 0.9))
+            x_B_spec = float(getattr(block, "column_x_B_LK", 0.05))
+        else:
+            x_D_spec = dist_out.composition.get(LK, 0.9)
+            x_B_spec = bot_out.composition.get(LK, 0.05)
+        q_feed = _fsv._column_feed_q(feed, T_feed_K, P_col)
         res = fug.design_column(
             feed_composition=feed.composition,
             F=feed.mass_flow,
             T_K=T_feed_K,
-            P_bar=1.013,
+            P_bar=P_col,
             light_key=LK, heavy_key=HK,
-            x_D_LK=dist_out.composition.get(LK, 0.9),
-            x_B_LK=bot_out.composition.get(LK, 0.05),
-            R_factor=1.3,
+            x_D_LK=x_D_spec,
+            x_B_LK=x_B_spec,
+            R_factor=R_fac,
             q=q_feed,
             T_top_K=dist_out.temperature + 273.15,
             T_bot_K=bot_out.temperature + 273.15,
@@ -4404,10 +4444,12 @@ def column_design_text(block, fs) -> Optional[str]:
                 txt += "\n⚠ Underwood mc no convergió, usado binario"
         if res.get("N_min") is not None:
             txt += f"\nN_min      {res['N_min']:.1f}  (Fenske)"
+        if res.get("theta") is not None:
+            txt += f"\nθ          {res['theta']:.3f}  (entre α_HK y α_LK)"
         if res.get("R_min") is not None:
-            txt += f"\nR_min      {res['R_min']:.2f}  (Underwood)"
+            txt += f"\nR_min      {res['R_min']:.2f}  (Underwood, molar)"
         if res.get("R") is not None:
-            txt += f"\nR (1.3×min){res['R']:.2f}"
+            txt += f"\nR ({R_fac:g}×min) {res['R']:.2f}"
         if res.get("N") is not None:
             txt += f"\nN real     {res['N']:.1f}  (Gilliland)"
         if res.get("N_feed") is not None:
@@ -4649,8 +4691,9 @@ def energy_balance_metrics(block, fs) -> Optional[dict]:
                     W = float(cs["W_act_kW"]) if cs else 0.0
             except Exception:
                 pass
+        Qc = _column_q_cond(block)     # condensador de columna (D3.1)
         lhs = H_out - H_in
-        err = lhs - (Q + W)
+        err = lhs - (Q + Qc + W)
         scale = max(abs(H_in), abs(H_out), abs(Q), 1.0)
         err_pct = err / scale * 100.0
         metrics = [
@@ -4663,6 +4706,10 @@ def energy_balance_metrics(block, fs) -> Optional[dict]:
             {"key": "Q", "label": "Q duty", "value": f"{Q:+.2f}",
              "unit": "kW", "state": "orange"},
         ]
+        if Qc:
+            metrics.append({"key": "Qc", "label": "Q cond",
+                            "value": f"{Qc:+.2f}", "unit": "kW",
+                            "state": "orange"})
         if abs(W) > 1e-6:
             metrics.append({"key": "W", "label": "W_shaft",
                             "value": f"{W:+.2f}", "unit": "kW",
