@@ -439,7 +439,7 @@ que los propios documentos dejaron escritos:
     Engell (adaptación documentada; transcrito, cotejo pendiente) con el
     nominal publicado dentro de su redondeo; expm (cociente 4,00); energía
     5,7e-13 K; BDF/Radau 1,1e-7 K. Un criterio revisado con `met: false`.
-    Falta: CLI y lienzo para v2, gas, equilibrio químico y cotejo de la fuente.
+    Falta: CLI y lienzo para v2, gas, equilibrio químico y cotejo de la fuente. PR #214.
 - [x] ✅ 2026-12-24 C5 Presión dinámica, determinación de caudales y cambio de fase
   (prerrequisito de A9): caudales por nivel (`docs/REDES_POR_GRAVEDAD.md`,
   cuádruple tanque de Johansson, 2026-12-15),
