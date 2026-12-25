@@ -349,6 +349,11 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   vapor (MVR), economizadores de condensación, recuperadores de purga.
   Cada entrada con PDF del fabricante, página y estado de certeza. Sin PDF
   verificado no entra.
+  *Avance 2026-12-25:* candidatos en `docs/A7_CANDIDATOS_VAPOR.md`, con PDF
+  abierto y página para bombas a vapor (Armstrong, TLV), monitores de trampas
+  (Armstrong, TLV) y dimensiones de termocompresores (GEA). MVR,
+  economizadores y purga siguen como pistas sin verificar. Ninguna entrada
+  agregada a `data/`: faltan eq_type y campos, y la decisión de Karma.
 - [ ] **A8 Aplicar a las demás plantas** (la láctea ya va en A4): dar su
   lazo de vapor real y un reporte de ahorro a `sugar` (el doc de auditoría
   dice que hoy no integra el vapor entre efectos), `beer` y `double_effect`.

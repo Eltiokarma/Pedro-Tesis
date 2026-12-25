@@ -159,3 +159,4 @@ resultado · qué quedó pendiente.
   detectado en los 5 (criterio original ×10 con `met: false` en EnergyPlus);
   sin omc el script informa «omitido» · pendiente: v2/v3, gravedad, reactor,
   ejemplo MSL con componentes y trabajo de CI con omc.
+- 2026-12-25 · A7 (candidatos, sin cerrar) · PR #PENDIENTE · `docs/A7_CANDIDATOS_VAPOR.md`: 10 bombas de condensado a vapor (Armstrong, TLV), 5 monitores inalámbricos de trampas (Armstrong, TLV) y los tamaños de termocompresor de GEA, leídos en el PDF del fabricante con página; 19 pistas sin verificar; `data/` sin cambio · pendiente: PDF de MVR, economizadores de condensación y recuperadores de purga; eq_type y campos que faltan (decisión de Karma).
