@@ -59,7 +59,7 @@
   `smr_eq`, `industrial`, `hno3`, `sidedraw`, `nested_recycle` y
   `double_effect` (fases imposibles pendientes, D3.6 y D3.7); los demás
   ejemplos marcados se corrigieron (`docs/D3_EJEMPLOS_WARNING.md`).*
-  *Actualización 2026-12-25 (D3.7, PR #NNN): 66/66 y 10 en `warning`;
+  *Actualización 2026-12-25 (D3.7, PR #216): 66/66 y 10 en `warning`;
   `sidedraw`, `nested_recycle` y `double_effect` vuelven a `ok` (dos
   arreglos de T en el solver y dos ejemplos corregidos).*
 - No existía un roadmap ni un documento de visión. Lo más cercano es
@@ -540,7 +540,7 @@ que los propios documentos dejaron escritos:
     V-201) y vapor de alimentación bajo su saturación (`smr_eq` S-vapor;
     `boiler_ft` sigue en A2). Arreglarlos cambia balances de masa o
     temperaturas de diseño. *Requiere: Karma.*
-  - [x] ✅ 2026-12-25 (PR #NNN) D3.7 Temperaturas que calcula el solver y
+  - [x] ✅ 2026-12-25 (PR #216) D3.7 Temperaturas que calcula el solver y
     dejaban una fase imposible. Dos arreglos en el solver, cada uno con
     prueba de caso mínimo. (1) Una salida única con fase libre resuelve su
     fase desde la entalpía (líquido, bifásica o vapor), con el modelo de
@@ -659,7 +659,7 @@ Siguen abiertas:
     con Tsat de 224 °C. ¿Se sube su T (vapor sobrecalentado) junto con
     `boiler_ft`? De paso: el detector no evalúa corrientes sin composición
     que solo declaran `main_component` (S-vapor es una). ¿Se amplía?
-  - **Después de D3.7 (2026-12-25, PR #NNN).** `double_effect` sigue sin
+  - **Después de D3.7 (2026-12-25, PR #216).** `double_effect` sigue sin
     ser un doble efecto de verdad: cada efecto tiene su calor propio y los
     dos vapores se ventean. ¿Se acopla (S-vap1 calienta EV-102 a menor
     presión, con los puertos de vapor del PR #196)? Eso movería los duties
