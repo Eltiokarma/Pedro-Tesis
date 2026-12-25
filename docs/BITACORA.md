@@ -167,3 +167,11 @@ resultado · qué quedó pendiente.
   +17,3 %, H₂ −61,5 %); |Δ| ≤ 0,10·RT en los 9; la diferencia es de la
   ecuación, no de las constantes; `eos.py` sin cambio · pendiente: un H^R
   publicado calculado con PR, con página verificada.
+- 2026-12-24 · C3 (C3b adaptador del lienzo + C3c editor v3) · PR #173 · rama
+  `claude/zen-pasteur-83xy9y-c3` · `dynamic_pfd_network.py` traduce el lienzo
+  resuelto a `dynamic-network/v3` con procedencia por valor; `hydraulic`,
+  `pasteurizer` y un caso tolueno/agua arrancan en estacionario (deriva 0 K) y
+  un escalón coincide con una exponencial matricial (≤ 3,3e-6 K); 10/10
+  rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
+  lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
+  intercambiador de dos corrientes como componente distribuido (hoy agrupado).
