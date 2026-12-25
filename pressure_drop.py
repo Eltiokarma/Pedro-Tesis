@@ -243,10 +243,16 @@ def pipe_pressure_drop_compressible(mass_flow_kg_s: float,
 # Wrapper para Stream del flowsheet
 # ============================================================
 
+# Supuesto (sin fuente) para la ρ líquida de un componente sin dato en
+# thermo_db ni en data/condensed_density.json.  Siempre con aviso [W-PROP].
+RHO_SIN_DATO = 800.0
+
+
 def _density_kg_m3(composition: dict, T_K: float,
                     phase: str = "liquid",
                     P_Pa: float = 101325.0) -> Optional[float]:
-    """Densidad media ponderada por mass fraction desde thermo_db.
+    """Densidad media ponderada por mass fraction (thermo_db →
+    data/condensed_density.json; sin dato: supuesto RHO_SIN_DATO con aviso).
 
     Para mezclas líquidas: ρ_mix ≈ 1 / Σ(wᵢ / ρᵢ)  (volumes additive,
     aprox razonable para mezclas similares).
@@ -266,10 +272,10 @@ def _density_kg_m3(composition: dict, T_K: float,
         mw_avg = 0.0
         total_w = 0.0
         for c, w in composition.items():
-            co = _td.get(c)
-            if co is None or co.mw <= 0:
+            mw = _td.mw_g_mol(c, "ΔP de tubería (ρ de gas)")
+            if mw is None:
                 continue
-            mw_avg += w * co.mw
+            mw_avg += w * mw
             total_w += w
         if total_w <= 0:
             return None
@@ -278,26 +284,27 @@ def _density_kg_m3(composition: dict, T_K: float,
         R = 8.314
         P_use = P_Pa if P_Pa > 0 else 101325.0
         return P_use * mw_avg * 1e-3 / (R * T_K)
-    # Liquid: 1/ρ_mix = Σ wᵢ/ρᵢ
+    # Liquid: 1/ρ_mix = Σ wᵢ/ρᵢ  (volúmenes aditivos; para sólidos disueltos
+    # o suspendidos se usa la ρ del sólido puro).
+    # ρᵢ por thermo_db.condensed_density: thermo_db (Rackett) →
+    # data/condensed_density.json (caliza, NaCl, azúcares, sólidos lácteos,
+    # con fuente).  Sin dato en ninguna: se usa el SUPUESTO de 800 kg/m³
+    # (RHO_SIN_DATO, sin fuente) y se registra como hueco [W-PROP].  Antes
+    # se omitía en silencio lo que no estaba en thermo_db y se suponían
+    # 800 kg/m³ sin avisar para lo que estaba sin ρ.  No se omite: un
+    # componente puro sin ρ (crudo de talara) dejaría la bomba sin potencia
+    # (ver docs/MASA_MOLAR_SOLIDOS.md §5).
     inv_rho = 0.0
     total_w = 0.0
     for c, w in composition.items():
-        co = _td.get(c)
-        if co is None:
+        if not w or w <= 0:
             continue
-        # Intentar density_kg_m3 si existe
-        rho_i = None
-        for method in ("liquid_density_kg_m3", "density_kg_m3"):
-            if hasattr(co, method):
-                try:
-                    rho_i = getattr(co, method)(T_C)
-                    if rho_i:
-                        break
-                except Exception:
-                    pass
-        if rho_i is None or rho_i <= 0:
-            # Fallback: ρ del agua a 25°C para líquidos
-            rho_i = 1000.0 if c == "water" else 800.0
+        rho_i, _src = _td.condensed_density(c, T_C)
+        if rho_i is None:
+            _td.report_property_gap(
+                "ρ", c, f"ρ líquida de hidráulica: se usó el supuesto de "
+                        f"{RHO_SIN_DATO:.0f} kg/m³, sin fuente")
+            rho_i = RHO_SIN_DATO
         inv_rho += w / rho_i
         total_w += w
     if total_w <= 0 or inv_rho <= 0:
@@ -386,10 +393,10 @@ def stream_pressure_drop(stream, pipe_length_m: float = None,
             import thermo_db as _td
             mw_avg = 0.0; total_w = 0.0
             for c, w in comp.items():
-                co = _td.get(c)
-                if co is None or co.mw <= 0:
+                mw = _td.mw_g_mol(c, "ΔP compresible de tubería")
+                if mw is None:
                     continue
-                mw_avg += w * co.mw; total_w += w
+                mw_avg += w * mw; total_w += w
             mw_avg = (mw_avg / total_w) * 1e-3 if total_w > 0 else 0.029
         except ImportError:
             mw_avg = 0.029       # fallback aire (kg/mol)

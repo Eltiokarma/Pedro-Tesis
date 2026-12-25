@@ -122,7 +122,7 @@
    "flash_active": false,
    "heat_of_reaction": 0.0,
    "heat_source": "",
-   "heat_source_locked": false,
+   "heat_source_locked": true,
    "id": 3,
    "mech_sep_active": false,
    "mech_sep_efficiency": 0.95,
