@@ -566,7 +566,7 @@ que los propios documentos dejaron escritos:
     se marca «parcial» y dice cuál y qué fracción quedó fuera. S-slurry:
     M = 20,54 g/mol, Cp = 3,681 kJ/(kg·K) (el del solver); ρ y μ, parciales
     (sin dato para la caliza, 15 %). Ningún golden se mueve.
-- [x] ✅ 2026-12-25 (PR #N) **D9** Separador V-L y flash casi monofásico
+- [x] ✅ 2026-12-25 (PR #233) **D9** Separador V-L y flash casi monofásico
   (auditoría del solver 2, hallazgos 3, 8 y 11). La fase de cada salida
   del separador V-L la da su puerto (vapor → gas, líquido → liquid): la
   purga H₂/N₂ de `ammonia` a 200 bar ya no sale «líquida» (H de −63,2 a
