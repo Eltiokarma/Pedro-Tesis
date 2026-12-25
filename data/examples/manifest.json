@@ -273,6 +273,16 @@
    "archivo": "leche_gloria.json"
   },
   {
+   "clave": "lazo_vapor_lacteo",
+   "label": "Lazo de vapor de la planta láctea piloto",
+   "categoria": "Alimentaria y bioproceso",
+   "nombre": "Lazo de vapor — planta láctea piloto (A4)",
+   "capa": "100 — Alimentaria (servicios: vapor y condensado)",
+   "codigo_pfd": "PFD-VAPOR-LACTEO-001",
+   "builder": "",
+   "archivo": "lazo_vapor_lacteo.json"
+  },
+  {
    "clave": "sulfuric",
    "label": "Ácido sulfúrico (contacto, V₂O₅)",
    "categoria": "Química",
