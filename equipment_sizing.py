@@ -113,8 +113,8 @@ RHO_GAS_DEFAULT    = 20.0       # gas comprimido típico
 
 
 def _mw_avg_kg_per_mol(stream) -> float:
-    """MW promedio (kg/mol) del stream desde thermo_db, ponderada por la
-    composición.  §4.3: ya no usamos M=0.030 hardcoded.  Si la composición
+    """MW promedio (kg/mol) del stream (M por thermo_db.mw_g_mol: thermo_db
+    → components.py), ponderada por la composición.  §4.3: ya no usamos M=0.030 hardcoded.  Si la composición
     falta o thermo_db no resuelve, devuelve fallback 0.029 (aire).
     """
     comp = getattr(stream, "composition", None) or (
@@ -125,10 +125,12 @@ def _mw_avg_kg_per_mol(stream) -> float:
     mw_g = 0.0
     total = 0.0
     for c, w in comp.items():
-        co = _td.get(c)
-        if co is None or getattr(co, "mw", 0) <= 0:
+        # M por la cadena única thermo_db → components.py; sin dato se
+        # omite y queda registrado como hueco [W-PROP].
+        mw = _td.mw_g_mol(c, "dimensionamiento (M media)")
+        if mw is None:
             continue
-        mw_g += w * co.mw
+        mw_g += w * mw
         total += w
     if total <= 0:
         return 0.029
@@ -829,6 +831,12 @@ def size_boiler_steam(block, fs) -> Optional[float]:
         util_key = ep.resolve_heat_source(block, T_avg)
     except Exception:
         util_key = ""
+    if (util_key == "fuel_gas" and block.eq_type in ep.BOILER_EQ_TYPES
+            and not getattr(block, "heat_source", "")):
+        # La caldera paga combustible (autoselect → fuel_gas), pero el
+        # nivel de vapor supuesto cuando no hay corrientes sigue eligiéndose
+        # por la T media, como antes del arreglo del cobro de vapor.
+        util_key = ep.autoselect_heat_source("", Q_kW, T_avg)
     st = su.boiler_steam_state(block, fs, util_key)
     if st is None or not st["delta_h"] or st["delta_h"] <= 0:
         return None

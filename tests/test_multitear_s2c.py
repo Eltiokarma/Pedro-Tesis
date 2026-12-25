@@ -81,7 +81,15 @@ def test_s2c_activa_y_converge_con_balance_cerrado():
     assert "SEP" in rs.s2c_activated, f"S2-C no activó SEP: {rs.s2c_activated}"
     # convergencia REAL
     assert rs.converged
-    assert res.overall_status == "ok"
+    # D3.2: el vapor del flash que activa S2-C sale con el benceno ~10 %
+    # sobre su saturación (y·P 0,147 bar contra Psat Antoine 0,134 bar a
+    # 25 °C y 10 bar), y el detector phase_saturation (warning) lo marca en
+    # el vapor y sus dos destinos.  No hay otros avisos ni errores.
+    assert sorted(w.split(":")[0] for w in res.consistency_warnings) == [
+        "[phase_saturation] Purge", "[phase_saturation] Rvap",
+        "[phase_saturation] S-vap"]
+    assert res.overall_status == "warning"
+    assert not res.energy_warnings and not res.hx_warnings
     assert len(res.mass_balance_errors) == 0
     g = {s.name: s.mass_flow for s in fs.streams.values()}
     # interior >0 (no colapso)
