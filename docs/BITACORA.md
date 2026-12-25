@@ -159,5 +159,21 @@ resultado · qué quedó pendiente.
   detectado en los 5 (criterio original ×10 con `met: false` en EnergyPlus);
   sin omc el script informa «omitido» · pendiente: v2/v3, gravedad, reactor,
   ejemplo MSL con componentes y trabajo de CI con omc.
+- 2026-12-24 · C3 (C3b adaptador del lienzo + C3c editor v3) · PR #173 · rama
+  `claude/zen-pasteur-83xy9y-c3` · `dynamic_pfd_network.py` traduce el lienzo
+  resuelto a `dynamic-network/v3` con procedencia por valor; `hydraulic`,
+  `pasteurizer` y un caso tolueno/agua arrancan en estacionario (deriva 0 K) y
+  un escalón coincide con una exponencial matricial (≤ 3,3e-6 K); 10/10
+  rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
+  lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
+  intercambiador de dos corrientes como componente distribuido (hoy agrupado).
+- 2026-12-24 · C2 (avance) · PR #174 · intercambiador de dos corrientes con
+  pared dominante contra su solución continua por Laplace (Talbot/Euler):
+  3 casos (contracorriente equilibrado y desequilibrado con escalón frío,
+  cocorriente), orden L1 0,994–0,996 con N = 16–128, Richardson 64/128
+  ≤ 1,8e-5, BDF/Radau y expm ≤ 3e-6 K, energía 5e-15; gate 16/16, salida 0;
+  `dynamic_heat_exchanger.py` sin cambios · pendiente: es `analytical_limit`
+  (parámetros propios); para cerrar C2 hay que cotejar Romie 1984 u otra
+  fuente con la misma formulación y comparar con sus valores tabulados.
 - 2026-12-24 · Cobro de vapor de calderas · PR #194 · rama `claude/zealous-johnson-qqt4r9-cobro-vapor` · a las calderas ya no se les cobra el vapor que generan (boiler_ft paga fuel gas: CUT 1,01 → 0,54 M USD/año; rankine, industrial F-301 y nuclear GV-101 sin cobro de vapor, su calor ya va en opex_extras); goldens sin cambio · pendiente (Karma): hornos de proceso cobrados con vapor, torre de `cooling`, HI sobre combustible.
 - 2026-12-25 · Hornos a combustible · PR pendiente · rama `claude/zealous-johnson-qqt4r9-hornos-combustible` · todo horno de fuego directo paga fuel gas en vez de vapor (bypass, feed_effluent, haber_rec, hen, talara; talara 9,80 → 8,14 M USD/año de servicios), sin doble cobro en ethane_pfr, ethylene_crk, glass y cement, y la torre CT-101 de `cooling` ya no paga su propia agua; goldens sin cambio; además el servicio se elige por factibilidad (vapor con T_sat sobre la salida, CW solo sobre su suministro; hno3 E-501 pasa a fuel gas, leche a 4 °C a refrigeración), un cruce con el servicio se avisa en vez de dimensionarse con ΔT_lm = 40 K, y los interenfriadores de compresores se cobran y costean (ISBL de 16 ejemplos en el golden, methanol 5,21 → 6,00 M USD) · pendiente (Karma): HI ×0,40 sobre el combustible, fila de combustible de cement, η de horno, costo de la torre sola, acercamientos mínimos, cobro partido CW/refrigeración, agua helada, T de interenfriamiento.
