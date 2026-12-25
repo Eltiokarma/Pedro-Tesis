@@ -3,7 +3,7 @@
   "1": {
    "id": 1,
    "name": "TK-101",
-   "eq_type": "Storage tank - cone roof",
+   "eq_type": "Storage tank — cone roof",
    "S": 1.0,
    "n": 1,
    "x": 0,
@@ -191,7 +191,7 @@
   "12": {
    "id": 12,
    "name": "P-101",
-   "eq_type": "Pump - centrifugal",
+   "eq_type": "Pump — centrifugal",
    "S": 1.0,
    "n": 1,
    "x": 200,
@@ -335,7 +335,7 @@
    "electrolysis_current_efficiency": 1.0,
    "electrolysis_electrons_per_extent": 0.0,
    "electrolysis_voltage_V": 0.0,
-   "eq_type": "Evaporator - vertical",
+   "eq_type": "Evaporator — vertical",
    "equipo_comercial": "",
    "evaporator_active": true,
    "final_moisture": 0.02,

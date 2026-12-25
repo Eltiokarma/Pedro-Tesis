@@ -203,3 +203,4 @@ resultado · qué quedó pendiente.
   1,4e-14, conservación ≤ 9e-16); v1 de la red y del recipiente sin cambios;
   C5 cerrado · pendiente: lazo de vapor (A9), flujo crítico del vapor, flash
   en las líneas, cotejo de Åström y Bell, «swell», región 3.
+- 2026-12-25 · D12 Tipos de equipo fuera del catálogo (auditoría 3, hallazgo 7) · PR #228 · rama `claude/zealous-johnson-qqt4r9-salt-crystal-nombres` · `salt_crystal` pasa a «—» en TK-101, P-101 y EV-101 (ISBL 238 523 → 1 036 891 USD; P-101 paga electricidad en vez de vapor LP) y `ldpe`/`urea` a `Valve — control globe` (+1 413 USD de ISBL cada uno; supuesto: el único cuerpo de control del catálogo); el auditor avisa `unknown_eq_type` (warning, sugiere la raya) y una prueba barre los 66 ejemplos; goldens solo de esas tres claves, ningún estado cambia · pendiente: nada.
