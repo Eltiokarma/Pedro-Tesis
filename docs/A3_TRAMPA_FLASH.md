@@ -227,3 +227,90 @@ cierre; fracción frente a IF97 a cuatro pares de presiones; entrada bajo
 saturación; vapor sobrecalentado; entrada bifásica; dos entradas; entrada
 a menor presión; sin salida de vapor; mezcla no pura; trampa + tanque
 frente a un solo flash; idempotencia; inspector.
+
+## Propuesta (pendiente de Karma): la trampa fallada abierta saca vapor del cabezal
+
+Rama `claude/zealous-johnson-qqt4r9-trampa-cabezal`. **Propuesta para que
+Karma decida; no se adopta sin su aprobación.** Responde a la pregunta
+abierta de A3.1 en la §8 del roadmap.
+
+### Problema
+
+Hasta ahora la pérdida de Napier entra al balance solo si el flowsheet le
+manda ese vapor a la trampa: la pérdida es `min(W, vapor que llega)` y,
+si llega menos, el solver pide «declarar aguas arriba el vapor vivo». En
+planta es al revés: la trampa abierta tira vapor del cabezal y el
+cabezal lo pierde.
+
+### Qué cambia (`steam_trap.leak_demand`, `apply_leak_demand`, `propagate_leak_upstream`)
+
+Cuando la trampa está **fallada abierta**, con orificio y C declarados,
+tiene **una** entrada de **vapor** de agua pura (fase vapor) cuyo caudal
+**no fijó el usuario**, y **no** tiene salida «vapor»:
+
+1. el caudal de la entrada pasa a ser W de Napier (una demanda, como el
+   vapor de calentamiento del desaireador, `deaerator.apply_deaerator`);
+2. esa demanda se lleva aguas arriba: cruza pasos 1-entrada/1-salida
+   (válvulas, PRV, mirillas…, igual que
+   `steam_station.propagate_demand_upstream`) y, en un cabezal (bloque
+   sin modelo propio con varias salidas ya resueltas y **una** entrada
+   libre), la entrada pasa a Σsalidas − Σotras entradas;
+3. si el cabezal tiene **todas** sus entradas fijadas (el vapor que llega
+   es un dato), la fuga se descuenta de su **otra salida libre**: el
+   usuario aguas abajo recibe menos vapor.
+
+Se detiene en un caudal fijado por el usuario, en un bloque con modelo
+propio (`_has_material_producer`: caldera con purga, flash, columna,
+splitter activo…) o en una salida sin resolver. Corre en la pasada de
+masa del solver (rama de la trampa) y en `solve_steam_traps`, así que el
+lazo térmico, que repite la pasada de masa tras el solver hidráulico,
+la recalcula con la P de entrada final.
+
+Con la entrada **fijada**, **líquida** o **de dos fases**, o con salida
+«vapor» conectada, la trampa sigue exactamente como antes (pérdida
+`min(W, vapor que llega)` y aviso).
+
+### Verificación (`tests/test_trampa_cabezal.py`)
+
+Vapor saturado a 10 bar a (179,9 °C) → cabezal HDR (`Splitter — flow
+divider` sin fracciones) → usuario 4 000 kg/h fijos y pierna de drenaje →
+ST-1 fallada abierta, orificio 6 mm, C = 0,60 → retorno a 1,013 bar a
+(números elegidos).
+
+| Caso | Clase | Resultado |
+|---|---|---|
+| W de Napier a 10 bar a, 6 mm, C = 0,60 | Napier (C supuesto) | 89,0 kg/h |
+| Vapor al cabezal libre | límite analítico (masa) | 4 000 + 89,0 = 4 089,0 kg/h; entrada y descarga de la trampa 89,0 kg/h |
+| Vapor al cabezal fijo en 5 000 kg/h | límite analítico | usuario 4 911,0 kg/h |
+| Con una mirilla entre cabezal y trampa | límite analítico | 89,0 kg/h en los dos tramos |
+| Σṁ y Σ(ṁ·h) del cabezal y de la trampa | conservación | ≤ 1e-9 masa, ≤ 1e-12 energía relativa |
+| Entrada fijada por el usuario (50 kg/h) | sin cambio | pérdida 50 kg/h y aviso «declarar aguas arriba», como antes |
+| Trampa sana o sin orificio | sin cambio | sin demanda |
+| Dos solves seguidos | idempotencia | iguales a 1e-12 |
+
+Ningún ejemplo tiene trampas (son de A4/A5): **ningún golden se mueve**.
+
+### Lo que falta (queda en la §8)
+
+- Entradas de dos fases (condensado + vapor de una pierna de drenaje): la
+  demanda solo aplica a una entrada de vapor; con condensado declarado
+  aguas arriba sigue el modelo de antes. Hacerlo exige separar el
+  condensado (que no es demanda) del vapor (que sí).
+- Trampa después de un usuario (intercambiador, camisa): la fuga debería
+  pasar por el lado de vapor del equipo y subir su consumo; no se
+  propaga a través de un intercambiador (su lado se cierra hacia
+  adelante).
+- El cabezal `Splitter — flow divider` no propaga T (regla del solver: el
+  usuario declara la T de cada salida); en la prueba las T del cabezal
+  están fijadas.
+- Una demanda de varias trampas sobre el mismo cabezal funciona por la
+  misma regla (cada una fija su entrada; el cabezal suma), pero no se
+  probó en un ejemplo completo: eso es A4/A5.
+
+### Capturas
+
+`tools/capturas_trampa_cabezal.py` (Qt offscreen, mismo flowsheet con el
+vapor al cabezal libre): «antes» con el código de `main` (la pierna de
+drenaje y la trampa quedan sin caudal, el cabezal no cierra y el
+inspector no tiene evidencia) y «después» (89 kg/h tomados del cabezal):
+`docs/capturas/trampa_cabezal_{lienzo,inspector}_{antes,despues}_{claro,oscuro}.png`.

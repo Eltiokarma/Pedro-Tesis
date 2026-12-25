@@ -2,7 +2,9 @@
 
 Specified outlet temperatures and air flow are design inputs, not a Merkel
 capacity prediction. Evaporation follows the first law using the same caloric
-reference as the flowsheet. Water partial pressure must remain below saturation.
+reference as the flowsheet, including the Peng-Robinson residual enthalpy of
+the moist-air streams (D1), so the tower closes with ``block_delta_h_kW``.
+Water partial pressure must remain below saturation.
 Drift is neglected; blowdown is an explicit liquid outlet. Pure water only.
 """
 import math
@@ -33,6 +35,16 @@ def _h(comp, temperature, phase):
     if value is None or not math.isfinite(value):
         raise ValueError("enthalpy unavailable for specified stream state")
     return value
+
+
+def _residual(comp, temperature, pressure):
+    """Entalpía residual de PR del gas húmedo [kJ/kg] (D1), como en la corriente."""
+    if pressure is None:
+        return 0.0
+    real = specific_enthalpy_kJ_kg(comp, temperature, "gas", 1.0, pressure)
+    if real is None or not math.isfinite(real):
+        raise ValueError("enthalpy unavailable for specified stream state")
+    return real - _h(comp, temperature, "gas")
 
 
 def water_relative_humidity(comp, temperature, pressure):
@@ -79,7 +91,8 @@ def cooling_tower_outputs(block, inputs, outputs):
                     air_water += mass * fraction
                 else:
                     dry_air[name] = dry_air.get(name, 0.0) + mass * fraction
-            incoming_h += mass * _h(comp, stream.temperature, "gas")
+            incoming_h += mass * (_h(comp, stream.temperature, "gas")
+                                  + _residual(comp, stream.temperature, stream.pressure_bar))
         elif stream.phase == "liquid" and comp == {"water": 1.0}:
             liquid_mass += mass
             incoming_h += mass * _h(comp, stream.temperature, "liquid")
@@ -92,7 +105,26 @@ def cooling_tower_outputs(block, inputs, outputs):
     dry_h = sum(mass * _h({name: 1.0}, exhaust.temperature, "gas") for name, mass in dry_air.items())
     if h_vapor <= h_cold:
         raise ValueError("specified temperatures do not permit latent evaporation")
-    evaporated = (incoming_h - liquid_mass * h_cold - dry_h - air_water * h_vapor) / (h_vapor - h_cold)
+    # The exhaust residual (D1) depends on its humidity, i.e. on the
+    # evaporated mass: fixed-point iteration. It is a few kJ/kg against a
+    # latent heat of ~2400 kJ/kg, so it contracts in a handful of steps.
+    evaporated, exhaust_residual = 0.0, 0.0
+    for _ in range(50):
+        previous = evaporated
+        evaporated = (incoming_h - liquid_mass * h_cold - dry_h - air_water * h_vapor
+                      - exhaust_residual) / (h_vapor - h_cold)
+        if not math.isfinite(evaporated) or evaporated < 0:
+            break
+        gas = dict(dry_air)
+        gas["water"] = air_water + evaporated
+        gas_mass = sum(gas.values())
+        exhaust_residual = gas_mass * _residual(
+            {name: mass / gas_mass for name, mass in gas.items()},
+            exhaust.temperature, exhaust.pressure_bar)
+        if abs(evaporated - previous) <= 1e-13 * max(1.0, abs(evaporated)):
+            break
+    evaporated = (incoming_h - liquid_mass * h_cold - dry_h - air_water * h_vapor
+                  - exhaust_residual) / (h_vapor - h_cold)
     if not math.isfinite(evaporated) or evaporated < 0:
         raise ValueError("specified air/water states require condensation, not cooling-tower evaporation")
     fraction = block.cooling_tower_blowdown_fraction
