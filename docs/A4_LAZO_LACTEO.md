@@ -22,9 +22,9 @@ declarados (§5). No hay una planta publicada que se reproduzca número por
 número.
 
 El JSON es la fuente de verdad. `tools/a4_lazo_lacteo.py` lo genera y deja
-escrito cómo salieron sus números. Ese script calcula dos caudales con el
-propio solver: la alimentación de la caldera y el makeup (§4). Calcula
-también el caudal de humos, con un balance de combustión.
+escrito cómo salieron sus números. La alimentación de la caldera y el makeup
+no se declaran: los calcula el solver en cada corrida (§4). El script solo
+calcula el caudal de humos, con un balance de combustión.
 
 ## 1. Diagrama
 
@@ -124,10 +124,10 @@ EV-101, que va por debajo de la fila hasta el receptor.
 | S-208 retorno | 763,416 | 101,36 | 2,013 | líquido |
 | S-209 retorno al DA (80 %) | 610,733 | 101,36 | 2,013 | líquido |
 | S-210 condensado no retornado (20 %) | 152,683 | 101,36 | 2,013 | líquido |
-| S-211 makeup → P-102 → S-211b al DA | 223,977 | 15,00 | 1,013 → 3,0 | líquido |
+| S-211 makeup → P-102 → S-211b al DA (calculado) | 223,977 | 15,00 | 1,013 → 3,0 | líquido |
 | S-213 venteo del DA | 0,208 | 105,09 | 1,213 | vapor |
 | S-214 BFW | 876,023 | 105,09 | 1,213 | líquido saturado |
-| S-217 alimentación de caldera | 855,080 | 105,09 | 13,0 | líquido |
+| S-217 alimentación de caldera (calculada) | 855,080 | 105,09 | 13,0 | líquido |
 | S-218 BFW precalentada | 855,080 | 126,35 | 13,0 | líquido |
 | S-220 → S-221 humos | 841,380 | 230 → 150 | 1,05 | gas |
 | Ramales y venteos de las 4 PSV | 0 | — | — | sin descarga en operación |
@@ -190,10 +190,11 @@ makeup = purga + venteos + condensado no retornado
 | **Pérdidas** | **35,449** | **223,977** |
 | **Makeup (S-211)** | **35,450** | **223,977** |
 
-(kg/h.) El cierre es de 1e-3 kg/h y lo pide `tests/test_a4_lazo_lacteo.py`;
-los vahos de los evaporadores no cuentan, porque son agua de la leche. El
-venteo de V-202 crece casi diez veces: los evaporadores mandan 661,7 kg/h de
-condensado del LP al receptor atmosférico, y el 3,83 % revaporiza. Las PSV
+(kg/h.) El cierre es de 2e-10 kg/h; `tests/test_a4_lazo_lacteo.py` pide
+1e-6 kg/h, también con la carga de un usuario cambiada (§4). Los vahos de
+los evaporadores no cuentan, porque son agua de la leche. El venteo de V-202
+crece casi diez veces: los evaporadores mandan 661,7 kg/h de condensado del
+LP al receptor atmosférico, y el 3,83 % revaporiza. Las PSV
 no descargan: la presión de cada cabezal queda por debajo de su ajuste.
 Todos los bloques cierran masa (`max_mass_imbalance` = 0 en el golden).
 
@@ -203,21 +204,22 @@ Todos los bloques cierran masa (`max_mass_imbalance` = 0 en el golden).
 |---|---:|---|---:|
 | Caldera B-101 (duty) | 510,816 | Calor a proceso (6 usuarios) | 487,641 |
 | Economizador E-108 (humos → BFW) | 21,370 | (EV-101 241,868 + EV-102 164,800) | |
-| Bombas del lazo P-101, P-201 y P-102 | 0,518 | Purga | 8,010 |
+| Bombas del lazo P-101, P-201 y P-102 | 0,508 | Purga | 8,010 |
 | | | Condensado no retornado | 13,549 |
 | | | Venteo de V-202 | 20,231 |
 | | | Venteo del DA | 0,149 |
 | | | − makeup a 15 °C (H < 0 respecto de 25 °C) | 2,605 |
-| **Total** | **532,704** | **Total** | **532,185** |
+| **Total** | **532,694** | **Total** | **532,185** |
 
 Antes de los evaporadores (4 usuarios): caldera 83,820 + economizador 3,502
 + bombas 0,085 = 87,407 kW de entrada y 87,322 kW de salida.
 
 Las entalpías son las del solver (referencia 25 °C; vapor de agua pura por
-IF97). La diferencia de 0,519 kW es el trabajo de las bombas del lazo. Ese
+IF97). La diferencia de 0,509 kW es el trabajo de las bombas del lazo. Ese
 trabajo no sube la entalpía del líquido, porque el modelo de líquido es de
 Cp y no tiene término de presión (A2.3, pendiente). Es el
-`max_energy_imbalance` = 0,474 kW del golden, en P-101 (antes 0,080). Las
+`max_energy_imbalance` = 0,465 kW del golden, en P-101 (antes 0,080; 0,474
+con los caudales declarados del PR #196, §4). Las
 bombas de proceso (P-301, P-302, P-304 y P-307, 0,086 kW, y P-305, 0,034
 kW) quedan del lado del producto y no entran a esta tabla. Cada bloque que
 no es bomba cierra H_sal − H_ent − duty dentro de 0,1 kW; en las bombas la
@@ -230,26 +232,116 @@ cota superior: no se modelan las pérdidas por la envolvente (§5). Este duty
 lo calcula la caldera. Si A2.6 lo mueve, el script recalcula el caudal de
 humos. Los tests no fijan el duty, solo exigen que cierre el balance.
 
-### Por qué se declaran dos caudales
+### Alimentación y makeup automáticos
 
-El solver estacionario no tiene los dos controles que cierran un sistema de
-vapor real. El control de presión de la caldera fija su producción a lo que
-pide el cabezal, y el control de nivel del desaireador repone lo que se
-pierde. Por eso el ejemplo declara la alimentación de la caldera (S-217,
-855,079603 kg/h; antes 140,302518) y el makeup (S-211, 223,976915 kg/h;
-antes 35,449699). El script los calcula con Broyden sobre dos residuos,
-resolviendo el flowsheet entero en cada paso:
+Un sistema de vapor real lo cierran dos controles. El de presión de la
+caldera ajusta la producción a lo que pide el cabezal. El de nivel del
+desaireador repone el agua que se pierde. El solver estacionario no tiene
+controladores, así que hace lo mismo con dos balances. Hasta el PR #193 el
+ejemplo declaraba los dos caudales (S-217, 140,302518 kg/h, y S-211,
+35,449699 kg/h) y el script los ajustaba con Broyden; con los evaporadores
+(PR #196) el script los recalculó a 855,079603 y 223,976915 kg/h. Si cambiaba un
+usuario, el ejemplo salía en `error` hasta volver a correr el script. Ahora
+el ejemplo no declara ninguno de los dos.
 
-1. Cabezal LP: S-109 = vapor a E-101 + vapor a E-104 + vapor a EV-101 +
-   vapor a EV-102 + vapor al DA.
-2. BFW: S-214 = agua que pide el DSH + alimentación.
+**Mecanismo** (`deaerator.solve_auto_makeup`, con
+`steam_station.steam_demand`). Corre en el lazo térmico final y en el de
+operaciones unitarias, justo antes del desaireador. Se activa para cada
+desaireador activo que cumple tres condiciones: su makeup no tiene caudal
+fijado por el usuario (ni él ni lo que tiene aguas arriba por bloques de
+paso), su vapor de calentamiento tampoco, y su BFW tiene una demanda
+conocida aguas abajo.
 
-Los dos residuos quedan en 1e-7 kg/h con los valores redondeados a 6
-decimales. Si alguien cambia un usuario, tiene que volver a correr
-`python tools/a4_lazo_lacteo.py`. Si no, el ejemplo sale en `error` por
-desbalance de masa. Ese error es a propósito: no se tapa. Pregunta en la §8
-del ROADMAP. (Otro frente trabaja en que el solver calcule estos dos
-caudales solo; este PR no toca esa lógica y volvió a correr el script.)
+1. **BFW = lo que pide aguas abajo.** `steam_demand` recorre el lazo desde
+   el BFW hasta llegar a lo que fija su propio caudal: el vapor de cada
+   usuario (dimensionado por entalpía), el vapor del desaireador, el agua
+   del desobrecalentador y los caudales que fijó el usuario (aquí los
+   ramales de las PSV, en 0). En cada bloque aplica su balance de masa
+   hacia atrás:
+   - divisor pasivo: entrada = Σ salidas;
+   - mezclador: la entrada buscada = salida − las demás (el revaporizado
+     de V-201 lo fija el tanque flash);
+   - desobrecalentador: vapor = salida / (1 + r), con r = agua/vapor de su
+     balance de entalpía;
+   - caldera con purga: alimentación = vapor / (1 − f), con f = 5 %
+     declarado;
+   - economizador: el mismo lado del agua;
+   - bloque de 1 entrada y 1 salida (bombas, PRV): el mismo caudal.
+
+   Escribe el caudal en cada corriente del camino que no esté fijada. Así
+   la alimentación de la caldera es el vapor de los usuarios, más el del
+   desaireador, más el agua del DSH, menos el revaporizado, más la purga.
+2. **Makeup por balance del desaireador.** Con el BFW B conocido, el
+   makeup M pasa a ser la segunda incógnita del desaireador, junto con el
+   vapor S. Son las mismas dos ecuaciones de A3.3 (R = retorno):
+
+       R + M + (1 − f)·S = B
+       R·h_R + M·h_M + S·h_s = B·h_f + f·S·h_g
+
+   De ahí salen S y M en forma cerrada (`deaerator.makeup_balance`). Como
+   el agua del lazo se conserva, M = purga + venteos + condensado no
+   retornado.
+3. **Se repite hasta que no cambia.** El vapor del desaireador es parte de
+   lo que pide el cabezal LP. Cada vuelta reduce el error unas 25 veces, y
+   el lazo cierra en pocas vueltas a 1e-10 t/año.
+
+El lazo sigue fuera de Wegstein (§6.3). Lo cierra esta propagación, y los
+chequeos de balance de siempre lo verifican.
+
+La auditoría de grados de libertad (`dof_audit.py`, el «sudoku» del
+inspector) sabe lo mismo. En un desaireador activo, el venteo queda
+determinado por el vapor, porque es una fracción declarada. Y si el BFW
+está en un lazo cerrado (un SCC) y el usuario no fijó el makeup, el makeup
+queda determinado por el balance. Sin esa regla el ejemplo figuraba con 2
+grados de libertad libres (`tests/test_dof_audit_sudoku.py`).
+
+**Qué se respeta.** Un caudal fijado por el usuario no se sobreescribe:
+
+- si el usuario fija el makeup (o el vapor del desaireador), el
+  desaireador vuelve a su modelo de A3.3 y nada se calcula por demanda;
+- si fija la alimentación de la caldera, la demanda la toma tal cual y el
+  makeup sigue saliendo del balance.
+
+Si el BFW no tiene una demanda conocida (por ejemplo, va a un producto
+final), o si el balance no da un makeup positivo, no se toca nada. En el
+segundo caso hay un aviso: sobra vapor, o el retorno cubre todo el BFW.
+Ningún otro ejemplo tiene un desaireador, así que ninguno cambia (gate
+66/66).
+
+**Comparación con el caudal declarado.** Con los evaporadores, la
+alimentación y el makeup calculados (855,079603 y 223,976915 kg/h) difieren
+de los que declaraba el PR #196 en menos de 2e-7 kg/h (1e-9 relativo). En
+el golden se mueven `hash_mass_flow`, `sum_abs_mass_flow` (−1,1e-5 t/año),
+`max_energy_imbalance` y `sum_duty` (−0,0093 kW), por el duty de las bombas
+P-101 (0,4736 → 0,4654 kW) y P-102 (0,0164 → 0,0153 kW). Ese duty lo fija
+el solver hidráulico, que corre antes del lazo térmico. Con el caudal
+declarado, las bombas ya tenían el caudal final en ese momento; ahora tienen
+el de la pasada anterior. (En el lazo sin evaporadores el corrimiento era
+de +2,0e-4 y +2,7e-5 kW.) Queda pendiente (§7).
+
+**Cambio de carga** (sin volver a correr ningún script; ningún error ni
+advertencia nueva, agua cerrada a 2e-10 kg/h; todos salen `warning` solo
+por el aviso de fase que el lazo hereda de `leche_gloria`, §8):
+
+| Caso | Vapor del usuario (kg/h) | Alimentación (kg/h) | Makeup (kg/h) | Duty de B-101 (kW) |
+|---|---:|---:|---:|---:|
+| Base | — | 855,080 | 223,977 | 510,82 |
+| E-102 × 1,5 | 7,306 → 10,960 | 858,766 | 224,848 | 513,11 |
+| E-102 × 0,5 | 7,306 → 3,653 | 851,394 | 223,106 | 508,52 |
+| E-101 × 1,5 | 71,991 → 107,99 | 893,962 | 234,232 | 535,02 |
+| E-107 × 2 | 51,229 → 102,46 | 903,386 | 235,365 | 540,88 |
+| E-107 × 0,5 | 51,229 → 25,614 | 830,927 | 218,283 | 495,78 |
+
+Sin los evaporadores (PR #198 sobre el lazo de 4 usuarios) la base era
+140,303 / 35,450 kg/h y E-102 × 1,5 daba 143,988 / 36,320 kg/h: el
+incremento por el cambio de carga (+3,686 y +0,871 kg/h) es el mismo con y
+sin evaporadores, porque el vapor que pide E-102 no depende de ellos.
+
+Con los caudales declarados, E-102 × 1,5 salía en `error`: DSH-101 y SP-103 quedaban
+desbalanceados un 3–4 %. El caudal de humos sigue declarado: si cambia la
+carga, el economizador recupera otra cantidad de calor con el mismo caudal
+de humos. Para que el balance de combustión vuelva a cuadrar hay que correr
+`python tools/a4_lazo_lacteo.py` (§7).
 
 ## 5. Supuestos y fuentes
 
@@ -294,8 +386,8 @@ tlv.com ni iapws.org. Lo que se cita del U.S. DOE o de Spirax Sarco se cita
 
 ## 6. Ajustes del solver que trajo A4
 
-Los tres primeros llevan test en `tests/test_a4_lazo_lacteo.py` y el cuarto
-en `tests/test_a4_evaporador.py`. Ningún golden existente se movió (gate
+Los tres primeros y el quinto llevan test en `tests/test_a4_lazo_lacteo.py`
+y el cuarto en `tests/test_a4_evaporador.py`. Ningún golden existente se movió (gate
 66/66), salvo el de este ejemplo cuando entraron los evaporadores.
 
 1. **Mirilla.** Faltaba el paso directo en energía (`_solve_energy_iteration`).
@@ -321,7 +413,6 @@ en `tests/test_a4_evaporador.py`. Ningún golden existente se movió (gate
    solo agua pura en sus corrientes internas. Si al final queda una
    corriente sin resolver o un bloque sin cerrar, lo reportan los chequeos
    de siempre.
-
 4. **Ramal de cabezal pasivo** (PR #196, §9). SP-105 reparte
    el LP entre los dos evaporadores y la PSV-103. Sus salidas son todas
    demandas por entalpía o caudales fijados, y su entrada quedaba con el
@@ -331,9 +422,24 @@ en `tests/test_a4_evaporador.py`. Ningún golden existente se movió (gate
    aguas arriba por bloques 1-1, la propaga también por un divisor pasivo
    (no `splitter_active`) cuyas salidas son todas demandas o fijadas: la
    entrada es la suma. Ningún otro golden se movió.
+5. **Alimentación y makeup automáticos** (PR #198, A4.1). La
+   caldera toma su alimentación de la demanda de vapor y el desaireador
+   fija el makeup por balance (§4). Lleva nueve casos de test en el mismo
+   archivo, entre ellos el cambio de carga.
 
 ## 7. Qué no entra
 
+- **El caudal de humos** sigue declarado. Lo calcula
+  `tools/a4_lazo_lacteo.py` con el duty de la caldera, y si cambia la carga
+  hay que volver a correr el script para que cuadre la combustión. El
+  script, corrido hoy, escribe además unos campos nuevos del modelo con su
+  valor por defecto (`econ_*`). No se volvió a escribir el JSON para no
+  mover nada ajeno.
+- **El duty de las bombas** lo fija el solver hidráulico antes del lazo
+  térmico, con el caudal de esa pasada. En P-101 y P-102 queda desfasado
+  (con los evaporadores, 0,4654 y 0,0153 kW contra 0,4736 y 0,0164 kW con
+  el caudal final). Corregirlo mueve el golden más allá de la tolerancia:
+  es otro PR.
 - **El doble efecto.** Cada evaporador toma vapor vivo del LP; los vahos de
   EV-101 no calientan EV-102 (§2, §9).
 - **La trampa fallada abierta** no se modela en el caso base. Otro frente
@@ -354,7 +460,10 @@ en `tests/test_a4_evaporador.py`. Ningún golden existente se movió (gate
 
 ## 8. Pruebas
 
-- `tests/test_a4_lazo_lacteo.py`, 9 tests:
+- `tests/test_a4_lazo_lacteo.py`, 18 tests (los 9 de A4 y 9 de
+  alimentación y makeup automáticos: caudales iguales a los declarados,
+  cambio de carga en E-102, E-101 y E-107, caudales fijados por el usuario,
+  demanda desconocida e inspector):
   - estado `ok`, sin avisos y con 0 advertencias en el informe, salvo el
     aviso de fase de «S-concentrado intermedio» que el lazo hereda de
     `leche_gloria` con las masas molares de los sólidos (PR #195): con él
@@ -378,6 +487,12 @@ en `tests/test_a4_evaporador.py`. Ningún golden existente se movió (gate
   `tools/capturas_a4.py`. La pantalla offscreen mide 800×600, así que el
   lienzo se toma del mismo `QGraphicsView`, suelto, a 2000×1250. Son del
   PR #193, sin evaporadores; las de los evaporadores son las de la §9.
+- Capturas de alimentación y makeup automáticos:
+  `docs/capturas/a4_auto_inspector_{desaireador,caldera}_{antes,despues}_{claro,oscuro}.png`,
+  tomadas con `tools/capturas_a4_auto.py`. En el diagnóstico del
+  desaireador hay una tarjeta nueva, «Makeup», con el caudal y la nota «por
+  balance · control de nivel». En la caldera, el vapor dice «pedido aguas
+  abajo».
 
 ## 9. Evaporadores en el lazo
 

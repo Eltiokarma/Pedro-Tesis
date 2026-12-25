@@ -11,16 +11,14 @@ economizador → caldera.  PSV en la caldera, aguas abajo de cada PRV y en el
 tanque flash presurizado.  Cada número está en docs/A4_LAZO_LACTEO.md con
 su fuente o como supuesto.
 
-Por qué este script existe: el solver estacionario no tiene los dos lazos
-de control que cierran un sistema de vapor real (la caldera produce lo que
-pide el cabezal; el control de nivel del desaireador repone lo que se
-pierde).  El ejemplo declara entonces dos caudales —la alimentación de la
-caldera y el makeup— y este script los calcula con el propio solver
-(Broyden sobre dos residuos: el balance del cabezal LP y el del divisor de
-BFW) hasta que todos los bloques cierran.  El caudal de gases de combustión
-sale de un balance de combustión del gas natural (ver el doc) y se itera
-con el duty de la caldera.  El JSON resultante es la fuente de verdad del
-ejemplo; este script solo documenta cómo se obtuvieron sus números.
+La alimentación de la caldera y el makeup ya no se declaran: el solver
+los calcula solo (A4, makeup y alimentación automáticos): la alimentación
+sale de la demanda de vapor aguas abajo y el makeup del balance del
+desaireador (control de nivel).  Ver docs/A4_LAZO_LACTEO.md §4.  Lo único
+que este script sigue calculando es el caudal de gases de combustión: sale
+de un balance de combustión del gas natural (ver el doc) y se itera con el
+duty de la caldera.  El JSON resultante es la fuente de verdad del ejemplo;
+este script solo documenta cómo se obtuvieron sus números.
 
 USO:
     python tools/a4_lazo_lacteo.py           # escribe el JSON
@@ -159,7 +157,7 @@ def flue_gas():
             tot / 16.0425, y_h2o)
 
 
-def build(feed_kgh, makeup_kgh, gas_kgh):
+def build(gas_kgh):
     fs = Flowsheet()
     nid = [1]
     gas_comp, _, y_h2o = flue_gas()
@@ -404,8 +402,8 @@ def build(feed_kgh, makeup_kgh, gas_kgh):
     # ── desaireador, BFW y caldera ──
     p_mk = blk("P-102", "Pump — centrifugal")
     st("S-211 makeup", None, "", p_mk, "succion",
-       **liquido(T_MAKEUP, mass_flow=makeup_kgh * KGH, mass_flow_locked=True,
-                 composition_locked=True, role="feed", **fija_p(P_TANQUE)))
+       **liquido(T_MAKEUP, composition_locked=True, role="feed",
+                 **fija_p(P_TANQUE)))   # caudal: balance del DA (solver)
     st("S-211b makeup al DA", p_mk, "descarga", da, "makeup",
        **liquido(**fija_p(P_MAKEUP)))
     st("S-212 vapor al DA", lp, "producto_4", da, "vapor_calentamiento",
@@ -417,7 +415,7 @@ def build(feed_kgh, makeup_kgh, gas_kgh):
     st("S-216 agua al DSH", sp_bfw, "producto_1", dsh, "agua_in",
        **liquido(T_DA))
     st("S-217 alimentación caldera", sp_bfw, "producto_2", eco, "tube_in",
-       **liquido(T_DA, mass_flow=feed_kgh * KGH, mass_flow_locked=True))
+       **liquido(T_DA))       # caudal: demanda de vapor (solver)
     st("S-218 BFW precalentada", eco, "tube_out", caldera, "agua_in",
        **agua())
     st("S-219 purga", caldera, "blowdown", None, "", **agua(role="waste"))
@@ -567,17 +565,14 @@ def _by_name(fs):
 
 
 def residuos(fs):
+    """Cierres que antes se resolvían aquí con Broyden y ahora cierra el
+    solver: el cabezal LP y el BFW (kg/h; ≈ 0)."""
     S = _by_name(fs)
 
     def m(n):
         return S[n].mass_flow / KGH
-    import steam_station as ss
-    dsh = next(b for b in fs.blocks.values() if b.name == "DSH-101")
-    agua_dsh = ss.dsh_state(dsh, fs)["m_req_kgh"]
-    # BFW que entrega el desaireador = agua que pide el desobrecalentador +
-    # alimentación de la caldera (no se lee S-216: cerca de la solución el
-    # divisor la re-deriva como remanente).
-    r_bfw = m("S-214 BFW") - agua_dsh - m("S-217 alimentación caldera")
+    r_bfw = m("S-214 BFW") - m("S-216 agua al DSH") \
+        - m("S-217 alimentación caldera")
     r_lp = m("S-109 cabezal LP") - (m("S-vapor E-101") + m("S-vapor E-104")
                                     + m("S-vapor EV-101")
                                     + m("S-vapor EV-102")
@@ -604,61 +599,43 @@ def gas_requerido(fs):
     return m_f * gas_por_kg * 3600.0, m_f * 3600.0, q_agua, q_eco
 
 
-def resolver(x0=(140.3, 35.45), gas0=200.0, verbose=True):
-    import numpy as np
+def resolver(gas0=200.0, verbose=True):
+    """Itera el caudal de humos con el duty de la caldera.  La alimentación
+    y el makeup los calcula el solver en cada corrida."""
     import flowsheet_solver as F
-
-    def run(x, gas):
-        fs = build(x[0], x[1], gas)
-        res = F.solve(fs)
-        return np.array(residuos(fs)), fs, res
-
-    x = np.array(x0, dtype=float)
     gas = gas0
-    for vuelta in range(6):
-        f, fs, res = run(x, gas)
-        J = np.zeros((2, 2))
-        for i in range(2):
-            d = np.zeros(2)
-            d[i] = 0.25
-            fi, _, _ = run(x + d, gas)
-            J[:, i] = (fi - f) / 0.25
-        for _ in range(10):
-            if np.max(np.abs(f)) < 1e-9:
-                break
-            dx = np.linalg.solve(J, -f)
-            xn = x + dx
-            fn, fs, res = run(xn, gas)
-            J += np.outer((fn - f) - J @ dx, dx) / (dx @ dx)
-            x, f = xn, fn
+    for vuelta in range(20):
+        fs = build(gas)
+        res = F.solve(fs)
         gas_n, m_f, q_agua, q_eco = gas_requerido(fs)
         if verbose:
-            print(f"vuelta {vuelta}: F={x[0]:.6f} M={x[1]:.6f} kg/h, "
-                  f"gas={gas:.4f}→{gas_n:.4f} kg/h, residuos={f}, "
-                  f"{res.overall_status}")
-        if abs(gas_n - gas) < 1e-6:
+            print(f"vuelta {vuelta}: gas={gas:.6f}→{gas_n:.6f} kg/h, "
+                  f"residuos={residuos(fs)}, {res.overall_status}")
+        if abs(gas_n - gas) < 1e-7:
             break
         gas = gas_n
-    return x, gas, fs, res
+    return gas, fs, res
 
 
 def main(write=True):
-    x, gas, fs, res = resolver()
-    # Redondeo de los valores declarados (el cierre se verifica después).
-    feed, makeup, gas = round(x[0], 6), round(x[1], 6), round(gas, 6)
-    fs = build(feed, makeup, gas)
+    gas, fs, res = resolver()
+    gas = round(gas, 6)
+    fs = build(gas)
     import flowsheet_solver as F
     res = F.solve(fs)
+    S = _by_name(fs)
     print("estado:", res.overall_status, "residuos:", residuos(fs))
+    print(f"alimentación {S['S-217 alimentación caldera'].mass_flow / KGH:.6f}"
+          f" kg/h, makeup {S['S-211 makeup'].mass_flow / KGH:.6f} kg/h "
+          f"(calculados por el solver)")
     if (res.overall_status == "error" or res.mass_balance_errors
             or res.energy_balance_errors):
-        # Los dos residuos no cubren todos los cabezales: si otro bloque no
-        # cierra, no se escribe un ejemplo roto.  Un `warning` no lo impide:
-        # desde el PR #195 el lazo hereda de leche_gloria el aviso de fase
-        # de S-concentrado intermedio (docs/A4_LAZO_LACTEO.md).
+        # Un `warning` no impide escribir: desde el PR #195 el lazo hereda
+        # de leche_gloria el aviso de fase de S-concentrado intermedio
+        # (docs/A4_LAZO_LACTEO.md).
         raise SystemExit(f"el lazo no cierra: {res.mass_balance_errors}")
     if write:
-        fs2 = layout(build(feed, makeup, gas))   # sin resolver
+        fs2 = layout(build(gas))   # sin resolver
         with open(OUT, "w", encoding="utf-8", newline="\n") as f:
             json.dump(fs2.to_dict(), f, ensure_ascii=False, indent=1,
                       sort_keys=True)

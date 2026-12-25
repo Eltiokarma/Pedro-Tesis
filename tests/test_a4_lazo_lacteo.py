@@ -229,3 +229,167 @@ def test_desaireador_en_scc_con_otro_componente_no_se_exime():
     s = next(s for s in fs.streams.values() if s.name == "S-214 BFW")
     s.composition = {"water": 0.99, "sodium chloride": 0.01}
     assert not fsv._is_steam_demand_scc(ids, fs)
+
+
+# ── Makeup y alimentación automáticos (A4, sin caudales declarados) ──────
+def _resolver_lazo(mutar=None):
+    import examples_registry as reg
+    import flowsheet_solver as fsv
+    fs = reg.load_example("lazo_vapor_lacteo")
+    S = {s.name: s for s in fs.streams.values()}
+    B = {b.name: b for b in fs.blocks.values()}
+    if mutar is not None:
+        mutar(fs, S, B)
+    res = fsv.solve(fs)
+    return fs, res, S, B
+
+
+def _perdidas_kgh(fs):
+    """Purga, venteos y condensado no retornado; los vahos de los
+    evaporadores son agua de la leche, no del lazo."""
+    return sum(_kgh(s) for s in fs.streams.values()
+               if s.dst == 0 and s.src in fs.blocks
+               and (s.composition or {}).get("water", 0) == 1.0
+               and fs.blocks[s.src].eq_type != "Evaporator — vertical")
+
+
+def _residuos(S):
+    """Cabezal LP y divisor de BFW (los dos cierres que antes resolvía
+    tools/a4_lazo_lacteo.py con Broyden), en kg/h."""
+    r_lp = _kgh(S["S-109 cabezal LP"]) - (
+        _kgh(S["S-vapor E-101"]) + _kgh(S["S-vapor E-104"])
+        + _kgh(S["S-vapor EV-101"]) + _kgh(S["S-vapor EV-102"])
+        + _kgh(S["S-212 vapor al DA"]))
+    r_bfw = _kgh(S["S-214 BFW"]) - _kgh(S["S-216 agua al DSH"]) \
+        - _kgh(S["S-217 alimentación caldera"])
+    return r_lp, r_bfw
+
+
+def test_alimentacion_y_makeup_no_declarados_salen_del_solver(lazo):
+    """El ejemplo ya no declara la alimentación ni el makeup: el solver da
+    los mismos caudales que el script calculaba con Broyden (con los
+    evaporadores, PR #196: 855,079603 y 223,976915 kg/h)."""
+    fs, res, S, B = lazo
+    mk, feed = S["S-211 makeup"], S["S-217 alimentación caldera"]
+    assert not mk.mass_flow_locked and not feed.mass_flow_locked
+    assert _kgh(feed) == pytest.approx(855.079603, abs=1e-5)
+    assert _kgh(mk) == pytest.approx(223.976915, abs=1e-5)
+    # Alimentación = vapor / (1 − purga); purga = 5 % de la alimentación.
+    assert _kgh(S["S-219 purga"]) == pytest.approx(0.05 * _kgh(feed))
+    assert _kgh(S["S-101 vapor caldera"]) == pytest.approx(0.95 * _kgh(feed))
+    assert _kgh(mk) == pytest.approx(_perdidas_kgh(fs), abs=1e-6)
+    for r in _residuos(S):
+        assert abs(r) < 1e-6
+    auto = B["DA-101"]._da_makeup_auto
+    assert auto["activo"] and auto["M_kgh"] == pytest.approx(_kgh(mk))
+    assert any("makeup por balance" in m for m in
+               __import__("deaerator").solve_deaerators(fs))
+
+
+@pytest.mark.parametrize("usuario,factor", [("E-102", 1.5), ("E-101", 1.5),
+                                            ("E-107", 0.5)])
+def test_cambio_de_carga_sin_recorrer_el_script(usuario, factor):
+    """Cambiar la carga de un usuario: el ejemplo sigue igual (`ok`, o
+    `warning` solo por el aviso heredado de #195), con makeup y
+    alimentación nuevos y el balance de agua cerrado, sin re-correr
+    tools/a4_lazo_lacteo.py.  Antes salía en `error` por desbalance."""
+    def mutar(fs, S, B):
+        bomba = next(s.src for s in fs.streams.values()
+                     if s.dst == B[usuario].id and s.dst_port == "tube_in")
+        feed = next(s for s in fs.streams.values() if s.dst == bomba)
+        feed.mass_flow *= factor
+
+    _, _, S0, _ = _resolver_lazo()
+    fs, res, S, B = _resolver_lazo(mutar)
+    assert not res.mass_balance_errors and not res.energy_balance_errors
+    assert not res.unresolved_streams
+    _solo_aviso_heredado(res)
+    signo = 1 if factor > 1 else -1
+    for n in ("S-211 makeup", "S-217 alimentación caldera",
+              "S-101 vapor caldera", f"S-vapor {usuario}"):
+        assert signo * (_kgh(S[n]) - _kgh(S0[n])) > 1e-3, n
+    assert _kgh(S["S-211 makeup"]) == pytest.approx(_perdidas_kgh(fs),
+                                                    abs=1e-6)
+    for r in _residuos(S):
+        assert abs(r) < 1e-6
+    for blk in fs.blocks.values():   # masa por bloque
+        ins = sum(s.mass_flow for s in fs.streams.values() if s.dst == blk.id)
+        outs = sum(s.mass_flow for s in fs.streams.values()
+                   if s.src == blk.id)
+        if ins and outs:
+            assert abs(ins - outs) < 1e-6 * max(ins, 1.0), blk.name
+
+
+def test_makeup_fijado_por_el_usuario_se_respeta():
+    """Con el makeup fijado, el desaireador vuelve a su modelo de siempre y
+    el solver no lo sobreescribe."""
+    def mutar(fs, S, B):
+        S["S-211 makeup"].mass_flow = 40.0 * KGH
+        S["S-211 makeup"].mass_flow_locked = True
+
+    fs, res, S, B = _resolver_lazo(mutar)
+    assert _kgh(S["S-211 makeup"]) == pytest.approx(40.0)
+    assert B["DA-101"]._da_makeup_auto is None
+
+
+def test_alimentacion_fijada_por_el_usuario_se_respeta():
+    """Con la alimentación fijada en el valor que antes declaraba el
+    ejemplo (PR #196), el makeup sigue saliendo del balance y todo cierra
+    igual."""
+    def mutar(fs, S, B):
+        S["S-217 alimentación caldera"].mass_flow = 855.079603 * KGH
+        S["S-217 alimentación caldera"].mass_flow_locked = True
+
+    fs, res, S, B = _resolver_lazo(mutar)
+    assert _kgh(S["S-217 alimentación caldera"]) == pytest.approx(855.079603)
+    _solo_aviso_heredado(res)
+    assert _kgh(S["S-211 makeup"]) == pytest.approx(223.976915, abs=1e-5)
+
+
+def test_demanda_desconocida_no_toca_nada():
+    """Si el BFW va a un producto final, la demanda no se conoce
+    (``steam_demand`` = None) y el desaireador no calcula el makeup."""
+    import steam_station as ss
+    from flowsheet_model import Block, Flowsheet, Stream
+    fs = Flowsheet()
+    fs.blocks = {1: Block(id=1, name="DA", eq_type="Deaerator — tray",
+                          S=1.0, da_pressure_bar=1.213)}
+    w = {"water": 1.0}
+    fs.streams = {
+        2: Stream(id=2, name="bfw", src=1, dst=0, src_port="salida",
+                  composition=dict(w), role="product"),
+    }
+    assert ss.steam_demand(fs, fs.streams[2]) is None
+
+
+def test_inspector_muestra_makeup_y_alimentacion_calculados(lazo):
+    """El inspector dice de dónde salen: makeup por balance en el
+    desaireador y vapor pedido aguas abajo en la caldera."""
+    import deaerator as da
+    import inspector_evidence as ev
+    fs, res, S, B = lazo
+    mm = da.makeup_mode(B["DA-101"], fs)
+    assert mm["modo"] == "balance"
+    assert B["B-101"].id in mm["bloques"]
+    assert da.feed_by_demand(B["B-101"], fs)
+    met = {m["key"]: m for m in
+           ev.deaerator_metrics(B["DA-101"], fs)["metrics"]}
+    assert met["M"]["value"] == f"{_kgh(S['S-211 makeup']):,.1f}"
+    assert "balance" in met["M"]["sub"]
+    assert "Makeup:" in ev.deaerator_text(B["DA-101"], fs)
+    met_b = {m["key"]: m for m in
+             ev.boiler_blowdown_metrics(B["B-101"], fs)["metrics"]}
+    assert met_b["vap"]["sub"] == "pedido aguas abajo"
+    assert "por demanda de vapor" in ev.boiler_blowdown_text(B["B-101"], fs)
+
+
+def test_inspector_makeup_fijado():
+    import deaerator as da
+
+    def mutar(fs, S, B):
+        S["S-211 makeup"].mass_flow = 40.0 * KGH
+        S["S-211 makeup"].mass_flow_locked = True
+
+    fs, res, S, B = _resolver_lazo(mutar)
+    assert da.makeup_mode(B["DA-101"], fs)["modo"] == "fijado"
+    assert not da.feed_by_demand(B["B-101"], fs)
