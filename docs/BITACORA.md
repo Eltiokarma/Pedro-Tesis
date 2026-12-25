@@ -167,3 +167,10 @@ resultado · qué quedó pendiente.
   rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
   lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
   intercambiador de dos corrientes como componente distribuido (hoy agrupado).
+- 2026-12-25 · D5 Auditoría de los 66 ejemplos (documento) · PR #N · rama
+  `claude/keen-keller-9sos5i-ejemplos` · seis documentos por grupo y un
+  resumen; 129 hallazgos reproducidos (34 altos) y 54 sin confirmar; los 129
+  fragmentos se volvieron a correr en un checkout limpio de `eda2553` (128
+  idénticos, 1 difiere en el orden de un diccionario); ningún código ni
+  ejemplo cambió · pendiente: Karma decide qué pasa a tareas; verificar con
+  Turton el factor de presión de los hornos.

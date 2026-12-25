@@ -533,6 +533,12 @@ que los propios documentos dejaron escritos:
     M = 20,54 g/mol, Cp = 3,681 kJ/(kg·K) (el del solver); ρ y μ, parciales
     (sin dato para la caliza, 15 %). Ningún golden se mueve.
 
+- [x] ✅ 2026-12-25 (PR #N) **D5** Auditoría de los 66 ejemplos (documento):
+  balances, fases, T, P, servicios y costos. 129 hallazgos reproducidos (34
+  altos, 66 medios, 29 bajos) y 54 sin confirmar, con doce causas compartidas.
+  No corrige nada; qué hallazgos pasan a tareas lo decide Karma. Ver
+  `docs/AUDITORIA_EJEMPLOS_2026-12.md`.
+
 ## 7. Visión (no es plan todavía)
 
 `docs/CONCEPTO_FICHA_SIMULABLE.md`: la ficha del fabricante como bloque
