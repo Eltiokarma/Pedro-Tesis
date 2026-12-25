@@ -444,7 +444,13 @@ que los propios documentos dejaron escritos:
   `utility_reservoir_temperature_K`), con verdad sintética por exponencial
   matricial independiente. Diseño del ensayo revisado tras ver resultados y
   documentado (regla σ prevista ≤ umbral/3; casos informativos 15 W/K y
-  arranque 0,7). Falta: el diálogo Qt sigue bloqueando v3.
+  arranque 0,7). El diálogo Qt que seguía bloqueando v3 se resolvió en C1b.
+  - [x] ✅ 2026-12-25 C1b El diálogo Qt de calibración y el piloto aceptan
+    `dynamic-tank/v3`: demostración v3, alcance del circuito en la vista del
+    estudio, etiquetas en español y rechazos propios de v3 explicados con el
+    detalle técnico original; ajuste real en el hilo del diálogo
+    (40,12 W/K; 0,9015) y caso v3 exportado. Gate de calibración idéntico.
+    Capturas `docs/capturas/C1b_*` (PR #209).
 - [ ] C2 Cerrar el hito del intercambiador: reproducir **un caso publicado
   completo** (mismas ecuaciones, propiedades, inicialización y
   perturbaciones), no una adaptación.
@@ -518,10 +524,23 @@ que los propios documentos dejaron escritos:
   3,7e-5 K nominal y 1,2e-7 K con tolerancias estrictas
   (`docs/COMPARACION_OPENMODELICA.md`). Falta: v2/v3, gravedad, reactor y el
   ejemplo MSL con componentes de biblioteca. PR #172.
-- [ ] C7 Revisión independiente del código transitorio
-  (`docs/REVISION_TRANSITORIO_C7.md`): leer el código sin fiarse de docs ni
-  gates, reproducir cada hallazgo con una prueba que falle en la base y
-  arreglarlo en un commit propio.
+  - [x] ✅ 2026-12-25 C6b Comparación contra OpenModelica ampliada a la red de
+    presiones v1, el reactor, la red por gravedad y el recipiente bifásico
+    (IF97 de la MSL 4.1.0): nueve casos con IDA y DASSL, entre ellos una
+    planta con bomba, válvulas, gas cerrado y tres eventos, y un ciclo
+    límite (periodo igual a 6e-9 relativo); cinco criterios revisados tras
+    ver resultados, con el original en `met: false`; el recipiente queda en
+    un piso de propiedades de ~5e-6 K (`h_g` de la MSL difiere ~0,1 J/kg de
+    la tabla 15 de IF97). Falta: cambios de régimen del recipiente y la red
+    v2. PR #211.
+- [x] ✅ 2026-12-25 C7 Revisión independiente del código transitorio: errores de balance, signos,
+  unidades, propiedades del donante, eventos, validación y tests que no prueban lo
+  que dicen; cada hallazgo con un caso que lo reproduce (`docs/REVISION_TRANSITORIO_C7.md`).
+  - [x] ✅ 2026-12-25 C7a Parte 1: redes v1/v2/v3, intercambiador (y referencias de dos
+    corrientes y soplo único), piloto en red, adaptador del lienzo, tanque, lazo térmico e
+    hidráulica. 4 hallazgos reproducidos y arreglados con su test, todos en el adaptador del
+    lienzo (pérdidas al ambiente, opciones, balance por inventario) y en el piloto en red
+    (una lista informativa); núcleos sin hallazgos; 4 puntos no confirmados (PR #210).
   - [x] ✅ 2026-12-25 C7b Parte 2 (reactor, gravedad, presiones v1/v2, cambio
     de fase, calibración, instrumentación, mediciones, estudio y sus CLI):
     cuatro hallazgos reproducidos y arreglados (bomba parada que el

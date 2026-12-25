@@ -353,8 +353,26 @@ diseños anteriores como casos informativos que no cuentan para su éxito.
   v3 exige además que el objetivo ajustado no supere el objetivo en la verdad:
   Σ((CSV − referencia sin ruido)/σ)² sobre los ensayos de ajuste.
 
-El diálogo Qt de calibración aún bloquea los casos v3. La CLI y la API ya los
-aceptan.
+### Diálogo Qt (C1b)
+
+Desde C1b el diálogo de calibración y el piloto aceptan los casos v3 con las
+mismas reglas que la API: el botón «Calibrar con ensayos…» del piloto ya no se
+bloquea con el circuito cerrado, y el diálogo ofrece la demostración v3 junto a
+la v1. La vista del estudio declara el esquema de los casos y, en v3, qué se
+ajusta, qué queda fijo y cuándo es identificable la eficiencia del calentador.
+Los parámetros y el observable del depósito tienen etiqueta en español y la
+eficiencia se muestra como «adimensional». El caso ajustado se ofrece como
+`circuito_ajustado.json`. Los rechazos del cargador propios de v3 (parámetros
+del circuito con casos v1/v2, observable del depósito fuera de v3,
+`utility_supply_temperature_K`, parámetros fijos como la masa del depósito,
+eficiencia fuera de (0, 1], esquemas mezclados, PI habilitado y equipo distinto)
+se explican en español y conservan el texto original como detalle técnico. El
+diálogo no añade cálculo: ejecuta el mismo `calibrate_study`, así que la
+clasificación sigue siendo la de C1 (caso límite analítico con verdad
+sintética) y `gate_dynamic_calibration.py` sale idéntico.
+`tests/test_dynamic_calibration_ui_v3.py` corre el ajuste real en el hilo del
+diálogo (40,12 W/K y 0,9015 frente a la verdad 40 W/K y 0,90) y exporta el caso
+v3. Capturas en `docs/capturas/C1b_*` (`tools/capturas_c1b.py`).
 
 ## Referencias primarias
 
