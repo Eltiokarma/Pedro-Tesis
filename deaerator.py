@@ -305,6 +305,230 @@ def solve_deaerators(fs) -> List[str]:
         msgs.append(f"✓ DA {b.name}: BFW {st['B_kgh']:,.0f} kg/h a "
                     f"{st['P']:.2f} bar a, vapor {st['S_kgh']:,.0f} kg/h, "
                     f"venteo {st['V_kgh']:,.0f} kg/h")
+        auto = getattr(b, "_da_makeup_auto", None)
+        if auto and auto.get("activo"):
+            msgs.append(f"✓ DA {b.name}: makeup por balance (control de "
+                        f"nivel) {auto['M_kgh']:,.3f} kg/h para "
+                        f"{auto['B_kgh']:,.3f} kg/h de BFW pedidos aguas "
+                        f"abajo")
+        elif auto and auto.get("aviso"):
+            msgs.append(f"⚠ DA {b.name}: {auto['aviso']}")
         for aviso in st["avisos"]:
             msgs.append(f"⚠ DA {b.name}: {aviso}")
     return msgs
+
+
+# ──────────────────────────────────────────────────────────────────────
+# A4: makeup por balance (control de nivel) y alimentación por demanda
+# ──────────────────────────────────────────────────────────────────────
+PUERTO_MAKEUP = "makeup"
+
+
+def makeup_stream(fs, block):
+    """Corriente que entra por el puerto «makeup», o None."""
+    return next((s for s in _mass_streams(fs, block, outgoing=False)
+                 if (s.dst_port or "") == PUERTO_MAKEUP), None)
+
+
+def _chain_user_locked(fs, stream, max_steps=20) -> bool:
+    """True si el usuario fijó el caudal de ``stream`` o de alguna corriente
+    aguas arriba por bloques de 1 entrada y 1 salida (p. ej. la bomba de
+    makeup y su alimentación)."""
+    cur = stream
+    for _ in range(max_steps):
+        if getattr(cur, "mass_flow_locked", False):
+            return True
+        src = fs.blocks.get(cur.src)
+        if src is None:
+            return False
+        ins = _mass_streams(fs, src, outgoing=False)
+        outs = _mass_streams(fs, src, outgoing=True)
+        if len(ins) != 1 or len(outs) != 1:
+            return False
+        cur = ins[0]
+    return False
+
+
+def _h_per_kg(s, **over):
+    import stream_enthalpy as se
+    p = copy.copy(s)
+    for k, v in over.items():
+        setattr(p, k, v)
+    p.mass_flow = 1.0
+    return se._specific_stream_enthalpy(p)
+
+
+def makeup_balance(block, fs, B_kgh):
+    """(S, M) en kg/h que cierran el desaireador cuando el BFW ``B_kgh`` lo
+    pide aguas abajo, o (None, motivo).
+
+    Mismas dos ecuaciones que ``deaerator_state``, con el BFW conocido y el
+    makeup como segunda incógnita (R = las demás entradas líquidas):
+
+      R + M + (1 − f)·S = B
+      Σ R_i·h_i + M·h_M + S·h_s = B·h_f + f·S·h_g
+      ⇒ S = (B·(h_f − h_M) − Σ R_i·(h_i − h_M)) / (h_s − (1 − f)·h_M − f·h_g)
+        M = B − R − (1 − f)·S
+    """
+    liquids, steam, bfw, vent = identify_streams(fs, block)
+    mk = makeup_stream(fs, block)
+    if mk is None or steam is None or bfw is None:
+        return None, None
+    import steam_tables as st
+    P = float(block.da_pressure_bar)
+    try:
+        Tsat = st.saturation_temperature_K(P / 10.0) - 273.15
+    except ValueError:
+        return None, None
+    f = min(max(float(getattr(block, "da_vent_fraction", 0.0) or 0.0),
+                0.0), 1.0)
+    h_f = _probe(bfw, Tsat, P, "liquid")
+    h_g = _probe(vent if vent is not None else bfw, Tsat, P, "vapor")
+    h_M = _h_per_kg(mk)
+    h_s = _h_per_kg(steam)
+    R = HR = 0.0
+    for s in liquids:
+        if s is mk:
+            continue
+        h = _h_per_kg(s)
+        if h is None:
+            return None, None
+        m = float(s.mass_flow or 0.0) / KGH_TO_TMA
+        R += m
+        HR += m * h
+    if None in (h_f, h_g, h_M, h_s):
+        return None, None
+    den = h_s - (1.0 - f) * h_M - f * h_g
+    if den <= 0:
+        return None, ("el vapor de calentamiento no trae más energía que el "
+                      "makeup: el makeup no se puede calcular por balance")
+    S = (B_kgh * (h_f - h_M) - (HR - R * h_M)) / den
+    if S < 0:
+        return None, ("los retornos traen más energía que la saturación: "
+                      "sobra vapor y el makeup no se calcula por balance")
+    M = B_kgh - R - (1.0 - f) * S
+    if M <= 0:
+        return None, (f"el retorno ({R:,.3f} kg/h) cubre el BFW pedido "
+                      f"({B_kgh:,.3f} kg/h): no hace falta makeup y no se "
+                      f"calcula por balance")
+    s_max = float(getattr(block, "da_steam_max_kg_h", 0.0) or 0.0)
+    if s_max > 0 and S > s_max * (1 + 1e-9):
+        return None, (f"el vapor que pide el makeup por balance "
+                      f"({S:,.3f} kg/h) supera el máximo declarado "
+                      f"({s_max:,.3f} kg/h)")
+    return (S, M), None
+
+
+def makeup_mode(block, fs) -> Optional[Dict]:
+    """Cómo se fija el makeup del desaireador, sin escribir nada (para el
+    inspector).  None si no hay makeup.  ``modo``:
+
+      · ``balance``: lo calcula ``solve_auto_makeup`` (control de nivel);
+      · ``fijado``: el usuario fijó su caudal (o el de aguas arriba);
+      · ``vapor_fijado``: el vapor de calentamiento está fijado;
+      · ``sin_demanda``: el BFW no tiene una demanda conocida aguas abajo.
+
+    ``bloques`` son los id que recorre la demanda del BFW (p. ej. la
+    caldera cuya alimentación sale de ella)."""
+    if not is_active_deaerator(block):
+        return None
+    mk = makeup_stream(fs, block)
+    if mk is None:
+        return None
+    _, steam, bfw, _ = identify_streams(fs, block)
+    out = {"M_kgh": float(mk.mass_flow or 0.0) / KGH_TO_TMA,
+           "B_kgh": None, "bloques": set(), "stream_makeup": mk}
+    if _chain_user_locked(fs, mk):
+        out["modo"] = "fijado"
+        return out
+    if steam is None or bfw is None or getattr(steam, "mass_flow_locked",
+                                               False):
+        out["modo"] = "vapor_fijado"
+        return out
+    import steam_station as _ss
+    B = _ss.steam_demand(fs, bfw, path=out["bloques"])
+    if B is None:
+        out["modo"] = "sin_demanda"
+        out["bloques"] = set()
+        return out
+    out["modo"] = "balance"
+    out["B_kgh"] = B / KGH_TO_TMA
+    return out
+
+
+def feed_by_demand(boiler, fs) -> bool:
+    """True si la alimentación de ``boiler`` sale de la demanda de vapor de
+    un desaireador con makeup por balance (A4)."""
+    for b in fs.blocks.values():
+        if not is_active_deaerator(b):
+            continue
+        mm = makeup_mode(b, fs)
+        if mm and mm["modo"] == "balance" and boiler.id in mm["bloques"]:
+            return True
+    return False
+
+
+def solve_auto_makeup(fs, max_iter: int = 60) -> List[tuple]:
+    """A4: cierra el agua del lazo sin caudales declarados.
+
+    Para cada desaireador activo cuyo makeup no tiene caudal fijado por el
+    usuario (ni él ni lo que tiene aguas arriba por bloques de paso), y cuyo
+    vapor de calentamiento tampoco:
+
+      1. el BFW es lo que pide aguas abajo (``steam_station.steam_demand``):
+         la alimentación de la caldera = vapor de los usuarios + vapor del
+         desaireador + agua del desobrecalentador − revaporizado, más la
+         purga como fracción de la alimentación.  El camino se escribe;
+      2. vapor y makeup salen de ``makeup_balance`` (control de nivel);
+      3. se repite hasta que no cambian: el vapor del desaireador es parte
+         de lo que pide el cabezal LP (ganancia ≈ 0,04 por vuelta).
+
+    Si el BFW no tiene demanda conocida (p. ej. va a un producto final) o el
+    balance no da un makeup positivo, no se toca nada y el desaireador sigue
+    con su modelo de siempre (``deaerator_state``).  Devuelve lo que cambió.
+    """
+    import steam_station as _ss
+    from flowsheet_solver import _is_mass_locked
+    changed: List[tuple] = []
+    for b in fs.blocks.values():
+        if not is_active_deaerator(b):
+            continue
+        b._da_makeup_auto = None
+        mk = makeup_stream(fs, b)
+        _, steam, bfw, _ = identify_streams(fs, b)
+        if mk is None or steam is None or bfw is None:
+            continue
+        if _chain_user_locked(fs, mk) or getattr(steam, "mass_flow_locked",
+                                                 False):
+            continue
+        res = None
+        for _ in range(max_iter):
+            B = _ss.steam_demand(fs, bfw, assign=False)
+            if B is None:
+                break
+            # Con la demanda conocida se escribe el camino (primero se
+            # consulta sin escribir: un camino a medias no se toca).
+            _ss.steam_demand(fs, bfw, assign=True)
+            B_kgh = B / KGH_TO_TMA
+            res, motivo = makeup_balance(b, fs, B_kgh)
+            if res is None:
+                b._da_makeup_auto = {"activo": False, "aviso": motivo,
+                                     "B_kgh": B_kgh}
+                break
+            S, M = res
+            moved = 0.0
+            for s, val in ((mk, M * KGH_TO_TMA), (steam, S * KGH_TO_TMA)):
+                if not _is_mass_locked(s):
+                    moved = max(moved, abs(s.mass_flow - val))
+                    if abs(s.mass_flow - val) > 1e-12:
+                        s.mass_flow = val
+                        changed.append((s.name, val))
+                    changed += _ss.propagate_demand_upstream(fs, s, val)
+            # El agua del desobrecalentador sigue al vapor recién escrito.
+            _ss.solve_desuperheaters(fs)
+            b._da_makeup_auto = {"activo": True, "B_kgh": B_kgh,
+                                 "M_kgh": M, "S_kgh": S,
+                                 "stream_makeup": mk}
+            if moved < 1e-10:
+                break
+    return changed

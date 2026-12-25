@@ -767,6 +767,67 @@ def _special_outs(block, fs):
     return prod, vent
 
 
+def _evaporator_streams(block, fs):
+    """(alimentación, concentrado, vahos) del evaporador, por el puerto del
+    evaporador (src_port de cada salida).  El vapor de calefacción y el
+    condensado (A4) no son proceso.  Si las salidas no tienen puerto, el
+    convenio de siempre (_special_outs).
+
+    _special_outs mira primero el dst_port, que en una salida es el puerto
+    del equipo siguiente: con dos efectos en serie (leche_gloria) tomaba
+    los vahos de EV-101 como concentrado."""
+    import evaporator_steam as _evs
+    feed = next((s for s in _evs.process_inlets(block, fs)
+                 if s.mass_flow > 0), None)
+    outs = _evs.process_outlets(block, fs)
+    conc = next((s for s in outs
+                 if (s.src_port or "").startswith("producto")), None)
+    vap = next((s for s in outs
+                if (s.src_port or "") in ("venteo", "vapor")), None)
+    if conc is None or vap is None:
+        return (feed or _feed_of(block, fs)), *_special_outs(block, fs)
+    return feed, conc, vap
+
+
+def _evaporator_steam_lines(block, fs):
+    """Líneas de texto del vapor de calefacción (A4), o []."""
+    import evaporator_steam as _evs
+    st = _evs.steam_state(block, fs)
+    if st is None:
+        return []
+    lines = [
+        f"Vapor:         {st['m_steam_kg_h']:,.1f} kg/h a "
+        f"{st['steam'].pressure_bar:.3f} bar a, {st['steam'].temperature:.1f} °C",
+        f"Δh vapor→cond: {st['dh_kJ_kg']:,.1f} kJ/kg (IF97)",
+        f"Calor:         {st['Q_kW']:,.1f} kW",
+    ]
+    if st["economia"] is not None:
+        lines.append(f"Economía:      {st['economia']:.2f} kg vahos/kg vapor")
+    return lines
+
+
+def _evaporator_steam_metrics(block, fs):
+    """Métricas del vapor de calefacción (A4), o []."""
+    import evaporator_steam as _evs
+    st = _evs.steam_state(block, fs)
+    if st is None:
+        return []
+    metrics = [
+        {"key": "vapor", "label": "Vapor calef.",
+         "value": f"{st['m_steam_kg_h']:,.1f}", "unit": "kg/h",
+         "state": "auto",
+         "sub": f"Δh {st['dh_kJ_kg']:,.0f} kJ/kg"},
+        {"key": "Q", "label": "Calor",
+         "value": f"{st['Q_kW']:,.1f}", "unit": "kW", "state": "orange"},
+    ]
+    if st["economia"] is not None:
+        metrics.append({"key": "economia", "label": "Economía",
+                        "value": f"{st['economia']:.2f}",
+                        "unit": "kg/kg", "state": "info",
+                        "sub": "vahos / vapor"})
+    return metrics
+
+
 def component_recovery_metrics(block, fs) -> Optional[dict]:
     """Specified component recoveries and actual outlet flow evidence."""
     if not (getattr(block, "component_recovery_active", False)
@@ -944,8 +1005,7 @@ def evaporator_text(block, fs) -> Optional[str]:
         active = getattr(block, "evaporator_active", False)
         if not active and "evaporator" not in eq:
             return None
-        feed = _feed_of(block, fs)
-        conc, vap = _special_outs(block, fs)
+        feed, conc, vap = _evaporator_streams(block, fs)
         if feed is None or conc is None or vap is None:
             return None
         vol_c = getattr(block, "volatile_component", "") or "water"
@@ -969,6 +1029,7 @@ def evaporator_text(block, fs) -> Optional[str]:
             f"Evaporado:     {vap.mass_flow:,.0f} tm/a de {vol_c}",
             f"Concentrado:   {conc.mass_flow:,.0f} tm/a",
         ]
+        lines += _evaporator_steam_lines(block, fs)
         return "\n".join(lines)
     except Exception:
         return None
@@ -1195,6 +1256,22 @@ _DA_VENTEO_SUPUESTO = ("venteo = fracción declarada del vapor (supuesto: el "
                        "DOE no da un valor; depende del tipo, tamaño y makeup)")
 
 
+# A4: cómo se fija el makeup (deaerator.makeup_mode).
+_DA_MAKEUP_TXT = {
+    "balance": "por balance: repone purga, venteos y condensado no "
+               "retornado (control de nivel)",
+    "fijado": "(fijado por el usuario)",
+    "vapor_fijado": "(vapor fijado: el makeup no se calcula)",
+    "sin_demanda": "(el BFW no tiene demanda conocida aguas abajo)",
+}
+_DA_MAKEUP_SUB = {
+    "balance": "por balance · control de nivel",
+    "fijado": "fijado por el usuario",
+    "vapor_fijado": "vapor fijado",
+    "sin_demanda": "sin demanda aguas abajo",
+}
+
+
 def deaerator_text(block, fs) -> Optional[str]:
     """Desaireador (A3.3): BFW saturado a la P del tanque, vapor de
     calentamiento por balance, venteo como fracción declarada."""
@@ -1222,6 +1299,12 @@ def deaerator_text(block, fs) -> Optional[str]:
             f"BFW:          {st['B_kgh']:,.0f} kg/h a "
             + (f"{T_bfw:.1f} °C" if T_bfw is not None else "—")
             + (" (saturado)" if st["caso"] != "falta" else " (subenfriado)"),
+        ]
+        mm = _da.makeup_mode(block, fs)
+        if mm is not None:
+            lines.append(f"Makeup:       {mm['M_kgh']:,.1f} kg/h "
+                         + _DA_MAKEUP_TXT.get(mm["modo"], ""))
+        lines += [
             "Balance:      Σ L·h + S·h_s = B·h_f(P) + V·h_g(P)",
             f"Fuente: {_DA_FUENTE}",
             f"Supuesto: {_DA_VENTEO_SUPUESTO}",
@@ -1269,9 +1352,16 @@ def deaerator_metrics(block, fs) -> Optional[dict]:
              "state": "auto",
              "sub": (f"{T_bfw:.1f} °C" if T_bfw is not None else "—")
              + (" saturado" if st["caso"] != "falta" else " subenfriado")},
-            {"key": "src", "label": "Fuente", "value": "DOE #18",
-             "state": "info", "span": 3, "sub": _DA_FUENTE},
         ]
+        mm = _da.makeup_mode(block, fs)
+        if mm is not None:
+            metrics.append(
+                {"key": "M", "label": "Makeup",
+                 "value": f"{mm['M_kgh']:,.1f}", "unit": "kg/h",
+                 "state": "auto" if mm["modo"] == "balance" else "spec",
+                 "sub": _DA_MAKEUP_SUB.get(mm["modo"], "")})
+        metrics.append({"key": "src", "label": "Fuente", "value": "DOE #18",
+                        "state": "info", "span": 3, "sub": _DA_FUENTE})
         status = [{"text": "Cierra" if ok else (
             "Falta vapor" if st["caso"] == "falta" else "Sobra vapor"),
             "kind": "accent" if ok else "warn"}]
@@ -1742,6 +1832,15 @@ def _boiler_blowdown_state(block, fs):
     return _bd, st, rc
 
 
+def _feed_by_demand(block, fs) -> bool:
+    """A4: alimentación de la caldera por demanda de vapor (deaerator)."""
+    try:
+        import deaerator as _da
+        return _da.feed_by_demand(block, fs)
+    except Exception:
+        return False
+
+
 def boiler_blowdown_text(block, fs) -> Optional[str]:
     """Purga de caldera (A3.5): reparto vapor/purga por la fracción
     declarada o por TDS, y lo que recuperan el flash y el intercambiador
@@ -1762,7 +1861,9 @@ def boiler_blowdown_text(block, fs) -> Optional[str]:
                              f"alimentación (declarada)")
         if st["modelo"]:
             lines += [
-                f"Alimentación: {st['m_F_kgh']:,.0f} kg/h",
+                f"Alimentación: {st['m_F_kgh']:,.0f} kg/h"
+                + ("  (por demanda de vapor aguas abajo)"
+                   if _feed_by_demand(block, fs) else ""),
                 f"Vapor:        {st['m_vapor_kgh']:,.0f} kg/h",
                 f"Purga:        {st['m_purga_kgh']:,.0f} kg/h saturada a "
                 f"{st['P_domo']:.2f} bar a, {st['T_sat']:.1f} °C (IF97)",
@@ -1822,7 +1923,9 @@ def boiler_blowdown_metrics(block, fs) -> Optional[dict]:
                     f"bar a"},
             {"key": "vap", "label": "Vapor",
              "value": f"{st['m_vapor_kgh']:,.0f}", "unit": "kg/h",
-             "state": "auto", "sub": "→ «vapor_out»"},
+             "state": "auto",
+             "sub": ("pedido aguas abajo" if _feed_by_demand(block, fs)
+                     else "→ «vapor_out»")},
         ]
         if rc is not None:
             metrics += [
@@ -3735,8 +3838,7 @@ def evaporator_metrics(block, fs) -> Optional[dict]:
         active = getattr(block, "evaporator_active", False)
         if not active and "evaporator" not in eq:
             return None
-        feed = _feed_of(block, fs)
-        conc, vap = _special_outs(block, fs)
+        feed, conc, vap = _evaporator_streams(block, fs)
         if feed is None or conc is None or vap is None:
             return None
         vol_c = getattr(block, "volatile_component", "") or "water"
@@ -3771,6 +3873,7 @@ def evaporator_metrics(block, fs) -> Optional[dict]:
              "value": f"{conc.mass_flow:,.0f}", "unit": "tm/a",
              "state": "auto"},
         ]
+        metrics += _evaporator_steam_metrics(block, fs)
         return {"status": status, "metrics": metrics, "figure": None,
                 "warnings": []}
     except Exception:
