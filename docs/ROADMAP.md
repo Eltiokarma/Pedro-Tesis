@@ -433,6 +433,8 @@ Después de la tarea 0.1 (están en `docs/AUDITORIA_UI_3.md` de la rama
 - [x] ✅ 2026-12-15 B7 El chip de tipo dice TURBINE / COMPRESSOR, no «PUMP» (PR #164).
 - [x] ✅ 2026-12-15 B8 Combo comercial agrupado por marca con rótulos no
   elegibles (PR #164).
+- [x] ✅ 2026-12-25 B18 Campo de caudal en las corrientes: campo «Caudal másico» en Termodinámica, en la unidad activa; escribirlo fija el caudal y «auto» lo libera
+  (PR #240).
 
 ## 5. Frente C — Solver transitorio (continuidad del trabajo de Codex)
 
