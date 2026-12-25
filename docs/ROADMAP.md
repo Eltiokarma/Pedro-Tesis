@@ -566,7 +566,7 @@ que los propios documentos dejaron escritos:
     se marca «parcial» y dice cuál y qué fracción quedó fuera. S-slurry:
     M = 20,54 g/mol, Cp = 3,681 kJ/(kg·K) (el del solver); ρ y μ, parciales
     (sin dato para la caliza, 15 %). Ningún golden se mueve.
-  - [x] ✅ 2026-12-25 (PR #N) D4.4 T de salida de separadores mecánicos y
+  - [x] ✅ 2026-12-25 (PR #225) D4.4 T de salida de separadores mecánicos y
     secadores. Filtros, centrífugas, decantadores, ciclones y secadores
     dejaban sus salidas en los 25 °C del reinicio, y las alimentaciones de
     frontera sin lock también se pisaban con 25 °C (`cyclone`: entrada a
