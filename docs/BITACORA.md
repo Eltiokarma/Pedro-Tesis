@@ -219,3 +219,4 @@ resultado · qué quedó pendiente.
   `tracking_time_s` ignorado sin declarar en v3. Los núcleos de red,
   intercambiador, tanque e hidráulica, sin hallazgos; 4 puntos no confirmados ·
   gates y goldens sin cambios · pendiente: C7b.
+- 2026-12-25 · B20 Guardar una corriente no cambia sus puertos · PR #242 · rama `claude/keen-keller-9sos5i-ui-puertos` · el combo muestra el puerto del modelo aunque no esté en la lista del equipo; antes guardaba el primero; prueba `tests/test_ui4_puertos_intactos.py` (falla en `main`, pasa aquí)
