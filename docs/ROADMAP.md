@@ -324,7 +324,7 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   vapor del U.S. DOE (Steam Tip Sheets, Steam System Assessment Tool),
   manuales técnicos de fabricantes de equipos de vapor. Citar página.
   *Requiere: A4, A3.5, A3.6.*
-  - [x] ✅ 2026-12-25 (PR #N) A5.1 Indicadores y comparador (módulo e
+  - [x] ✅ 2026-12-25 (PR #218) A5.1 Indicadores y comparador (módulo e
     informe de texto).
     *Hecho:* `steam_savings.py` detecta el lazo por tipo y topología en
     cualquier flowsheet. Da η de caldera (PCI, directa y por chimenea),
@@ -687,7 +687,7 @@ Siguen abiertas:
   estándar. ¿Hace falta dimensionar también PSV de gas, líquido o dos
   fases, o válvulas de fuelle balanceado (K_b del fabricante)? Hoy solo
   vapor de agua con K_b = 1.
-- Ahorro de vapor (A5.1, 2026-12-25, PR #N; `docs/A5_AHORRO_VAPOR.md`):
+- Ahorro de vapor (A5.1, 2026-12-25, PR #218; `docs/A5_AHORRO_VAPOR.md`):
   - **Fuentes.** Las Steam Tip Sheets del DOE (#1, #2, #3, #8, #10, #12),
     el SSAT y los manuales de Spirax Sarco se citan de memoria: la red
     rechaza energy.gov y spiraxsarco.com. ¿Se habilitan, o se consiguen
