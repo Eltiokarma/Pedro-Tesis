@@ -368,10 +368,10 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
     copia del flowsheet que se vuelve a resolver, con alimentación, makeup
     y humos cerrados; el aislamiento va por correlación (Churchill-Chu +
     radiación, +2…+16 % sobre la tabla del DOE #2 citada de memoria).
-    Lácteo en `main`: 15,34 USD/t, η 94,23 %, retorno 76,3 %. Ahorro en %
-    del combustible: flash 5,8, retorno al 95 % 2,4, trampa fallada de
-    1/16 in 6,0, economizador 4,2, purga 1,4, aislar 10 m por cabezal
-    7,8. `propagate_demand_upstream` cruza el mismo lado de un
+    Lácteo en `main` (con evaporadores): 15,35 USD/t, η 94,23 %,
+    retorno 75,2 %. Ahorro en % del combustible: flash 0,96, retorno al
+    95 % 2,2, trampa fallada de 1/16 in 0,99, economizador 4,2, purga
+    1,4, aislar 10 m por cabezal 3,3. `propagate_demand_upstream` cruza el mismo lado de un
     intercambiador. Goldens sin cambio. Fuentes DOE de memoria, sin
     página. Ver `docs/A5_AHORRO_VAPOR.md`.
   - [ ] A5.2 Panel del comparador en la interfaz (estilo actual, capturas
