@@ -5,22 +5,20 @@ tools/a4_lazo_lacteo.py — arma data/examples/lazo_vapor_lacteo.json (A4).
 Lazo de vapor completo de la planta láctea piloto: caldera con purga y
 economizador → cabezal HP (10 bar g) → PRV a MP (4 bar g) y a LP (1 bar g,
 con desobrecalentador) → usuarios de `leche_gloria` (E-101, E-102, E-104,
-E-107) → trampas + mirillas → tanque flash V-201 (revaporizado al LP) y
+E-107) y los evaporadores EV-101 y EV-102 → trampas + mirillas → tanque flash V-201 (revaporizado al LP) y
 receptor venteado V-202 → retorno → desaireador con makeup → bomba de BFW →
 economizador → caldera.  PSV en la caldera, aguas abajo de cada PRV y en el
 tanque flash presurizado.  Cada número está en docs/A4_LAZO_LACTEO.md con
 su fuente o como supuesto.
 
-Por qué este script existe: el solver estacionario no tiene los dos lazos
-de control que cierran un sistema de vapor real (la caldera produce lo que
-pide el cabezal; el control de nivel del desaireador repone lo que se
-pierde).  El ejemplo declara entonces dos caudales —la alimentación de la
-caldera y el makeup— y este script los calcula con el propio solver
-(Broyden sobre dos residuos: el balance del cabezal LP y el del divisor de
-BFW) hasta que todos los bloques cierran.  El caudal de gases de combustión
-sale de un balance de combustión del gas natural (ver el doc) y se itera
-con el duty de la caldera.  El JSON resultante es la fuente de verdad del
-ejemplo; este script solo documenta cómo se obtuvieron sus números.
+La alimentación de la caldera y el makeup ya no se declaran: el solver
+los calcula solo (A4, makeup y alimentación automáticos): la alimentación
+sale de la demanda de vapor aguas abajo y el makeup del balance del
+desaireador (control de nivel).  Ver docs/A4_LAZO_LACTEO.md §4.  Lo único
+que este script sigue calculando es el caudal de gases de combustión: sale
+de un balance de combustión del gas natural (ver el doc) y se itera con el
+duty de la caldera.  El JSON resultante es la fuente de verdad del ejemplo;
+este script solo documenta cómo se obtuvieron sus números.
 
 USO:
     python tools/a4_lazo_lacteo.py           # escribe el JSON
@@ -58,8 +56,10 @@ DSH_MARGEN = 5.0   # K sobre T_sat del LP (supuesto; A3.4)
 DA_VENTEO = 0.005  # venteo / vapor del desaireador (supuesto; A3.3)
 PSV_SET = {"PSV-101": 13.013, "PSV-102": 7.013, "PSV-103": 3.013,
            "PSV-201": 3.013}        # bar a (supuestos: MAWP de cada lado)
-PSV_CAP = {"PSV-101": 500.0, "PSV-102": 200.0, "PSV-103": 200.0,
-           "PSV-201": 100.0}        # kg/h (supuestos, hoja del fabricante)
+PSV_CAP = {"PSV-101": 1000.0, "PSV-102": 200.0, "PSV-103": 1000.0,
+           "PSV-201": 100.0}        # kg/h (supuestos, hoja del fabricante;
+                                    # la de caldera y la del LP cubren la
+                                    # producción con los evaporadores)
 
 # Gas natural ≈ metano (supuesto); exceso de aire 15 % (supuesto).
 EXCESO_AIRE = 0.15
@@ -77,6 +77,21 @@ CREMA = {'lactose': 0.029283, 'milk_ash': 0.004361, 'milk_fat': 0.4,
          'milk_protein': 0.020561, 'water': 0.545794}
 CONC = {'lactose': 0.139829, 'milk_ash': 0.020826, 'milk_fat': 0.001167,
         'milk_protein': 0.098178, 'water': 0.74}
+# Leche descremada que entra al primer efecto (S-desc-evap de leche_gloria
+# resuelto, main 5a84443) y los dos efectos tal como están allí: factor de
+# concentración, presión de operación y T de vahos y concentrado.
+DESCREMADA = {'lactose': 0.04878593663316324,
+              'milk_ash': 0.0072659905623860144,
+              'milk_fat': 0.00040729834603847625,
+              'milk_protein': 0.034253955508391214,
+              'water': 0.9092868189500212}
+M_DESCREMADA = 8047.184726149772        # t/año (918,63 kg/h)
+T_DESCREMADA = 40.0                     # °C
+P_BOMBA_EV = 2.0                        # bar a, descarga de P-305 (supuesto)
+EVAPORADORES = {   # nombre: (factor de concentración, P_op bar a, T °C)
+    "EV-101": (1.6, 0.157, 55.0),
+    "EV-102": (1.791360396792498, 0.123, 50.0),
+}
 PROCESO = {   # usuario: (nombre, composición, t/año, T in, T out, P bomba)
     "E-107": ("concentrado", CONC, 2807.6374, 50.0, 140.0, 4.0),
     "E-102": ("leche std.", STD, 1099.9783, 40.0, 72.0, 2.0),
@@ -99,7 +114,7 @@ POS = {
     "B-101": (40, 80), "SP-101": (220, 90), "PSV-101": (360, -60),
     "PRV-101": (380, 399), "SP-102": (510, 410), "PSV-102": (640, 470),
     "PRV-102": (380, 620), "MX-101": (500, 692), "DSH-101": (620, 692),
-    "SP-103": (760, 692), "PSV-103": (1000, 520),
+    "SP-103": (760, 692), "SP-105": (930, 1450), "PSV-103": (1060, 1500),
     "DA-101": (200, 1050), "P-101": (320, 1190), "SP-104": (450, 1195),
     "E-108": (-500, 1250), "P-102": (40, 1051),
     "V-201": (2040, 75), "SP-202": (2130, -110), "PSV-201": (2280, -210),
@@ -112,6 +127,14 @@ for _u, _y in Y_U.items():
     POS[f"ST-{_n}"] = (1700, _y + 97)
     POS[f"FG-{_n}"] = (1820, _y + 111)
     POS[f"P-3{_n[1:]}"] = (X_U - 200, _y - 16)
+# Evaporadores en una fila al pie de los usuarios: la alimentación entra por
+# la izquierda (P-305), el vapor también por la izquierda y desde abajo
+# (SP-105), y el condensado sale por la derecha a su trampa y su mirilla.
+POS.update({
+    "P-305": (760, 1316), "EV-101": (1100, 1300), "EV-102": (1480, 1300),
+    "ST-EV101": (1215, 1355.552), "FG-EV101": (1320, 1369.76),
+    "ST-EV102": (1595, 1355.552), "FG-EV102": (1700, 1369.76),
+})
 
 
 def tsat_C(p_bar):
@@ -134,7 +157,7 @@ def flue_gas():
             tot / 16.0425, y_h2o)
 
 
-def build(feed_kgh, makeup_kgh, gas_kgh):
+def build(gas_kgh):
     fs = Flowsheet()
     nid = [1]
     gas_comp, _, y_h2o = flue_gas()
@@ -192,7 +215,7 @@ def build(feed_kgh, makeup_kgh, gas_kgh):
     hp = blk("SP-101", "Splitter — flow divider")
     psv = {n: blk(n, "Valve — relief", psv_set_pressure_bar=PSV_SET[n],
                   psv_capacity_kg_h=PSV_CAP[n])
-           for n in ("PSV-101", "PSV-102", "PSV-103")}
+           for n in ("PSV-101", "PSV-102")}
     prv1 = blk("PRV-101", "Valve — pressure reducing",
                prv_set_pressure_bar=P_MP)
     mp = blk("SP-102", "Splitter — flow divider")
@@ -201,10 +224,19 @@ def build(feed_kgh, makeup_kgh, gas_kgh):
     mx_lp = blk("MX-101", "Mixer — static")
     dsh = blk("DSH-101", "Attemperator — spray", dsh_sat_margin_K=DSH_MARGEN)
     lp = blk("SP-103", "Splitter — flow divider")
+    lp_ev = blk("SP-105", "Splitter — flow divider")
     e107 = blk("E-107", "Heat exch. — double pipe")
     e102 = blk("E-102", "Heat exch. — flat plate")
     e101 = blk("E-101", "Heat exch. — flat plate")
     e104 = blk("E-104", "Heat exch. — flat plate")
+    psv["PSV-103"] = blk("PSV-103", "Valve — relief",
+                         psv_set_pressure_bar=PSV_SET["PSV-103"],
+                         psv_capacity_kg_h=PSV_CAP["PSV-103"])
+    evap = {}
+    for n, (cf, p_op, _t) in EVAPORADORES.items():
+        evap[n] = blk(n, "Evaporator — vertical", evaporator_active=True,
+                      concentration_factor=cf, P_op_bar=p_op,
+                      volatile_component="water")
     v201 = blk("V-201", "Flash tank — condensate",
                flash_tank_pressure_bar=P_LP)
     sp_fl = blk("SP-202", "Splitter — flow divider")
@@ -244,7 +276,9 @@ def build(feed_kgh, makeup_kgh, gas_kgh):
        **agua(phase="vapor", phase_locked=True))
     st("S-109 cabezal LP", dsh, "salida", lp, "alimentacion",
        **agua(phase="vapor", phase_locked=True))
-    st("S-110 ramal PSV-103", lp, "producto_1", psv["PSV-103"], "entrada",
+    st("S-111 LP a evaporadores", lp, "producto_3", lp_ev, "alimentacion",
+       **vapor(T_LP_V, P_LP))
+    st("S-110 ramal PSV-103", lp_ev, "producto_3", psv["PSV-103"], "entrada",
        **vapor(T_LP_V, P_LP, mass_flow=0.0, mass_flow_locked=True))
     for n in ("PSV-101", "PSV-102", "PSV-103", "PSV-201"):
         st(f"S-{n} venteo", psv[n], "venteo", None, "",
@@ -254,8 +288,8 @@ def build(feed_kgh, makeup_kgh, gas_kgh):
     usuarios = [  # bloque, P vapor, T vapor, cabezal, puerto, contrapresión
         (e107, P_HP, T_HP, hp, "producto_2", P_LP),
         (e102, P_MP, T_MP, mp, "producto_1", P_LP),
-        (e101, P_LP, T_LP_V, lp, "producto_2", P_ATM),
-        (e104, P_LP, T_LP_V, lp, "producto_3", P_ATM),
+        (e101, P_LP, T_LP_V, lp, "producto_1", P_ATM),
+        (e104, P_LP, T_LP_V, lp, "producto_2", P_ATM),
     ]
     mirilla = {}
     for u, P, T_v, cab, puerto, p_back in usuarios:
@@ -297,6 +331,53 @@ def build(feed_kgh, makeup_kgh, gas_kgh):
     st("S-mirilla FG-104", mirilla["E-104"], "salida", v202, "entrada_2",
        **agua())
 
+    # ── evaporadores (dos efectos de leche_gloria, vapor LP) ──
+    # La leche descremada llega del tanque por P-305; el concentrado de
+    # EV-101 alimenta a EV-102.  Vahos y concentrado salen a la T y la P
+    # de operación de cada efecto, como en leche_gloria.  El vapor de
+    # calefacción entra por steam_in (T del cabezal LP) y el condensado
+    # sale por cond_out como líquido saturado: su caudal lo fija el balance
+    # de entalpía del evaporador (IF97), igual que en los intercambiadores.
+    p305 = blk("P-305", "Pump — centrifugal")
+    st("S-leche descremada", None, "", p305, "succion",
+       composition=dict(DESCREMADA), composition_locked=True,
+       main_component="water", mass_flow=M_DESCREMADA,
+       mass_flow_locked=True, temperature=T_DESCREMADA,
+       temperature_locked=True, phase="liquid", phase_locked=True,
+       role="feed", **fija_p(P_TANQUE))
+    st("S-leche descremada a EV-101", p305, "descarga", evap["EV-101"],
+       "alimentacion", composition=dict(DESCREMADA), main_component="water",
+       phase="liquid", phase_locked=True, temperature=T_DESCREMADA,
+       temperature_locked=True, **fija_p(P_BOMBA_EV))
+    for n, (_cf, p_op, t_op) in EVAPORADORES.items():
+        ev = evap[n]
+        st(f"S-vahos {n}", ev, "venteo", None, "",
+           composition={"water": 1.0}, main_component="water",
+           temperature=t_op, temperature_locked=True, phase="vapor",
+           phase_locked=True, role="waste", **fija_p(p_op))
+    t1, p1 = EVAPORADORES["EV-101"][2], EVAPORADORES["EV-101"][1]
+    t2, p2 = EVAPORADORES["EV-102"][2], EVAPORADORES["EV-102"][1]
+    st("S-concentrado intermedio", evap["EV-101"], "producto",
+       evap["EV-102"], "alimentacion", main_component="water",
+       temperature=t1, temperature_locked=True, phase="liquid",
+       phase_locked=True, **fija_p(p1))
+    st("S-concentrado 50 °C", evap["EV-102"], "producto", None, "",
+       main_component="water", temperature=t2, temperature_locked=True,
+       phase="liquid", phase_locked=True, role="product", **fija_p(p2))
+    for n, puerto, entrada in (("EV-101", "producto_1", "entrada_4"),
+                               ("EV-102", "producto_2", "entrada_3")):
+        ev = evap[n]
+        st(f"S-vapor {n}", lp_ev, puerto, ev, "steam_in",
+           **vapor(T_LP_V, P_LP, role="utility"))
+        trampa = blk(f"ST-{n.replace('-', '')}", "Steam trap",
+                     trap_type="flotador", trap_back_pressure_bar=P_ATM)
+        fg = blk(f"FG-{n.replace('-', '')}", "Sight glass — flow")
+        st(f"S-condensado {n}", ev, "cond_out", trampa, "entrada",
+           **liquido(tsat_C(P_LP), role="utility", pressure_bar=P_LP))
+        st(f"S-descarga {trampa.name}", trampa, "descarga", fg, "entrada",
+           **agua())
+        st(f"S-mirilla {fg.name}", fg, "salida", v202, entrada, **agua())
+
     # ── condensado ──
     st("S-201 revaporizado", v201, "vapor", sp_fl, "alimentacion",
        **agua(phase="vapor", phase_locked=True))
@@ -321,8 +402,8 @@ def build(feed_kgh, makeup_kgh, gas_kgh):
     # ── desaireador, BFW y caldera ──
     p_mk = blk("P-102", "Pump — centrifugal")
     st("S-211 makeup", None, "", p_mk, "succion",
-       **liquido(T_MAKEUP, mass_flow=makeup_kgh * KGH, mass_flow_locked=True,
-                 composition_locked=True, role="feed", **fija_p(P_TANQUE)))
+       **liquido(T_MAKEUP, composition_locked=True, role="feed",
+                 **fija_p(P_TANQUE)))   # caudal: balance del DA (solver)
     st("S-211b makeup al DA", p_mk, "descarga", da, "makeup",
        **liquido(**fija_p(P_MAKEUP)))
     st("S-212 vapor al DA", lp, "producto_4", da, "vapor_calentamiento",
@@ -334,7 +415,7 @@ def build(feed_kgh, makeup_kgh, gas_kgh):
     st("S-216 agua al DSH", sp_bfw, "producto_1", dsh, "agua_in",
        **liquido(T_DA))
     st("S-217 alimentación caldera", sp_bfw, "producto_2", eco, "tube_in",
-       **liquido(T_DA, mass_flow=feed_kgh * KGH, mass_flow_locked=True))
+       **liquido(T_DA))       # caudal: demanda de vapor (solver)
     st("S-218 BFW precalentada", eco, "tube_out", caldera, "agua_in",
        **agua())
     st("S-219 purga", caldera, "blowdown", None, "", **agua(role="waste"))
@@ -378,10 +459,14 @@ def layout(fs):
     wp["S-104 a PRV-102"] = [(x + 35, y), (x + 35, P("PRV-102", "entrada")[1])]
     x, y = P("SP-102", "producto_2")
     wp["S-106 ramal PSV-102"] = [(x + 20, y), (x + 20, P("PSV-102", "entrada")[1])]
-    x, y = P("SP-103", "producto_1")
-    wp["S-110 ramal PSV-103"] = [(x + 15, y), (x + 15, P("PSV-103", "entrada")[1])]
+    # Cabezal LP: E-101 (producto_1), E-104 (producto_2), ramal de los
+    # evaporadores SP-105 (producto_3) y vapor al DA (producto_4).  Cada
+    # salida más baja baja antes (x menor) para que no se crucen.
+    x, y = P("SP-103", "producto_3")
+    xe, ye = P("SP-105", "alimentacion")
+    wp["S-111 LP a evaporadores"] = [(x + 30, y), (x + 30, ye)]
     x, y = P("SP-103", "producto_4")
-    wp["S-212 vapor al DA"] = [(x + 30, y), (x + 30, P("DA-101", "vapor_calentamiento")[1])]
+    wp["S-212 vapor al DA"] = [(x + 15, y), (x + 15, P("DA-101", "vapor_calentamiento")[1])]
     # Vapor por carcasa (convención de servicio): entra por la derecha del
     # usuario.  Cada ramal corre 100 por debajo del borde superior del
     # usuario, lo pasa por debajo y sube a la entrada de carcasa.  El
@@ -389,8 +474,8 @@ def layout(fs):
     # el único cruce por usuario) y va por debajo a la trampa.
     origen = {"E-107": ("SP-101", "producto_2", 70),
               "E-102": ("SP-102", "producto_1", None),
-              "E-101": ("SP-103", "producto_2", None),
-              "E-104": ("SP-103", "producto_3", 50)}
+              "E-101": ("SP-103", "producto_1", 60),
+              "E-104": ("SP-103", "producto_2", 40)}
     for u, (sp, port, dx) in origen.items():
         n = u.split("-")[1]
         x0, y0 = P(sp, port)
@@ -401,6 +486,29 @@ def layout(fs):
         x, y = P(u, "shell_out")
         ye = P(f"ST-{n}", "entrada")[1]
         wp[f"S-condensado {u}"] = [(x - 25, y), (x - 25, ye)]
+    # Evaporadores: vapor desde abajo por la izquierda (SP-105), condensado
+    # recto a la trampa por la derecha; el concentrado de EV-101 pasa por
+    # encima de la trampa y la mirilla de EV-101 hasta EV-102.
+    x, y = P("SP-105", "producto_1")
+    xs, ys = P("EV-101", "steam_in")
+    wp["S-vapor EV-101"] = [(xs - 20, y), (xs - 20, ys)]
+    x, y = P("SP-105", "producto_2")
+    xs, ys = P("EV-102", "steam_in")
+    wp["S-vapor EV-102"] = [(xs - 30, y), (xs - 30, ys)]
+    x, y = P("SP-105", "producto_3")
+    wp["S-110 ramal PSV-103"] = [(x + 15, y), (x + 15, P("PSV-103", "entrada")[1])]
+    x, y = P("EV-101", "producto")
+    xa, ya = P("EV-102", "alimentacion")
+    wp["S-concentrado intermedio"] = [(xa - 15, y), (xa - 15, ya)]
+    # Mirillas de los evaporadores al receptor V-202: la de EV-101 por
+    # debajo de la fila y entra por abajo; la de EV-102 sube por la
+    # izquierda del receptor.
+    x, y = P("FG-EV101", "salida")
+    xt, yt = P("V-202", "entrada_4")
+    wp["S-mirilla FG-EV101"] = [(x + 20, y), (x + 20, y + 57), (xt, y + 57)]
+    x, y = P("FG-EV102", "salida")
+    xt, yt = P("V-202", "entrada_3")
+    wp["S-mirilla FG-EV102"] = [(xt - 15, y), (xt - 15, yt)]
     for fg, tq, port in (("FG-102", "V-201", "entrada_2"),
                          ("FG-104", "V-202", "entrada_2")):
         x, y = P(fg, "salida")
@@ -425,7 +533,7 @@ def layout(fs):
     # Retorno al desaireador: por debajo de todo, entra por la izquierda.
     x, y = P("SP-201", "producto_1")
     xd, yd = P("DA-101", "retorno")
-    wp["S-209 retorno al DA"] = [(x + 20, y), (x + 20, 1450), (xd - 50, 1450),
+    wp["S-209 retorno al DA"] = [(x + 20, y), (x + 20, 1660), (xd - 50, 1660),
                                  (xd - 50, yd)]
     x, y = P("DA-101", "salida")
     wp["S-214 BFW"] = [(x, P("P-101", "succion")[1])]
@@ -457,18 +565,17 @@ def _by_name(fs):
 
 
 def residuos(fs):
+    """Cierres que antes se resolvían aquí con Broyden y ahora cierra el
+    solver: el cabezal LP y el BFW (kg/h; ≈ 0)."""
     S = _by_name(fs)
 
     def m(n):
         return S[n].mass_flow / KGH
-    import steam_station as ss
-    dsh = next(b for b in fs.blocks.values() if b.name == "DSH-101")
-    agua_dsh = ss.dsh_state(dsh, fs)["m_req_kgh"]
-    # BFW que entrega el desaireador = agua que pide el desobrecalentador +
-    # alimentación de la caldera (no se lee S-216: cerca de la solución el
-    # divisor la re-deriva como remanente).
-    r_bfw = m("S-214 BFW") - agua_dsh - m("S-217 alimentación caldera")
+    r_bfw = m("S-214 BFW") - m("S-216 agua al DSH") \
+        - m("S-217 alimentación caldera")
     r_lp = m("S-109 cabezal LP") - (m("S-vapor E-101") + m("S-vapor E-104")
+                                    + m("S-vapor EV-101")
+                                    + m("S-vapor EV-102")
                                     + m("S-212 vapor al DA"))
     return [r_bfw, r_lp]
 
@@ -492,58 +599,43 @@ def gas_requerido(fs):
     return m_f * gas_por_kg * 3600.0, m_f * 3600.0, q_agua, q_eco
 
 
-def resolver(x0=(140.3, 35.45), gas0=200.0, verbose=True):
-    import numpy as np
+def resolver(gas0=200.0, verbose=True):
+    """Itera el caudal de humos con el duty de la caldera.  La alimentación
+    y el makeup los calcula el solver en cada corrida."""
     import flowsheet_solver as F
-
-    def run(x, gas):
-        fs = build(x[0], x[1], gas)
-        res = F.solve(fs)
-        return np.array(residuos(fs)), fs, res
-
-    x = np.array(x0, dtype=float)
     gas = gas0
-    for vuelta in range(6):
-        f, fs, res = run(x, gas)
-        J = np.zeros((2, 2))
-        for i in range(2):
-            d = np.zeros(2)
-            d[i] = 0.25
-            fi, _, _ = run(x + d, gas)
-            J[:, i] = (fi - f) / 0.25
-        for _ in range(10):
-            if np.max(np.abs(f)) < 1e-9:
-                break
-            dx = np.linalg.solve(J, -f)
-            xn = x + dx
-            fn, fs, res = run(xn, gas)
-            J += np.outer((fn - f) - J @ dx, dx) / (dx @ dx)
-            x, f = xn, fn
+    for vuelta in range(20):
+        fs = build(gas)
+        res = F.solve(fs)
         gas_n, m_f, q_agua, q_eco = gas_requerido(fs)
         if verbose:
-            print(f"vuelta {vuelta}: F={x[0]:.6f} M={x[1]:.6f} kg/h, "
-                  f"gas={gas:.4f}→{gas_n:.4f} kg/h, residuos={f}, "
-                  f"{res.overall_status}")
-        if abs(gas_n - gas) < 1e-6:
+            print(f"vuelta {vuelta}: gas={gas:.6f}→{gas_n:.6f} kg/h, "
+                  f"residuos={residuos(fs)}, {res.overall_status}")
+        if abs(gas_n - gas) < 1e-7:
             break
         gas = gas_n
-    return x, gas, fs, res
+    return gas, fs, res
 
 
 def main(write=True):
-    x, gas, fs, res = resolver()
-    # Redondeo de los valores declarados (el cierre se verifica después).
-    feed, makeup, gas = round(x[0], 6), round(x[1], 6), round(gas, 6)
-    fs = build(feed, makeup, gas)
+    gas, fs, res = resolver()
+    gas = round(gas, 6)
+    fs = build(gas)
     import flowsheet_solver as F
     res = F.solve(fs)
+    S = _by_name(fs)
     print("estado:", res.overall_status, "residuos:", residuos(fs))
-    if res.overall_status != "ok":
-        # Los dos residuos no cubren todos los cabezales: si otro bloque no
-        # cierra, no se escribe un ejemplo roto.
+    print(f"alimentación {S['S-217 alimentación caldera'].mass_flow / KGH:.6f}"
+          f" kg/h, makeup {S['S-211 makeup'].mass_flow / KGH:.6f} kg/h "
+          f"(calculados por el solver)")
+    if (res.overall_status == "error" or res.mass_balance_errors
+            or res.energy_balance_errors):
+        # Un `warning` no impide escribir: desde el PR #195 el lazo hereda
+        # de leche_gloria el aviso de fase de S-concentrado intermedio
+        # (docs/A4_LAZO_LACTEO.md).
         raise SystemExit(f"el lazo no cierra: {res.mass_balance_errors}")
     if write:
-        fs2 = layout(build(feed, makeup, gas))   # sin resolver
+        fs2 = layout(build(gas))   # sin resolver
         with open(OUT, "w", encoding="utf-8", newline="\n") as f:
             json.dump(fs2.to_dict(), f, ensure_ascii=False, indent=1,
                       sort_keys=True)

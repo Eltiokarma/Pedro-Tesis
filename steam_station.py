@@ -159,6 +159,135 @@ def propagate_demand_upstream(fs, stream, value, max_steps=20) -> List[tuple]:
     return changed
 
 
+def _same_side_out(fs, block, s_in):
+    """Salida del mismo lado de un equipo de 4 puertos (``tube_in`` →
+    ``tube_out``, ``shell_in`` → ``shell_out``), o None."""
+    p = (s_in.dst_port or "")
+    if not p.endswith("_in"):
+        return None
+    want = p[:-3] + "_out"
+    return next((s for s in _mass_streams(fs, block, outgoing=True)
+                 if (s.src_port or "") == want), None)
+
+
+def steam_demand(fs, stream, assign: bool = False, _seen=None,
+                 path=None) -> Optional[float]:
+    """A4: caudal [t/año] que le pide a ``stream`` lo que tiene aguas abajo,
+    o None si no se puede saber.
+
+    Es el control de presión de un sistema de vapor visto en estado
+    estacionario: la caldera produce lo que piden los usuarios.  Se recorre
+    aguas abajo hasta llegar a algo que fija su propio caudal:
+
+      · un caudal fijado por el usuario, o el vapor de un usuario que el
+        solver dimensionó por entalpía (``size_declared_hx_utilities``);
+      · el vapor del desaireador o el agua de un desobrecalentador, que
+        fijan sus propios módulos (se toma el valor actual).
+
+    Y en cada bloque se aplica su balance de masa hacia atrás:
+
+      · divisor pasivo: entrada = Σ salidas;
+      · mezclador: la entrada que se busca = salida − las demás entradas
+        (las demás las fija lo que tienen aguas arriba, p. ej. el
+        revaporizado de un tanque flash);
+      · desobrecalentador: vapor = salida / (1 + r), con r = agua/vapor del
+        balance de entalpía de ``dsh_state`` (no depende del caudal);
+      · caldera con purga declarada: alimentación = vapor / (1 − f);
+      · equipo de 4 puertos: el mismo lado (``tube_in`` → ``tube_out``);
+      · bloque de 1 entrada y 1 salida: el mismo caudal.
+
+    Cualquier otro caso (producto final, divisor activo, separador…)
+    devuelve None: la demanda no se conoce y el llamador no toca nada.
+    Con ``assign`` escribe el caudal en cada corriente del camino que no
+    esté fijada (usuario o entalpía).  Así el camino queda coherente de una
+    vez: la regla de masa del solver solo llena ceros.  Si se pasa un set
+    en ``path``, se le agregan los id de los bloques recorridos."""
+    from flowsheet_solver import _is_mass_locked
+    seen = set() if _seen is None else _seen
+    if stream.id in seen:
+        return None
+    seen.add(stream.id)
+    if _is_mass_locked(stream):
+        return float(stream.mass_flow)
+    b = fs.blocks.get(stream.dst)
+    if b is None:
+        return None
+    if path is not None:
+        path.add(b.id)
+
+    def rec(s):
+        return steam_demand(fs, s, assign, seen, path)
+
+    ins = _mass_streams(fs, b, outgoing=False)
+    outs = _mass_streams(fs, b, outgoing=True)
+    eq = (getattr(b, "eq_type", "") or "")
+    import deaerator as _da
+    import boiler_blowdown as _bd
+    d: Optional[float] = None
+    if _da.is_deaerator(b):
+        _, steam, _, _ = _da.identify_streams(fs, b)
+        if _da.is_active_deaerator(b) and stream is steam:
+            d = float(stream.mass_flow)
+    elif is_active_dsh(b):
+        steam, water, out = dsh_streams(fs, b)
+        if stream is water:
+            d = float(stream.mass_flow)
+        elif stream is steam and out is not None:
+            d_out = rec(out)
+            if d_out is not None:
+                d = _dsh_steam_for(fs, b, steam, water, d_out)
+    elif _bd.is_active(b, fs):
+        feeds, vapor, _ = _bd.identify_streams(fs, b)
+        if len(feeds) == 1 and stream is feeds[0] and vapor is not None:
+            f, _ = _bd.blowdown_fraction(b)
+            d_v = rec(vapor)
+            if d_v is not None and f is not None:
+                d = d_v / (1.0 - f)
+    elif eq.startswith("Splitter"):
+        if not getattr(b, "splitter_active", False) and len(ins) == 1 \
+                and outs:
+            ds = [rec(s) for s in outs]
+            if all(x is not None for x in ds):
+                d = sum(ds)
+    elif eq.startswith("Mixer"):
+        if len(outs) == 1:
+            d_out = rec(outs[0])
+            if d_out is not None:
+                d = max(0.0, d_out - sum(float(s.mass_flow or 0.0)
+                                         for s in ins if s is not stream))
+    elif len(ins) >= 2 and len(outs) >= 2:
+        out = _same_side_out(fs, b, stream)
+        if out is not None:
+            d = rec(out)
+    elif len(ins) == 1 and len(outs) == 1:
+        d = rec(outs[0])
+    if d is not None and assign and abs(stream.mass_flow - d) > 1e-12:
+        stream.mass_flow = d
+    return d
+
+
+def _dsh_steam_for(fs, block, steam, water, d_out) -> float:
+    """Vapor que necesita el desobrecalentador para entregar ``d_out``
+    [t/año] de salida.  Con el agua libre, salida = vapor·(1 + r) y r sale
+    del balance de entalpía (no depende del caudal).  Con el agua fijada o
+    recortada por su máximo, vapor = salida − agua."""
+    m0 = float(steam.mass_flow or 0.0)
+    if m0 <= 0:
+        steam.mass_flow = 1.0               # sonda: r no depende del caudal
+    try:
+        st = dsh_state(block, fs)
+    finally:
+        steam.mass_flow = m0
+    from flowsheet_solver import _is_mass_locked
+    if st is not None and st["calculable"] and not st["no_alcanza"] \
+            and not (water is not None and _is_mass_locked(water)) \
+            and st["m_s_kgh"] > 0:
+        r = st["m_req_kgh"] / st["m_s_kgh"]
+        return d_out / (1.0 + r)
+    w = float(water.mass_flow or 0.0) if water is not None else 0.0
+    return max(0.0, d_out - w)
+
+
 # ──────────────────────────────────────────────────────────────────────
 # Válvula reductora (PRV)
 # ──────────────────────────────────────────────────────────────────────

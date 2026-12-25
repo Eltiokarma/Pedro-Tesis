@@ -3339,7 +3339,10 @@ class StreamItem(QGraphicsPathItem):
                     if o.id not in seen_s:
                         seen_s.add(o.id)
                         frontier += [o.src, o.dst]
-        if hx_duty is not None and abs(hx_duty) > 1e-9:
+        # Umbral de 1 mW: el duty de un divisor o un cabezal sale del balance
+        # con ruido numérico (±1e-8 kW en el lazo lácteo, A4) y su signo no
+        # dice si el lazo calienta o enfría; bajo el umbral decide la T.
+        if hx_duty is not None and abs(hx_duty) > 1e-6:
             is_hot = hx_duty > 0
         else:
             is_hot = tmax >= UTILITY_HOT_T_C
