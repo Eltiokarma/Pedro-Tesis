@@ -159,4 +159,12 @@ resultado · qué quedó pendiente.
   detectado en los 5 (criterio original ×10 con `met: false` en EnergyPlus);
   sin omc el script informa «omitido» · pendiente: v2/v3, gravedad, reactor,
   ejemplo MSL con componentes y trabajo de CI con omc.
+- 2026-12-24 · C3 (C3b adaptador del lienzo + C3c editor v3) · PR #173 · rama
+  `claude/zen-pasteur-83xy9y-c3` · `dynamic_pfd_network.py` traduce el lienzo
+  resuelto a `dynamic-network/v3` con procedencia por valor; `hydraulic`,
+  `pasteurizer` y un caso tolueno/agua arrancan en estacionario (deriva 0 K) y
+  un escalón coincide con una exponencial matricial (≤ 3,3e-6 K); 10/10
+  rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
+  lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
+  intercambiador de dos corrientes como componente distribuido (hoy agrupado).
 - 2026-12-25 · D5 Decantador con las fases cambiadas (auditoría del solver 2, hallazgos 1 y 9) · PR #N · rama `claude/zealous-johnson-qqt4r9-decantador-fases` · sin puertos de fase el decantador asigna cada salida por el componente que nombra la corriente o su principal declarado (por orden solo con aviso ⚠): `solvent_rec` S-hexano pasa de 1 746 t/a de agua pura a 58 254 t/a de hexano al 99,91 % y S-agua a 1 746 t/a de agua; la trioleína de `biodiesel` sigue al FAME (glicerina 100 %, antes 8,85 % de trioleína); goldens movidos solo en `solvent_rec` y `biodiesel`, ambos `ok`; barrido 66/66 sin otros separadores por orden · pendiente: reparto del metanol con fuente y aviso en los demás separadores (§8).
