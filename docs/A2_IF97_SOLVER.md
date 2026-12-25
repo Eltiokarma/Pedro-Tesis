@@ -249,9 +249,8 @@ hallazgos de auditoría en los 64 ejemplos (comparados uno a uno).
   el salto de fase). Subtarea A2.3.
 - ~~ρ, Cp y viscosidad del inspector de gas ideal~~: resuelto en A2.5
   (sección siguiente).
-- `equipment_sizing.DH_STEAM_KJ_KG = 2100` y el 2200 kJ/kg de
-  `flowsheet_export` (dimensionamiento de calderas y servicios) no usan
-  IF97. Subtarea A2.6.
+- ~~`equipment_sizing.DH_STEAM_KJ_KG = 2100` y el 2200 kJ/kg de
+  `flowsheet_export`~~: resuelto en A2.6 (última sección).
 - Región 3 (cerca del punto crítico) y región 5 siguen fuera: ahí se usa el
   modelo anterior.
 
@@ -307,3 +306,140 @@ Cuánto cambia lo mostrado (capturas `docs/capturas/a2_5_inspector_*`):
 La hidráulica sigue usando la ρ y la μ del modelo; ver la pregunta de la
 sección 8 del roadmap.
 
+## A2.6: calderas y servicios de vapor con IF97 (2026-12-24)
+
+Código en `steam_utilities.py` (nuevo); lo usan `equipment_ports`,
+`equipment_sizing`, `flowsheet_export`, `flowsheet_solver` e
+`inspector_evidence`. Pruebas en `tests/test_steam_utilities_if97.py`
+(17 casos, cada sitio contra IF97 puro). Capturas
+`docs/capturas/a2_6_inspector_kettle_*`, hechas con
+`tools/capturas_a2_6.py`.
+
+### Qué se midió: los latentes y las h fijas del vapor
+
+Barrido de todo el código (sin `tests/`) por 2257, 2200, 2100, 2000,
+1700, `delta_h`, `h_fg`, «latente» y Cp fijos de vapor, y de los 65
+ejemplos resueltos (qué bloque cae en cada servicio). Antes de A2.6:
+
+| # | Sitio | Valor fijo | Qué calcula | Ejemplos que lo usan | IF97 a su P/T (h del solver) | Cambio |
+|---|---|---|---|---|---|---|
+| 1 | `equipment_ports.py:962` `steam_LP` | 2200 kJ/kg | consumo de vapor de calefacción (`utility_consumption`: OPEX, caudal de las corrientes auxiliares) | 30 ejemplos (sugar, gas_sweet, double_effect, talara, hda_full, cdu, leche_gloria…) | 5 barg = 6,013 bar a, T_sat 158,92 °C: 2 086,70 (h_fg IF97 2 085,36) | consumo +5,43 % |
+| 2 | `equipment_ports.py:971` `steam_MP` | 2000 | ídem | 11 (industrial, boiler_ft, hno3, hda, methanol, potato_chips, nuclear…) | 11 barg = 12,013 bar a, 188,01 °C: 1 987,34 (1 985,09) | +0,64 % |
+| 3 | `equipment_ports.py:980` `steam_HP` | 1700 | ídem | 7 (talara, haber_rec, feed_effluent, hen, ldpe, ethylene_crk, rankine) | 40 barg = 41,013 bar a, 251,85 °C: 1 710,79 (1 705,71) | −0,63 % |
+| 4 | `equipment_ports.py:1022` `bfw_to_steam_HP` | 1700 | vapor exportado por un WHB (revenue) y S del WHB (`size_whb`) | ethane_pfr, hno3, talara, reformer_whb | T_sat 250 °C → 39,76 bar a: 1 720,33 (1 715,33) | vapor −1,18 % |
+| 5 | `equipment_ports.py:1032` `bfw_to_steam_MP` | 2000 | ídem | 12 (cdu, methanol, smr_eq, talara, hda_full, glass, cement, sulfuric…) | 184 °C → 10,98 bar a: 2 001,83 (1 999,72) | −0,09 % |
+| 6 | `equipment_ports.py:1042` `bfw_to_steam_LP` | 2200 | ídem | ninguno | 152 °C → 5,02 bar a: 2 108,59 (2 107,41) | +4,34 % |
+| 7 | `equipment_sizing.py:803` `DH_STEAM_KJ_KG` | 2100 | S [kg/s] de `Boiler — fire/water tube` = \|duty\|/2100 | boiler_ft (rankine tiene S fijado) | Δh de las corrientes reales: boiler_ft 2 312,48 kJ/kg | S −9,19 % |
+| 8 | `flowsheet_export.py:823` | 2200 | S de la caldera desde la demanda total (`auto_size_utility_blocks`) | ninguno: la función no tiene llamadas | Σ kW/Δh de cada nivel | — |
+| 9 | `flowsheet_solver.py` `size_utility_streams` | suministro 150 °C y retorno 50 °C (LP) | estado de las corrientes auxiliares del lazo de vapor | ninguno: ningún ejemplo tiene lazo auxiliar | vapor y condensado saturados a la P del servicio | — |
+| 10 | `equipment_sizing.py` `size_hx_simple` | vapor a la T alta del rango (150/220/280 °C) | ΔT_lm del HX calentado con vapor | talara E-DESAL (los demás tienen S fijado o en el piso) | T_sat(P) del servicio | área −16,6 % |
+
+Los 2 200/2 000/1 700 eran h_fg redondeadas: el LP sobrestimaba el calor
+por kg (consumo subestimado 5,2 %), el HP lo subestimaba. Los de
+generación copiaban los de calefacción, aunque sus T_sat son de otra
+presión (152, 184 y 250 °C son T_sat a 5, 11 y 40 bar **absolutos**).
+
+Lo que **no** se reemplazó, y por qué:
+
+- `components.py:121`, `dh_vap = 2257` del agua: es el modelo
+  termodinámico del proceso (líquido y mezclas); el vapor de agua pura ya
+  va por IF97 desde A2.1. El líquido es A2.3 y las mezclas A2.4.
+- `components.py:516`, 2200 de `sodium_carbonate_sol`: propiedad de una
+  solución, no un servicio.
+- `cooling_water` (63 kJ/kg = 4,18 × 15 K) y `refrigeration` (200): no son
+  vapor. El agua de enfriamiento es líquido (A2.3).
+- `T_range` de cada servicio sigue igual como rango de aplicabilidad (la
+  autoselección por T y el aviso «fuera de rango» lo usan).
+
+### Qué hace ahora
+
+`steam_utilities.py`:
+
+- **Vapor de calefacción** (`steam_LP/MP/HP`): cada uno declara
+  `p_bar_g` (5, 11, 40, los del nombre); bar a = barg + 1,01325. Entra
+  vapor saturado y sale condensado saturado a esa presión (la trampa
+  descarga a T_sat; el revaporizado es del sistema de condensado):
+  `Δh = h_vapor(T_sat, P) − h_líquido(T_sat, P)`.
+- **Generación** (`bfw_to_steam_*`): cada uno declara `T_sat`;
+  P = p_sat(T_sat) por IF97. **Supuesto explícito:** el BFW llega
+  saturado al WHB (el precalentamiento es de un economizador, otro
+  bloque), así que el WHB entrega el mismo Δh latente. Si el BFW llega
+  subenfriado el vapor real es menor: a 11 bar a con BFW a 105 °C,
+  −15 %.
+- **Caldera**: S = \|duty\| / (h_vapor − h_alimentación) con las
+  corrientes reales del bloque (salida de vapor de agua pura con
+  presión, entradas de agua pura, promedio másico). Sin agua de
+  alimentación: agua saturada a la P del vapor; sin vapor con presión:
+  vapor saturado del servicio que resuelve el bloque (si no es de vapor,
+  `steam_HP`) desde agua saturada. Los dos supuestos emiten un
+  `UserWarning` y quedan escritos en `block._boiler_steam_diagnostics`.
+- **`auto_size_utility_blocks`**: kg/s = Σ kW/Δh de cada nivel. El fuel
+  gas ya no se suma a la demanda de vapor (un horno no le pide vapor a
+  la caldera; la propia docstring decía «steam_LP + MP + HP»).
+- **Lazo auxiliar** (`size_utility_streams`): con vapor de calefacción,
+  suministro y retorno a T_sat(P) y, en los tramos que tocan el HX, a la
+  P del servicio (la bomba de condensado fija la de su descarga). Así
+  ṁ·(h_sum − h_ret) = Q/η exacto con la h del solver.
+- **ΔT_lm** de un HX calentado con vapor: el vapor condensa a T_sat(P),
+  no a la T alta del rango.
+
+Ningún servicio sin presión cae a un número: los de vapor declaran P o
+T_sat; los demás (CW, combustible, electricidad) no usan esta vía. Si
+IF97 fallara al importar `equipment_ports`, el error sube: no hay
+respaldo numérico.
+
+Misma convención de referencia que el solver: h de
+`stream_enthalpy.specific_enthalpy_kJ_kg` (vapor IF97 − H_REF, líquido
+por Cp). Frente a h_fg de tablas puras la diferencia es el error e
+(sección de arriba): +1,34 kJ/kg (0,06 %) a 6 bar a, +2,25 (0,11 %) a
+12 bar a, +5,08 (0,30 %) a 41 bar a. A2.3 la cerraría. Las pruebas
+comparan con IF97 puro con 0,4 % de tolerancia y con la h del solver de
+forma exacta.
+
+### Goldens movidos (3 claves de 65 ejemplos)
+
+`python export_examples.py`: solo cambian tres `ISBL`. Ninguna corriente,
+duty, desbalance ni estado cambió (los servicios no son corrientes del
+flowsheet salvo en el lazo auxiliar, que ningún ejemplo tiene). El OPEX
+de vapor sí cambia (tabla de sitios), pero no está en el golden.
+
+| Ejemplo | Clave | Antes | Después | Cambio | Por qué |
+|---|---|---|---|---|---|
+| boiler_ft | ISBL | 1 275 284,09 | 1 243 962,93 | −2,46 % | B-101: S = 6 000/2 100 = 2,857 → 6 000/2 312,48 = 2,595 kg/s. Δh = h(S-steam) − h(BFW a 105 °C) = 2 647,31 − 334,83 kJ/kg. |
+| reformer_whb | ISBL | 21 515 967,35 | 21 455 897,73 | −0,28 % | E-201 (WHB HP, 39 543 kW): 71 177 → 70 336 kg/h; 1 720,33 kJ/kg en vez de 1 700. |
+| talara | ISBL | 50 957 046,24 | 50 934 360,52 | −0,045 % | E-FLEXIGAS (WHB HP, 5 025 kW): 9 045 → 8 938 kg/h (−1,18 %). E-DESAL (vapor LP, 4 162 kW, crudo 29,6 → 130 °C): el vapor condensa a 158,9 °C y no a 150 °C; ΔT_lm 55,9 → 67,0 K y área 82,67 → 68,98 m². |
+
+Los demás WHB con `bfw_to_steam_MP` (−0,09 %) tienen S fijado o quedan
+en el piso S_min de la correlación (aviso de sub-escala de siempre), y
+la caldera de rankine tiene S fijado: no se mueven.
+
+**boiler_ft sigue en warning** por lo mismo que antes (D3 y A2.1): su
+vapor está bajo saturación (155,3 °C a 10 bar; T_sat 179,9 °C) y se evalúa
+saturado a 155,3 °C. Es decisión de Karma y no se tocó. Con el dato
+corregido a vapor saturado a 10 bar (179,9 °C) el S sería 2,567 kg/s. El caudal
+declarado de vapor (2,854 kg/s) no coincide con el que da el duty fijado
+(2,595) por ese mismo desbalance de 600 kW; el S sigue el duty, como
+antes.
+
+### Pantalla
+
+Inspector de un rehervidor kettle con 1 000 kW de vapor LP (diagnóstico,
+tarjeta «HX — Utility / lazo cerrado»): ṁ 1 722 → 1 816 kg/h; T del lazo
+150 → 50 °C pasa a 158,9 → 158,9 °C (vapor y condensado saturados a
+6,01 bar a); nueva métrica «Δh vapor 2 087 kJ/kg, h_g − h_f a 6,01 bar a ·
+IF97». Como el vapor ya no se supone a 150 °C, desaparece el falso
+«cruce térmico» con el etanol que sale a 151,9 °C: ΔT_lm 34,7 K, área
+32 m² (antes 50 m² por respaldo de tabla).
+
+### Hallazgos que no se tocaron
+
+- `compute_utilities_from_duties` le cobra a la **caldera** de boiler_ft
+  y de rankine el vapor que produce como si lo consumiera (`steam_MP` y
+  `steam_HP`, 100 222 y 195,5 t/año): el bloque de categoría
+  «Utilities» no se excluye ahí, aunque sí en
+  `aggregate_utility_demand`. Es economía, fuera de A2.6.
+- La tarjeta «Caldera» del diagnóstico aparece también en el rehervidor
+  kettle de las capturas y toma el etanol como vapor («315 kJ/kg vapor»).
+  Viene de antes; no es de este cambio.
+- El rendimiento de 0,95 (calefacción) y 0,85 (generación) de cada
+  servicio sigue sin fuente.

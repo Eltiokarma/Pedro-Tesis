@@ -142,3 +142,11 @@ resultado · qué quedó pendiente.
   hidráulica 800 kg/m³ supuestos para especies sin dato.
 - 2026-12-24 · D3.2 (detector) · PR #187 · el auditor marca fase imposible (`phase_saturation`, `info`): líquido bajo p_burbuja o vapor sobre p_rocío con Antoine en rango o Peng-Robinson y margen 5 %; 34 corrientes en 15 ejemplos (`feed_effluent` tolueno 250 °C: 16,8 frente a 5,0 bar), 28 coinciden con `_infer_phase_from_TP` y ninguna lo contradice; ningún ejemplo, estado ni golden cambió · pendiente: Karma decide `warning` o `info` y cómo corregir los ejemplos (sección 8).
 - 2026-12-24 · Propuesta rocío del economizador (A3.6, §8) · PR #188 · rama `claude/zealous-johnson-qqt4r9-econ-rocio` · el límite del extremo frío sale del combustible declarado (gas natural: rocío del agua IF97, 57,7 °C en el gas tipo; fuel oil/carbón con S: Verhoff-Banchero, 144–155 °C, sin página verificada; sin declarar: 120 °C con aviso de supuesto); ningún ejemplo usa economizador, goldens sin cambio; suite 2382 passed, 3 skipped, salida 0; gates 65/65 · pendiente: decisión de Karma y verificar Verhoff-Banchero con página.
+- 2026-12-24 · A2.6 Calderas y servicios de vapor con IF97 · PR #189 · 10
+  sitios con latente o T fija medidos y reemplazados por IF97 a la P declarada
+  del servicio (h del solver): consumo de vapor LP +5,43 %, MP +0,64 %, HP
+  −0,63 %; WHB HP −1,18 %; caldera de boiler_ft S −9,19 %; E-DESAL de talara
+  −16,6 % de área (vapor a T_sat). 3 ISBL movidos, ningún estado cambia; 17
+  pruebas nuevas contra IF97 puro. Queda: BFW saturado como supuesto de los
+  WHB, η 0,95/0,85 sin fuente, la caldera cobrada como consumidora de su
+  propio vapor (economía).

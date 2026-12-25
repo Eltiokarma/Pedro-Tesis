@@ -160,7 +160,7 @@
   "sum_duty": 69.419657
  },
  "boiler_ft": {
-  "ISBL": 1275284.09,
+  "ISBL": 1243962.93,
   "energy_errors": 0,
   "hash_composition": "7c8d8474c6d60e04",
   "hash_mass_flow": "67a2a85f686e9966",
@@ -1040,7 +1040,7 @@
   "sum_duty": 0.297115
  },
  "reformer_whb": {
-  "ISBL": 21794058.08,
+  "ISBL": 21733106.83,
   "energy_errors": 0,
   "hash_composition": "c4b2603cbe8d3c58",
   "hash_mass_flow": "4e0cf79e13250545",
@@ -1240,7 +1240,7 @@
   "sum_duty": -105.468686
  },
  "talara": {
-  "ISBL": 50957053.99,
+  "ISBL": 50934365.74,
   "energy_errors": 0,
   "hash_composition": "6d4d11c4f7360586",
   "hash_mass_flow": "3d6d4491b36f7b38",
