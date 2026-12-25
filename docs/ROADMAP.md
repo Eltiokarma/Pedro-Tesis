@@ -350,7 +350,7 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   Cada entrada con PDF del fabricante, página y estado de certeza. Sin PDF
   verificado no entra.
   *Avance 2026-12-25:* 8 candidatos con PDF abierto y página
-  (`docs/A7_CANDIDATOS_EQUIPOS_VAPOR.md`, PR #NNN): 2 monitores inalámbricos,
+  (`docs/A7_CANDIDATOS_EQUIPOS_VAPOR.md`, PR #200): 2 monitores inalámbricos,
   5 bombas y 1 serie de termocompresores. Sin candidato: MVR, economizador de
   condensación y recuperador de purga. Falta conseguir esos PDF, decidir los
   bloques que no existen y cargar el catálogo.

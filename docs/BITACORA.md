@@ -159,7 +159,7 @@ resultado · qué quedó pendiente.
   detectado en los 5 (criterio original ×10 con `met: false` en EnergyPlus);
   sin omc el script informa «omitido» · pendiente: v2/v3, gravedad, reactor,
   ejemplo MSL con componentes y trabajo de CI con omc.
-- 2026-12-25 · A7 (candidatos, sin cargar el catálogo) · PR #NNN · rama
+- 2026-12-25 · A7 (candidatos, sin cargar el catálogo) · PR #200 · rama
   `claude/keen-keller-9sos5i-a7` · 8 candidatos con PDF del fabricante abierto,
   página, cita y SHA-256: Armstrong AIM ST6700 y SteamEye; bombas EPT-308,
   EPT-312, PT-516, TLV GP10L y GP14M; termocompresores TLV SC. MVR,
