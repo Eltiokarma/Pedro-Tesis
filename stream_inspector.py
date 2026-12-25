@@ -471,24 +471,17 @@ def mix_molar_mass(comp: Dict[str, float]) -> dict:
     está ahí, components.py — la misma cadena de componentes que usa el
     solver para Cp y entalpía (stream_enthalpy._canonical_caloric_name)."""
     import thermo_db as _td
-    import components as _cm
     w_n = _mix_normalized(comp)
-    inv = cov = 0.0
     missing, sources = [], {}
     for c, w in w_n.items():
-        co = _td.get(c)
-        mw, src = None, None
-        if co is not None and (getattr(co, "mw", 0) or 0) > 0:
-            mw, src = co.mw, "thermo_db"
-        else:
-            leg = _cm.get(c)
-            if leg is not None and leg.mw > 0:
-                mw, src = leg.mw, "components.py"
+        mw, src = _td.molar_mass(c)
         if mw is None:
             missing.append((c, w)); continue
-        inv += w / mw; cov += w; sources[c] = src
-    return {"value": cov / inv if inv > 0 else None,
-            "missing": missing, "sources": sources}
+        sources[c] = src
+    # El valor, de la función única del solver (misma cadena de Mᵢ; omite
+    # lo que no tiene M, igual que aquí): docs/MASA_MOLAR_SOLIDOS.md §7.
+    value = _td.mixture_molar_mass(w_n, "inspector de corrientes")
+    return {"value": value, "missing": missing, "sources": sources}
 
 
 def mix_liquid_density(comp: Dict[str, float], T_C: float) -> dict:
@@ -1541,10 +1534,10 @@ class StreamInspectorPanel(QWidget):
             _row("M de la mezcla", None, nd_note=m_note or ND[1], gap=m_gap, gap_what="M")
 
         # Densidad, viscosidad, caudal volumétrico.
-        # GAS: ρ = P·M/(R·T) con la M REAL de la mezcla (mw_mix), coherente con
-        #   el flujo molar de arriba.  (No usamos _density_kg_m3 para gas: usa
-        #   una M ponderada por masa que sobreestima ρ en mezclas ricas en H2;
-        #   no lo tocamos — es función del solver hidráulico.)
+        # GAS: thermo_db.ideal_gas_density, la misma del dimensionamiento y
+        #   del ΔP: ρ = P·M/(R·T) con la M del gas (Σwᵢ/Σ(wᵢ/Mᵢ) de las
+        #   especies volátiles) y el polvo como masa sin presión parcial
+        #   (docs/MASA_MOLAR_SOLIDOS.md §7).  Antes el polvo contaba como gas.
         # LÍQUIDO: volúmenes aditivos con la ρᵢ de thermo_db (D4.3: los que
         #   no tienen ρᵢ se listan; pressure_drop los omite o les supone
         #   800 kg/m³, y eso no se muestra como dato).
@@ -1574,9 +1567,15 @@ class StreamInspectorPanel(QWidget):
             if is_gas:
                 rho_gap = m_gap
                 if mw_mix:
-                    rho = P_bar * 1e5 * (mw_mix * 1e-3) / (8.314 * T_K)
-                src_rho = ("modelo", _src_tip(mres, "gas ideal con la M de "
-                                              "la mezcla"))
+                    try:
+                        import thermo_db as _td
+                        rho = _td.ideal_gas_density(comp, T_K, P_bar * 1e5,
+                                                    "inspector de corrientes")
+                    except Exception:
+                        rho = None
+                src_rho = ("modelo", _src_tip(mres, "gas ideal con la M del "
+                                              "gas; el polvo, si lo hay, como "
+                                              "masa sin presión parcial"))
             else:
                 rres = _safe(mix_liquid_density, comp, T_C)
                 rho, rho_gap = rres["value"], rres["missing"]

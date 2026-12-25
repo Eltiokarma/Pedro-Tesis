@@ -243,14 +243,21 @@ def pipe_pressure_drop_compressible(mass_flow_kg_s: float,
 # Wrapper para Stream del flowsheet
 # ============================================================
 
+# Supuesto (sin fuente) para la ρ líquida de un componente sin dato en
+# thermo_db ni en data/condensed_density.json.  Siempre con aviso [W-PROP].
+RHO_SIN_DATO = 800.0
+
+
 def _density_kg_m3(composition: dict, T_K: float,
                     phase: str = "liquid",
                     P_Pa: float = 101325.0) -> Optional[float]:
-    """Densidad media ponderada por mass fraction desde thermo_db.
+    """Densidad de la mezcla (thermo_db → data/condensed_density.json; sin
+    dato: supuesto RHO_SIN_DATO con aviso).
 
     Para mezclas líquidas: ρ_mix ≈ 1 / Σ(wᵢ / ρᵢ)  (volumes additive,
     aprox razonable para mezclas similares).
-    Para gases: ρ ≈ P·MW / (R·T) — usa el P_Pa del caller (default
+    Para gases: ρ ≈ P·M / (R·T) con M = Σwᵢ/Σ(wᵢ/Mᵢ) de las especies
+    volátiles (thermo_db.ideal_gas_density) — usa el P_Pa del caller (default
     1 atm si no se pasa).  Hallazgo 4-B: antes P_Pa estaba hardcodeado
     en 1 atm → densidad de gas a 25 bar mal por 25× → ΔP mal por 25×.
     """
@@ -262,42 +269,34 @@ def _density_kg_m3(composition: dict, T_K: float,
         return None
     T_C = T_K - 273.15
     if phase in ("vapor", "gas"):
-        # Gas ideal con MW promedio y P del caller
-        mw_avg = 0.0
-        total_w = 0.0
-        for c, w in composition.items():
-            co = _td.get(c)
-            if co is None or co.mw <= 0:
-                continue
-            mw_avg += w * co.mw
-            total_w += w
-        if total_w <= 0:
-            return None
-        mw_avg /= total_w
-        # ρ [kg/m³] = P [Pa] · MW [g/mol] / (R · T)  · 1e-3 (g→kg)
-        R = 8.314
+        # Gas ideal con la M media correcta, M = Σwᵢ/Σ(wᵢ/Mᵢ), solo de las
+        # especies volátiles; el polvo viaja como masa sin presión parcial
+        # (thermo_db.ideal_gas_density, docs/MASA_MOLAR_SOLIDOS.md §7).
+        # Antes: Σwᵢ·Mᵢ con fracciones másicas y el polvo como gas.
         P_use = P_Pa if P_Pa > 0 else 101325.0
-        return P_use * mw_avg * 1e-3 / (R * T_K)
-    # Liquid: 1/ρ_mix = Σ wᵢ/ρᵢ
+        return _td.ideal_gas_density(composition, T_K, P_use,
+                                     "ΔP de tubería (ρ de gas)")
+    # Liquid: 1/ρ_mix = Σ wᵢ/ρᵢ  (volúmenes aditivos; para sólidos disueltos
+    # o suspendidos se usa la ρ del sólido puro).
+    # ρᵢ por thermo_db.condensed_density: thermo_db (Rackett) →
+    # data/condensed_density.json (caliza, NaCl, azúcares, sólidos lácteos,
+    # con fuente).  Sin dato en ninguna: se usa el SUPUESTO de 800 kg/m³
+    # (RHO_SIN_DATO, sin fuente) y se registra como hueco [W-PROP].  Antes
+    # se omitía en silencio lo que no estaba en thermo_db y se suponían
+    # 800 kg/m³ sin avisar para lo que estaba sin ρ.  No se omite: un
+    # componente puro sin ρ (crudo de talara) dejaría la bomba sin potencia
+    # (ver docs/MASA_MOLAR_SOLIDOS.md §5).
     inv_rho = 0.0
     total_w = 0.0
     for c, w in composition.items():
-        co = _td.get(c)
-        if co is None:
+        if not w or w <= 0:
             continue
-        # Intentar density_kg_m3 si existe
-        rho_i = None
-        for method in ("liquid_density_kg_m3", "density_kg_m3"):
-            if hasattr(co, method):
-                try:
-                    rho_i = getattr(co, method)(T_C)
-                    if rho_i:
-                        break
-                except Exception:
-                    pass
-        if rho_i is None or rho_i <= 0:
-            # Fallback: ρ del agua a 25°C para líquidos
-            rho_i = 1000.0 if c == "water" else 800.0
+        rho_i, _src = _td.condensed_density(c, T_C)
+        if rho_i is None:
+            _td.report_property_gap(
+                "ρ", c, f"ρ líquida de hidráulica: se usó el supuesto de "
+                        f"{RHO_SIN_DATO:.0f} kg/m³, sin fuente")
+            rho_i = RHO_SIN_DATO
         inv_rho += w / rho_i
         total_w += w
     if total_w <= 0 or inv_rho <= 0:
@@ -382,17 +381,10 @@ def stream_pressure_drop(stream, pipe_length_m: float = None,
     # cuando ΔP estimado > 10 % de P_in.  Para líquido o gas con ΔP
     # chico, Darcy-Weisbach incompresible (validado contra Perry 6e).
     if phase in ("gas", "vapor"):
-        try:
-            import thermo_db as _td
-            mw_avg = 0.0; total_w = 0.0
-            for c, w in comp.items():
-                co = _td.get(c)
-                if co is None or co.mw <= 0:
-                    continue
-                mw_avg += w * co.mw; total_w += w
-            mw_avg = (mw_avg / total_w) * 1e-3 if total_w > 0 else 0.029
-        except ImportError:
-            mw_avg = 0.029       # fallback aire (kg/mol)
+        # M efectiva de la mezcla que fluye: la que da la ρ de arriba con
+        # P·M/(R·T).  Sin polvo es la M media del gas, Σwᵢ/Σ(wᵢ/Mᵢ) (antes
+        # Σwᵢ·Mᵢ); con polvo, el polvo suma masa pero no moles.
+        mw_avg = rho * 8.314 * T_K / P_stream_Pa       # kg/mol
         return pipe_pressure_drop_compressible(
             mass_flow_kg_s=m_kg_s,
             P_in_Pa=P_stream_Pa,

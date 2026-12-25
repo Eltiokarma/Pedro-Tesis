@@ -19,20 +19,15 @@ from stream_enthalpy import _resolve_cp, stream_enthalpy_kW, temperature_for_ent
 
 
 def mixture_molecular_weight(composition):
-    """Return kg/kmol from mass fractions: 1/M = sum(w_i/M_i)."""
+    """Return kg/kmol from mass fractions: 1/M = sum(w_i/M_i).
+
+    Delegates to thermo_db.mixture_molar_mass (the single implementation,
+    M_i by thermo_db -> components.py); strict: None if any M_i is missing.
+    All species count, solids included: the gas machine applies R/M to the
+    whole mass flow, as before (docs/MASA_MOLAR_SOLIDOS.md section 7)."""
     import thermo_db
-    import components
-    moles, total = 0.0, 0.0
-    for name, fraction in composition.items():
-        if fraction <= 0:
-            continue
-        component = thermo_db.get(name) or components.get(name)
-        mw = getattr(component, "mw", 0.0)
-        if not mw or not math.isfinite(mw) or mw <= 0:
-            return None
-        moles += fraction / mw
-        total += fraction
-    return total / moles if moles > 0 else None
+    return thermo_db.mixture_molar_mass(composition, "compresor/expansor",
+                                        strict=True)
 
 
 # Tipos de compresor sin enfriamiento entre secciones.  Un compresor axial

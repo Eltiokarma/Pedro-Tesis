@@ -112,39 +112,52 @@ RHO_LIQUID_DEFAULT = 800.0
 RHO_GAS_DEFAULT    = 20.0       # gas comprimido típico
 
 
-def _mw_avg_kg_per_mol(stream) -> float:
-    """MW promedio (kg/mol) del stream desde thermo_db, ponderada por la
-    composición.  §4.3: ya no usamos M=0.030 hardcoded.  Si la composición
-    falta o thermo_db no resuelve, devuelve fallback 0.029 (aire).
-    """
-    comp = getattr(stream, "composition", None) or (
+def _stream_comp(stream):
+    return getattr(stream, "composition", None) or (
         {stream.main_component: 1.0} if getattr(stream, "main_component", None) else {}
     )
+
+
+def _mw_avg_kg_per_mol(stream) -> float:
+    """M media (kg/mol) del GAS del stream: M = Σwᵢ/Σ(wᵢ/Mᵢ) sobre las
+    especies volátiles (thermo_db.mixture_molar_mass, gas_phase=True; M por
+    la cadena thermo_db → components.py).  Antes era Σwᵢ·Mᵢ con fracciones
+    másicas y contaba el polvo (docs/MASA_MOLAR_SOLIDOS.md §7).  Si la
+    composición falta o no hay gas con M, fallback 0.029 (aire).
+    """
+    comp = _stream_comp(stream)
     if not comp or _td is None:
         return 0.029
-    mw_g = 0.0
-    total = 0.0
-    for c, w in comp.items():
-        co = _td.get(c)
-        if co is None or getattr(co, "mw", 0) <= 0:
-            continue
-        mw_g += w * co.mw
-        total += w
-    if total <= 0:
-        return 0.029
-    return (mw_g / total) * 1e-3      # g/mol → kg/mol
+    m = _td.mixture_molar_mass(comp, "dimensionamiento (M media del gas)",
+                               gas_phase=True)
+    return m * 1e-3 if m else 0.029
+
+
+def _gas_density(stream, T_K, P_bar):
+    """ρ (kg/m³) de una corriente gaseosa, polvo incluido como masa sin
+    presión parcial (thermo_db.ideal_gas_density).  Fallback: gas ideal con
+    la M de aire si no hay composición."""
+    T = max(T_K, 100)
+    comp = _stream_comp(stream)
+    rho = None
+    if comp and _td is not None:
+        rho = _td.ideal_gas_density(comp, T, P_bar * 1e5,
+                                    "dimensionamiento (ρ de gas)")
+    if rho is None:
+        rho = P_bar * 1e5 * 0.029 / (8.314 * T)
+    return rho
 
 
 def _rho_estimate(stream, T_K=None, P_bar=None):
-    """Densidad del stream.  Gas via ideal P·M/(R·T) usando MW real de
-    componentes (§4.3); liquid 800 kg/m³ default si no hay info mejor.
+    """Densidad del stream.  Gas: ideal P·M/(R·T) con la M real del gas
+    (§4.3, §7 de MASA_MOLAR_SOLIDOS) y el polvo como masa que viaja con él;
+    liquid 800 kg/m³ default si no hay info mejor.
     """
     phase = (stream.phase or "").lower()
     if "gas" in phase or "vapor" in phase:
         T = T_K or (stream.temperature + 273.15)
         P = P_bar or (getattr(stream, "pressure_bar", 1.0) or 1.0)
-        M = _mw_avg_kg_per_mol(stream)
-        return P * 1e5 * M / (8.314 * max(T, 100))
+        return _gas_density(stream, T, P)
     return RHO_LIQUID_DEFAULT
 
 
@@ -565,8 +578,7 @@ def size_tower(block, fs) -> Optional[float]:
     # ρ_V con MW real (§4.3).  Forzamos fase gas en _rho_estimate.
     T_vap = (vap.temperature or 25.0) + 273.15
     P_vap = getattr(vap, "pressure_bar", 1.0) or 1.0
-    M_vap = _mw_avg_kg_per_mol(vap)
-    rho_v = P_vap * 1e5 * M_vap / (8.314 * max(T_vap, 100))
+    rho_v = _gas_density(vap, T_vap, P_vap)
     # ρ_L: si tenemos stream líquido (bottoms o reflux), tomarlo; si no, 800.
     liq = next((s for s in fs.streams.values()
                 if s.src == block.id

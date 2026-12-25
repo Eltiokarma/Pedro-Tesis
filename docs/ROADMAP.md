@@ -566,6 +566,13 @@ que los propios documentos dejaron escritos:
     se marca «parcial» y dice cuál y qué fracción quedó fuera. S-slurry:
     M = 20,54 g/mol, Cp = 3,681 kJ/(kg·K) (el del solver); ρ y μ, parciales
     (sin dato para la caliza, 15 %). Ningún golden se mueve.
+  - [x] ✅ 2026-12-25 (PR #205) D4.4 M media de mezclas con fracciones
+    másicas: la ρ de gas del dimensionamiento, del ΔP de tuberías y del ΔP
+    compresible usaba Σwᵢ·Mᵢ; ahora M = Σwᵢ/Σ(wᵢ/Mᵢ) en una sola función
+    (`thermo_db.mixture_molar_mass`) y el polvo (Tb ≥ 1000 °C o sólido con
+    ρ de condensado) no cuenta en el gas ideal. H₂/CH₄ 50/50 en masa: 9,03
+    → 3,58 g/mol. Solo se mueve el ISBL de 8 ejemplos (talara +5,7 %,
+    nested_recycle +3,5 %). Detalle en `docs/MASA_MOLAR_SOLIDOS.md` §7.
 
 ## 7. Visión (no es plan todavía)
 
@@ -630,6 +637,19 @@ Siguen abiertas:
   ejemplos), y `equipment_sizing._mw_avg_kg_per_mol` también omite. ¿Se
   completan con `components.py` y se buscan densidades con fuente para los
   sólidos? Movería goldens y ΔP.
+  *Propuesta en PR #195 (2026-12-24, sin mergear; Karma aprobó
+  corregirlo): una sola cadena de M, thermo_db → components.py → aviso
+  [W-PROP], y la ρ de los sólidos desde `data/condensed_density.json` con
+  fuente, o con aviso si no hay dato. `leche_gloria` pasa de ok a warning
+  y se mueven goldens de 10 ejemplos; detalle en
+  `docs/MASA_MOLAR_SOLIDOS.md`.*
+- M media de gases (D4.4, PR #205, 2026-12-25): el compresor
+  (`compressor_thermo`) sigue aplicando R/M con la M de la corriente
+  entera, polvo incluido (`CP-101` de `cyclone`, 2 % de sílice). ¿Se separa
+  el polvo del trabajo de compresión? Y `C-syngas-enfriado` de talara está
+  declarada gas a 40 °C y 20 bar con 31 % en masa de agua, que debería
+  estar casi toda condensada; con la M correcta su recipiente crece ×2,5.
+  ¿Se corrige la fase? Ver `docs/MASA_MOLAR_SOLIDOS.md` §7.
 - Fase imposible (D3.2, 2026-12-24): el detector `phase_saturation` marca
   34 corrientes de 15 ejemplos con la fase declarada contra su presión de
   saturación (tabla en `docs/D3_EJEMPLOS_WARNING.md`). (a) ¿Debe ser

@@ -619,6 +619,246 @@ def list_names() -> List[str]:
     return sorted(_ensure_loaded().keys())
 
 
+# ════════════════════════════════════════════════════════
+#  Masa molar con respaldo en components.py (ROADMAP §8, visto en D4.3)
+# ════════════════════════════════════════════════════════
+# Antes cada sitio del solver leía M solo de esta base y, si el componente
+# no estaba (caliza, NaCl, almidón, sólidos lácteos…: viven solo en
+# components.py), usaba M = 1 g/mol sin avisar.  Ahora hay UNA cadena:
+#   1. thermo_db (incluye el overlay de estimados y los pseudo),
+#   2. components.py (el catálogo que ya usa el solver para Cp/entalpía),
+#   3. si ninguna tiene M: None + registro en _PROPERTY_GAPS.  El llamador
+#      decide qué hacer (omitir el componente, saltar un cálculo), y
+#      flowsheet_solver.solve() vuelca el registro como aviso [W-PROP] en
+#      awareness_warnings.  Nunca un M = 1 silencioso.
+# Las fuentes de cada M de components.py están en docs/MASA_MOLAR_SOLIDOS.md.
+
+# (propiedad, componente) → dónde se pidió.  Se vacía al empezar cada solve.
+_PROPERTY_GAPS: Dict[Tuple[str, str], str] = {}
+
+
+def _legacy_component(name: str):
+    try:
+        import components as _cm
+    except ImportError:
+        return None
+    leg = _cm.get(name)
+    if leg is None:
+        norm = name.lower().replace("-", "_").replace(" ", "_")
+        if norm != name:
+            leg = _cm.get(norm)
+    return leg
+
+
+def molar_mass(name: str) -> Tuple[Optional[float], Optional[str]]:
+    """(M en g/mol, fuente) del componente puro.
+
+    Fuente: ``"thermo_db"`` o ``"components.py"``.  Devuelve (None, None)
+    si ninguna base tiene un M positivo; NO registra el hueco (para eso,
+    ``mw_g_mol``)."""
+    co = get(name)
+    mw = getattr(co, "mw", None) if co is not None else None
+    if mw is not None and mw > 0:
+        return float(mw), "thermo_db"
+    leg = _legacy_component(name)
+    if leg is not None and getattr(leg, "mw", 0) and leg.mw > 0:
+        return float(leg.mw), "components.py"
+    return None, None
+
+
+def mw_g_mol(name: str, context: str = "") -> Optional[float]:
+    """M (g/mol) por la cadena thermo_db → components.py.  Si no hay dato,
+    registra el hueco (``report_property_gap``) y devuelve None: el
+    llamador NO debe sustituirlo por 1.0."""
+    mw, _src = molar_mass(name)
+    if mw is None:
+        report_property_gap("M", name, context)
+    return mw
+
+
+# ════════════════════════════════════════════════════════
+#  M media de una mezcla y ρ de gas ideal (docs/MASA_MOLAR_SOLIDOS.md §7)
+# ════════════════════════════════════════════════════════
+# Las composiciones del simulador son fracciones MÁSICAS wᵢ.  La masa molar
+# media es la masa total sobre los moles totales:
+#     M = Σwᵢ / Σ(wᵢ/Mᵢ)        (= Σyᵢ·Mᵢ con fracciones molares yᵢ)
+# Antes, la ρ de gas y el ΔP de tuberías y el dimensionamiento usaban
+# Σwᵢ·Mᵢ, que sobreestima M en cuanto las Mᵢ difieren (H₂/CH₄ 50/50 en masa:
+# 9,02 g/mol en vez de 3,55).  Esta es la ÚNICA función que la calcula.
+#
+# Fase gas: una especie que no se vaporiza a las condiciones de proceso
+# (polvo, sales, sólidos de alimentos) no ejerce presión parcial, así que
+# no aporta moles al gas ideal.  Criterio: temperatura normal de ebullición
+# (thermo_db si la tiene; si no, components.py) de al menos
+# NONVOLATILE_TB_C.  components.py marca con 99999 °C a lo que no hierve
+# (sílice, caliza, sólidos lácteos…); NaCl (1465 °C) y NaOH (1388 °C)
+# también quedan fuera.  Además, toda especie sin Tc en thermo_db que tenga
+# ρ de condensado en data/condensed_density.json (azúcares: components.py
+# les pone como «Tb» 146–186 °C, que es su fusión; se descomponen sin
+# hervir).  Una especie sin Tb en ninguna base se trata como volátil (no
+# cambia nada respecto de antes).
+NONVOLATILE_TB_C = 1000.0
+
+
+def normal_boiling_point_C(name: str) -> Optional[float]:
+    """Tb a 1 atm (°C): thermo_db si la tiene (> 0 o con Tc), si no
+    components.py.  None si ninguna base la tiene."""
+    co = get(name)
+    if co is not None and (co.tb_c or co.tc_c is not None):
+        return float(co.tb_c)
+    leg = _legacy_component(name)
+    tb = getattr(leg, "tb_c", None) if leg is not None else None
+    return float(tb) if tb is not None else None
+
+
+def is_nonvolatile(name: str) -> bool:
+    """True si la especie no cuenta en la fase gas ideal: Tb ≥ 1000 °C, o
+    sin Tc en thermo_db y con entrada en data/condensed_density.json."""
+    tb = normal_boiling_point_C(name)
+    if tb is not None and tb >= NONVOLATILE_TB_C:
+        return True
+    co = get(name)
+    if co is not None and co.tc_c is not None:
+        return False
+    tbl = _condensed_density_table()
+    leg = _legacy_component(name)
+    keys = {name, getattr(co, "name", None), getattr(leg, "name", None),
+            name.lower().replace("-", "_").replace(" ", "_")}
+    return any(k and k in tbl for k in keys)
+
+
+def mixture_molar_mass(composition: Dict[str, float], context: str = "",
+                       *, gas_phase: bool = False,
+                       strict: bool = False) -> Optional[float]:
+    """M media (g/mol) de una composición en fracciones MÁSICAS:
+    M = Σwᵢ / Σ(wᵢ/Mᵢ), con Mᵢ por la cadena thermo_db → components.py.
+
+    gas_phase: excluye las especies no volátiles (``is_nonvolatile``) y da
+        la M del gas solo (renormalizado).
+    strict: si a alguna especie le falta M devuelve None (sin M no hay
+        promedio).  Si no, la especie se omite y queda registrada como
+        hueco [W-PROP] (``mw_g_mol``).
+    None también si no queda ninguna especie con M."""
+    moles = 0.0
+    mass = 0.0
+    for c, w in (composition or {}).items():
+        if not w or w <= 0:
+            continue
+        if gas_phase and is_nonvolatile(c):
+            continue
+        mw = mw_g_mol(c, context)
+        if mw is None:
+            if strict:
+                return None
+            continue
+        moles += w / mw
+        mass += w
+    if moles <= 0 or mass <= 0:
+        return None
+    return mass / moles
+
+
+def ideal_gas_density(composition: Dict[str, float], T_K: float,
+                      P_Pa: float, context: str = "") -> Optional[float]:
+    """ρ (kg/m³) de una corriente gaseosa, con polvo si lo lleva.
+
+    El gas (especies volátiles) es gas ideal: ρ_g = P·M_g/(R·T), con M_g de
+    ``mixture_molar_mass(gas_phase=True)``.  Las especies no volátiles
+    viajan con el gas como masa sin presión parcial (modelo homogéneo):
+        1/ρ = w_g/ρ_g + Σ w_s/ρ_s
+    con ρ_s de ``condensed_density``.  Si un sólido no tiene ρ_s se
+    desprecia su volumen (con ρ_s ≥ 1000 kg/m³ y ρ_g ~ 1 kg/m³, el error
+    relativo es menor que w_s·ρ_g/ρ_s, del orden de 1e-5).  Así ṁ/ρ es el
+    caudal real: el del gas más el del polvo.
+    None si no hay gas con M o si T o P no son positivas."""
+    if not (T_K and T_K > 0 and P_Pa and P_Pa > 0):
+        return None
+    m_g = mixture_molar_mass(composition, context, gas_phase=True)
+    if m_g is None:
+        return None
+    w_gas = 0.0
+    v_solid = 0.0
+    for c, w in (composition or {}).items():
+        if not w or w <= 0:
+            continue
+        if is_nonvolatile(c):
+            rho_s, _src = condensed_density(c, T_K - 273.15)
+            if rho_s:
+                v_solid += w / rho_s
+        else:
+            w_gas += w
+    total = sum(w for w in (composition or {}).values() if w and w > 0)
+    if w_gas <= 0 or total <= 0:
+        return None
+    rho_g = P_Pa * m_g * 1e-3 / (8.314 * T_K)
+    return total / (w_gas / rho_g + v_solid)
+
+
+_CONDENSED_DENSITY_PATH = Path(__file__).parent / "data" / "condensed_density.json"
+_CONDENSED_DENSITY: Optional[Dict[str, dict]] = None
+
+
+def _condensed_density_table() -> Dict[str, dict]:
+    global _CONDENSED_DENSITY
+    if _CONDENSED_DENSITY is None:
+        try:
+            raw = json.loads(_CONDENSED_DENSITY_PATH.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            raw = {}
+        _CONDENSED_DENSITY = {k: v for k, v in raw.items()
+                              if not k.startswith("_") and isinstance(v, dict)}
+    return _CONDENSED_DENSITY
+
+
+def condensed_density(name: str, T_C: float) -> Tuple[Optional[float], Optional[str]]:
+    """(ρ en kg/m³, fuente) del componente condensado puro a T (°C).
+
+    1. thermo_db: líquido saturado por Spencer-Danner-Rackett
+       (``ComponentThermo.density_kg_m3``);
+    2. data/condensed_density.json: sólidos y componentes de alimentos sin
+       Tc/Pc (caliza, NaCl, azúcares, sólidos lácteos), ρ = a + b·T con su
+       fuente en el archivo;
+    3. (None, None): sin dato.  NO registra el hueco; el llamador decide.
+    Antes la hidráulica omitía (2) o les suponía 800 kg/m³ en silencio."""
+    co = get(name)
+    if co is not None:
+        try:
+            rho = co.density_kg_m3(T_C)
+        except Exception:
+            rho = None
+        if rho is not None and math.isfinite(rho) and rho > 0:
+            return float(rho), "thermo_db"
+    tbl = _condensed_density_table()
+    entry = tbl.get(name)
+    if entry is None:
+        canon = co.name if co is not None else None
+        leg = _legacy_component(name)
+        for key in (canon, getattr(leg, "name", None),
+                    name.lower().replace("-", "_").replace(" ", "_")):
+            if key and key in tbl:
+                entry = tbl[key]
+                break
+    if entry is not None:
+        rho = float(entry.get("a", 0.0)) + float(entry.get("b", 0.0)) * T_C
+        if math.isfinite(rho) and rho > 0:
+            return rho, "condensed_density.json"
+    return None, None
+
+
+def report_property_gap(prop: str, name: str, context: str = "") -> None:
+    """Anota que a `name` le falta la propiedad `prop` (p.ej. "M", "ρ")."""
+    _PROPERTY_GAPS.setdefault((prop, str(name)), context)
+
+
+def reset_property_gaps() -> None:
+    _PROPERTY_GAPS.clear()
+
+
+def property_gaps() -> List[Tuple[str, str, str]]:
+    """[(propiedad, componente, contexto)] ordenado, sin vaciar."""
+    return sorted((p, n, c) for (p, n), c in _PROPERTY_GAPS.items())
+
+
 def cp_kJ_kg_K(name: str, T_C: float, phase: str = "liquid") -> Optional[float]:
     """Cp del componente puro a T (°C) en kJ/(kg·K)."""
     c = get(name)
