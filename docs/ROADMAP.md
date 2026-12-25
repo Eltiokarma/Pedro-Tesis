@@ -474,7 +474,7 @@ que los propios documentos dejaron escritos:
     ver resultados, con el original en `met: false`; el recipiente queda en
     un piso de propiedades de ~5e-6 K (`h_g` de la MSL difiere ~0,1 J/kg de
     la tabla 15 de IF97). Falta: cambios de régimen del recipiente y la red
-    v2. PR #PENDIENTE.
+    v2. PR #211.
 
 ## 6. Frente D — Límites del motor estacionario
 
