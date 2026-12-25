@@ -193,6 +193,39 @@ def _option(options, key, assumptions, target, unit, detail):
     return float(DEFAULTS[key])
 
 
+def _positive_option(value, name, *, allow_zero=False):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) \
+            or value < 0 or (value == 0 and not allow_zero):
+        raise ValueError(f"options.{name}: número finito {'no negativo' if allow_zero else 'positivo'} requerido.")
+    return float(value)
+
+
+def _validate_options(options):
+    """Dominio de cada opción antes de usarla (no se recorta ni se trunca nada)."""
+    for key in ("exchanger_residence_s", "pass_through_residence_s", "minimum_holdup_kg", "density_kg_m3",
+                "ambient_temperature_K", "duration_residence_factor", "duration_s"):
+        if key in options:
+            _positive_option(options[key], key)
+    if "ua_ambient_W_K" in options:
+        _positive_option(options["ua_ambient_W_K"], "ua_ambient_W_K", allow_zero=True)
+    if "samples" in options and (isinstance(options["samples"], bool) or not isinstance(options["samples"], int)
+                                 or options["samples"] < 1):
+        raise ValueError("options.samples: entero positivo requerido.")
+    fractions = {key: options.get(key, DEFAULTS[key])
+                 for key in ("vessel_min_fraction", "vessel_fill_fraction", "vessel_max_fraction")}
+    for key, value in fractions.items():
+        _positive_option(value, key)
+    if not fractions["vessel_min_fraction"] < fractions["vessel_fill_fraction"] < fractions["vessel_max_fraction"] <= 1:
+        raise ValueError("options: se requiere 0 < vessel_min_fraction < vessel_fill_fraction < "
+                         f"vessel_max_fraction <= 1; recibido {fractions}.")
+    for key in ("holdup_kg", "volume_m3"):
+        if key in options:
+            if not isinstance(options[key], dict):
+                raise ValueError(f"options.{key}: objeto {{equipo: valor}} requerido.")
+            for name, value in options[key].items():
+                _positive_option(value, f"{key}.{name}")
+
+
 def compile_flowsheet_to_network(fs, *, options=None, case_id="pfd-network", title=None):
     """Traduce un ``Flowsheet`` ya resuelto a ``dynamic-network/v3``.
 
@@ -205,6 +238,7 @@ def compile_flowsheet_to_network(fs, *, options=None, case_id="pfd-network", tit
     unknown = set(options) - OPTION_KEYS
     if unknown:
         raise ValueError(f"options: claves desconocidas {sorted(unknown)}; admitidas {sorted(OPTION_KEYS)}.")
+    _validate_options(options)
     reasons, warnings, assumptions = [], [], []
     blocks = dict(fs.blocks)
     kinds = {}

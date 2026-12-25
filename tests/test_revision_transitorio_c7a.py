@@ -40,3 +40,17 @@ def test_h1_pfd_ambient_losses_keep_initial_steady_state():
     result = simulate_dynamic_network(network)
     first, last = result["series"][0]["nodes"], result["series"][-1]["nodes"]
     assert max(abs(last[k]["temperature_K"] - first[k]["temperature_K"]) for k in first) < 1e-8
+
+
+# H2: las opciones del adaptador se validan; antes una residencia negativa se
+# sustituía en silencio por la masa mínima, samples=0 lanzaba ZeroDivisionError
+# y samples=2.7 se truncaba a 2.
+@pytest.mark.parametrize("options", [
+    {"exchanger_residence_s": -30.0}, {"pass_through_residence_s": 0.0}, {"minimum_holdup_kg": -1.0},
+    {"samples": 0}, {"samples": 2.7}, {"samples": True}, {"duration_s": float("nan")},
+    {"vessel_fill_fraction": 0.99}, {"vessel_min_fraction": 0.6}, {"ua_ambient_W_K": -1.0},
+    {"holdup_kg": {"P-1": -4.0}}, {"volume_m3": []},
+])
+def test_h2_pfd_invalid_options_are_rejected(options):
+    with pytest.raises(ValueError, match="options"):
+        compile_flowsheet_to_network(_flowsheet(), options=options)
