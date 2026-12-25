@@ -5,8 +5,9 @@ Fecha de consulta: 2026-12-25. Estado: **propuesta**. Nada de esto está en
 
 Regla aplicada: «verificado» significa que el PDF se bajó del sitio del
 fabricante, se abrió y el dato se leyó en la página indicada; las tablas de las
-bombas Armstrong y GEA y las curvas de TLV se miraron además como imagen. Lo que
-solo apareció en un buscador está en la sección 2, sin valores técnicos.
+bombas Armstrong, GEA, Kadant, Howden, Burnham y Schutte & Koerting (salvo la del
+tipo 420) y las curvas de TLV se miraron además como imagen. Lo que solo apareció en un
+buscador está en la sección 2, sin valores técnicos.
 
 ## Resumen por familia
 
@@ -14,14 +15,15 @@ solo apareció en un buscador está en la sección 2, sin valores técnicos.
 |---|---|---|---|
 | Trampas con monitoreo inalámbrico | 5 monitores | No (el monitor no es una trampa) | Datos completos, pero el esquema no tiene dónde ponerlos |
 | Bombas de condensado accionadas por vapor | 10 modelos | No hay uno adecuado | Capacidad publicada en kg/h; falta tipo y campos |
-| Termocompresores (TVR) | 3 tamaños metálicos y 11 de grafito, de GEA | No | Solo dimensiones; el fabricante no publica capacidad |
-| Recompresión mecánica (MVR) | 0 | Sí: `Compressor — centrifugal` o `Fan — centrifugal radial` | Se abrieron 2 folletos de GEA y no describen modelos |
-| Economizadores de condensación | 0 | Sí, con reparo: `Heat exch. — economizer` | Sin PDF alcanzable |
-| Recuperadores de purga | 0 | Sí, como dos bloques: `Flash tank — condensate` + `Heat exch. — flat plate` | Sin PDF alcanzable |
+| Termocompresores (TVR) | GEA: 3 tamaños metálicos y 11 de grafito; Kadant: 15; Schutte & Koerting: 38 en 5 tipos | No | Dimensiones por tamaño; solo S&K publica capacidad, y en gráfico |
+| Recompresión mecánica (MVR) | Howden eMVR: 4 tamaños; Piller: 3 series y 12 tamaños en gráfico | Sí: `Compressor — centrifugal` o `Fan — centrifugal radial` | Ninguno publica kW por modelo; solo cabrían como familia |
+| Economizadores de condensación | 0 | Sí, con reparo: `Heat exch. — economizer` | Bosch se abrió y no publica tamaños; Viessmann y Cleaver-Brooks, sin acceso |
+| Recuperadores de purga | Burnham Flash Economizer: 10 modelos | En parte: `Flash tank — condensate` más un intercambiador | Caudales por modelo; no publica m³ ni m² |
 
-**Ningún candidato puede cargarse hoy sin una decisión previa.** Los verificados son de
-familias sin eq_type propio, y ponerlos en uno parecido haría que la ficha
-apruebe algo que no comprobó (§3).
+**Ningún candidato puede cargarse hoy sin una decisión previa.** Las bombas,
+los monitores y los TVR no tienen eq_type propio; los MVR y los recuperadores de
+purga sí tienen uno cercano, pero el fabricante no publica la S que ese tipo pide.
+Cargarlos así haría que la ficha apruebe algo que no comprobó (§3).
 
 ---
 
@@ -134,7 +136,105 @@ catálogo los llama *(Thermocompressor)* y *vapor recompressor*.
   «validez cualitativa» y la figura 6 (PDF p. 24) vale para aire aspirado:
   **no usar ninguna de las dos para dimensionar TVR.**
 
-### 1.4 Documentos abiertos que no dan un candidato
+**Kadant Johnson, «Steam Jet Thermocompressors»**, [q], tabla de la p. 4. Bridas
+ANSI 300#; aspiración y descarga del mismo diámetro.
+
+| Tamaño (in) | Vapor motriz (in) | Alto total G (mm) | Peso aprox. (kg) |
+|---|---|---|---|
+| 2 / 2,5 / 3 | 1 / 1 / 1,5 | 1 285 / 1 385 / 1 895 | 64 / 68 / 109 |
+| 4 / 5 / 6 / 8 | 2 / 3 / 4 / 5 | 2 174 / 2 458 / 2 741 / 3 200 | 129 / 154 / 218 / 354 |
+| 10 (dos versiones) | 6 / 8 | 4 048 / 4 232 | 596 / 643 |
+| 12 / 14 | 8 / 8 | 4 705 / 5 034 | 773 / 818 |
+| 16 / 18 | 10 / 10 | 6 195 / 6 741 | 1 100 / 1 194 |
+| 20 / 24 | 12 / 14 | 7 329 / 8 436 | 1 491 / 2 042 |
+
+No publica caudales. Las cotas son del diseño normal; la versión de alta
+eficiencia se hace a medida.
+
+**Schutte & Koerting, «Jet Compressors»**, Bulletin 4F [r], tablas de las pp. 3 a 5:
+
+| Tipo | Regulación y conexión | Tamaños tabulados (in, aspiración) | Página |
+|---|---|---|---|
+| 420 | tobera fija; motriz roscada, resto con brida 150 lb; 150 psig de diseño (10,3 bar g) en la unidad normal | 1; 1½; 2; 2½; 3; 4; 5; 6 | 3, tabla 1 |
+| 425 | aguja manual, roscado | ¾; 1; 1½; 2; 2½; 3 | 4, tabla 2 |
+| 427 | aguja manual, con brida | 4; 5; 6; 8; 10; 12; 14; 16; 18 | 4, tabla 3 |
+| 426 | aguja automática, brida 300 lb | 3; 4; 5; 6; 8; 10; 12; 14; 16 (el texto dice hasta 24) | 5, tabla 4 |
+| 439 | aguja automática, roscado | ¾; 1; 1½; 2; 2½; 3 | 5, tabla 5 |
+
+- Las tablas dan conexiones, largo, ancho y peso de cada tamaño.
+- **Capacidad:** suplemento [s], p. 3, gráfico A: caudal de descarga contra presión de
+  descarga, por tamaño, para vapor saturado seco. Se basa en la velocidad de descarga:
+  9 000 ft/min de 1 a 3 in, 11 000 en 4 in y 12 000 desde 5 in (45,7, 55,9 y 61,0 m/s).
+- **Razón de arrastre** (lb aspiradas por lb motriz): gráficos B a P, [s] pp. 3 a 6,
+  de 100 a 600 psig de vapor motriz. Sirve para contrastar un modelo de TVR.
+- **Certeza:** exacto en tablas y velocidades; capacidad y arrastre solo en gráfico.
+- **S y envolvente** de Kadant y S&K: como GEA, sin S publicada. Solo el tipo 420 da
+  una presión de diseño impresa; las demás son clases de brida.
+
+### 1.4 Recompresión mecánica (MVR)
+
+**Howden (Chart) eMVR**, [t], p. 2:
+
+| Modelo | Brida A (DN, PN 6) | Brida B (DN, PN 16) | Cota A (sin unidad impresa) | Peso (kg) |
+|---|---|---|---|---|
+| EMVR1 | 200 | 65 | 903 | 319 |
+| EMVR3 | 250 | 100 | 933 | 336 |
+| EMVR5 | 300 | 125 | 959 | 358 |
+| EMVR7 | 350 | 200 | 1 028 | 392 |
+
+- Presión máxima de operación: 5,0 bar a. Rodete de titanio, Inconel 625 o 2507;
+  carcasa de 316 SS, 2507 o titanio.
+- **S:** no publicada: no da kW de motor. El gráfico de caudal y ΔT (vapor saturado
+  a 100 °C) es de toda la familia y no separa modelos.
+- **Envolvente:** `P_max_bar`; el folleto la da **absoluta** y habría que
+  convertirla si el catálogo usa manométrica. Granularidad `familia`.
+
+**Piller**, series a pedido:
+
+| Serie | Caudal de vapor | ΔT de saturación por etapa | Presión | Documento |
+|---|---|---|---|---|
+| VapoFan | 200 a 9 000 kg/h | 11 K | no indicada aquí | [u] p. 1 |
+| VapoFlex | hasta 250 000 kg/h | 11 K | sistema hasta 8 bar g; motor hasta 6 MW | [u] p. 1 y [v] p. 1 |
+| VapoMaxX | no indicado aquí | cerca de 20 K | hasta 20 bar g | [u] p. 1 |
+
+- El folleto [w], p. 3, tiene 12 tamaños (28790, 32790, 36790, 40770, 40790, 45770,
+  45790, 50770, 50790, 56770, 56790 y 63790) con su campo de caudal y ΔT a 60 y
+  100 °C, **solo en gráfico**. No se transcriben valores.
+- **Los folletos no coinciden:** la hoja 0099014901 (2024-01), p. 1, da a VapoFan un
+  máximo de 5 000 kg/h, no 9 000; y [w] p. 4 da motor hasta 5 MW, no 6. Antes de
+  cargar algo hay que preguntar a Piller qué valor rige.
+- **S:** `configurable`; granularidad `familia`. El motor de 6 MW queda fuera del rango
+  de `Compressor — centrifugal` (450 a 3 000 kW).
+- El proyecto de ejemplo de [v] p. 2 comprime **vapor de etanol**, no de agua: no sirve
+  para contrastar `steam_expander.steam_compressor`.
+
+### 1.5 Recuperador de purga
+
+**Burnham Commercial, Flash Economizer**, [x], p. 2. Tanque separador de flash con
+**serpentín** interior de inoxidable o cobre, no de placas.
+
+| Modelo | Purga, GPM (m³/h) | Reposición, GPM (m³/h) | ΔP del serpentín, psi (bar) |
+|---|---|---|---|
+| HR-39 | 3 (0,68) | 9 (2,04) | 9 (0,62) |
+| HR-315 | 3 (0,68) | 15 (3,41) | 9 (0,62) |
+| HR-612 | 6 (1,36) | 12 (2,73) | 8 (0,55) |
+| HR-630 | 6 (1,36) | 30 (6,81) | 10 (0,69) |
+| HR-1020 | 10 (2,27) | 20 (4,54) | 13 (0,90) |
+| HR-1050 | 10 (2,27) | 50 (11,36) | 10 (0,69) |
+| HR-2040 | 20 (4,54) | 40 (9,08) | 18 (1,24) |
+| HR-20100 | 20 (4,54) | 100 (22,71) | 10 (0,69) |
+| HR-3060 | 30 (6,81) | 60 (13,63) | 15 (1,03) |
+| HR-30150 | 30 (6,81) | 150 (34,07) | 18 (1,24) |
+
+- Conversión propia, con galón de EE. UU. El folleto no dice a qué temperatura mide.
+- Presión máxima admisible: 150 psig (10,3 bar g), ASME VIII Div. 1.
+- **eq_type:** `Flash tank — condensate` cubre el tanque, no el serpentín.
+- **S:** no publicada (`otra_magnitud`): ni m³ del tanque ni m² del serpentín.
+- **Envolvente:** `Q_max_m3_h` y `P_max_bar`. Son dos caudales, purga y reposición,
+  y el esquema admite uno; la ficha tampoco lo comprobaría en este tipo.
+- **Certeza:** exacto. El folleto es de 2012: confirmar que siga vigente.
+
+### 1.6 Documentos abiertos que no dan un candidato
 
 - **GEA meVap® (MVR)**, evaporación [o] y destilación [p]: describen la
   tecnología, no una serie. Traen un ejemplo de planta en cada uno ([o] p. 5:
@@ -143,7 +243,15 @@ catálogo los llama *(Thermocompressor)* y *vapor recompressor*.
 - **GEA «Ejectors and Vacuum Systems»**, código FTC0003-EN1023,
   <https://www.gea.com/assets/309448/>, p. 1: solo rangos de toda la familia.
 
-### 1.5 Documentos
+- **Howden MVR**, <https://files.chartindustries.com/MVR.pdf> (2025, 2 pp.): describe
+  aplicaciones, sin datos por modelo ni por serie.
+- **Bosch, componentes de caldera**, edición 09/2026 (15 pp.),
+  <https://www.bosch-industrial.com/ocsmedia/optimized/full/o348968v272_BR_Components-Controls_en.pdf>,
+  y una anterior: describen los módulos EHB, EHM y el economizador con
+  condensación, pero solo tabulan calderas (p. 2 del PDF).
+- **Kadant, manual de operación y mantenimiento** (2024, 8 pp.): sin capacidades.
+
+### 1.7 Documentos
 
 | Ref. | Título | Código / revisión | URL |
 |---|---|---|---|
@@ -163,13 +271,21 @@ catálogo los llama *(Thermocompressor)* y *vapor recompressor*.
 | n | Product Catalog: Ejectors, jet pumps, mixers, heaters, compressors | BTC0011-EN 1225 | <https://www.gea.com/assets/170526/> |
 | o | meVap® Evaporation (MVR) | BTC0107-EN1126 | <https://www.gea.com/assets/171000/> |
 | p | meVap® Distillation (MVR) | BTC0110-EN1126 | <https://www.gea.com/en/assets/304829/> |
+| q | Thermocompressors | Thermocompressor-3004 (US), 12/2018 | <https://fluidhandling.kadant.com/files/64/Thermocompressors/57/Thermocompressor-Brochurepdf?preview=1> |
+| r | Jet Compressors | Bulletin 4F, sin fecha impresa | <https://www.s-k.com/wp-content/uploads/2023/07/4F_steam_jet_compressors_brochure.pdf> |
+| s | Performance Data on Jet Compressors | Bulletin 4F Supp., sin fecha impresa | <https://www.s-k.com/wp-content/uploads/2023/07/4FSUPP_steam_jet_compressors_supplement_brochure.pdf> |
+| t | Howden eMVR | sin código; © 2024 | <https://files.chartindustries.com/Howden_eMVR.pdf> |
+| u | Piller VapoLine | 0099018101, 2024-03 | <https://www.piller.de/fileadmin/media/pdf-files/product-sheets/PILLER_VapoLine.pdf> |
+| v | Piller VapoFlex | 0099016901A, 2024-05 | <https://www.piller.de/fileadmin/media/pdf-files/product-sheets/PILLER_VapoFlex_en.pdf> |
+| w | Piller MVR Blowers | 0099010701C, 2024-05 | <https://www.piller.de/fileadmin/media/pdf-files/brochures/Piller-mechanical-vapor-recompression-blowers.pdf> |
+| x | Blowdown Heat Recovery System, Flash Economizer | PL81465601011-12/12-1Mc, 2012 | <https://www.burnhamcommercial.com/wp-content/uploads/2019/08/09304_BlowdownHeatRecoverSystem_loresproof.pdf> |
 
 ---
 
 ## 2. Pistas por verificar
 
-**Ningún PDF de esta sección se abrió.** Las URL y los modelos salen de un
-buscador. No se escriben valores técnicos a propósito.
+De esta sección solo se abrieron los tres documentos que lo dicen en la última columna.
+Las demás URL y modelos salen de un buscador. No se escriben valores técnicos a propósito.
 
 | Familia | Marca y modelo | URL | Dato que se buscaría |
 |---|---|---|---|
@@ -177,21 +293,15 @@ buscador. No se escriben valores técnicos a propósito.
 | Monitoreo | Spirax Sarco STAPS (TI-P014-02) | <https://content.spiraxsarco.com/-/media/spiraxsarco/international/documents/gb/ti/wireless_steam_trap_monitoring_system-ti-p014-02-uk.ashx?rev=7782d839f3684e63bdabe28750ca95a2> | T máx. de tubería, DN, batería |
 | Bomba a vapor | Spirax Sarco MFP14 (TI-P136-02) | <https://content.spiraxsarco.com/-/media/spiraxsarco/international/documents/fr/ti/mfp14-ti-p136-02-fr.ashx?rev=9c28ba5e0b6045d493ab40eb0a2613c8> | kg/h por DN y contrapresión, consumo de vapor, P/T |
 | TVR | Spirax Sarco SJT (TI-P493-02-US) | <https://content.spiraxsarco.com/-/media/spiraxsarco/international/documents/us/ti/sjt-ti-p493-02-us.ashx?rev=5942d8d80a5849dea59f726d9cad5f98> | caudal aspirado por tamaño, razón de compresión, P/T |
-| TVR | Schutte & Koerting, serie 4F | <https://www.s-k.com/wp-content/uploads/2024/10/4F_steam_jet_compressors_brochure.pdf> | tabla de tipos y tamaños, capacidad |
-| TVR | Kadant (Johnson) Thermocompressor | <https://fluidhandling.kadant.com/files/19/Jet-Devices-Steam-and-Water/57/Thermocompressor-Brochure.pdf> | tabla de tamaños y caudal |
-| MVR | Piller VapoFan / VapoFlex / VapoMaxX | <https://www.piller.de/fileadmin/media/pdf-files/product-sheets/PILLER_VapoLine.pdf> | kW de motor, kg/h y ΔT por modelo |
-| MVR | Piller VapoFlex | <https://www.piller.de/fileadmin/media/pdf-files/product-sheets/PILLER_VapoFlex_en.pdf> | los mismos; al ser a pedido puede ir como `configurable` |
-| MVR | Howden (Chart) eMVR | <https://files.chartindustries.com/Howden_eMVR.pdf> | kW, caudal y presión por tamaño |
-| MVR | Howden ExVel y compresores de vapor | <https://files.chartindustries.com/MVR.pdf> | kW, caudal y ΔT por serie |
-| Economizador | Bosch, módulo de condensación para calderas | <https://www.bosch-industrial.com/africa/media/country_pool/knowledge/catalogues/br_boilerhousecomponents.pdf> | m² o kW por tamaño, P/T |
+| MVR | Howden ExVel y compresores de vapor | <https://files.chartindustries.com/MVR.pdf> | kW, caudal y ΔT por serie (**abierto: no lo trae**, §1.6; pedirlo al fabricante) |
+| Economizador | Bosch, módulo de condensación para calderas | <https://www.bosch-industrial.com/africa/media/country_pool/knowledge/catalogues/br_boilerhousecomponents.pdf> | m² o kW por tamaño, P/T (**abierto: no lo trae**, §1.6; pedirlo al fabricante) |
 | Economizador | Viessmann Vitotrans 300 | <https://www.viessmann.co.uk/content/dam/public-brands/gb/products/large-boiler/2023-brochure/Commercial%20Gas%20and%20Oil%20Brochure%202023.pdf/_jcr_content/renditions/original./Commercial%20Gas%20and%20Oil%20Brochure%202023.pdf> | m² o kW por tamaño, P/T |
 | Economizador | Cleaver-Brooks C2X y C2X-HE | página, el PDF está enlazado allí: <https://cleaverbrooks.com/Product/c2x-he> | m² por modelo, P/T |
-| Purga | Burnham Commercial, Flash Economizer | <https://www.burnhamcommercial.com/wp-content/uploads/2019/08/09304_BlowdownHeatRecoverSystem_loresproof.pdf> | kg/h de purga, m² del intercambiador, volumen del flash |
 | Purga | Spirax Sarco M3 / M6, placas (TI-P404-01) | <https://content.spiraxsarco.com/-/media/spiraxsarco/international/documents/en/ti/m3_m6-ti-p404-01-en.ashx?rev=d6037cf964c442c7a08a54641bf43072> | kg/h de purga por modelo, P/T |
 | Purga | Spirax Sarco FV, tanque flash (TI-P404-03) | <https://content.spiraxsarco.com/-/media/spiraxsarco/international/documents/en/ti/fv-ti-p404-03-en.ashx?rev=a439d8f3db6b4350937030d19cf92414> | volumen por tamaño (S en m³), P/T |
 | Purga | Spirax Sarco BDHR (TI-esd2001-US) | URL directa no encontrada; listado en <https://www.spiraxsarco.com/global/en-US/products/boiler-controls-and-systems/blowdown-vessels> | kg/h de purga por modelo |
 | Purga | Cleaver-Brooks Blowdown Heat Recovery | página, el PDF está enlazado allí: <https://cleaverbrooks.com/Product/blowdown-heat-recovery> | caudales por modelo, m² |
-| Purga | Bosch EHB / EHM | página: <https://www.bosch-industrial.com/global/en/ocs/commercial-industrial/expansion-heat-recovery-and-blow-down-module-ehb-669550-p/> | kg/h y presión por tamaño |
+| Purga | Bosch EHB / EHM | página: <https://www.bosch-industrial.com/global/en/ocs/commercial-industrial/expansion-heat-recovery-and-blow-down-module-ehb-669550-p/> | kg/h y presión por tamaño (**abierto: no lo trae**, §1.6; pedirlo al fabricante) |
 
 **Spirax Sarco:** sus dos sitios ya están permitidos en el entorno, pero el propio
 sitio responde 403 (página de bloqueo de Cloudflare) a la descarga automática. No es un
@@ -209,9 +319,9 @@ m³/h, *head*, P, T, rpm, U, eta, material y número de placas.
 | Bomba a vapor | capacidad de descarga, kg/h o m³/h de condensado | eq_type propio (con puertos de vapor motriz y venteo); campos `m_max_kg_h`, `P_motriz_max_bar`, `contrapresion_max_bar`, `carga_llenado_mm`, consumo específico de vapor |
 | Monitor de trampa | ninguno | un catálogo de **accesorios** ligado a `Steam trap`, con protocolo, `T_max_C`, `P_min_bar`, DN mínimo y máximo, batería |
 | TVR | caudal de vapor aspirado, kg/h | eq_type propio de 3 puertos (motriz, aspiración, descarga); campos `P_motriz_bar`, razón de compresión, razón de arrastre |
-| MVR | kW de eje | el tipo existe, pero `Compressor — centrifugal` parte de 450 kW; faltan `m_max_kg_h` y `dT_sat_max_K` |
+| MVR | kW de eje | el tipo existe, pero parte de 450 kW y ningún fabricante revisado publica kW por modelo; faltan `m_max_kg_h` y `dT_sat_max_K` |
 | Economizador de condensación | área, m² (10–10 000) | el tipo existe, pero `economizer.py` avisa del rocío ácido como problema y no modela la condensación del agua del gas; falta `Q_max_kW`, si el fabricante publica potencia y no área |
-| Recuperador de purga | m³ del flash y m² de las placas | una entrada para el **paquete**, que ocupa dos bloques; falta `m_max_kg_h` |
+| Recuperador de purga | m³ del flash y m² del intercambiador (serpentín en Burnham, placas en otros) | una entrada para el **paquete**, que ocupa dos bloques; faltan dos caudales máximos, purga y reposición |
 
 Dos huecos afectan a cualquier entrada nueva:
 
@@ -232,5 +342,6 @@ calcula para bombas, compresores y ventiladores.
    empezar por la bomba, que ya tiene capacidades publicadas por modelo.
 2. ¿Los monitores entran como accesorio de la trampa? Recomendación: sí, en un
    archivo aparte, y nunca como `Steam trap`.
-3. ¿Se autorizan los sitios de Piller, Chart, Schutte & Koerting, Kadant, Burnham,
-   Bosch, Viessmann, Emerson y Cleaver-Brooks para verificar la sección 2?
+3. ¿Se autorizan los sitios que faltan? Son `emerson.com` y `www.emerson.com`,
+   `www.viessmann.co.uk` y `cleaverbrooks.com`. Los dos últimos son los que podrían
+   dar el primer economizador de condensación.

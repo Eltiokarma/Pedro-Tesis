@@ -351,8 +351,9 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   verificado no entra.
   *Avance 2026-12-25:* candidatos en `docs/A7_CANDIDATOS_VAPOR.md`, con PDF
   abierto y página para bombas a vapor (Armstrong, TLV), monitores de trampas
-  (Armstrong, TLV) y dimensiones de termocompresores (GEA). MVR,
-  economizadores y purga siguen como pistas sin verificar. Ninguna entrada
+  (Armstrong, TLV), termocompresores (GEA, Kadant, Schutte & Koerting), MVR
+  (Howden, Piller, sin kW por modelo) y recuperador de purga (Burnham).
+  Economizadores de condensación: ninguno verificado. Ninguna entrada
   agregada a `data/`: faltan eq_type y campos, y la decisión de Karma.
 - [ ] **A8 Aplicar a las demás plantas** (la láctea ya va en A4): dar su
   lazo de vapor real y un reporte de ahorro a `sugar` (el doc de auditoría
