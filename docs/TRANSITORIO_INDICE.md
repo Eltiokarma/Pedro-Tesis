@@ -32,6 +32,7 @@ validación experimental.
 | 15 | [Redes con presiones nodales](REDES_CON_PRESION.md) (C5a) | #178 | `dynamic_pressure_network.py`, `dynamic_pressure_network_examples.py`, `dynamic_pressure_network_cli.py` | `gate_dynamic_pressure_network.py` | `test_dynamic_pressure_network*.py` |
 | 16 | [Recipiente con cambio de fase](CAMBIO_DE_FASE.md) (C5b) | #181 | `dynamic_phase_vessel.py`, `dynamic_phase_vessel_examples.py`, `dynamic_phase_vessel_cli.py` | `gate_dynamic_phase_vessel.py` | `test_dynamic_phase_vessel*.py` |
 | 17 | [Red de presiones con recipientes bifásicos](CAMBIO_DE_FASE.md#acople-a-la-red-de-presiones-c5c) (C5c) | #185 | `dynamic_phase_network.py` (`dynamic-pressure-network/v2`), `dynamic_phase_network_examples.py` | `gate_dynamic_phase_network.py` | `test_dynamic_phase_network*.py` |
+| 18 | [Revisión independiente, parte 1](REVISION_TRANSITORIO_C7.md#parte-1-c7a) (C7a) | #210 | arreglos en `dynamic_pfd_network.py` y `dynamic_pilot_network.py`; el resto, sin cambios | — (gates del lienzo y del piloto sin cambios) | `test_revision_transitorio_c7a.py` |
 
 La auditoría física industrial (#151) corrigió balances del motor
 **estacionario**; no es parte del transitorio, pero es la base de la que este

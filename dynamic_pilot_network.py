@@ -174,7 +174,7 @@ def compile_pilot_to_network(config: Mapping[str, Any], *, disable_controller: b
                                   "la red no informa lecturas indicadas."})
         ignored.append({"field": "instrumentation.valve_actuator",
                         "reason": "Actuador deshabilitado: la posición sigue a la orden de forma ideal."})
-    if version == INSTRUMENTED_SCHEMA_VERSION:
+    if instrumentation:  # v2 y v3 tienen tracking_time_s
         ignored.append({"field": "instrumentation.tracking_time_s", "reason": "Solo afecta al PI, deshabilitado."})
     if jacket["cp_J_kg_K"] != tank["cp_J_kg_K"] or jacket["density_kg_m3"] != tank["density_kg_m3"]:
         raise ValueError("jacket.cp_J_kg_K/jacket.density_kg_m3: dynamic-network/v1 exige un fluido común; "
