@@ -78,8 +78,136 @@ def _component_qualities(s):
     return result
 
 
+# ──────────────────────────────────────────────────────────────────────
+# Fase vacía y especies supercríticas (auditoría del solver, hallazgo H1).
+#
+# 1. Una corriente con ``phase=''`` (sin rotular) ya no se evalúa como
+#    líquido en silencio. Su fase sale de la MISMA función que usa el
+#    solver (flowsheet_solver._infer_phase_from_TP: NRTL + Antoine, o la
+#    EOS para un compuesto sin Antoine) a la T y P de la corriente; si
+#    NRTL no resuelve una mezcla, el flash φ-φ de Peng-Robinson. Si todas
+#    las especies están sobre su Tc, es gas. Si nada de eso resuelve (sin
+#    presión, sales, azúcares o sólidos sin constantes), se usa líquido y
+#    el solver avisa con [W-FASE-VACIA] (``empty_phase_resolution``).
+# 2. Una especie a T >= Tc no tiene líquido. Dentro de una corriente
+#    líquida (o en la parte líquida de una bifásica) se trata como GAS
+#    DISUELTO: su entalpía es la de gas ideal a T (salto de referencia +
+#    ∫Cp_gi). Es la referencia de la ley de Henry (soluto a dilución
+#    infinita referido a su gas ideal); el calor de disolución se
+#    desprecia. La entalpía residual de PR solo la lleva la fase vapor.
+# 3. En una bifásica sin asignación por especie, las especies
+#    supercríticas van enteras al vapor y la fracción restante se reparte
+#    entre las condensables: β_c = max(0, (β − w_nc)/(1 − w_nc)). Con una
+#    asignación explícita (``component_vapor_fractions``) se respeta la
+#    asignación y vale el punto 2 para lo que quede disuelto.
+# Detalle y números en docs/H1_GASES_COMO_LIQUIDO.md.
+# ──────────────────────────────────────────────────────────────────────
+def _composition_of(s):
+    return s.composition or ({s.main_component: 1.0} if s.main_component else {})
+
+
+def _is_supercritical(name, T_C):
+    """True si la especie está a T >= Tc (no puede existir como líquido).
+
+    Las especies con Cp de fase condensada (partículas) no entran: su
+    «líquido» es un sólido arrastrado.
+    """
+    import thermo_db as td
+    c = td.get(name) if name else None
+    return (c is not None and c.tc_c is not None and not c.cp_condensed_powers
+            and math.isfinite(T_C) and T_C >= c.tc_c)
+
+
+@lru_cache(maxsize=65536)
+def _empty_phase_cached(comp_items, T_C, p_bar):
+    names = [n for n, _ in comp_items]
+    if names and all(_is_supercritical(n, T_C) for n in names):
+        return "vapor", 1.0, "supercritica"
+    if p_bar is not None and math.isfinite(p_bar) and p_bar > 0:
+        try:
+            import flowsheet_solver as fsv
+            phase, vf = fsv._infer_phase_from_TP(dict(comp_items), T_C + 273.15, p_bar)
+        except Exception:                                  # pragma: no cover
+            phase, vf = "", 0.0
+        if phase == "vapor":
+            return "vapor", 1.0, "inferida"
+        if phase == "liquid":
+            return "liquid", 0.0, "inferida"
+        if phase == "two_phase" and math.isfinite(vf) and 0 <= vf <= 1:
+            return "two_phase", float(vf), "inferida"
+        eos_result = _empty_phase_eos(comp_items, T_C, p_bar)
+        if eos_result is not None:
+            return eos_result
+    return "liquid", 0.0, "sin_inferir"
+
+
+def _empty_phase_eos(comp_items, T_C, p_bar):
+    """Respaldo cuando NRTL/Antoine no resuelve: flash φ-φ de Peng-Robinson.
+
+    Es el mismo respaldo que _infer_phase_from_TP usa para un compuesto
+    sin Antoine, extendido a mezclas. None si falta Tc/Pc/ω o la masa
+    molar de alguna especie, o si el flash no converge.
+    """
+    import eos
+    import thermo_db as td
+    names, moles, mws = [], [], []
+    for name, w in comp_items:
+        c = td.get(name)
+        if c is None or not c.mw > 0 or eos._eos_consts(name) is None:
+            return None
+        names.append(name)
+        moles.append(w / c.mw)
+        mws.append(c.mw)
+    try:
+        result = eos.flash_TP_eos(names, moles, T_C + 273.15, p_bar)
+    except Exception:                                      # pragma: no cover
+        return None
+    if result is None or result.get("V_frac") is None:
+        return None
+    V = result["V_frac"]
+    if not math.isfinite(V) or not 0 <= V <= 1:
+        return None
+    if V >= 1 - 1e-8:
+        return "vapor", 1.0, "inferida_eos"
+    if V <= 1e-8:
+        return "liquid", 0.0, "inferida_eos"
+    vapor = sum(V * y * mw for y, mw in zip(result["y"], mws))
+    liquid = sum((1 - V) * x * mw for x, mw in zip(result["x"], mws))
+    if vapor + liquid <= 0:
+        return None
+    return "two_phase", vapor / (vapor + liquid), "inferida_eos"
+
+
+def empty_phase_resolution(s):
+    """Fase con que se evalúa una corriente sin rotular (``phase=''``).
+
+    Devuelve (fase, fracción de vapor másica, origen) con origen en
+    "inferida" (flowsheet_solver._infer_phase_from_TP a T y P),
+    "inferida_eos" (flash de Peng-Robinson si NRTL no resolvió),
+    "supercritica" (todas las especies sobre su Tc) o "sin_inferir"
+    (líquido; el solver lo avisa con [W-FASE-VACIA]). None si la
+    composición no es válida.
+    """
+    comp = _composition_of(s)
+    if not comp or any(not math.isfinite(w) or w < 0 for w in comp.values()):
+        return None
+    total = sum(comp.values())
+    if total <= 0 or not math.isfinite(s.temperature):
+        return None
+    try:
+        pressure = float(getattr(s, "pressure_bar", None))
+    except (TypeError, ValueError):
+        pressure = None
+    items = tuple(sorted((n, w / total) for n, w in comp.items() if w > 0))
+    return _empty_phase_cached(items, float(s.temperature), pressure)
+
+
 def resolved_vapor_fraction(s):
-    """Actual mass quality from explicit allocation, or the bulk phase spec."""
+    """Actual mass quality from explicit allocation, or the bulk phase spec.
+
+    Una corriente sin fase rotulada usa la fase inferida
+    (``empty_phase_resolution``), nunca líquido por defecto.
+    """
     qualities = _component_qualities(s)
     if qualities is None:
         return None
@@ -90,10 +218,52 @@ def resolved_vapor_fraction(s):
             return None
         return sum(w * qualities[_canonical_caloric_name(name)]
                    for name, w in composition.items() if w > 0) / sum(composition.values())
-    phase = (s.phase or "liquid").lower()
+    phase = (s.phase or "").lower()
+    vapor_fraction = s.vapor_fraction
+    if not phase:
+        resolved = empty_phase_resolution(s)
+        if resolved is None:
+            return None
+        phase, vapor_fraction, _ = resolved
     quality = (1.0 if phase in ("gas", "vapor") else
-               s.vapor_fraction if phase in ("two_phase", "2ph", "mixed") else 0.0)
+               vapor_fraction if phase in ("two_phase", "2ph", "mixed") else 0.0)
     return quality if math.isfinite(quality) and 0 <= quality <= 1 else None
+
+
+def species_qualities(s):
+    """{especie canónica: fracción de vapor másica} con que se evalúa ``s``.
+
+    Asignación explícita (``component_vapor_fractions``) si la hay. Si no,
+    la calidad global, salvo en bifásicas: las especies supercríticas van
+    enteras al vapor y las condensables se quedan con el resto de la
+    calidad, β_c = max(0, (β − w_nc)/(1 − w_nc)). En líquido y vapor la
+    calidad es uniforme (una supercrítica en un líquido es gas disuelto,
+    ver ``_liquid_enthalpy``). None si no resuelve.
+    """
+    qualities = _component_qualities(s)
+    bulk = resolved_vapor_fraction(s)
+    if qualities is None or bulk is None:
+        return None
+    if qualities:
+        return qualities
+    comp = _composition_of(s)
+    if not comp or any(not math.isfinite(w) or w < 0 for w in comp.values()):
+        return {}
+    total = sum(comp.values())
+    if total <= 0:
+        return {}
+    names = {}
+    for name, w in comp.items():
+        if w > 0:
+            key = _canonical_caloric_name(name)
+            names[key] = names.get(key, 0.0) + w / total
+    if 0 < bulk < 1:
+        w_nc = sum(w for n, w in names.items() if _is_supercritical(n, s.temperature))
+        if w_nc > 0:
+            beta_c = max(0.0, (bulk - w_nc) / (1 - w_nc)) if w_nc < 1 else 1.0
+            return {n: (1.0 if _is_supercritical(n, s.temperature) else beta_c)
+                    for n in names}
+    return {n: bulk for n in names}
 
 
 def _resolve_cp(s, T_eval=None):
@@ -110,8 +280,6 @@ def _resolve_cp(s, T_eval=None):
     """
     if T_eval is None:
         T_eval = s.temperature
-    phase = s.phase or "liquid"
-
     # Resolve each species through the same database -> legacy -> manual
     # sequence as enthalpy. A positive partial mixture sum is not a Cp.
     import thermo_db as td
@@ -126,16 +294,17 @@ def _resolve_cp(s, T_eval=None):
     total = sum(composition.values())
     if total <= 0:
         return None
-    qualities = _component_qualities(s)
-    quality = resolved_vapor_fraction(s)
-    if qualities is None or quality is None:
+    qualities = species_qualities(s)
+    if qualities is None:
         return None
     result = 0.0
     for name, fraction in composition.items():
         if fraction == 0:
             continue
-        beta = qualities[_canonical_caloric_name(name)] if qualities else quality
-        for phase_fraction, component_phase in ((1-beta, "liquid"), (beta, "gas")):
+        beta = qualities[_canonical_caloric_name(name)]
+        # Una especie supercrítica «líquida» es gas disuelto: Cp de gas.
+        liquid_phase = "gas" if _is_supercritical(name, T_eval) else "liquid"
+        for phase_fraction, component_phase in ((1-beta, liquid_phase), (beta, "gas")):
             if phase_fraction == 0:
                 continue
             cp = td.cp_kJ_kg_K(name, T_eval, component_phase)
@@ -375,10 +544,10 @@ def reference_phase_offset_kJ_kg(s, phase="gas"):
 def _specific_stream_enthalpy(s):
     if not math.isfinite(s.temperature) or s.temperature <= -273.15:
         return None
-    qualities = _component_qualities(s)
-    bulk_beta = resolved_vapor_fraction(s)
-    if qualities is None or bulk_beta is None:
+    qualities = species_qualities(s)
+    if qualities is None:
         return None
+    bulk_beta = resolved_vapor_fraction(s)
     parts = _species_streams(s)
     if parts is None:
         return None
@@ -389,17 +558,15 @@ def _specific_stream_enthalpy(s):
     pressure = getattr(s, "pressure_bar", None)
     result = 0.0
     for w, probe in parts:
-        beta = qualities[_canonical_caloric_name(probe.main_component)] if qualities else bulk_beta
+        beta = qualities.get(_canonical_caloric_name(probe.main_component), bulk_beta)
         hl = _liquid_enthalpy(probe, s.temperature) if beta < 1 else 0.0
         hg = None
         if beta > 0 and pure_water and _is_water(probe.main_component):
             hg = water_vapor_enthalpy_if97_kJ_kg(s.temperature, pressure)
         if beta > 0 and hg is None:
-            offset = _gas_reference_offset(probe)
-            sensible = _integral_cp(probe, T_REF_C, s.temperature, "gas")
-            if offset is None or sensible is None:
+            hg = _ideal_gas_enthalpy(probe, s.temperature)
+            if hg is None:
                 return None
-            hg = offset + sensible
         if hg is None:
             hg = 0.0
         if hl is None:
@@ -411,13 +578,58 @@ def _specific_stream_enthalpy(s):
     return result
 
 
+def _ideal_gas_enthalpy(s, temperature):
+    """h de gas ideal en la base del módulo: salto de referencia + ∫Cp_gi."""
+    offset = _gas_reference_offset(s)
+    sensible = _integral_cp(s, T_REF_C, temperature, "gas")
+    if offset is None or sensible is None:
+        return None
+    return offset + sensible
+
+
+# Banda de empalme bajo la Tc: entre T1 = CRITICAL_BLEND_TR·Tc (en K) y Tc
+# la h del líquido pasa linealmente del modelo de Cp líquido a la de gas
+# ideal. El modelo de Cp no lleva el calor latente a cero en el punto
+# crítico (h_g − h_l → 0); sin el empalme h salta en Tc y la inversión
+# T(h) cae en el salto. 2 % de Tc es supuesto (banda angosta para no tocar
+# líquidos reales: agua sobre 361 °C, CO₂ sobre 24,9 °C, metanol sobre
+# 228 °C). En la banda dh/dT es alto, como el Cp real cerca del punto
+# crítico, pero no sale de una ecuación de estado.
+CRITICAL_BLEND_TR = 0.98
+
+
 def _liquid_enthalpy(s, temperature):
     """Use a reachable boiling reference for cryogenic permanent gases.
 
     Their zero is gas at 25 C: cool that gas to Tb, condense there, then
     integrate liquid Cp from Tb. Integrating liquid Cp from 25 C crosses
     the critical point and extrapolates a phase that does not exist.
+
+    Sobre la Tc no hay líquido: la especie es gas disuelto y su entalpía
+    es la de gas ideal a T (referencia de Henry, sin calor de disolución).
+    Entre CRITICAL_BLEND_TR·Tc y Tc se empalma linealmente con el gas ideal
+    para que h(T) sea continua.
     """
+    import thermo_db as td
+    if _is_supercritical(s.main_component, temperature):
+        return _ideal_gas_enthalpy(s, temperature)
+    hl = _subcritical_liquid_enthalpy(s, temperature)
+    component = td.get(s.main_component) if s.main_component else None
+    if hl is None or component is None or component.tc_c is None or component.cp_condensed_powers:
+        return hl
+    tc_k = component.tc_c + 273.15
+    t1_c = CRITICAL_BLEND_TR * tc_k - 273.15
+    if temperature <= t1_c:
+        return hl
+    hg = _ideal_gas_enthalpy(s, temperature)
+    if hg is None:
+        return None
+    weight = (temperature - t1_c) / (component.tc_c - t1_c)
+    return hl + weight * (hg - hl)
+
+
+def _subcritical_liquid_enthalpy(s, temperature):
+    """h del líquido con el modelo de Cp (sin empalme crítico)."""
     import thermo_db as td
     component = td.get(s.main_component) if s.main_component else None
     if (component is None or component.tc_c is None
@@ -462,9 +674,8 @@ _PR_VC_OVER_B = 0.30740 / 0.07780   # Z_c / Ω_b de Peng-Robinson = 3,951
 def _vapor_moles(s):
     """{nombre: masa en el vapor por kg de corriente} o None si no resuelve."""
     import thermo_db as td
-    qualities = _component_qualities(s)
-    beta = resolved_vapor_fraction(s)
-    if qualities is None or beta is None:
+    qualities = species_qualities(s)
+    if qualities is None:
         return None
     comp = s.composition or ({s.main_component: 1.0} if s.main_component else {})
     if not comp or any(not math.isfinite(w) or w < 0 for w in comp.values()):
@@ -476,7 +687,7 @@ def _vapor_moles(s):
     for name, w in comp.items():
         if w <= 0:
             continue
-        b = qualities[_canonical_caloric_name(name)] if qualities else beta
+        b = qualities[_canonical_caloric_name(name)]
         c = td.get(name)
         if b <= 0 or (c is not None and c.cp_condensed_powers):
             continue
@@ -714,7 +925,7 @@ class _CompStream:
     def __init__(self, composition, T_C, phase, vapor_fraction, pressure_bar=None):
         self.composition = composition or {}
         self.temperature = float(T_C)
-        self.phase = (phase or "liquid")
+        self.phase = (phase or "")
         self.vapor_fraction = float(vapor_fraction or 0.0)
         self.main_component = ""
         self.cp = 0.0

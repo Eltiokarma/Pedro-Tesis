@@ -420,7 +420,18 @@ def _boiling_point_K(comp: str, P_bar: float):
     except ImportError:
         return None
     record = _td.get(comp)
-    if record is None or record.antoine_A is None:
+    if record is None:
+        return None
+    if record is _td.get("water"):
+        # Agua pura: T_sat de IAPWS-IF97 (región 4, 0–350 °C). El rango
+        # de Antoine del agua termina en 100 °C y a 1 atm dejaba la
+        # frontera a Peng-Robinson (+1,34 K; auditoría del solver, B2).
+        try:
+            import steam_tables as _st
+            return _st.saturation_temperature_K(P_bar / 10.0)
+        except (ImportError, ValueError):
+            pass
+    if record.antoine_A is None:
         return None
     lo_C, hi_C = record.antoine_range_C
     if record.tc_c is not None:
@@ -7134,6 +7145,22 @@ def _compute_awareness_warnings(fs):
         warns.append(
             f"[W-EOS-RESIDUAL] {s.name}: vapor a {s.pressure_bar:.1f} bar sin "
             f"entalpía residual ({why}); se usa h de gas ideal.")
+
+    # ── 1.5 [W-FASE-VACIA] (auditoría H1) corriente sin fase rotulada
+    #    cuya fase no se pudo inferir a T y P: su entalpía se evalúa como
+    #    líquido (las especies sobre su Tc, como gas disuelto).  Advisory.
+    from stream_enthalpy import empty_phase_resolution
+    for s in sorted(fs.streams.values(), key=lambda x: x.name):
+        if (s.phase or getattr(s, "component_vapor_fractions", None)
+                or not s.mass_flow > 0 or getattr(s, "stream_kind", "mass") != "mass"):
+            continue
+        resolved = empty_phase_resolution(s)
+        if resolved is not None and resolved[2] == "sin_inferir":
+            warns.append(
+                f"[W-FASE-VACIA] {s.name}: sin fase declarada y no se pudo "
+                f"inferir a {s.temperature:.0f} °C y {s.pressure_bar or 0:.1f} bar "
+                f"(ni NRTL/Antoine ni Peng-Robinson resuelven); la entalpía la toma como líquido, "
+                f"con las especies sobre su Tc como gas disuelto. Declare la fase.")
 
     return warns
 
