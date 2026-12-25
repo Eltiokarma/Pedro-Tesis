@@ -61,9 +61,11 @@ def test_horno_de_proceso_paga_combustible(clave, horno, antes):
     assert b.eq_type in ep.FIRED_EQ_TYPES
     assert b.duty > 0
     assert not b.heat_source_locked and not b.heat_source
-    # la T media sigue pidiendo vapor: el cambio es por tipo de equipo
+    # con la regla vieja (T media < 260 °C → vapor) pagaba vapor; el cambio
+    # es por tipo de equipo, no por T
     T = fx.block_avg_temperature(fs, b.id)
-    assert ep.autoselect_heat_source("", b.duty, T) == antes
+    assert T < 260.0
+    assert antes in ep.STEAM_HEATING_LEVELS
     fila = summ[horno]
     assert fila[1] == "fuel_gas"
     # Q / (LHV 50 000 kJ/kg · η 0,85) · 8 760 h, en t/año
