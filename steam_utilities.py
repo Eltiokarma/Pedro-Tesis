@@ -219,9 +219,10 @@ def steam_generator_utility(block, fs, util_key: str) -> Optional[str]:
       fuente de calor no está dibujada y se declara en ``opex_extras``.
 
     Si el usuario fijó el servicio (``heat_source`` o
-    ``heat_source_locked``) se respeta y devuelve None.  Las calderas
-    (``BOILER_EQ_TYPES``) ya reciben fuel_gas en ``autoselect_heat_source``
-    y no llegan aquí con vapor."""
+    ``heat_source_locked``) se respeta y devuelve None.  Los equipos de
+    fuego directo (``FIRED_EQ_TYPES``: calderas y hornos) ya reciben
+    fuel_gas en ``autoselect_heat_source`` y no llegan aquí con vapor; la
+    rama de combustión queda como red de seguridad."""
     import equipment_ports as ep
     if util_key not in STEAM_HEATING_KEYS:
         return None

@@ -1169,8 +1169,10 @@ BOILER_EQ_TYPES = (
     "Boiler — water tube",
 )
 
-# Equipos con combustión: si generan vapor, su servicio es el combustible
-# (steam_utilities.steam_generator_utility).
+# Equipos de fuego directo (calderas y hornos): con duty>0 su servicio es
+# el combustible (autoselect → fuel_gas), generen vapor o calienten
+# proceso.  Es también el servicio de su corriente auxiliar «combustible»
+# (equipment_auxiliaries._furnace/_boiler).
 FIRED_EQ_TYPES = BOILER_EQ_TYPES + (
     "Fired heater — reformer",
     "Fired heater — non-reformer",
@@ -1190,11 +1192,14 @@ def autoselect_heat_source(eq_type, duty_kw, T_avg):
         # duty<0 en un rotativo = expansión (turbina/expander) → GENERA
         # electricidad (revenue); duty>0 = consumo (bomba/compresor → costo).
         return "electricity_generated" if duty_kw < 0 else "electricity"
-    if duty_kw > 0 and eq_type in BOILER_EQ_TYPES:
-        # Una caldera GENERA vapor quemando combustible: su servicio es el
-        # combustible, nunca vapor.  Antes caía en la elección por T de
-        # abajo y se le cobraba el vapor que produce (boiler_ft: steam_MP;
-        # rankine: steam_HP).  Ver docs/A2_IF97_SOLVER.md, «Cobro de vapor».
+    if duty_kw > 0 and eq_type in FIRED_EQ_TYPES:
+        # Un equipo de fuego directo (caldera u horno) calienta quemando
+        # combustible: su servicio es el combustible, nunca vapor.  Antes
+        # caía en la elección por T de abajo y se le cobraba vapor: a las
+        # calderas el que producen (boiler_ft: steam_MP; rankine: steam_HP)
+        # y a los hornos de proceso con T media < 260 °C (talara F-101:
+        # steam_HP).  Ver docs/A2_IF97_SOLVER.md, «Cobro de vapor» y
+        # «Hornos de proceso: combustible».
         return "fuel_gas"
     if duty_kw > 0:
         # heating: elegir steam según T del proceso (con ΔT mínimo
