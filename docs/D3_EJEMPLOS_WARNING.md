@@ -562,10 +562,15 @@ D3.2 (PR #197) en 081857b.
    1,0 por omisión en todos los bloques y no se distingue de «sin
    declarar». Para operar al vacío hay que bloquear la P de las salidas,
    como en `sugar`.
-3. **Splitter con todas las T de salida fijadas y duty libre:** el estado
-   ya está especificado y el duty lo infiere el balance. La regla de
-   reparto por igual entalpía específica es para salidas libres. Aplicada
-   a salidas fijadas, avisaba un «cambio de fase parcial» que no existe.
+3. **Splitter que separa por componentes, con todas las T de salida
+   fijadas y duty libre:** el estado ya está especificado y el duty lo
+   infiere el balance. La regla de reparto por igual entalpía específica
+   solo vale para un split físico, con la misma composición en todas las
+   ramas. Entre productos distintos avisaba un «cambio de fase parcial»
+   que no existe. En un split físico la regla y su aviso se mantienen:
+   así sigue el aviso de D1 por la purga estrangulada de `haber_rec`
+   (V-102, Joule-Thomson). Una primera versión sin la condición de
+   composición lo silenciaba, y `test_wegstein_vectorial` lo detectó.
 
 ### Qué cambió en los ejemplos
 
@@ -647,7 +652,9 @@ tocado: la cabecera dice «sin advertencias» mientras el contador muestra
 - Evaporador a 1,013 y 0,5 bar: sale a la burbuja NRTL, entre 0 y 2 K
   sobre la Tsat IF97, y el duty inferido cierra el balance.
 - Evaporador con T bloqueadas: no se toca.
-- Splitter con T fijadas y duty libre: sin aviso de «cambio de fase».
+- Splitter por componentes con T fijadas y duty libre: sin aviso de
+  «cambio de fase». El split físico de `haber_rec` conserva su aviso
+  (`test_wegstein_vectorial`).
 - Los tres ejemplos: `ok` y sin `phase_saturation`.
 
 `test_multitear_broyden` (`nested_recycle`) vuelve a exigir `ok` sin

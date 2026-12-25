@@ -1967,14 +1967,20 @@ def _solve_energy_iteration(fs, tol_T=0.5, skipped=None):
             total_out = sum(s.mass_flow for s in outs)
             if total_out <= 0:
                 continue
-            # D3.7: splitter con todas las T de salida fijadas y duty libre
-            # (p. ej. una columna como separador por componentes, cada
-            # producto a su T de burbuja): el estado ya está especificado y
-            # el duty lo infiere el balance.  El reparto por igual entalpía
-            # específica es solo la regla para salidas libres; aplicado a
-            # salidas fijadas avisaba un «cambio de fase» que no existe.
+            # D3.7: splitter que SEPARA por componentes (salidas de
+            # composición distinta, p. ej. una columna modelada como splitter
+            # con cada producto a su T de burbuja), con todas las T de salida
+            # fijadas y duty libre: el estado ya está especificado y el duty
+            # lo infiere el balance.  El reparto por igual entalpía
+            # específica solo tiene sentido en un split físico (misma
+            # composición en todas las ramas); entre productos distintos
+            # avisaba un «cambio de fase» que no existe.  En un split físico
+            # la regla se mantiene, y con ella el aviso de D1 por la purga
+            # estrangulada de haber_rec (Joule-Thomson).
             if (len(outs) > 1 and not _is_duty_locked(b)
-                    and all(_is_temp_locked(s) for s in outs)):
+                    and all(_is_temp_locked(s) for s in outs)
+                    and not all(_comp_approx_equal(outs[0].composition, s.composition)
+                                for s in outs[1:])):
                 continue
             target_h = sum(inlet_h) + duty
             for s_out in outs:
