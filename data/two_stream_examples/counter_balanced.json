@@ -1,0 +1,59 @@
+{
+  "schema_version": "dynamic-heat-exchanger/v1",
+  "case_id": "two-stream-wall-dominated-counter-balanced",
+  "title": "Contracorriente equilibrado gas-gas con pared dominante (NTU_h = NTU_c = 2), escalón caliente",
+  "provenance": {
+    "classification": "analytical_limit",
+    "source": "F. E. Romie, Transient response of the counterflow heat exchanger, ASME J. Heat Transfer 106 (1984) 620-626 (formulación gas-gas con capacidad de los fluidos despreciable frente a la pared; solución por transformada de Laplace). | W. Roetzel e Y. Xuan, Dynamic Behaviour of Heat Exchangers, WIT Press (1999) (modelo con capacidad de fluidos y pared; soluciones en el dominio de Laplace).",
+    "notes": "Intercambiador de dos corrientes con pared de capacidad finita, sin conducción axial, estado inicial uniforme y escalón de una entrada en t = 0: la formulación del intercambiador gas-gas dominado por la pared resuelta por Laplace en la literatura (Romie 1984; Roetzel y Xuan 1999). Descripción de las fuentes transcrita; cotejo con la fuente primaria pendiente. Los valores numéricos (caudales, conductancias, capacidades, temperaturas) son propios: no son valores tabulados de una publicación, por eso el caso no es una reproducción publicada completa. La referencia es la solución continua por Laplace con la capacidad de ambos fluidos incluida, invertida con Talbot y Euler. No es validación experimental ni comparación con otro simulador."
+  },
+  "cells": 32,
+  "flow_arrangement": "counter_current",
+  "geometry": {
+    "length_m": 1.0,
+    "hot_cross_area_m2": 0.01,
+    "cold_cross_area_m2": 0.01,
+    "hot_heat_area_m2": 1.0,
+    "cold_heat_area_m2": 1.0
+  },
+  "hot_fluid": {
+    "density_kg_m3": 0.1,
+    "cp_J_kg_K": 1000.0
+  },
+  "cold_fluid": {
+    "density_kg_m3": 0.1,
+    "cp_J_kg_K": 1000.0
+  },
+  "wall": {
+    "thickness_m": 0.0025,
+    "conductivity_W_m_K": 50.0,
+    "density_kg_m3": 8000.0,
+    "cp_J_kg_K": 500.0
+  },
+  "heat_transfer": {
+    "hot_h_W_m2_K": 100.25062656641605,
+    "cold_h_W_m2_K": 100.25062656641605
+  },
+  "initial": {
+    "hot_temperature_K": 300.0,
+    "cold_temperature_K": 300.0,
+    "wall_temperature_K": 300.0
+  },
+  "inputs": {
+    "hot_flow_kg_s": 0.05,
+    "cold_flow_kg_s": 0.05,
+    "hot_inlet_temperature_K": 360.0,
+    "cold_inlet_temperature_K": 300.0
+  },
+  "simulation": {
+    "duration_s": 2500.0,
+    "output_interval_s": 2.5,
+    "max_step_s": 10.0,
+    "rtol": 1e-09,
+    "atol": 1e-10,
+    "method": "BDF",
+    "min_temperature_K": 275.0,
+    "max_temperature_K": 370.0
+  },
+  "events": []
+}
