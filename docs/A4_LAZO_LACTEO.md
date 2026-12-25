@@ -222,6 +222,13 @@ conocida aguas abajo.
 El lazo sigue fuera de Wegstein (§6.3). Lo cierra esta propagación, y los
 chequeos de balance de siempre lo verifican.
 
+La auditoría de grados de libertad (`dof_audit.py`, el «sudoku» del
+inspector) sabe lo mismo. En un desaireador activo, el venteo queda
+determinado por el vapor, porque es una fracción declarada. Y si el BFW
+está en un lazo cerrado (un SCC) y el usuario no fijó el makeup, el makeup
+queda determinado por el balance. Sin esa regla el ejemplo figuraba con 2
+grados de libertad libres (`tests/test_dof_audit_sudoku.py`).
+
 **Qué se respeta.** Un caudal fijado por el usuario no se sobreescribe:
 
 - si el usuario fija el makeup (o el vapor del desaireador), el
