@@ -467,6 +467,15 @@ def compile_flowsheet_to_network(fs, *, options=None, case_id="pfd-network", tit
                 "El lado frío solo recibe calor por la pared.")
     if reasons:
         raise PFDTranslationError(reasons)
+    # Con pérdidas al ambiente declaradas, la potencia de cada inventario las
+    # compensa para que la condición inicial siga siendo el estacionario del PFD.
+    if ua_ambient != 0:
+        for node in nodes:
+            loss = ua_ambient * (node["initial_temperature_K"] - ambient)
+            node["heat_power_W"] += loss
+            _record(assumptions, f"nodes.{node['id']}.ambient_loss_compensation_W", loss, "W", "from_pfd",
+                    f"Pérdida al ambiente UA · (T − T_amb) en el estacionario, sumada a heat_power_W "
+                    f"(total {node['heat_power_W']:.6g} W) para conservar las temperaturas del PFD.")
 
     edges, edge_of, edge_ids = [], {}, set()
     for s in streams:
