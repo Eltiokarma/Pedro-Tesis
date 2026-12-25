@@ -159,3 +159,4 @@ resultado · qué quedó pendiente.
   detectado en los 5 (criterio original ×10 con `met: false` en EnergyPlus);
   sin omc el script informa «omitido» · pendiente: v2/v3, gravedad, reactor,
   ejemplo MSL con componentes y trabajo de CI con omc.
+- 2026-12-25 · A4 Evaporadores en el lazo lácteo · PR #196 · rama `claude/zealous-johnson-qqt4r9-a4-evaporador` · `Evaporator — vertical` suma `steam_in`/`cond_out`; con ellos su vapor sale por entalpía (IF97 para el vapor) como en los intercambiadores, sin ellos queda igual; EV-101 y EV-102 entran a `lazo_vapor_lacteo` con trampa y mirilla, el ramal pasivo SP-105 toma la suma de sus demandas; caldera 812,3 kg/h = 7 116 t/año frente a las 15 000 declaradas (antes 1 168), makeup 223,98 kg/h; solo se movió ese golden; suite 2477 passed, 3 skipped, salida 0; gates 66/66 · pendiente: doble efecto, conciliar las 15 000 t/año, makeup automático (otro PR).
