@@ -843,7 +843,7 @@ TIR 30,6 → 25,6 %; sigue «Viable».
 ### Goldens
 
 Solo cambia `ISBL`, en 16 ejemplos; ningún estado, duty ni balance.
-Regenerado con `export_examples.py`.
+Regenerado con `export_examples.py` sobre `main` con #194–#198 (hda, hda_full, hno3 y talara parten del ISBL de ese main).
 
 | Ejemplo | ISBL antes | ISBL después | Por qué |
 |---|---|---|---|
@@ -853,16 +853,16 @@ Regenerado con `export_examples.py`.
 | ethylene_crk | 6 481 020,91 | 6 613 931,59 | interenfriadores |
 | gas_expander | 4 176 845,51 | 4 364 603,48 | interenfriadores |
 | haber_rec | 13 483 209,59 | 14 384 790,88 | interenfriadores |
-| hda | 9 704 815,06 | 9 979 376,27 | interenfriadores |
-| hda_full | 28 833 101,91 | 29 100 439,18 | interenfriadores |
-| hno3 | 10 637 955,30 | 10 894 991,07 | interenfriadores |
+| hda | 9 650 113,32 | 9 924 674,53 | interenfriadores |
+| hda_full | 28 833 101,45 | 29 100 438,72 | interenfriadores |
+| hno3 | 10 568 549,12 | 10 825 584,88 | interenfriadores |
 | industrial | 244 101 849,71 | 245 339 190,48 | interenfriadores |
 | ldpe | 4 361 120,48 | 4 818 114,47 | interenfriadores |
 | methanol | 5 206 941,66 | 6 001 788,92 | interenfriadores |
 | quimpac | 48 298 169,66 | 48 863 838,24 | interenfriadores |
 | smr_eq | 9 564 627,81 | 9 839 189,01 | interenfriadores |
 | solvent_rec | 1 230 604,84 | 1 195 777,97 | E-102 pasa a refrigerante (servicio factible) |
-| talara | 50 934 365,74 | 51 580 326,75 | interenfriadores |
+| talara | 50 010 299,05 | 50 656 260,05 | interenfriadores |
 
 ### Lo que queda para Karma
 
