@@ -27,11 +27,11 @@ validación experimental.
 | 10 | [Piloto compilado a red](PILOTO_EN_RED.md) (C3) | #159 | `dynamic_pilot_network.py`, `dynamic_pilot_network_cli.py` | `gate_dynamic_pilot_network.py` | `test_dynamic_pilot_network*.py` |
 | 11 | [Soplo único de Anzelius–Schumann](INTERCAMBIADOR_SOPLO_UNICO.md) (C2, avance) | #159 | `dynamic_heat_exchanger_single_blow.py` (sobre `dynamic_heat_exchanger.py` sin cambios) | `gate_dynamic_heat_exchanger_single_blow.py` | `test_dynamic_heat_exchanger_single_blow*.py` |
 | 12 | [Redes con varios fluidos](REDES_MULTIFLUIDO.md) (C3a) | #159 | `dynamic_network.py` (`dynamic-network/v3`), `dynamic_network_multifluid_examples.py` | `gate_dynamic_network_multifluid.py` | `test_dynamic_network_multifluid*.py` |
-| 13 | [Redes con presiones nodales](REDES_CON_PRESION.md) (C5a) | #178 | `dynamic_pressure_network.py`, `dynamic_pressure_network_examples.py`, `dynamic_pressure_network_cli.py` | `gate_dynamic_pressure_network.py` | `test_dynamic_pressure_network*.py` |
-| 14 | [Recipiente con cambio de fase](CAMBIO_DE_FASE.md) (C5b) | #181 | `dynamic_phase_vessel.py`, `dynamic_phase_vessel_examples.py`, `dynamic_phase_vessel_cli.py` | `gate_dynamic_phase_vessel.py` | `test_dynamic_phase_vessel*.py` |
-| 15 | [Red de presiones con recipientes bifásicos](CAMBIO_DE_FASE.md#acople-a-la-red-de-presiones-c5c) (C5c) | #185 | `dynamic_phase_network.py` (`dynamic-pressure-network/v2`), `dynamic_phase_network_examples.py` | `gate_dynamic_phase_network.py` | `test_dynamic_phase_network*.py` |
-| 16 | [Dos corrientes con pared dominante](INTERCAMBIADOR_DOS_CORRIENTES.md) (C2, avance) | #174 | `dynamic_heat_exchanger_two_stream.py` (sobre `dynamic_heat_exchanger.py` sin cambios), datos en `data/two_stream_examples/` | `gate_dynamic_heat_exchanger_two_stream.py` | `test_dynamic_heat_exchanger_two_stream*.py` |
-| 17 | [Comparación contra OpenModelica](COMPARACION_OPENMODELICA.md) (C6) | #172 | `comparacion_simuladores/openmodelica/*.mo`, `tools/comparar_openmodelica.py` (sobre las redes v1 y el intercambiador sin cambios) | el propio script (omite sin `omc`) | `test_comparacion_openmodelica.py` |
+| 13 | [Comparación contra OpenModelica](COMPARACION_OPENMODELICA.md) (C6) | #172 | `comparacion_simuladores/openmodelica/*.mo`, `tools/comparar_openmodelica.py` (sobre las redes v1 y el intercambiador sin cambios) | el propio script (omite sin `omc`) | `test_comparacion_openmodelica.py` |
+| 14 | [Dos corrientes con pared dominante](INTERCAMBIADOR_DOS_CORRIENTES.md) (C2, avance) | #174 | `dynamic_heat_exchanger_two_stream.py` (sobre `dynamic_heat_exchanger.py` sin cambios), datos en `data/two_stream_examples/` | `gate_dynamic_heat_exchanger_two_stream.py` | `test_dynamic_heat_exchanger_two_stream*.py` |
+| 15 | [Redes con presiones nodales](REDES_CON_PRESION.md) (C5a) | #178 | `dynamic_pressure_network.py`, `dynamic_pressure_network_examples.py`, `dynamic_pressure_network_cli.py` | `gate_dynamic_pressure_network.py` | `test_dynamic_pressure_network*.py` |
+| 16 | [Recipiente con cambio de fase](CAMBIO_DE_FASE.md) (C5b) | #181 | `dynamic_phase_vessel.py`, `dynamic_phase_vessel_examples.py`, `dynamic_phase_vessel_cli.py` | `gate_dynamic_phase_vessel.py` | `test_dynamic_phase_vessel*.py` |
+| 17 | [Red de presiones con recipientes bifásicos](CAMBIO_DE_FASE.md#acople-a-la-red-de-presiones-c5c) (C5c) | #185 | `dynamic_phase_network.py` (`dynamic-pressure-network/v2`), `dynamic_phase_network_examples.py` | `gate_dynamic_phase_network.py` | `test_dynamic_phase_network*.py` |
 | 18 | [Vapor compresible por válvulas](CAMBIO_DE_FASE.md#vapor-compresible-por-válvulas-c5d) (C5d) | #215 | `dynamic_phase_network.py` (campos opcionales de válvula en `dynamic-pressure-network/v2`), `dynamic_phase_network_examples.py` | `gate_dynamic_phase_network_compressible.py` | `test_dynamic_phase_network_compressible.py` |
 
 La auditoría física industrial (#151) corrigió balances del motor
@@ -45,9 +45,8 @@ QT_QPA_PLATFORM=offscreen python -m pytest tests/test_dynamic_*.py -q
 d=$(mktemp -d)
 for g in pilot calibration instrumentation thermal_loop network heat_exchanger \
          network_components reactor gravity_network pilot_network \
-         heat_exchanger_single_blow network_multifluid pressure_network phase_vessel \
-         phase_network; do
-         heat_exchanger_single_blow network_multifluid heat_exchanger_two_stream; do
+         heat_exchanger_single_blow network_multifluid heat_exchanger_two_stream \
+         pressure_network pfd_network phase_vessel phase_network; do
   python gate_dynamic_$g.py --out "$d/$g.json" || echo "FALLA $g"
 done
 ```
@@ -58,10 +57,9 @@ Es lo mismo que corre CI en su primer paso.
 
 Actualizado el 2026-12-24, después de C5c (#185).
 
-- **Adaptador PFD estacionario → red transitoria:** ya existe el adaptador
-  explícito del piloto (hito 10) y las redes con varios fluidos (hito 12),
-  pero el editor todavía no deduce inventarios ni condiciones iniciales del
-  lienzo, ni abre casos v3 (roadmap C3).
+- **Adaptador PFD estacionario → red transitoria:** desde C3 (#173) el editor
+  deduce inventarios y condiciones iniciales del lienzo y abre casos v3; el
+  intercambiador de dos corrientes se traduce todavía como modelo agrupado.
 - **Reactor:** hecho para una reacción en líquido con camisa de temperatura
   prescrita (hito 8, C4). Multirreacción, fase gas y camisa dinámica quedan
   fuera.
@@ -74,8 +72,9 @@ Actualizado el 2026-12-24, después de C5c (#185).
 - **Caso publicado completo** del intercambiador de dos corrientes (C2):
   hoy hay adaptaciones, límites analíticos y el soplo único de un fluido
   más pared (hito 11).
-- **Comparación ejecutada** contra DWSIM, OpenModelica o IDAES: hasta ahora
-  solo se citaron sus modelos (C6).
+- **Comparación ejecutada** contra otros simuladores: desde C6 (#172) hay
+  cinco casos de redes v1 e intercambiador contra OpenModelica; faltan el
+  resto de los módulos, DWSIM e IDAES.
 - **Seguridad:** no hay enclavamientos, disparos ni alarmas modelados. Los
   límites de masa, temperatura e hidráulica detienen la simulación; no son un
   sistema de seguridad.

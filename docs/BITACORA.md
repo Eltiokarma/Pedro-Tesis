@@ -152,6 +152,29 @@ resultado · qué quedó pendiente.
   propio vapor (economía).
 - 2026-12-24 · Propuesta trampa fallada que saca vapor del cabezal (A3.1, §8) · PR #191 · rama `claude/zealous-johnson-qqt4r9-trampa-cabezal` · con entrada de vapor libre, la fuga de Napier es una demanda que se propaga aguas arriba por pasos 1-1 hasta el cabezal (o se descuenta del usuario si el vapor del cabezal está fijado); masa y energía cierran a 1e-9/1e-12; ningún ejemplo tiene trampas, goldens sin cambio; suite 2378 passed, 3 skipped, salida 0; gates 65/65 · pendiente: decisión de Karma, entradas de dos fases y trampas tras un usuario.
 - 2026-12-24 · A4 Lazo de vapor lácteo · PR #193 · ejemplo nuevo `lazo_vapor_lacteo` (caldera con purga y economizador, HP/MP/LP con PRV y DSH, E-107/E-102/E-101/E-104 de `leche_gloria`, trampas + mirillas, flash a LP, desaireador, 4 PSV) que sale `ok` sin advertencias; makeup 35,450 kg/h = purga 7,015 + venteos 3,025 + no retornado 25,409; tres ajustes del solver con test (mirilla bifásica, re-reparto de splitter activo, lazo de vapor exento de Wegstein); ningún golden existente se movió; barrido 66/66 con 7 `warning` · pendiente: evaporadores sin puertos de vapor, controles de presión y nivel declarados como caudales, costos en el mínimo de Turton (§8).
+- 2026-12-24 · C6 (comparación ejecutada contra otro simulador) · PR #172 ·
+  OpenModelica 1.28.0-dev.beta.2 instalado por apt; modelos Modelica propios
+  de 3 redes v1 y 2 intercambiadores; IDA y DASSL contra BDF: máx. 3,7e-5 K
+  nominal (umbral 1e-4 K) y 1,2e-7 K estricto (umbral 1e-6 K); control +1 %
+  detectado en los 5 (criterio original ×10 con `met: false` en EnergyPlus);
+  sin omc el script informa «omitido» · pendiente: v2/v3, gravedad, reactor,
+  ejemplo MSL con componentes y trabajo de CI con omc.
+- 2026-12-24 · C3 (C3b adaptador del lienzo + C3c editor v3) · PR #173 · rama
+  `claude/zen-pasteur-83xy9y-c3` · `dynamic_pfd_network.py` traduce el lienzo
+  resuelto a `dynamic-network/v3` con procedencia por valor; `hydraulic`,
+  `pasteurizer` y un caso tolueno/agua arrancan en estacionario (deriva 0 K) y
+  un escalón coincide con una exponencial matricial (≤ 3,3e-6 K); 10/10
+  rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
+  lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
+  intercambiador de dos corrientes como componente distribuido (hoy agrupado).
+- 2026-12-24 · C2 (avance) · PR #174 · intercambiador de dos corrientes con
+  pared dominante contra su solución continua por Laplace (Talbot/Euler):
+  3 casos (contracorriente equilibrado y desequilibrado con escalón frío,
+  cocorriente), orden L1 0,994–0,996 con N = 16–128, Richardson 64/128
+  ≤ 1,8e-5, BDF/Radau y expm ≤ 3e-6 K, energía 5e-15; gate 16/16, salida 0;
+  `dynamic_heat_exchanger.py` sin cambios · pendiente: es `analytical_limit`
+  (parámetros propios); para cerrar C2 hay que cotejar Romie 1984 u otra
+  fuente con la misma formulación y comparar con sus valores tabulados.
 - 2026-12-24 · C5a (presiones nodales) · PR #178 · `dynamic-pressure-network/v1`:
   cargas de unión y caudales algebraicos (gradiente global), tanques con gas
   fijo o colchón cerrado, bombas con curva y retención, válvulas Kv,
@@ -180,29 +203,6 @@ resultado · qué quedó pendiente.
   1,4e-14, conservación ≤ 9e-16); v1 de la red y del recipiente sin cambios;
   C5 cerrado · pendiente: lazo de vapor (A9), flujo crítico del vapor, flash
   en las líneas, cotejo de Åström y Bell, «swell», región 3.
-- 2026-12-24 · C2 (avance) · PR #174 · intercambiador de dos corrientes con
-  pared dominante contra su solución continua por Laplace (Talbot/Euler):
-  3 casos (contracorriente equilibrado y desequilibrado con escalón frío,
-  cocorriente), orden L1 0,994–0,996 con N = 16–128, Richardson 64/128
-  ≤ 1,8e-5, BDF/Radau y expm ≤ 3e-6 K, energía 5e-15; gate 16/16, salida 0;
-  `dynamic_heat_exchanger.py` sin cambios · pendiente: es `analytical_limit`
-  (parámetros propios); para cerrar C2 hay que cotejar Romie 1984 u otra
-  fuente con la misma formulación y comparar con sus valores tabulados.
-- 2026-12-24 · C6 (comparación ejecutada contra otro simulador) · PR #172 ·
-  OpenModelica 1.28.0-dev.beta.2 instalado por apt; modelos Modelica propios
-  de 3 redes v1 y 2 intercambiadores; IDA y DASSL contra BDF: máx. 3,7e-5 K
-  nominal (umbral 1e-4 K) y 1,2e-7 K estricto (umbral 1e-6 K); control +1 %
-  detectado en los 5 (criterio original ×10 con `met: false` en EnergyPlus);
-  sin omc el script informa «omitido» · pendiente: v2/v3, gravedad, reactor,
-  ejemplo MSL con componentes y trabajo de CI con omc.
-- 2026-12-24 · C3 (C3b adaptador del lienzo + C3c editor v3) · PR #173 · rama
-  `claude/zen-pasteur-83xy9y-c3` · `dynamic_pfd_network.py` traduce el lienzo
-  resuelto a `dynamic-network/v3` con procedencia por valor; `hydraulic`,
-  `pasteurizer` y un caso tolueno/agua arrancan en estacionario (deriva 0 K) y
-  un escalón coincide con una exponencial matricial (≤ 3,3e-6 K); 10/10
-  rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
-  lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
-  intercambiador de dos corrientes como componente distribuido (hoy agrupado).
 - 2026-12-25 · C5d (vapor compresible por válvulas) · PR #215 · válvulas de la
   red v2 con `compressible: true` y `xT`: factor de expansión Y y flujo
   crítico de IEC 60534-2-1 con γ = cp/cv de IF97 o declarada; por omisión el
