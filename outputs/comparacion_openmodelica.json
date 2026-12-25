@@ -1,0 +1,1219 @@
+{
+  "schema_version": "comparacion-openmodelica/v1",
+  "status": "ejecutado",
+  "success": true,
+  "classification": "comparison_between_simulators",
+  "classification_note": "Categoría 4 de docs/VERIFICACION_SOLVER_TRANSITORIO.md: ambos modelos equivalentes ejecutados. No es validación experimental.",
+  "data_kind": "synthetic_theoretical_verification",
+  "comparison_with_external_simulator_executed": true,
+  "openmodelica": {
+    "omc_version": "v1.28.0-dev.beta.2+cmake",
+    "omc_path": "/usr/bin/omc",
+    "methods": [
+      "ida",
+      "dassl"
+    ],
+    "output_format": "csv"
+  },
+  "ours": {
+    "numpy_version": "2.5.3",
+    "scipy_version": "1.18.1"
+  },
+  "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "git_commit": "b44891e86420675b851ff1ce78b860eddf69a454",
+  "tolerances": {
+    "nominal_temperature_max_abs_K": 0.0001,
+    "nominal_tracer_max_abs": 1e-06,
+    "tight_temperature_max_abs_K": 1e-06,
+    "openmodelica_energy_residual_relative": 1e-06
+  },
+  "tolerance_levels": {
+    "nominal": {
+      "ours_rtol": null,
+      "omc_tolerance": 1e-08
+    },
+    "tight": {
+      "ours_rtol": 1e-11,
+      "ours_atol": 1e-11,
+      "omc_tolerance": 1e-11
+    }
+  },
+  "cases": [
+    {
+      "id": "red_cascada",
+      "model_file": "comparacion_simuladores/openmodelica/RedCascada.mo",
+      "model": "RedCascada",
+      "case_id": "analytical-cascade",
+      "case_classification": "analytical_limit",
+      "case_sha256": "560711069579eaa2da06396ebea9af664f232e09a9ac976e632f13a9ac5fc89a",
+      "modelica_modifiers": {
+        "cp": 4180.0,
+        "w": 1.0,
+        "T_feed": 338.15,
+        "z_feed": 1.0,
+        "M0": [
+          100.0,
+          100.0,
+          100.0
+        ],
+        "T0": [
+          298.15,
+          298.15,
+          298.15
+        ],
+        "z0": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "openmodelica_ida_vs_dassl_max_abs": {
+        "nominal": 2.2737367544323206e-13,
+        "tight": 1.1368683772161603e-13
+      },
+      "sensitivity_control": {
+        "parameter": "w",
+        "factor": 1.01,
+        "temperature_max_abs_K": 0.267501524633019,
+        "ratio_to_nominal_threshold": 2675.01524633019,
+        "original_criterion": {
+          "rule": "max |dT| > 10 * nominal threshold",
+          "met": true
+        },
+        "detected": true
+      },
+      "ours_energy_residual_relative": 7.129742198013233e-16,
+      "checks": {
+        "nominal_temperature": true,
+        "tight_temperature": true,
+        "openmodelica_energy_balance": true,
+        "same_output_grid": true,
+        "sensitivity_control_detected": true,
+        "omc_used_requested_solver": true,
+        "nominal_tracer": true
+      },
+      "passed": true,
+      "runs": {
+        "nominal_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-08,
+          "ours_atol": 1e-10,
+          "samples_compared": 61,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 62,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 1.1612102071012487e-06,
+              "rms": 4.154977054043784e-07,
+              "worst_variable": "C",
+              "variables": 3
+            },
+            "tracer": {
+              "max_abs": 2.9087169339803154e-08,
+              "rms": 1.0402490634851586e-08,
+              "worst_variable": "C",
+              "variables": 3
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 5.587935447692871e-08,
+          "openmodelica_energy_residual_relative": 1.782435549503308e-15,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 206,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "nominal_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-08,
+          "ours_atol": 1e-10,
+          "samples_compared": 61,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 62,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 1.1612102071012487e-06,
+              "rms": 4.15497702105978e-07,
+              "worst_variable": "C",
+              "variables": 3
+            },
+            "tracer": {
+              "max_abs": 2.9087170783093086e-08,
+              "rms": 1.040249083937693e-08,
+              "worst_variable": "C",
+              "variables": 3
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 3.352761268615723e-08,
+          "openmodelica_energy_residual_relative": 1.069461329701985e-15,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 205,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": 1e-11,
+          "samples_compared": 61,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 62,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 6.5129484028148e-09,
+              "rms": 2.213845709932415e-09,
+              "worst_variable": "C",
+              "variables": 3
+            },
+            "tracer": {
+              "max_abs": 1.6293244531340179e-10,
+              "rms": 5.535046665918174e-11,
+              "worst_variable": "C",
+              "variables": 3
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 4.097819328308105e-08,
+          "openmodelica_energy_residual_relative": 1.3071194029690925e-15,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 634,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": 1e-11,
+          "samples_compared": 61,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 62,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 6.513005246233661e-09,
+              "rms": 2.213867806548316e-09,
+              "worst_variable": "C",
+              "variables": 3
+            },
+            "tracer": {
+              "max_abs": 1.6293411064793872e-10,
+              "rms": 5.535109718383545e-11,
+              "worst_variable": "C",
+              "variables": 3
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 4.470348358154297e-08,
+          "openmodelica_energy_residual_relative": 1.4259484396026465e-15,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 633,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        }
+      }
+    },
+    {
+      "id": "red_recirculacion",
+      "model_file": "comparacion_simuladores/openmodelica/RedRecirculacion.mo",
+      "model": "RedRecirculacion",
+      "case_id": "analytical-recirculation",
+      "case_classification": "analytical_limit",
+      "case_sha256": "5f0aa36f2a8e2d9392cbf5a8264015596c31d53a823af2ef048d9334c69c948f",
+      "modelica_modifiers": {
+        "cp": 4180.0,
+        "w_nominal": 1.0,
+        "w_parado": 0.0,
+        "t_parada": 100.0,
+        "t_reinicio": 200.0,
+        "UA": 200.0,
+        "M0": [
+          100.0,
+          50.0
+        ],
+        "T0": [
+          338.15,
+          298.15
+        ],
+        "z0": [
+          1.0,
+          0.0
+        ]
+      },
+      "openmodelica_ida_vs_dassl_max_abs": {
+        "nominal": 1.0402345651527867e-11,
+        "tight": 3.410605131648481e-13
+      },
+      "sensitivity_control": {
+        "parameter": "UA",
+        "factor": 1.01,
+        "temperature_max_abs_K": 0.004471386353770868,
+        "ratio_to_nominal_threshold": 44.713863537708676,
+        "original_criterion": {
+          "rule": "max |dT| > 10 * nominal threshold",
+          "met": true
+        },
+        "detected": true
+      },
+      "ours_energy_residual_relative": 9.199667352275138e-16,
+      "checks": {
+        "nominal_temperature": true,
+        "tight_temperature": true,
+        "openmodelica_energy_balance": true,
+        "same_output_grid": true,
+        "sensitivity_control_detected": true,
+        "omc_used_requested_solver": true,
+        "nominal_tracer": true
+      },
+      "passed": true,
+      "runs": {
+        "nominal_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-08,
+          "ours_atol": 1e-10,
+          "samples_compared": 61,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 64,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 1.3987988154440245e-06,
+              "rms": 4.749388965611081e-07,
+              "worst_variable": "B",
+              "variables": 2
+            },
+            "tracer": {
+              "max_abs": 4.362841410365803e-08,
+              "rms": 1.067100018433112e-08,
+              "worst_variable": "B",
+              "variables": 2
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 2.980232238769531e-08,
+          "openmodelica_energy_residual_relative": 9.199667352275138e-16,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 240,
+            "time_events": 2,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "nominal_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-08,
+          "ours_atol": 1e-10,
+          "samples_compared": 61,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 64,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 1.3987933584758139e-06,
+              "rms": 4.7493885039345903e-07,
+              "worst_variable": "B",
+              "variables": 2
+            },
+            "tracer": {
+              "max_abs": 4.3628415657970265e-08,
+              "rms": 1.0671000058666993e-08,
+              "worst_variable": "B",
+              "variables": 2
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 1.490116119384766e-08,
+          "openmodelica_energy_residual_relative": 4.59983367613757e-16,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 237,
+            "time_events": 2,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": 1e-11,
+          "samples_compared": 61,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 64,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 9.278323886974249e-09,
+              "rms": 2.798010207268499e-09,
+              "worst_variable": "B",
+              "variables": 2
+            },
+            "tracer": {
+              "max_abs": 2.0160617619779941e-10,
+              "rms": 8.396987967476887e-11,
+              "worst_variable": "B",
+              "variables": 2
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 3.725290298461914e-08,
+          "openmodelica_energy_residual_relative": 1.1499584190343924e-15,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 592,
+            "time_events": 2,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": 1e-11,
+          "samples_compared": 61,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 64,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 9.278153356717667e-09,
+              "rms": 2.7979480756630395e-09,
+              "worst_variable": "B",
+              "variables": 2
+            },
+            "tracer": {
+              "max_abs": 2.0159918179274428e-10,
+              "rms": 8.396761957040054e-11,
+              "worst_variable": "B",
+              "variables": 2
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 6.705522537231445e-08,
+          "openmodelica_energy_residual_relative": 2.0699251542619064e-15,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 589,
+            "time_events": 2,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        }
+      }
+    },
+    {
+      "id": "deposito_energyplus",
+      "model_file": "comparacion_simuladores/openmodelica/DepositoEnergyPlus.mo",
+      "model": "DepositoEnergyPlus",
+      "case_id": "energyplus-mixed-tank",
+      "case_classification": "published_reproduction",
+      "case_sha256": "a29c4efad5f65a8bf4f0271c351d858115318118ad9498d40c566b78bad344b1",
+      "modelica_modifiers": {
+        "cp": 4183.9,
+        "w": 0.06761,
+        "T_feed": 287.59,
+        "UA_amb": 5.0,
+        "T_amb": 292.87,
+        "P": 0.0,
+        "M0": 148.67,
+        "T0": 330.37
+      },
+      "openmodelica_ida_vs_dassl_max_abs": {
+        "nominal": 4.547473508864641e-13,
+        "tight": 1.1368683772161603e-13
+      },
+      "sensitivity_control": {
+        "parameter": "UA_amb",
+        "factor": 1.01,
+        "temperature_max_abs_K": 0.0007100078285020572,
+        "ratio_to_nominal_threshold": 7.100078285020572,
+        "original_criterion": {
+          "rule": "max |dT| > 10 * nominal threshold",
+          "met": false
+        },
+        "detected": true
+      },
+      "ours_energy_residual_relative": 1.1284355182865922e-15,
+      "checks": {
+        "nominal_temperature": true,
+        "tight_temperature": true,
+        "openmodelica_energy_balance": true,
+        "same_output_grid": true,
+        "sensitivity_control_detected": true,
+        "omc_used_requested_solver": true,
+        "nominal_tracer": true
+      },
+      "passed": true,
+      "runs": {
+        "nominal_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-08,
+          "ours_atol": 1e-10,
+          "samples_compared": 271,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 1348,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 4.01556121687463e-08,
+              "rms": 1.2082441752488541e-08,
+              "worst_variable": "tank",
+              "variables": 1
+            },
+            "tracer": {
+              "max_abs": 0.0,
+              "rms": 0.0,
+              "worst_variable": "tank",
+              "variables": 1
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 2.235174179077148e-08,
+          "openmodelica_energy_residual_relative": 6.279988971334077e-16,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 67,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "nominal_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-08,
+          "ours_atol": 1e-10,
+          "samples_compared": 271,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 1348,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 4.015527110823314e-08,
+              "rms": 1.2082320513252272e-08,
+              "worst_variable": "tank",
+              "variables": 1
+            },
+            "tracer": {
+              "max_abs": 0.0,
+              "rms": 0.0,
+              "worst_variable": "tank",
+              "variables": 1
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 3.725290298461914e-08,
+          "openmodelica_energy_residual_relative": 1.0466648285556797e-15,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 70,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": 1e-11,
+          "samples_compared": 271,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 1348,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 3.2741809263825417e-11,
+              "rms": 1.3544693364557604e-11,
+              "worst_variable": "tank",
+              "variables": 1
+            },
+            "tracer": {
+              "max_abs": 0.0,
+              "rms": 0.0,
+              "worst_variable": "tank",
+              "variables": 1
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 2.980232238769531e-08,
+          "openmodelica_energy_residual_relative": 8.373318628445437e-16,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 101,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": 1e-11,
+          "samples_compared": 271,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 1348,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 3.2741809263825417e-11,
+              "rms": 1.3538055730900596e-11,
+              "worst_variable": "tank",
+              "variables": 1
+            },
+            "tracer": {
+              "max_abs": 0.0,
+              "rms": 0.0,
+              "worst_variable": "tank",
+              "variables": 1
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 3.725290298461914e-08,
+          "openmodelica_energy_residual_relative": 1.0466648285556797e-15,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 100,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        }
+      }
+    },
+    {
+      "id": "intercambiador_msl_contracorriente",
+      "model_file": "comparacion_simuladores/openmodelica/IntercambiadorVolumenesFinitos.mo",
+      "model": "IntercambiadorVolumenesFinitos",
+      "case_id": "msl-4.1-geometry-adaptation",
+      "case_classification": "documented_adaptation",
+      "case_sha256": "bcd284219b340f4a42eaa79a15054944994979e4dc14af7fd8297ce0b6dec6c5",
+      "modelica_modifiers": {
+        "N": 20,
+        "contracorriente": true,
+        "L": 20.0,
+        "Ax_h": 0.00045,
+        "Ax_c": 0.00045,
+        "A_h": 1.5,
+        "A_c": 1.5,
+        "rho_h": 1000.0,
+        "cp_h": 4180.0,
+        "rho_c": 1000.0,
+        "cp_c": 4180.0,
+        "e_w": 0.005,
+        "k_w": 100.0,
+        "rho_w": 900.0,
+        "cp_w": 500.0,
+        "h_h": 2000.0,
+        "h_c": 1000.0,
+        "Th0": [
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0
+        ],
+        "Tc0": [
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0
+        ],
+        "Tw0": [
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0
+        ],
+        "nEv": 3,
+        "tEv": [
+          20.0,
+          60.0,
+          90.0
+        ],
+        "wh_seq": [
+          0.2,
+          0.2,
+          0.0,
+          0.2
+        ],
+        "wc_seq": [
+          0.2,
+          0.2,
+          0.0,
+          0.2
+        ],
+        "Thin_seq": [
+          360.0,
+          340.0,
+          340.0,
+          340.0
+        ],
+        "Tcin_seq": [
+          300.0,
+          300.0,
+          300.0,
+          300.0
+        ]
+      },
+      "openmodelica_ida_vs_dassl_max_abs": {
+        "nominal": 6.178879630169831e-11,
+        "tight": 5.761688726124703e-08
+      },
+      "sensitivity_control": {
+        "parameter": "h_h",
+        "factor": 1.01,
+        "temperature_max_abs_K": 0.11348603164253745,
+        "ratio_to_nominal_threshold": 1134.8603164253745,
+        "original_criterion": {
+          "rule": "max |dT| > 10 * nominal threshold",
+          "met": true
+        },
+        "detected": true
+      },
+      "ours_energy_residual_relative": 9.276259624559332e-16,
+      "checks": {
+        "nominal_temperature": true,
+        "tight_temperature": true,
+        "openmodelica_energy_balance": true,
+        "same_output_grid": true,
+        "sensitivity_control_detected": true,
+        "omc_used_requested_solver": true
+      },
+      "passed": true,
+      "runs": {
+        "nominal_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-08,
+          "ours_atol": 1e-09,
+          "samples_compared": 91,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 95,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 1.6901905894428637e-05,
+              "rms": 2.668263265800528e-06,
+              "worst_variable": "Th[15]",
+              "variables": 60
+            },
+            "outlet_temperature_K": {
+              "max_abs": 9.893518836179283e-06,
+              "rms": 2.620830066078742e-06,
+              "worst_variable": "hot_outlet_temperature_K",
+              "variables": 2
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 7.683411240577698e-09,
+          "openmodelica_energy_residual_relative": 3.6400250285477436e-15,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 576,
+            "time_events": 3,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "nominal_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-08,
+          "ours_atol": 1e-09,
+          "samples_compared": 91,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 95,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 1.6901902995414275e-05,
+              "rms": 2.668264241769931e-06,
+              "worst_variable": "Th[15]",
+              "variables": 60
+            },
+            "outlet_temperature_K": {
+              "max_abs": 9.893534070215537e-06,
+              "rms": 2.620830801437219e-06,
+              "worst_variable": "hot_outlet_temperature_K",
+              "variables": 2
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 9.313225746154785e-09,
+          "openmodelica_energy_residual_relative": 4.4121515497548404e-15,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 572,
+            "time_events": 3,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": 1e-11,
+          "samples_compared": 91,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 95,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 7.367987109319074e-08,
+              "rms": 9.675920904113931e-09,
+              "worst_variable": "Tw[1]",
+              "variables": 60
+            },
+            "outlet_temperature_K": {
+              "max_abs": 3.11294456878386e-08,
+              "rms": 9.6249323104604e-09,
+              "worst_variable": "hot_outlet_temperature_K",
+              "variables": 2
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 2.235174179077148e-08,
+          "openmodelica_energy_residual_relative": 1.0589163719411617e-14,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 1567,
+            "time_events": 3,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": 1e-11,
+          "samples_compared": 91,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 95,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 8.882977908797329e-08,
+              "rms": 1.0210971044278557e-08,
+              "worst_variable": "Tw[1]",
+              "variables": 60
+            },
+            "outlet_temperature_K": {
+              "max_abs": 3.113194679826847e-08,
+              "rms": 9.626686680670953e-09,
+              "worst_variable": "hot_outlet_temperature_K",
+              "variables": 2
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 2.095475792884827e-08,
+          "openmodelica_energy_residual_relative": 9.927340986948393e-15,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 1733,
+            "time_events": 3,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        }
+      }
+    },
+    {
+      "id": "intercambiador_cocorriente",
+      "model_file": "comparacion_simuladores/openmodelica/IntercambiadorVolumenesFinitos.mo",
+      "model": "IntercambiadorVolumenesFinitos",
+      "case_id": "synthetic-co-current-hx",
+      "case_classification": "analytical_limit",
+      "case_sha256": "3110602e432bfde6b7143d53051c6423e1988921bf8e8afbbea59d9076a0cf65",
+      "modelica_modifiers": {
+        "N": 20,
+        "contracorriente": false,
+        "L": 2.0,
+        "Ax_h": 0.005,
+        "Ax_c": 0.005,
+        "A_h": 1.0,
+        "A_c": 1.0,
+        "rho_h": 1000.0,
+        "cp_h": 4180.0,
+        "rho_c": 1000.0,
+        "cp_c": 4180.0,
+        "e_w": 0.002,
+        "k_w": 15.0,
+        "rho_w": 7800.0,
+        "cp_w": 500.0,
+        "h_h": 1000.0,
+        "h_c": 1000.0,
+        "Th0": [
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0
+        ],
+        "Tc0": [
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0
+        ],
+        "Tw0": [
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0
+        ],
+        "nEv": 0,
+        "tEv": [
+          1e+30
+        ],
+        "wh_seq": [
+          0.2
+        ],
+        "wc_seq": [
+          0.2
+        ],
+        "Thin_seq": [
+          360.0
+        ],
+        "Tcin_seq": [
+          300.0
+        ]
+      },
+      "openmodelica_ida_vs_dassl_max_abs": {
+        "nominal": 3.586819730116986e-11,
+        "tight": 5.002220859751105e-12
+      },
+      "sensitivity_control": {
+        "parameter": "h_c",
+        "factor": 1.01,
+        "temperature_max_abs_K": 0.1324222703561304,
+        "ratio_to_nominal_threshold": 1324.2227035613041,
+        "original_criterion": {
+          "rule": "max |dT| > 10 * nominal threshold",
+          "met": true
+        },
+        "detected": true
+      },
+      "ours_energy_residual_relative": 1.0554791839945959e-15,
+      "checks": {
+        "nominal_temperature": true,
+        "tight_temperature": true,
+        "openmodelica_energy_balance": true,
+        "same_output_grid": true,
+        "sensitivity_control_detected": true,
+        "omc_used_requested_solver": true
+      },
+      "passed": true,
+      "runs": {
+        "nominal_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-08,
+          "ours_atol": 1e-09,
+          "samples_compared": 101,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 102,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 3.7276651596585e-05,
+              "rms": 3.559649008036523e-06,
+              "worst_variable": "Th[8]",
+              "variables": 60
+            },
+            "outlet_temperature_K": {
+              "max_abs": 3.0627628461843415e-05,
+              "rms": 5.964311741227821e-06,
+              "worst_variable": "hot_outlet_temperature_K",
+              "variables": 2
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 6.05359673500061e-09,
+          "openmodelica_energy_residual_relative": 2.4667378682120893e-15,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 443,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "nominal_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-08,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-08,
+          "ours_atol": 1e-09,
+          "samples_compared": 101,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 102,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 3.727665358610466e-05,
+              "rms": 3.559648987519551e-06,
+              "worst_variable": "Th[8]",
+              "variables": 60
+            },
+            "outlet_temperature_K": {
+              "max_abs": 3.062762874606051e-05,
+              "rms": 5.964311880477613e-06,
+              "worst_variable": "hot_outlet_temperature_K",
+              "variables": 2
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 7.450580596923828e-09,
+          "openmodelica_energy_residual_relative": 3.035985068568725e-15,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 442,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_ida": {
+          "omc_method": "ida",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": 1e-11,
+          "samples_compared": 101,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 102,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 1.1531142263265792e-07,
+              "rms": 1.2698693974682687e-08,
+              "worst_variable": "Th[19]",
+              "variables": 60
+            },
+            "outlet_temperature_K": {
+              "max_abs": 1.06908942143491e-07,
+              "rms": 2.1817359092732705e-08,
+              "worst_variable": "hot_outlet_temperature_K",
+              "variables": 2
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 1.164153218269348e-08,
+          "openmodelica_energy_residual_relative": 4.743726669638632e-15,
+          "omc_solver_stats": {
+            "solver": "ida",
+            "steps_taken": 1243,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        },
+        "tight_dassl": {
+          "omc_method": "dassl",
+          "omc_tolerance": 1e-11,
+          "ours_method": "BDF",
+          "ours_rtol": 1e-11,
+          "ours_atol": 1e-11,
+          "samples_compared": 101,
+          "max_grid_offset_s": 0.0,
+          "omc_output_rows": 102,
+          "difference": {
+            "temperature_K": {
+              "max_abs": 1.1531182053658995e-07,
+              "rms": 1.2698683569178913e-08,
+              "worst_variable": "Th[19]",
+              "variables": 60
+            },
+            "outlet_temperature_K": {
+              "max_abs": 1.0690911267374759e-07,
+              "rms": 2.1817377729690684e-08,
+              "worst_variable": "hot_outlet_temperature_K",
+              "variables": 2
+            }
+          },
+          "openmodelica_energy_residual_max_abs_J": 9.546056389808655e-09,
+          "openmodelica_energy_residual_relative": 3.889855869103679e-15,
+          "omc_solver_stats": {
+            "solver": "dassl",
+            "steps_taken": 1242,
+            "time_events": 0,
+            "state_events": 0
+          },
+          "omc_messages": [
+            "LOG_STDOUT        | warning | Integration method dassl is deprecated and will be removed in OpenModelica 2.0.0. Use ida instead.",
+            "LOG_SUCCESS       | info    | The initialization finished successfully without homotopy method.",
+            "LOG_SUCCESS       | info    | The simulation finished successfully."
+          ]
+        }
+      }
+    }
+  ]
+}
