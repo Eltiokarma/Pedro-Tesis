@@ -357,9 +357,11 @@ class SnapshotCommand(QUndoCommand):
             self._first_push = False
             return                  # el state ya está aplicado
         self.editor._apply_snapshot(self.after)
+        self.editor._sincronizar_inspectores()
 
     def undo(self):
         self.editor._apply_snapshot(self.before)
+        self.editor._sincronizar_inspectores()
 
 
 # ======================================================
@@ -8222,9 +8224,16 @@ class FlowsheetMainWindow(QMainWindow):
             self._inspector_dock = BlockInspectorDock(self)
             self.addDockWidget(Qt.RightDockWidgetArea, self._inspector_dock)
 
+        # El panel muta el Block al guardar, así que el estado «antes» hay
+        # que tomarlo en `_on_before_save`: tomado en `_on_save` ya es igual
+        # al «después», no se apila nada y Ctrl+Z deshace otra cosa.
+        previo = {"snapshot": None}
+
+        def _on_before_save():
+            previo["snapshot"] = self.begin_action()
+
         def _on_save():
             """Callback tras 'Guardar cambios' — refresca canvas + solver hooks."""
-            before = self.begin_action()
             self._mark_dirty()
             item = self.scene.block_items.get(block.id)
             if item is not None:
@@ -8238,9 +8247,10 @@ class FlowsheetMainWindow(QMainWindow):
             self._refresh_port_colors()
             self._update_status()
             self._on_selection_changed()
-            self.end_action(f"Editar {block.name}", before)
+            self.end_action(f"Editar {block.name}", previo["snapshot"])
 
-        self._inspector_dock.show_for(block, self.fs, on_save=_on_save)
+        self._inspector_dock.show_for(block, self.fs, on_save=_on_save,
+                                      on_before_save=_on_before_save)
 
     def edit_stream(self, stream: Stream):
         """Abre StreamInspectorDock (slide-out, no-modal).  Reemplaza
@@ -8652,6 +8662,28 @@ class FlowsheetMainWindow(QMainWindow):
             self._on_selection_changed()
         finally:
             self._suppress_snapshot = False
+
+    def _sincronizar_inspectores(self):
+        """Tras deshacer/rehacer, `self.fs` es otro objeto: un inspector
+        abierto se quedaría editando un bloque que ya no está en el
+        diagrama.  Se recarga con el equivalente, o se cierra si no existe."""
+        for nombre, attr, items, editar in (
+            ("_inspector_dock", "block", self.fs.blocks, self.edit_block),
+            ("_stream_inspector_dock", "stream", self.fs.streams,
+             self.edit_stream),
+        ):
+            dock = getattr(self, nombre, None)
+            if dock is None or dock.isHidden():
+                continue
+            nuevo = items.get(getattr(getattr(dock.panel, attr), "id", None))
+            if nuevo is None:
+                dock.hide()
+                continue
+            seccion = dock.panel._sidebar.active()
+            dock.hide()        # lo que muestra ya no es de este diagrama
+            editar(nuevo)
+            if seccion:
+                dock.panel._switch_section(seccion)
 
     def begin_action(self):
         """Snapshot del fs ANTES de la acción.  Devuelve el dict.
