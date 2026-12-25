@@ -473,7 +473,7 @@ que los propios documentos dejaron escritos:
     corrientes y soplo único), piloto en red, adaptador del lienzo, tanque, lazo térmico e
     hidráulica. 4 hallazgos reproducidos y arreglados con su test, todos en el adaptador del
     lienzo (pérdidas al ambiente, opciones, balance por inventario) y en el piloto en red
-    (una lista informativa); núcleos sin hallazgos; 4 puntos no confirmados (PR #C7A_PR).
+    (una lista informativa); núcleos sin hallazgos; 4 puntos no confirmados (PR #210).
 
 ## 6. Frente D — Límites del motor estacionario
 

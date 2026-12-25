@@ -203,7 +203,7 @@ resultado · qué quedó pendiente.
   rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
   lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
   intercambiador de dos corrientes como componente distribuido (hoy agrupado).
-- 2026-12-25 · C7a (revisión independiente del transitorio, parte 1) · PR #C7A_PR ·
+- 2026-12-25 · C7a (revisión independiente del transitorio, parte 1) · PR #210 ·
   rama `claude/zen-pasteur-83xy9y-c7a` · 11 módulos leídos (redes v1/v2/v3,
   intercambiador y sus referencias, piloto en red, adaptador del lienzo, tanque,
   lazo térmico, hidráulica): 4 hallazgos reproducidos y arreglados, cada uno con
