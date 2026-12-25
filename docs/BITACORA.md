@@ -203,3 +203,13 @@ resultado · qué quedó pendiente.
   rechazos con motivo. El editor de redes abre, edita y simula v3 e importa el
   lienzo mostrando los supuestos; capturas `docs/capturas/C3_*` · pendiente:
   intercambiador de dos corrientes como componente distribuido (hoy agrupado).
+- 2026-12-25 · C5d (vapor compresible por válvulas) · PR #N · válvulas de la
+  red v2 con `compressible: true` y `xT`: factor de expansión Y y flujo
+  crítico de IEC 60534-2-1 con γ = cp/cv de IF97 o declarada; por omisión el
+  gate de C5c da el mismo JSON; gate nuevo 9/9 (ejemplo de la norma transcrito
+  de memoria, K_v 62,700 frente a 62,7, cotejo pendiente; x → 0 a 5e-15 de Y;
+  crítico idéntico con dos p₂; γ 6e-9 contra cp/cv por otra identidad; venteo
+  crítico→subcrítico contra cuadratura 2,2e-9; BDF 1,5e-7, Radau 7,1e-9;
+  conservación ≤ 7,8e-16) · pendiente: cotejar el ejemplo con la norma, F_P,
+  F_R, Fanno en tuberías; cp/cv del vapor saturado de alta presión es grande
+  (1,8 a 6 MPa) frente al exponente isentrópico: A9 decidirá qué γ declarar.
