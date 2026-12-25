@@ -433,13 +433,124 @@ IF97». Como el vapor ya no se supone a 150 °C, desaparece el falso
 
 ### Hallazgos que no se tocaron
 
-- `compute_utilities_from_duties` le cobra a la **caldera** de boiler_ft
-  y de rankine el vapor que produce como si lo consumiera (`steam_MP` y
-  `steam_HP`, 100 222 y 195,5 t/año): el bloque de categoría
-  «Utilities» no se excluye ahí, aunque sí en
-  `aggregate_utility_demand`. Es economía, fuera de A2.6.
+- ~~`compute_utilities_from_duties` le cobra a la **caldera** de boiler_ft
+  y de rankine el vapor que produce como si lo consumiera~~: corregido
+  aparte (sección siguiente, PR #194).
 - La tarjeta «Caldera» del diagnóstico aparece también en el rehervidor
   kettle de las capturas y toma el etanol como vapor («315 kJ/kg vapor»).
   Viene de antes; no es de este cambio.
 - El rendimiento de 0,95 (calefacción) y 0,85 (generación) de cada
   servicio sigue sin fuente.
+
+## Cobro de vapor de los bloques que lo generan (2026-12-24)
+
+PR propio (#194), aprobado por Karma; lo encontró el agente de A2.6.
+Pruebas en `tests/test_cobro_vapor_generadores.py`; capturas
+`docs/capturas/vapor_cobro_opex_*`, hechas con
+`tools/capturas_vapor_cobro.py`.
+
+### Causa
+
+`flowsheet_export.compute_utilities_from_duties` (`flowsheet_export.py:629`
+en la base, rama de #189) elige el servicio de cada bloque con duty en la
+línea 702 con `equipment_ports.resolve_heat_source` →
+`autoselect_heat_source(eq_type, duty, T_media)` y lo cobra en la 706
+(`utility_consumption`). Con duty > 0 esa función solo mira la T media de
+las corrientes (`equipment_ports.py:1179-1188`: < 120 °C → `steam_LP`,
+< 200 → `steam_MP`, < 260 → `steam_HP`, si no `fuel_gas`) y no el tipo de
+equipo. Una caldera recibe
+calor (duty > 0) y su T media cae casi siempre bajo 260 °C (el agua de
+alimentación entra fría), así que se le cobraba **vapor de calefacción**
+por el calor con que **genera** vapor. `aggregate_utility_demand` sí
+excluye la categoría «Utilities» (`flowsheet_export.py:789`), pero
+`compute_utilities_from_duties` no.
+
+### Barrido de los 65 ejemplos
+
+Script de medición: cada ejemplo resuelto, cada fila del resumen de
+`compute_utilities_from_duties` de calderas, hornos, WHB, kettles y
+economizadores, y un criterio de corrientes (todas las entradas agua pura
+líquida y alguna salida agua pura vapor). Bloques que generan vapor y
+cómo se cobraban antes:
+
+| Ejemplo | Bloque | Tipo | Duty kW | Se cobraba | t/año (kg/h) | USD/año con HI×0,40 | Combustible ya declarado |
+|---|---|---|---|---|---|---|---|
+| boiler_ft | B-101 | Boiler — fire tube | 6 000 | `steam_MP` | 100 221,6 (11 441) | 1 002 216 | no |
+| industrial | F-301 | Fired heater — non-reformer (caldera BFW → vapor MP + purga) | 1 422,8 | `steam_MP` | 23 765,2 (2 713) | 237 652 | sí: opex_extras «Fuel gas (combustible boiler)», 1 500 t × 150 |
+| rankine | B-101 | Boiler — water tube | 10,1 | `steam_HP` | 195,5 (22,3) | 2 189 | sí: opex_extras «Combustible abstraído (carbón/gas/nuclear)», 15 t × 200 |
+| nuclear | GV-101 | Heat exch. — kettle reboiler (generador de vapor; el primario no está dibujado) | 8,5 | `steam_MP` | 141,9 (16,2) | 1 419 | sí: opex_extras «Calor reactor nuclear (abstraído)», 12 t × 400 |
+
+USD/año con HI: la fila agregada aplica el factor de integración térmica
+0,40 de `econ_defaults` (el resumen por bloque, sin él, daba 2 505 540
+USD/año para boiler_ft). Los WHB (`bfw_to_steam_*`: cdu, cement,
+ethane_pfr, ethylene_crk, haber_rec, hno3, methanol, reformer_whb,
+smr_eq, sulfuric, talara) ya se cobraban bien: duty < 0 y **crédito** por
+vapor exportado, sin HI. No hay economizadores con duty en los ejemplos.
+
+### Convención elegida
+
+Un bloque que genera vapor no consume servicio de vapor:
+
+- **Caldera** (`BOILER_EQ_TYPES`: fire tube y water tube) con duty > 0:
+  `autoselect_heat_source` devuelve `fuel_gas`. Es lo que ya hacía la
+  rama de alta T; se usa el precio, el LHV (50 000 kJ/kg) y el
+  rendimiento (0,85) que ese servicio ya tenía. Ningún precio nuevo.
+- **Horno que genera vapor** (`FIRED_EQ_TYPES`, por el criterio de
+  corrientes): `fuel_gas` (`steam_utilities.steam_generator_utility`).
+- **Generador de vapor sin combustión** (GV-101): ningún servicio, fila
+  «(genera vapor)» con costo 0; su fuente de calor no está dibujada y va
+  en `opex_extras`.
+- **WHB de recuperación**: sin cambio (crédito por vapor exportado).
+- Si el usuario fijó el servicio (`heat_source` o `heat_source_locked`)
+  se respeta. Así se evita el **doble cobro de combustible**: rankine
+  B-101 e industrial F-301 ya declaran su combustible en `opex_extras`,
+  y en sus JSON pasan a `heat_source_locked: true` con `heat_source: ""`
+  (único cambio en `data/examples/`). boiler_ft no declara combustible y
+  pasa a pagarlo.
+- `aggregate_utility_demand` tampoco cuenta como demanda de vapor a un
+  bloque que lo genera.
+- El tamaño de la caldera sin corrientes de vapor (`size_boiler_steam`)
+  sigue suponiendo el nivel de vapor por T media, como en A2.6.
+
+Por qué combustible y no «ninguno» para las calderas: el vapor de
+boiler_ft es su producto y el calor sale de quemar combustible; sin ese
+cobro su OPEX quedaría sin el costo principal. Por qué no se buscan
+filas de combustible en `opex_extras` por nombre: sería adivinar; el
+bloque lo declara con el bloqueo de servicio, que ya existe.
+
+### Antes y después (OPEX, USD/año)
+
+| Ejemplo | Fila | Antes | Después | CUT antes → después |
+|---|---|---|---|---|
+| boiler_ft | Steam MP (PFD-util, HI×0,40) | 40 088,6 t × 25 = 1 002 216 | — | 1 005 310 → 537 351 |
+| boiler_ft | Fuel gas (PFD-util, HI×0,40) | — | 1 780,9 t × 300 = 534 257 (4 452,1 t/año sin HI, 508 kg/h) | |
+| industrial | Steam MP (PFD-util, HI×0,40) | 9 506,1 t × 25 = 237 652 | — | 3 049 188 → 2 811 536 |
+| rankine | Steam HP (PFD-util, HI×0,40) | 78,2 t × 28 = 2 189 | — | 8 140 → 5 950 |
+| nuclear | Steam MP (PFD-util, HI×0,40) | 56,8 t × 25 = 1 419 | — | 9 110 → 7 690 |
+
+Ningún otro ejemplo cambia de filas (comparadas las 65). En el panel
+económico de boiler_ft (capturas): CUT 1,01 → 0,54 M USD/año, NPV −6,6 →
+−3,1 M USD, ROI −43,9 → −16,4 %; sigue «No viable».
+
+**Goldens:** ninguno se mueve. El OPEX no está en `_golden.json` y el
+ISBL de las calderas no cambia (el S sale de sus corrientes).
+`gate_examples.py`: 65/65 idénticos. Ningún ejemplo cambia de estado.
+
+### Lo que queda para Karma (no se tocó)
+
+- **Hornos de proceso con vapor**: la misma regla por T le cobra vapor a
+  hornos que calientan proceso bajo 260 °C de T media (bypass F-101
+  `steam_LP`; feed_effluent, haber_rec, hen F-101 y talara F-HTN, F-HTF y
+  F-101 `steam_HP`; industrial no, F-301 ya está arriba). No generan
+  vapor, pero un horno quema combustible. talara F-101 sola: 195 040 t/año
+  de vapor HP en el resumen. ¿Se cobra `fuel_gas` a todo `Fired heater`?
+- **Torre de enfriamiento** (cooling CT-101): por la misma causa se le
+  cobra agua de enfriamiento por su propio duty (1 013 887 t/año, 304 166
+  USD/año sin HI).
+- **Integración térmica sobre el combustible de una caldera**: el factor
+  0,40 se aplica a toda fila de calefacción, también al combustible de
+  boiler_ft. Es la convención de siempre para hornos; no se cambió.
+- hda_full E-102 (WHB fijado a `bfw_to_steam_MP`) tiene duty +99,7 kW
+  aunque el gas se enfría de 494 a 200 °C, y recibe crédito de vapor con
+  duty positivo. Es del signo del duty, no del cobro.
+

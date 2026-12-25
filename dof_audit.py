@@ -185,6 +185,22 @@ def _determinable_masses(fs: Flowsheet,
                             det.add(s.id); changed = True
                     continue
 
+            # ── Desaireador activo (A3.3/A4): el venteo es una fracción
+            # declarada del vapor, y con el makeup libre en un lazo cerrado
+            # (BFW dentro de un SCC) el makeup sale del balance del
+            # desaireador (control de nivel, deaerator.solve_auto_makeup).
+            import deaerator as _da
+            if _da.is_active_deaerator(b):
+                _liq, _steam, _bfw, _vent = _da.identify_streams(fs, b)
+                if (_vent is not None and _vent.id not in det
+                        and _steam is not None and _steam.id in det):
+                    det.add(_vent.id); changed = True
+                _mk = _da.makeup_stream(fs, b)
+                if (_mk is not None and _mk.id not in det
+                        and _bfw is not None and _bfw.id in (torn or ())
+                        and not _da._chain_user_locked(fs, _mk)):
+                    det.add(_mk.id); changed = True
+
             # ── Caso general: balance estándar.
             # Source (0 ins) y sink (0 outs) NO tienen ec. de balance:
             # son tanques de almacenamiento que no aportan info de masa.
