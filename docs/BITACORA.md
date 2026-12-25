@@ -219,3 +219,4 @@ resultado · qué quedó pendiente.
   `tracking_time_s` ignorado sin declarar en v3. Los núcleos de red,
   intercambiador, tanque e hidráulica, sin hallazgos; 4 puntos no confirmados ·
   gates y goldens sin cambios · pendiente: C7b.
+- 2026-12-25 · B14 Coma decimal en los inspectores · PR #236 · rama `claude/keen-keller-9sos5i-ui-coma` · los dos `_parse_num` leen con `flowsheet_units.normalizar_numero`: «1,5» es 1,5 y no 15; prueba `tests/test_ui4_coma_decimal.py` (falla en `main`, pasa aquí)
