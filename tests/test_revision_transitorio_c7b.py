@@ -101,3 +101,19 @@ def test_h2_solver_no_declara_convergencia_con_desbalance_en_union_sin_referenci
     state = pn.solve_hydraulics(case, pn._initial_levels(case))
     assert not state["converged"]
     assert "sin referencia" in state["message"]
+
+
+# --- H3: signo del flujo de energía informado en v1 bajo 273,15 K -------------
+
+def test_h3_v1_flujo_de_energia_informado_conserva_su_signo_bajo_la_referencia():
+    case = ex.pressurized_drain_case()
+    case["simulation"].update(min_temperature_K=200.0, duration_s=20.0)
+    case["tanks"][0]["initial_temperature_K"] = 260.0
+    case["boundaries"][0]["temperature_K"] = 260.0
+    result = pn.simulate_pressure_network(case)
+    row = result["series"][1]
+    cp = case["fluid"]["cp_J_kg_K"]
+    for element in row["elements"].values():
+        expected = element["mass_flow_kg_s"] * cp * (260.0 - pn.REFERENCE_TEMPERATURE_K)
+        assert expected < 0
+        assert element["energy_flow_W"] == pytest.approx(expected, rel=1e-9)

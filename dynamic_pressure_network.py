@@ -986,8 +986,10 @@ def simulate_pressure_network(config, *, cancel=None):
             item = {"kind": element["kind"], "source": element["source"], "target": element["target"],
                     "volumetric_flow_m3_s": float(q), "mass_flow_kg_s": float(rho * q),
                     "head_drop_m": float(heads[element["source"]] - heads[element["target"]]),
-                    "donor": donor, "energy_flow_W": float(math.copysign(flux[1], q) if q else 0.0),
-                    "tracer_flow_kg_s": float(math.copysign(flux[2], q) if q else 0.0)}
+                    # Signed like q (source to target); the donor's energy may be negative
+                    # below the 273.15 K reference, so copysign would lose its sign.
+                    "donor": donor, "energy_flow_W": float((flux[1] if q > 0 else -flux[1]) if q else 0.0),
+                    "tracer_flow_kg_s": float((flux[2] if q > 0 else -flux[2]) if q else 0.0)}
             if element["kind"] == "pump":
                 lift = heads[element["target"]] - heads[element["source"]]
                 envelope = element["max_flow_m3_s"] * element["speed_fraction"]
