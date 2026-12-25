@@ -428,7 +428,7 @@ que los propios documentos dejaron escritos:
     ajustado a N celdas (estacionario = PFD, dT/dt ≤ 2,2e-13 K/s), UA ε-NTU
     informado (+2,5 % con 20 celdas, primer orden en 1/N), escalón contra
     exponencial matricial ≤ 5,8e-6 K; agrupado como opción
-    (`docs/PFD_A_RED_TRANSITORIA.md`) (PR #N).
+    (`docs/PFD_A_RED_TRANSITORIA.md`) (PR #217).
 - [x] ✅ 2026-12-15 C4 Reactor con cinética y energía acopladas:
   `dynamic-reactor/v1` (`docs/REACTOR_TRANSITORIO.md`), 7/7 tras revisar tres
   criterios de la especificación original (registrados con `met: false`).
