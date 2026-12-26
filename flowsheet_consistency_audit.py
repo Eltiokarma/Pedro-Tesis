@@ -1040,14 +1040,14 @@ def _audit_thermal_availability(fs, findings):
 def _audit_opex_overlap(fs, findings):
     """opex_extras que repiten un servicio que el solver ya cobra desde los
     duties (auditoría 3, hallazgo 5; criterio en flowsheet_export, sección
-    «Conciliación opex_extras»).  Declarado con "utility" → el extra se
-    omite del OPEX y se avisa (warning); inferido del nombre → info."""
+    «Conciliación opex_extras»).  Omitido (declara servicio y consumidor,
+    y el solver cobra a ese consumidor) → warning; si no → info."""
     if not getattr(fs, "opex_extras", None):
         return
     import flowsheet_export as _fx
     for o in _fx.opex_extra_overlaps(fs):
-        blocks = ", ".join(o["blocks"][:6])
-        if o["declared"]:
+        blocks = ", ".join((o["consumers"] or o["blocks"])[:6])
+        if o["omit"]:
             findings.append(AuditFinding(
                 category="opex_overlap", severity="warning",
                 target_kind="flowsheet", target_name=o["name"],
@@ -1059,9 +1059,10 @@ def _audit_opex_overlap(fs, findings):
             findings.append(AuditFinding(
                 category="opex_overlap", severity="info",
                 target_kind="flowsheet", target_name=o["name"],
-                message=(f"opex_extra «{o['name']}» parece repetir el "
-                         f"servicio {o['family']} que el solver ya cobra "
-                         f"desde el duty de {blocks}; posible doble cobro."),
+                message=(f"opex_extra «{o['name']}» puede repetir el "
+                         f"servicio {o['family']} que el solver cobra "
+                         f"desde el duty de {blocks}; se cobra igual "
+                         f"({o['reason']})."),
                 data=dict(o)))
 
 

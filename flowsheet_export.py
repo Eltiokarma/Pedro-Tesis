@@ -765,13 +765,20 @@ def compute_utilities_from_duties(fs):
 # un doble cobro.  El extra sirve solo para lo que no está dibujado (la
 # caldera abstraída, el horno sin duty, químicos, aireación).
 #
-#   · Un extra que DECLARA su servicio con la clave "utility" (una clave de
-#     equipment_ports.UTILITIES o una familia de _UTILITY_FAMILY) y cuyo
-#     servicio ya calcula el solver se OMITE del OPEX, con aviso del
-#     auditor (categoría opex_overlap, warning).
+#   · Solo se omite un extra cuyo CONSUMIDOR el solver cobra de verdad con
+#     ese servicio.  Un extra que DECLARA su servicio con "utility" (clave
+#     de equipment_ports.UTILITIES o familia de _UTILITY_FAMILY) y su
+#     consumidor con "consumidor" (nombre de bloque o lista) se OMITE del
+#     OPEX si el solver cobra ese servicio a todos esos bloques, con aviso
+#     del auditor (categoría opex_overlap, warning).  Sin "consumidor", o
+#     con un consumidor que el solver no cobra (p. ej. una «Tower» sin
+#     column_active, que compute_utilities_from_duties salta), se cobra y
+#     el auditor lo informa (info).
 #   · Un extra sin "utility" cuyo nombre sugiere un servicio que el solver
 #     ya calcula NO se omite (inferir por nombre no basta para borrar un
-#     costo); el auditor lo informa (info) para revisarlo a mano.
+#     costo); el auditor lo informa (info) para revisarlo a mano.  Si el
+#     nombre cita un bloque («horno F-101») y el solver no le cobra ese
+#     servicio, no es doble cobro y no se informa.
 #   · Un extra que cubre un consumidor NO dibujado del mismo servicio (la
 #     celda electrolítica junto a bombas que sí pagan electricidad) lo dice
 #     con "complementa_duties": "<qué cubre>"; se cobra y no se informa.
@@ -849,10 +856,36 @@ def _duty_families(summary):
     return fams
 
 
+def _declared_consumers(ex):
+    c = ex.get("consumidor")
+    if not c:
+        return []
+    if isinstance(c, str):
+        return [c]
+    return [str(x) for x in c]
+
+
+def _named_consumers(ex, fs):
+    """Bloques del flowsheet que el nombre del extra cita como palabra
+    («Gas natural (horno F-101)» → F-101)."""
+    import re
+    name = str(ex.get("name", ""))
+    out = []
+    for b in fs.blocks.values():
+        bn = str(b.name or "").strip()
+        if bn and re.search(r"(?<![\w-])" + re.escape(bn) + r"(?![\w-])",
+                            name):
+            out.append(bn)
+    return out
+
+
 def opex_extra_overlaps(fs, summary=None):
-    """Extras de «Utilities» que repiten un servicio ya calculado desde los
-    duties.  Lista de dicts {index, name, family, declared, blocks}.
-    declared=True → el extra se omite del OPEX (_collect_pfd_opex_rows)."""
+    """Extras de «Utilities» que repiten (o pueden repetir) un servicio ya
+    calculado desde los duties.  Lista de dicts {index, name, family,
+    declared, omit, consumers, blocks, reason}.  omit=True → el extra se
+    omite del OPEX (_collect_pfd_opex_rows): declara "utility" y
+    "consumidor", y el solver cobra ese servicio a todos sus consumidores.
+    """
     if summary is None:
         _rows, summary = compute_utilities_from_duties(fs)
     fams = _duty_families(summary)
@@ -863,9 +896,26 @@ def opex_extra_overlaps(fs, summary=None):
         fam, declared = opex_extra_utility(ex)
         if fam is None or fam not in fams:
             continue
+        charged = list(fams[fam])
+        if declared:
+            consumers = _declared_consumers(ex)
+            if not consumers:
+                omit, reason = False, "sin consumidor declarado"
+            else:
+                missing = [c for c in consumers if c not in charged]
+                omit = not missing
+                reason = ("" if omit else
+                          "el solver no cobra " + fam + " a "
+                          + ", ".join(missing))
+        else:
+            consumers = _named_consumers(ex, fs)
+            if consumers and not any(c in charged for c in consumers):
+                continue      # cita un bloque que el solver no cobra
+            omit, reason = False, "inferido del nombre"
         out.append({"index": i, "name": str(ex.get("name", "?")),
-                    "family": fam, "declared": declared,
-                    "blocks": list(fams[fam])})
+                    "family": fam, "declared": declared, "omit": omit,
+                    "consumers": consumers, "blocks": charged,
+                    "reason": reason})
     return out
 
 
@@ -1372,7 +1422,7 @@ def _collect_pfd_opex_rows(fs, feeds, products):
     # de los extras para omitir los que declaran un servicio ya cobrado.
     auto_rows, _summary = compute_utilities_from_duties(fs)
     omit = {o["index"] for o in opex_extra_overlaps(fs, _summary)
-            if o["declared"]}
+            if o["omit"]}
     for i, ex in enumerate(fs.opex_extras):
         if i in omit:
             continue      # doble cobro: el auditor avisa (opex_overlap)

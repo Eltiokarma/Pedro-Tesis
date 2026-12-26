@@ -3,8 +3,10 @@
 
 Criterio (flowsheet_export, «Conciliación opex_extras»): un servicio cuyo
 consumidor está dibujado lo cobra el solver desde el duty.  Un extra de
-«Utilities» que declara ese mismo servicio con "utility" se omite del OPEX
-con aviso; uno que solo lo sugiere por el nombre se informa (info); uno que
+«Utilities» que declara ese servicio con "utility" y su "consumidor", y cuyo
+consumidor el solver cobra de verdad con ese servicio, se omite del OPEX con
+aviso; si el consumidor no está cobrado (o no se declara), se cobra y se
+informa (info), igual que si el servicio solo se infiere del nombre; uno que
 declara "complementa_duties" cubre un consumidor no dibujado y se cobra.
 """
 import copy
@@ -62,15 +64,62 @@ def test_extra_declarado_que_repite_un_servicio_se_omite_con_aviso(ethylene):
     fs = copy.deepcopy(ethylene)
     base = _cut(fs)
     fs.opex_extras = [_extra("Gas del horno", 240.0, 180.0,
-                             utility="fuel_gas")]
+                             utility="fuel_gas", consumidor="F-101")]
     assert _cut(fs) == pytest.approx(base)          # no se suma
     f = _findings(fs)
     assert len(f) == 1 and f[0].severity == "warning"
     assert "omitido" in f[0].message and "F-101" in f[0].message
     # la familia agrupa niveles: un extra «steam_MP» choca con el vapor HP
     # que paga E-101
-    fs.opex_extras = [_extra("Vapor", 10.0, 25.0, utility="steam_MP")]
+    fs.opex_extras = [_extra("Vapor", 10.0, 25.0, utility="steam_MP",
+                             consumidor=["E-101"])]
     assert _cut(fs) == pytest.approx(base)
+
+
+def test_extra_declarado_sin_consumidor_cobrado_no_se_omite(ethylene):
+    fs = copy.deepcopy(ethylene)
+    base = _cut(fs)
+    # sin "consumidor": no se puede saber que repite → se cobra, info
+    fs.opex_extras = [_extra("Gas", 240.0, 180.0, utility="fuel_gas")]
+    assert _cut(fs) == pytest.approx(base + 240.0 * 180.0)
+    f = _findings(fs)
+    assert len(f) == 1 and f[0].severity == "info"
+    # consumidor que el solver no cobra con vapor (E-103 paga agua):
+    # se cobra aunque otros bloques sí paguen vapor
+    fs.opex_extras = [_extra("Vapor", 10.0, 25.0, utility="steam_LP",
+                             consumidor="E-103")]
+    assert _cut(fs) == pytest.approx(base + 250.0)
+    f = _findings(fs)
+    assert len(f) == 1 and f[0].severity == "info" and "E-103" in f[0].message
+
+
+def test_nombre_que_cita_un_bloque_no_cobrado_no_es_doble(ethylene):
+    fs = copy.deepcopy(ethylene)
+    # TK-102 no paga vapor: «Vapor (TK-102)» no repite nada
+    fs.opex_extras = [_extra("Vapor de traceado (TK-102)", 10.0, 25.0)]
+    assert _findings(fs) == []
+
+
+def test_dist_eth_az_cobra_el_vapor_del_rehervidor_de_T101():
+    """La torre T-101 (Tower sin column_active) no la cobra
+    compute_utilities_from_duties: su rehervidor solo lo paga el extra.
+    Con el extra quitado (versión anterior de este PR) el CUT lo perdía."""
+    fs = _solved("dist_eth_az")
+    t101 = next(b for b in fs.blocks.values() if b.name == "T-101")
+    assert t101.duty > 50.0                       # 52,9 kW de rehervidor
+    _rows, summary = fx.compute_utilities_from_duties(fs)
+    assert "T-101" not in {e[0] for e in summary}
+    rows = fx._collect_pfd_opex_rows(fs, [], [])
+    names = [r["variable operating costs"] for r in rows]
+    assert "Vapor MP (reboiler) (PFD)" in names
+    reb = next(r for r in rows
+               if r["variable operating costs"] == "Vapor MP (reboiler) (PFD)")
+    assert reb["flowrate"] * reb["price usd/units"] == pytest.approx(60000.0)
+    # aunque se le quite la marca y se declare como vapor de T-101, no se
+    # omite: el solver no le cobra vapor a T-101
+    fs.opex_extras[0].pop("complementa_duties")
+    fs.opex_extras[0].update(utility="steam_MP", consumidor="T-101")
+    assert not any(o["omit"] for o in fx.opex_extra_overlaps(fs))
 
 
 def test_extra_inferido_por_nombre_se_cobra_y_se_informa(ethylene):
@@ -142,6 +191,6 @@ def test_barrido_de_los_66_ejemplos():
             continue          # sin extras de servicio: nada que conciliar
         fsv.solve(fs)
         for o in fx.opex_extra_overlaps(fs):
-            assert not o["declared"], (item["clave"], o)
+            assert not o["omit"], (item["clave"], o)
             found.add((item["clave"], o["name"]))
     assert found == PENDIENTES
