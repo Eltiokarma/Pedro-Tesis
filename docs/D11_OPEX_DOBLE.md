@@ -67,10 +67,13 @@ sobre el ejemplo resuelto):
 | `urea` | Energía eléctrica (compresores) | K-101..K-104 | sí, 174 910 kWh/año entre los cuatro (más P-101) |
 | `glass` | Gas natural (horno) | F-GLASS horno de fusión | sí, fuel gas 92,7 t/año |
 | `nuclear` | Agua de enfriamiento (condensador) | CON-101 | sí, agua 3 080 t/año |
+| `rankine` | Agua de enfriamiento (condensador) | CON-101 | sí, agua 3 579 t/año (se quitó después de que PR #194 entrara en `main`) |
 | `hno3` | Vapor AP recuperado (crédito WHB) | E-201 (genera vapor HP) | sí, crédito de 4 655 t/año (E-202 genera además vapor MP) |
 
 CUT = OPEX de servicios de `categorize_opex`, en USD/año; «antes» es
-`origin/main` en eda2553. El solver y los goldens no cambian (el golden no
+`origin/main` en 3670b5e, ya con PR #194, que dejó de cobrarle a las
+calderas su propio vapor (por eso `nuclear` y `rankine` parten de menos
+que en la primera versión de esta tabla). El solver y los goldens no cambian (el golden no
 guarda OPEX).
 
 | Ejemplo | Extra quitado | Extra (USD/año) | Lo que cobra el solver por ese servicio, tras HI (USD/año) | CUT antes | CUT después |
@@ -80,7 +83,8 @@ guarda OPEX).
 | `dist_eth_az` | Agua de enfriamiento (condensador): 80 000 t × 0,05 | 4 000 | 6 273 (E-102 y E-103) | 78 850 | 74 850 |
 | `urea` | Energía eléctrica (compresores): 480 000 × 0,08 | 38 400 | 14 916 (K-101..K-104 y P-101) | 67 670 | 29 270 |
 | `glass` | Gas natural (horno): 180 t × 180 | 32 400 | 11 125 (F-GLASS) | 29 312 | −3 088 |
-| `nuclear` | Agua de enfriamiento (condensador): 50 000 t × 0,05 | 2 500 | 370 (CON-101) | 9 110 | 6 610 |
+| `nuclear` | Agua de enfriamiento (condensador): 50 000 t × 0,05 | 2 500 | 370 (CON-101) | 7 690 | 5 190 |
+| `rankine` | Agua de enfriamiento (condensador): 50 000 t × 0,05 | 2 500 | 429 (CON-101) | 5 950 | 3 450 |
 | `hno3` | Vapor AP recuperado (crédito WHB): 4 000 t × −25 | −100 000 | −167 547 (E-201 y E-202 exportan vapor) | −47 877 | 52 123 |
 
 ### Corrección de `dist_eth_az`
@@ -118,7 +122,6 @@ Karma (ROADMAP §8):
 | `leche_gloria` | Energía eléctrica (homog + bombas + frío) | 72 000 | 764 | cubre homogeneizador y frío, no dibujados |
 | `desal` | Vapor proceso (calderas + economía multi-efecto) | 6 000 000 | 7 274 | 800× lo dibujado |
 | `cement` | Combustible horno (coque + biomasa) | 19 200 | 8 084 | el solver cobra gas natural; el extra, coque y biomasa: ¿qué combustible manda? |
-| `rankine` | Agua de enfriamiento (condensador) | 2 500 | 429 | mismo caso que `nuclear`; espera a PR #194, que toca el JSON de rankine (cobro de la caldera) |
 
 `tests/test_opex_doble_cobro.py` barre los 66 ejemplos: ninguno declara un
 extra que se omita y el conjunto de posibles dobles cobros es exactamente
@@ -129,7 +132,7 @@ esta tabla. Un ejemplo nuevo con un doble cobro por nombre la rompe.
 - En `dist_eth_az`, E-102 es un «Heat exch. — air cooler» y cobra agua de
   enfriamiento (20 286 t/año). Un enfriador de aire debería pagar la
   electricidad de sus ventiladores, no agua. Lo mismo pasa con CON-101 de
-  `nuclear` y E-203 de `hno3`.
+  `nuclear`, CON-101 de `rankine` y E-203 de `hno3`.
 - En `dist_eth_az`, E-103 es un «Heat exch. — kettle reboiler» con duty
   negativo (−63,90 kW): enfría el fondo de 100 a 45 °C y cobra agua de
   enfriamiento. Por lo que hace es un enfriador de producto. El rehervidor

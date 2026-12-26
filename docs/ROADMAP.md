@@ -687,16 +687,16 @@ que los propios documentos dejaron escritos:
   extra que declara `"utility"` y su `"consumidor"` se omite con aviso
   `opex_overlap` (warning) solo si el solver cobra ese servicio a ese
   bloque; si no, o si solo se infiere del nombre, se cobra y se informa
-  (info); `"complementa_duties"` marca lo no dibujado. Siete ejemplos
+  (info); `"complementa_duties"` marca lo no dibujado. Ocho ejemplos
   dejan de declarar el extra repetido, comprobado bloque por bloque
   (`ethylene_crk` CUT 53 145 → 9 945 USD/año, `urea` 67 670 → 29 270,
   `dist_eth_az` 78 850 → 74 850 solo por el agua del condensador E-102,
-  `ethane_pfr`, `glass`, `nuclear`, `hno3`); el vapor del rehervidor de
+  `ethane_pfr`, `glass`, `nuclear`, `rankine`, `hno3`); el vapor del rehervidor de
   T-101 se queda porque el solver no cobra la torre. Ningún estado ni
   golden cambia. Detalle en `docs/D11_OPEX_DOBLE.md`.
   - [ ] D11.1 Conciliar los extras que quedan como `info`: `talara`,
-    `leche_gloria`, `desal`, `cement` y `rankine` (este, después de
-    PR #194). *Requiere: Karma.*
+    `leche_gloria`, `desal` y `cement`, y las 5 000 t/año del rehervidor
+    de `dist_eth_az`. *Requiere: Karma.*
 
 ## 7. Visión (no es plan todavía)
 

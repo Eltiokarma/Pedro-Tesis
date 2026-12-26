@@ -166,8 +166,7 @@ def test_inferencia_de_familia():
 
 
 # Extras de los 66 ejemplos que el nombre señala como posible doble cobro y
-# que quedan para Karma (ROADMAP §8): no se borran por inferencia.  rankine
-# espera a #194, que toca su caldera.
+# que quedan para Karma (ROADMAP §8): no se borran por inferencia.
 PENDIENTES = {
     ("talara", "Energía eléctrica (cogen + red)"),
     ("talara", "Vapor proceso (cogen 606 t/h)"),
@@ -175,7 +174,6 @@ PENDIENTES = {
     ("leche_gloria", "Energía eléctrica (homog + bombas + frío)"),
     ("desal", "Vapor proceso (calderas + economía multi-efecto)"),
     ("cement", "Combustible horno (coque + biomasa)"),
-    ("rankine", "Agua de enfriamiento (condensador)"),
 }
 
 
