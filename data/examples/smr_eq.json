@@ -701,7 +701,7 @@
    "pressure_bar": 25.0,
    "pressure_lock_origin": "user",
    "pressure_locked": true,
-   "price_usd_per_tm": 12.0,
+   "price_usd_per_tm": 25.0,
    "reaction_warnings": [],
    "residence_time_s": null,
    "role": "feed",
