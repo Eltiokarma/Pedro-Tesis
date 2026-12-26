@@ -475,14 +475,6 @@
    "units": "tm"
   },
   {
-   "flowrate": 0.5,
-   "name": "Cloro (desinfección)",
-   "price_usd_per_unit": 400.0,
-   "stream": "Consumables",
-   "time_basis": "year",
-   "units": "tm"
-  },
-  {
    "flowrate": 80000.0,
    "name": "Energía eléctrica (bombas)",
    "price_usd_per_unit": 0.08,
