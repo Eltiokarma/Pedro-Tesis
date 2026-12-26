@@ -665,8 +665,8 @@
   "hash_composition": "2d125358fb1038ab",
   "hash_mass_flow": "99065f0402d4f630",
   "hash_pressure_bar": "8052ea3e821cdfff",
-  "hash_temperature": "a2be26317740d60e",
-  "hash_vapor_fraction": "f599ed7090bfbf84",
+  "hash_temperature": "b66810bc07a610f7",
+  "hash_vapor_fraction": "394ce3b1c6cdfdcc",
   "mass_errors": 0,
   "max_energy_imbalance": 1571.138309,
   "max_mass_imbalance": 0.0,
@@ -675,8 +675,8 @@
   "overall_status": "ok",
   "sum_abs_mass_flow": 2294126.327403,
   "sum_abs_pressure_bar": 409.678,
-  "sum_abs_temperature": 4072.883517,
-  "sum_abs_vapor_fraction": 2.342,
+  "sum_abs_temperature": 4069.923977,
+  "sum_abs_vapor_fraction": 2.305,
   "sum_duty": 1202.386483
  },
  "hen": {
