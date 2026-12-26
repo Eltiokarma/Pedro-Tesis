@@ -714,7 +714,8 @@ def compute_utilities_from_duties(fs):
             summary.append((b.name, "(genera vapor)", "—", 0.0, 0.0))
             continue
         util = ep.UTILITIES[util_key]
-        consumption = ep.utility_consumption(util_key, b.duty)
+        consumption = ep.utility_consumption(
+            util_key, b.duty, ep.duty_ya_es_electrico(b))
         cost = consumption * util["price"]
         # Rellenar el mass_flow de las corrientes auxiliares con el consumo
         # calculado (para que el PFD muestre el caudal de utility real).
