@@ -1704,8 +1704,8 @@
    "units": "tm"
   },
   {
-   "flowrate": 12000.0,
-   "name": "Energía eléctrica celda (kWh/t Cl2)",
+   "flowrate": 1528691.0,
+   "name": "Energía eléctrica celda (174,5 kW × 8 760 h)",
    "price_usd_per_unit": 0.08,
    "stream": "Utilities",
    "time_basis": "year",
