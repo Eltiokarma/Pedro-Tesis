@@ -219,6 +219,13 @@ resultado · qué quedó pendiente.
   `tracking_time_s` ignorado sin declarar en v3. Los núcleos de red,
   intercambiador, tanque e hidráulica, sin hallazgos; 4 puntos no confirmados ·
   gates y goldens sin cambios · pendiente: C7b.
+- 2026-12-25 · D1.3 Caso publicado de entalpía residual · PR #235 (une #201 y
+  #203) · `eos.py` reproduce el oxígeno con PR de Sandler y Furst, Table 6.4-4,
+  y el n-butano de Smith-Van Ness-Abbott, Table 13.7, por fuente secundaria
+  (−0,07 %); frente a NIST WebBook, 10 % de H^R en 4 de 9 fluidos y 0,10·RT en
+  los 9 (es error del modelo, no reproducción); los nueve estados se bajaron de
+  nuevo y coinciden; `eos.py` sin cambio · pendiente: cotejar la Table 13.7 con
+  el libro (página) y Goodwin NBSIR 79-1621 (host bloqueado).
 - 2026-12-25 · C1b (diálogo Qt de calibración con v3) · PR #209 · rama
   `claude/zen-pasteur-83xy9y-c1b` · el piloto ya no bloquea «Calibrar con
   ensayos…» con el circuito cerrado y el diálogo carga, ajusta y exporta
@@ -253,4 +260,14 @@ resultado · qué quedó pendiente.
   a 0,009 K del nominal publicado; expm 4,00; BDF/Radau 1,1e-7 K); un
   criterio revisado con `met: false` · pendiente: cotejar Klatt y Engell,
   CLI/lienzo para v2, gas, equilibrio químico.
+- 2026-12-25 · C5d (vapor compresible por válvulas) · PR #215 · válvulas de la
+  red v2 con `compressible: true` y `xT`: factor de expansión Y y flujo
+  crítico de IEC 60534-2-1 con γ = cp/cv de IF97 o declarada; por omisión el
+  gate de C5c da el mismo JSON; gate nuevo 9/9 (ejemplo de la norma transcrito
+  de memoria, K_v 62,700 frente a 62,7, cotejo pendiente; x → 0 a 5e-15 de Y;
+  crítico idéntico con dos p₂; γ 6e-9 contra cp/cv por otra identidad; venteo
+  crítico→subcrítico contra cuadratura 2,2e-9; BDF 1,5e-7, Radau 7,1e-9;
+  conservación ≤ 7,8e-16) · pendiente: cotejar el ejemplo con la norma, F_P,
+  F_R, Fanno en tuberías; cp/cv del vapor saturado de alta presión es grande
+  (1,8 a 6 MPa) frente al exponente isentrópico: A9 decidirá qué γ declarar.
 - 2026-12-25 · D11 OPEX doble (auditoría 3, hallazgo 5) · PR #234 · rama `claude/zealous-johnson-qqt4r9-opex-doble` · un extra de servicios se omite solo si declara `"utility"` y `"consumidor"` y el solver cobra ese servicio a ese bloque (aviso `opex_overlap`, warning); si no, o por nombre, se cobra con `info`; `"complementa_duties"` marca lo no dibujado; 8 ejemplos dejan de declarar el extra repetido, comprobado bloque por bloque (CUT de `ethylene_crk` 53 145 → 9 945, `urea` 67 670 → 29 270, `dist_eth_az` 78 850 → 74 850 USD/año; también `ethane_pfr`, `glass`, `nuclear`, `rankine` (tras entrar #194), `hno3`); corregido en el mismo PR: el vapor del rehervidor de T-101 de `dist_eth_az` se había quitado y el solver no cobra la torre, así que volvió con `complementa_duties` y una prueba; ningún estado ni golden cambia; tabla en `docs/D11_OPEX_DOBLE.md` · pendiente para Karma (D11.1, §8): `talara`, `leche_gloria`, `desal`, `cement`, las 5 000 t/año del rehervidor de `dist_eth_az` frente a ~842 t/año del duty; anotados sin arreglar: enfriadores de aire que cobran agua y un «kettle reboiler» con duty negativo en `dist_eth_az`.

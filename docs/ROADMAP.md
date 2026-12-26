@@ -529,6 +529,16 @@ que los propios documentos dejaron escritos:
     recipiente aislado de C5b (1,4e-10), estacionario algebraico de un domo
     con bomba (2e-14), tanque flash y BDF/Radau (PR #185). La v1 de la red y
     el recipiente no cambian. Sin flujo crítico ni flash en las líneas.
+  - [x] ✅ 2026-12-25 C5d Vapor compresible por válvulas en la red v2:
+    `compressible: true` con `xT` (y γ declarada opcional) usa la ley de
+    IEC 60534-2-1 / ISA-75.01 (Y = 1 − x/(3 F_γ x_T), flujo crítico en
+    x = F_γ x_T, F_P = 1) con γ = cp/cv de IF97 del donante
+    (`docs/CAMBIO_DE_FASE.md`); por omisión nada cambia (gate de C5c con el
+    mismo JSON). Gate 9/9: ejemplo de la norma (transcrito; cotejo pendiente,
+    K_v 62,700 frente a 62,7), x → 0 recupera la ley Kv, crítico
+    independiente de p₂, γ contra otra identidad (6e-9), venteo crítico de un
+    domo contra cuadratura (2,2e-9), válvulas en serie con unión, BDF/Radau
+    (PR #215). Prerrequisito de A9. Sin F_P, F_R ni Fanno en tuberías.
 - [x] ✅ 2026-12-24 C6 Comparación **ejecutada** contra otro simulador (OpenModelica o
   DWSIM instalados), no solo leer su código. OpenModelica 1.28.0-dev.beta.2
   (IDA y DASSL) contra nuestro BDF en cinco casos (`dynamic-network/v1` y
@@ -578,9 +588,15 @@ que los propios documentos dejaron escritos:
     Z = 1; en S-3 de `methanol` PR da 0,976).
   - [ ] D1.2 Parámetros binarios k_ij de PR con fuente para los pares de
     los lazos de H₂, CO₂ y NH₃. *Requiere: Karma.*
-  - [ ] D1.3 Reproducir un caso publicado de H^R (Smith-Van Ness-Abbott o
-    Poling-Prausnitz-O'Connell con página, o NIST WebBook si la red lo
-    permite).
+  - [x] ✅ 2026-12-25 (PR #235) D1.3 Reproducir un caso publicado de
+    H^R. Oxígeno con PR, Sandler y Furst, 6.ª ed., Table 6.4-4, leída en el
+    repositorio del autor: Z y H^R coinciden en los decimales impresos.
+    Además, n-butano de Smith-Van Ness-Abbott, Table 13.7, por fuente
+    secundaria (−4984,7 frente a −4988 J/mol, −0,07 %). Aparte, el error del
+    modelo frente a NIST WebBook en 9 fluidos: dentro del 10 % en 4 y de
+    0,10·RT en los 9. Falta cotejar la Table 13.7 con el libro y su página.
+    Une los PR #201 y #203. Detalle en `docs/D1_ENTALPIA_RESIDUAL.md` §4.1
+    y §4.2.
   - [ ] D1.4 Datos de ejemplos que PR delata: `hda` S-2/S-8 (líquidos
     rotulados vapor), `haber_rec` S-gases (NH₃ sobresaturado) y
     `reformer_whb` S-frio (bajo su rocío). *Requiere: Karma.*
