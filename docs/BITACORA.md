@@ -300,3 +300,12 @@ resultado · qué quedó pendiente.
   del lienzo no guarda disposición ni coeficientes de película; pasos múltiples
   y mezcla transversal fuera.
 - 2026-12-25 · B14 Coma decimal en los inspectores · PR #236 · rama `claude/keen-keller-9sos5i-ui-coma` · los dos `_parse_num` leen con `flowsheet_units.normalizar_numero`: «1,5» es 1,5 y no 15; prueba `tests/test_ui4_coma_decimal.py` (falla en `main`, pasa aquí)
+- 2026-12-26 · Roadmap: D14 a D34 · PR #246 · 140 hallazgos de la auditoría de los
+  ejemplos (D5) agrupados en 21 tareas; detalle en
+  `docs/D14_D34_TAREAS_EJEMPLOS.md` · pendiente: Karma decide el año base de
+  los precios (D26), el factor 0,40 (D27) y los tamaños fijados (D28).
+- 2026-12-26 · D15 Consumibles al costo · PR #248 · una sola función clasifica
+  el OPEX en `simulate` y en el Excel; 2,62 M USD/año en 26 ejemplos, ningún
+  veredicto cambia; `hno3` y `water_treat` con su fila corregida; seis pruebas
+  que fallan en `main`; gates en verde · pendiente: las cantidades y precios de
+  los otros consumibles no se verificaron.
