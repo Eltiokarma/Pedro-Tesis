@@ -1052,9 +1052,9 @@
    "bubble_show_enthalpy": false,
    "bubble_visible": false,
    "composition": {
-    "ammonia": 0.49645236797651937,
-    "hydrogen": 0.08754321902864856,
-    "nitrogen": 0.4160044129948321
+    "ammonia": 0.29875944211755856,
+    "hydrogen": 0.09313866394812165,
+    "nitrogen": 0.6081018939343198
    },
    "composition_locked": true,
    "cp": 0.0,

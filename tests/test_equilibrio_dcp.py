@@ -7,6 +7,8 @@ import math
 
 import pytest
 
+import examples_registry as reg
+import flowsheet_solver as solver
 import reactions_db as rdb
 
 # A..G del tramo que contiene la T de cada caso.
@@ -135,3 +137,42 @@ def test_cp_fuera_de_rango_se_retiene_y_avisa():
     # Cp constante sobre 1500 K: ΔH es lineal, no sigue el polinomio.
     h = [r.dh_rxn_kJ_mol(T) for T in (1600.0, 1700.0, 1800.0)]
     assert h[1] - h[0] == pytest.approx(h[2] - h[1], rel=1e-9)
+
+
+# ── Ejemplos ────────────────────────────────────────────────────────────
+def _solve(key):
+    fs = reg.load_example(key)
+    res = solver.solve(fs)
+    return res, {s.name: s for s in fs.streams.values()}
+
+
+def test_smr_eq_conversion_y_syngas_cierra():
+    res, s = _solve("smr_eq")
+    hot, syn, agua = s["S-syngas-hot"], s["S-syngas"], s["S-condensado"]
+    assert 1 - 4.370 * hot.composition["methane"] == pytest.approx(0.75, abs=0.01)
+    assert not res.consistency_errors
+    for c, x in hot.composition.items():
+        sale = syn.mass_flow * syn.composition.get(c, 0) + agua.mass_flow * agua.composition.get(c, 0)
+        assert sale == pytest.approx(hot.mass_flow * x, rel=1e-3)
+
+
+def test_haber_rec_reciclo_en_estado_estacionario():
+    """El gas del separador es el efluente del reactor menos el NH3 retirado,
+    y el efluente no pasa del equilibrio de la referencia (QUI-01)."""
+    res, s = _solve("haber_rec")
+    rx, gas, nh3 = s["S-rx-out"], s["S-gases"], s["S-NH3"]
+    assert not res.consistency_errors
+    for c, x in rx.composition.items():
+        quita = nh3.mass_flow if c == "ammonia" else 0.0
+        assert gas.mass_flow * gas.composition[c] == pytest.approx(
+            rx.mass_flow * x - quita, rel=1e-4)
+    mw = {"ammonia": 17.031, "hydrogen": 2.016, "nitrogen": 28.014}
+    n = {c: rx.composition[c] / mw[c] for c in mw}
+    y = {c: v / sum(n.values()) for c, v in n.items()}
+    q = y["ammonia"]**2 / (y["nitrogen"] * y["hydrogen"]**3 * 200.0**2)
+    assert q == pytest.approx(_k_nist("R004", 700.0), rel=0.05)
+
+
+def test_ethane_pfr_llega_cerca_del_equilibrio():
+    _, s = _solve("ethane_pfr")
+    assert 1 - s["S-cracked"].composition["ethane"] == pytest.approx(0.683, abs=0.02)
