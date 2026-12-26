@@ -275,3 +275,15 @@ resultado · qué quedó pendiente.
   conservación ≤ 7,8e-16) · pendiente: cotejar el ejemplo con la norma, F_P,
   F_R, Fanno en tuberías; cp/cv del vapor saturado de alta presión es grande
   (1,8 a 6 MPa) frente al exponente isentrópico: A9 decidirá qué γ declarar.
+- 2026-12-25 · C3d (intercambiador de dos corrientes distribuido) · PR #217 · rama
+  `claude/zen-pasteur-83xy9y-c3d` · el adaptador del lienzo traduce los
+  intercambiadores tube/shell a `dynamic-heat-exchanger/v1` (20 celdas,
+  contracorriente salvo indicación, área S del bloque) con UA ajustado para que
+  el estacionario de las celdas dé las temperaturas del PFD; arranca en reposo
+  (dT/dt ≤ 2,2e-13 K/s, deriva ≤ 6,3e-13 K); UA ajustado/UA ε-NTU − 1 = 6,5 % →
+  0,38 % de 8 a 128 celdas (orden 1,00); escalón frente a exponencial matricial
+  ≤ 5,8e-6 K (BDF), 3,2e-7 K (Radau); agrupado con `exchanger_model="lumped"`;
+  atol 1e-4 con distribuidos (con 1e-9 el libro externo en reposo daba pasos de
+  centésimas de segundo); capturas `docs/capturas/C3d_*` · pendiente: el bloque
+  del lienzo no guarda disposición ni coeficientes de película; pasos múltiples
+  y mezcla transversal fuera.

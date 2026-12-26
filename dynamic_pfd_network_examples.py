@@ -10,7 +10,11 @@
   (caudales, masas, Cp, UA, potencias). No importa el ensamblador, el RHS ni el
   integrador de ``dynamic_network``. Vale para redes con masas constantes
   (caudales equilibrados en cada inventario), que es lo que produce el
-  adaptador a partir de un PFD convergido.
+  adaptador a partir de un PFD convergido. Los intercambiadores distribuidos
+  se expanden aquí en celdas (fluido caliente, frío y pared) con las
+  capacidades y conductancias de ``dynamic_network_multifluid_examples
+  ._exchanger_terms``, la misma construcción desde la geometría que usa la
+  referencia del gate de redes multifluido.
 """
 from __future__ import annotations
 
@@ -75,40 +79,79 @@ def linear_reference(network, times, *, source_step=None):
     ``source_step = (source_id, nueva_T_K)`` aplica un escalón en t = 0+. El
     sistema lineal se arma desde el JSON público:
     M_i·cp_i·dT_i/dt = Σ ṁ·cp·(T_donante − T_i) + P_i − UA_a·(T_i − T_a) + Σ UA·(T_j − T_i).
+    Cada intercambiador distribuido aporta N celdas calientes, N frías y N de
+    pared (perfiles en x creciente, como el componente); sus estados van en
+    ``exchangers[id]`` del resultado.
     """
+    from dynamic_network_multifluid_examples import _exchanger_terms
     nodes = network["nodes"]
-    index = {n["id"]: i for i, n in enumerate(nodes)}
     fluids = network["fluids"]
+    ids = [nd["id"] for nd in nodes]
+    capacity = [nd["initial_mass_kg"] * fluids[nd["fluid"]]["cp_J_kg_K"] for nd in nodes]
+    T0 = [nd["initial_temperature_K"] for nd in nodes]
+    power = [nd["heat_power_W"] for nd in nodes]
+    ambient_ua = [nd["ua_ambient_W_K"] for nd in nodes]
+    cell_cp, ports, exchangers, internal = {}, {}, {}, []
+    for hx in network.get("heat_exchangers", []):
+        n, counter = hx["cells"], hx["flow_arrangement"] == "counter_current"
+        cap, cond = _exchanger_terms(hx)
+        names = {side: [f"{hx['id']}[{side}][{i}]" for i in range(n)] for side in ("hot", "cold", "wall")}
+        exchangers[hx["id"]] = {"start": len(ids), "cells": n}
+        for side in ("hot", "cold", "wall"):
+            for i, name in enumerate(names[side]):
+                ids.append(name)
+                capacity.append(cap[side])
+                T0.append(hx["initial"][side + "_temperature_K"][i])
+                power.append(0.0)
+                ambient_ua.append(0.0)
+                if side != "wall":
+                    cell_cp[name] = fluids[hx["fluid"][side]]["cp_J_kg_K"]
+        for side in ("hot", "cold"):
+            path = names[side][::-1] if side == "cold" and counter else names[side]
+            ports[f"{hx['id']}.{side}_in"], ports[f"{hx['id']}.{side}_out"] = path[0], path[-1]
+            channel = sum(e["mass_flow_kg_s"] for e in network["edges"] if e["target"] == f"{hx['id']}.{side}_in")
+            internal += [(a, b, channel, cell_cp[b]) for a, b in zip(path, path[1:])]
+            internal += [(names[side][i], names["wall"][i], cond[side]) for i in range(n)]
+    index = {k: i for i, k in enumerate(ids)}
     sources = {s["id"]: s for s in network["sources"]}
     temps = {k: v["temperature_K"] for k, v in sources.items()}
     if source_step is not None:
         temps[source_step[0]] = source_step[1]
-    n = len(nodes)
+    node_cp = {nd["id"]: fluids[nd["fluid"]]["cp_J_kg_K"] for nd in nodes}
+    n = len(ids)
     A, b = np.zeros((n, n)), np.zeros(n)
-    capacity = np.array([nd["initial_mass_kg"] * fluids[nd["fluid"]]["cp_J_kg_K"] for nd in nodes])
-    for edge in network["edges"]:
-        if edge["target"] is None:
-            continue           # la descarga se lleva el estado del donante: sin efecto en dT/dt
-        j = index[edge["target"]]
-        cp = fluids[nodes[j]["fluid"]]["cp_J_kg_K"]
-        g = edge["mass_flow_kg_s"] * cp
+    flows = [(ports.get(e["source"], e["source"]), ports.get(e["target"], e["target"]), e["mass_flow_kg_s"])
+             for e in network["edges"]]
+    flows = [(a, t, m, node_cp.get(t, cell_cp.get(t))) for a, t, m in flows if t is not None]
+    for donor, target, m, cp in flows + [x for x in internal if len(x) == 4]:
+        j, g = index[target], m * cp
         A[j, j] -= g
-        if edge["source"] in index:
-            A[j, index[edge["source"]]] += g
+        if donor in index:
+            A[j, index[donor]] += g
         else:
-            b[j] += g * temps[edge["source"]]
-    for link in network["heat_links"]:
-        i, j, ua = index[link["first"]], index[link["second"]], link["ua_W_K"]
+            b[j] += g * temps[donor]
+    links = [(l["first"], l["second"], l["ua_W_K"]) for l in network["heat_links"]] + [x for x in internal if len(x) == 3]
+    for first, second, ua in links:
+        i, j = index[first], index[second]
         A[i, i] -= ua; A[i, j] += ua; A[j, j] -= ua; A[j, i] += ua
-    for i, nd in enumerate(nodes):
-        A[i, i] -= nd["ua_ambient_W_K"]
-        b[i] += nd["heat_power_W"] + nd["ua_ambient_W_K"] * network["ambient_temperature_K"]
+    for i in range(n):
+        A[i, i] -= ambient_ua[i]
+        b[i] += power[i] + ambient_ua[i] * network["ambient_temperature_K"]
+    capacity = np.asarray(capacity)
     A /= capacity[:, None]
     b /= capacity
-    T0 = np.array([nd["initial_temperature_K"] for nd in nodes])
+    T0 = np.asarray(T0)
     steady = np.linalg.solve(A, -b)
-    out = np.array([steady + expm(A * t) @ (T0 - steady) for t in times])
-    return {"ids": [nd["id"] for nd in nodes], "temperature_K": out, "steady_K": steady}
+    full = np.array([steady + expm(A * t) @ (T0 - steady) for t in times])
+    m = len(nodes)
+    out = {"ids": ids[:m], "temperature_K": full[:, :m], "steady_K": steady[:m], "exchangers": {}}
+    for name, info in exchangers.items():
+        k, c = info["start"], info["cells"]
+        out["exchangers"][name] = {side: full[:, k + j * c:k + (j + 1) * c]
+                                   for j, side in enumerate(("hot", "cold", "wall"))}
+        out["exchangers"][name]["steady"] = {side: steady[k + j * c:k + (j + 1) * c]
+                                             for j, side in enumerate(("hot", "cold", "wall"))}
+    return out
 
 
 def with_source_step(network, source_id, temperature_K, time_s):
