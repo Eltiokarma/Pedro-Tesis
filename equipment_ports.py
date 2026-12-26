@@ -1090,7 +1090,8 @@ UTILITIES = {
         "units":      "kWh",
         "price":      0.08,
         "type":       "electrical",
-        "efficiency": 0.85,    # eficiencia eléctrica del motor + driver
+        "efficiency": 0.85,    # motor + driver; solo si el duty es potencia
+                               # al eje (ver duty_ya_es_electrico)
     },
     # Electricidad GENERADA por un equipo rotativo con duty<0 (turbina de
     # vapor, expander/turbina de gas de cola): recupera trabajo de eje y lo
@@ -1195,6 +1196,25 @@ FIRED_EQ_TYPES = BOILER_EQ_TYPES + (
 )
 
 
+def duty_ya_es_electrico(b):
+    """¿El duty del bloque ya es electricidad en bornes (kW eléctricos)?
+
+    Las dos convenciones del solver:
+      · máquinas de gas (compresor, ventilador, turbina): duty = W_act de
+        compressor_thermo, que ya lleva su rendimiento de 0.95 → True;
+      · bomba de circulación auto_aux: flowsheet_solver.
+        size_aux_circulation_pumps ya divide por 0.95 → True;
+      · bomba de proceso: duty = m·ΔP/(ρ·η), potencia al eje → False.
+    En las dos primeras, volver a aplicar el rendimiento del servicio
+    descuenta la pérdida dos veces (docs/D16_ELECTRICIDAD_MAQUINAS.md).
+    """
+    if not is_electrical_equipment(b.eq_type):
+        return False
+    if "pump" in b.eq_type.lower():
+        return bool(getattr(b, "auto_aux", False))
+    return True
+
+
 def autoselect_heat_source(eq_type, duty_kw, T_avg):
     """Elige la utility apropiada para un bloque dado su tipo,
     duty (kW) y temperatura promedio del proceso (°C).
@@ -1257,10 +1277,14 @@ def resolve_heat_source(b, T_avg):
             autoselect_heat_source(b.eq_type, b.duty, T_avg))
 
 
-def utility_consumption(util_key, duty_kw_abs):
+def utility_consumption(util_key, duty_kw_abs, duty_electrico=False):
     """Calcula el consumo anual de una utility dado el duty absoluto
     del bloque (kW) y la operación 8760 h/año (factor de servicio
     se aplica fuera).
+
+    duty_electrico: el duty ya es electricidad en bornes (ver
+    duty_ya_es_electrico) → en los servicios eléctricos no se aplica
+    otra vez el rendimiento.
 
     Returns:
         consumo en las unidades de la utility (tm o kWh por año).
@@ -1271,10 +1295,12 @@ def utility_consumption(util_key, duty_kw_abs):
     eff = util.get("efficiency", 1.0)
     duty = abs(duty_kw_abs)
 
+    if duty_electrico and util["type"] in ("electrical", "electrical_gen"):
+        return duty * 8760.0
+
     if util["type"] == "electrical":
         # Q[kW] × 8760 h × (1/η) = kWh/año
-        # Para bombas/compresores la "duty" ya viene como potencia al eje;
-        # el motor agrega su η.
+        # Bombas de proceso: el duty es potencia al eje; el motor agrega su η.
         return duty * 8760.0 / eff
 
     if util["type"] == "electrical_gen":

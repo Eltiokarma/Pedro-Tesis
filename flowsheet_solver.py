@@ -3879,6 +3879,11 @@ def solve_pressure_propagation(fs):
                     if rho and rho > 0:
                         eta = getattr(b, "efficiency", 0.75) or 0.75
                         W_elec_kW = m_kg_s * dp_block * 1e5 / (rho * eta * 1000.0)
+                        if "fan" in eq_lower:
+                            # El duty del ventilador es eléctrico, con el
+                            # mismo 0.95 de compressor_thermo (que lo pisa
+                            # cuando puede resolver el gas).
+                            W_elec_kW /= 0.95
                         b.duty = W_elec_kW
                         changed = True
 
