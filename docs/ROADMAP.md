@@ -438,6 +438,10 @@ Después de la tarea 0.1 (están en `docs/AUDITORIA_UI_3.md` de la rama
 - [x] ✅ 2026-12-15 B7 El chip de tipo dice TURBINE / COMPRESSOR, no «PUMP» (PR #164).
 - [x] ✅ 2026-12-15 B8 Combo comercial agrupado por marca con rótulos no
   elegibles (PR #164).
+- [x] ✅ 2026-12-25 (PR #245) B9 Auditoría UI 4 (documento):
+  `docs/AUDITORIA_UI_4.md`, une #204 y #207 en 46 hallazgos reproducidos (7
+  críticos, 11 altos, 17 medios, 11 bajos), con capturas. No corrige código;
+  los siete críticos tienen PR propio (#236 a #242).
 - [x] ✅ 2026-12-25 B14 Coma decimal en los inspectores: los dos `_parse_num` leen con `flowsheet_units.normalizar_numero`: «1,5» es 1,5 y no 15
   (PR #236).
 
