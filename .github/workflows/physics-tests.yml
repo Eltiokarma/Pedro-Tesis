@@ -81,6 +81,7 @@ jobs:
           python gate_dynamic_phase_vessel.py --out ci-artifacts/dynamic-phase-vessel.json 2>&1 | tee ci-artifacts/dynamic-phase-vessel.log
           python gate_dynamic_phase_network.py --out ci-artifacts/dynamic-phase-network.json 2>&1 | tee ci-artifacts/dynamic-phase-network.log
           python gate_dynamic_reactor_v2.py --out ci-artifacts/dynamic-reactor-v2.json 2>&1 | tee ci-artifacts/dynamic-reactor-v2.log
+          python gate_dynamic_phase_network_compressible.py --out ci-artifacts/dynamic-phase-network-compressible.json 2>&1 | tee ci-artifacts/dynamic-phase-network-compressible.log
 
       - name: Run critical regression checks
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}

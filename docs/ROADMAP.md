@@ -529,6 +529,16 @@ que los propios documentos dejaron escritos:
     recipiente aislado de C5b (1,4e-10), estacionario algebraico de un domo
     con bomba (2e-14), tanque flash y BDF/Radau (PR #185). La v1 de la red y
     el recipiente no cambian. Sin flujo crítico ni flash en las líneas.
+  - [x] ✅ 2026-12-25 C5d Vapor compresible por válvulas en la red v2:
+    `compressible: true` con `xT` (y γ declarada opcional) usa la ley de
+    IEC 60534-2-1 / ISA-75.01 (Y = 1 − x/(3 F_γ x_T), flujo crítico en
+    x = F_γ x_T, F_P = 1) con γ = cp/cv de IF97 del donante
+    (`docs/CAMBIO_DE_FASE.md`); por omisión nada cambia (gate de C5c con el
+    mismo JSON). Gate 9/9: ejemplo de la norma (transcrito; cotejo pendiente,
+    K_v 62,700 frente a 62,7), x → 0 recupera la ley Kv, crítico
+    independiente de p₂, γ contra otra identidad (6e-9), venteo crítico de un
+    domo contra cuadratura (2,2e-9), válvulas en serie con unión, BDF/Radau
+    (PR #215). Prerrequisito de A9. Sin F_P, F_R ni Fanno en tuberías.
 - [x] ✅ 2026-12-24 C6 Comparación **ejecutada** contra otro simulador (OpenModelica o
   DWSIM instalados), no solo leer su código. OpenModelica 1.28.0-dev.beta.2
   (IDA y DASSL) contra nuestro BDF en cinco casos (`dynamic-network/v1` y

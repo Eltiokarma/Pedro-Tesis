@@ -36,6 +36,7 @@ validación experimental.
 | 19 | [Comparación contra OpenModelica ampliada](COMPARACION_OPENMODELICA.md#c6b-presiones-nodales-reactor-gravedad-y-recipiente-bifásico) (C6b) | #211 | `comparacion_simuladores/openmodelica/{Presion,Reactor,Gravedad,Recipiente}*.mo`, `tools/comparar_openmodelica_c6b.py` (sobre presiones v1, reactor, gravedad y recipiente sin cambios) | el propio script (omite sin `omc`; el recipiente necesita la MSL) | `test_comparacion_openmodelica_c6b.py` |
 | 20 | [Revisión independiente, parte 2](REVISION_TRANSITORIO_C7.md#parte-2-c7b-reactor-gravedad-presiones-cambio-de-fase-calibración-e-instrumentación) (C7b) | #213 | arreglos en `dynamic_pressure_network.py`, `dynamic_phase_network.py`, `dynamic_reactor.py` | — (gates de presiones, red bifásica y reactor sin cambios numéricos) | `test_revision_transitorio_c7b.py` |
 | 21 | [Reactor con red de reacciones y camisa dinámica](REACTOR_TRANSITORIO.md#red-de-reacciones-y-camisa-dinámica-dynamic-reactorv2) (C4b) | #214 | `dynamic_reactor_v2.py` (`dynamic-reactor/v2`, sobre `dynamic_reactor.py` sin cambios), `dynamic_reactor_v2_examples.py`, datos en `data/reactor_examples_v2/` | `gate_dynamic_reactor_v2.py` | `test_dynamic_reactor_v2.py` |
+| 22 | [Vapor compresible por válvulas](CAMBIO_DE_FASE.md#vapor-compresible-por-válvulas-c5d) (C5d) | #215 | `dynamic_phase_network.py` (campos opcionales de válvula en `dynamic-pressure-network/v2`), `dynamic_phase_network_examples.py` | `gate_dynamic_phase_network_compressible.py` | `test_dynamic_phase_network_compressible.py` |
 
 La auditoría física industrial (#151) corrigió balances del motor
 **estacionario**; no es parte del transitorio, pero es la base de la que este
@@ -49,7 +50,8 @@ d=$(mktemp -d)
 for g in pilot calibration instrumentation thermal_loop network heat_exchanger \
          network_components reactor gravity_network pilot_network \
          heat_exchanger_single_blow network_multifluid heat_exchanger_two_stream \
-         pressure_network pfd_network phase_vessel phase_network reactor_v2; do
+         pressure_network pfd_network phase_vessel phase_network reactor_v2 \
+         phase_network_compressible; do
   python gate_dynamic_$g.py --out "$d/$g.json" || echo "FALLA $g"
 done
 ```
