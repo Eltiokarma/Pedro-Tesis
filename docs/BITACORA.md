@@ -304,3 +304,8 @@ resultado · qué quedó pendiente.
   ejemplos (D5) agrupados en 21 tareas; detalle en
   `docs/D14_D34_TAREAS_EJEMPLOS.md` · pendiente: Karma decide el año base de
   los precios (D26), el factor 0,40 (D27) y los tamaños fijados (D28).
+- 2026-12-26 · D18 Constante de equilibrio con ΔCp · PR #250 · K(T) integra ΔCp
+  con los Cp de gas de `thermo_db`; cinco ejemplos y sus valores de referencia
+  cambian, ningún veredicto; 99 pruebas, 91 fallan en `main` · pendiente:
+  D18.1, D18.2, el Cp de SO₃, Cl₂ y HCl, y regenerar el ISBL de `industrial`
+  al unir con D14.
