@@ -768,6 +768,169 @@ def compute_utilities_from_duties(fs):
 
 
 # ======================================================
+# CONCILIACIÓN opex_extras ↔ SERVICIOS CALCULADOS DESDE DUTIES
+# ======================================================
+# Criterio (auditoría 3, hallazgo 5): un servicio cuyo consumidor está
+# dibujado en el PFD lo cobra el solver desde el duty del bloque.  Un
+# opex_extra de la corriente «Utilities» que repite ese MISMO servicio es
+# un doble cobro.  El extra sirve solo para lo que no está dibujado (la
+# caldera abstraída, el horno sin duty, químicos, aireación).
+#
+#   · Solo se omite un extra cuyo CONSUMIDOR el solver cobra de verdad con
+#     ese servicio.  Un extra que DECLARA su servicio con "utility" (clave
+#     de equipment_ports.UTILITIES o familia de _UTILITY_FAMILY) y su
+#     consumidor con "consumidor" (nombre de bloque o lista) se OMITE del
+#     OPEX si el solver cobra ese servicio a todos esos bloques, con aviso
+#     del auditor (categoría opex_overlap, warning).  Sin "consumidor", o
+#     con un consumidor que el solver no cobra (p. ej. una «Tower» sin
+#     column_active, que compute_utilities_from_duties salta), se cobra y
+#     el auditor lo informa (info).
+#   · Un extra sin "utility" cuyo nombre sugiere un servicio que el solver
+#     ya calcula NO se omite (inferir por nombre no basta para borrar un
+#     costo); el auditor lo informa (info) para revisarlo a mano.  Si el
+#     nombre cita un bloque («horno F-101») y el solver no le cobra ese
+#     servicio, no es doble cobro y no se informa.
+#   · Un extra que cubre un consumidor NO dibujado del mismo servicio (la
+#     celda electrolítica junto a bombas que sí pagan electricidad) lo dice
+#     con "complementa_duties": "<qué cubre>"; se cobra y no se informa.
+#
+# Familias: los niveles de vapor se agrupan (un rehervidor que el solver
+# cobra con vapor LP y el extra declara MP es el mismo vapor); la
+# generación de vapor y de electricidad forman familias aparte de crédito.
+_UTILITY_FAMILY = {
+    "steam_LP": "steam", "steam_MP": "steam", "steam_HP": "steam",
+    "fuel_gas": "fuel_gas",
+    "cooling_water": "cooling_water",
+    "refrigeration": "refrigeration",
+    "electricity": "electricity",
+    "bfw_to_steam_LP": "steam_export", "bfw_to_steam_MP": "steam_export",
+    "bfw_to_steam_HP": "steam_export",
+    "electricity_generated": "electricity_export",
+}
+_FAMILY_NAMES = set(_UTILITY_FAMILY.values())
+
+# Palabras (en minúsculas) con que se infiere el servicio de un extra sin
+# "utility".  El orden importa: «agua de enfriamiento» antes que «vapor».
+_EXTRA_KEYWORDS = (
+    ("cooling_water", ("agua de enfriamiento", "cooling water")),
+    ("refrigeration", ("refrigerante", "refrigeration")),
+    ("fuel_gas", ("gas natural", "fuel gas", "combustible")),
+    ("steam", ("vapor", "steam")),
+    ("electricity", ("eléctric", "electric")),
+)
+
+
+def utility_family(key):
+    """Familia de un servicio (clave de UTILITIES o familia); None si no
+    tiene."""
+    if not key:
+        return None
+    if key in _FAMILY_NAMES:
+        return key
+    return _UTILITY_FAMILY.get(key)
+
+
+def opex_extra_utility(ex):
+    """(familia, declarada) del servicio de un opex_extra.
+
+    declarada=True si el extra trae la clave "utility"; si no, la familia
+    se infiere del nombre (None si no parece un servicio).  Solo cuentan
+    los extras de la corriente «Utilities»; un precio negativo (crédito)
+    pasa a la familia de exportación."""
+    if str(ex.get("stream", "Utilities")).strip() != "Utilities":
+        return None, False
+    declared = ex.get("utility")
+    if declared:
+        return utility_family(str(declared)), True
+    name = str(ex.get("name", "")).lower()
+    fam = None
+    for f, words in _EXTRA_KEYWORDS:
+        if any(w in name for w in words):
+            fam = f
+            break
+    if fam is not None and float(ex.get("price_usd_per_unit", 0.0) or 0.0) < 0:
+        fam = {"steam": "steam_export",
+               "electricity": "electricity_export"}.get(fam, fam)
+    return fam, False
+
+
+def _duty_families(summary):
+    """{familia: [bloques]} de los servicios que el solver cobra desde los
+    duties (summary de compute_utilities_from_duties)."""
+    fams = {}
+    for entry in summary:
+        bname, util_key, _units, cons, _cost = entry
+        fam = _UTILITY_FAMILY.get(util_key)
+        if fam is None or not (abs(float(cons or 0.0)) > 1e-9):
+            continue
+        fams.setdefault(fam, []).append(bname)
+    return fams
+
+
+def _declared_consumers(ex):
+    c = ex.get("consumidor")
+    if not c:
+        return []
+    if isinstance(c, str):
+        return [c]
+    return [str(x) for x in c]
+
+
+def _named_consumers(ex, fs):
+    """Bloques del flowsheet que el nombre del extra cita como palabra
+    («Gas natural (horno F-101)» → F-101)."""
+    import re
+    name = str(ex.get("name", ""))
+    out = []
+    for b in fs.blocks.values():
+        bn = str(b.name or "").strip()
+        if bn and re.search(r"(?<![\w-])" + re.escape(bn) + r"(?![\w-])",
+                            name):
+            out.append(bn)
+    return out
+
+
+def opex_extra_overlaps(fs, summary=None):
+    """Extras de «Utilities» que repiten (o pueden repetir) un servicio ya
+    calculado desde los duties.  Lista de dicts {index, name, family,
+    declared, omit, consumers, blocks, reason}.  omit=True → el extra se
+    omite del OPEX (_collect_pfd_opex_rows): declara "utility" y
+    "consumidor", y el solver cobra ese servicio a todos sus consumidores.
+    """
+    if summary is None:
+        _rows, summary = compute_utilities_from_duties(fs)
+    fams = _duty_families(summary)
+    out = []
+    for i, ex in enumerate(getattr(fs, "opex_extras", []) or []):
+        if str(ex.get("complementa_duties", "") or "").strip():
+            continue
+        fam, declared = opex_extra_utility(ex)
+        if fam is None or fam not in fams:
+            continue
+        charged = list(fams[fam])
+        if declared:
+            consumers = _declared_consumers(ex)
+            if not consumers:
+                omit, reason = False, "sin consumidor declarado"
+            else:
+                missing = [c for c in consumers if c not in charged]
+                omit = not missing
+                reason = ("" if omit else
+                          "el solver no cobra " + fam + " a "
+                          + ", ".join(missing))
+        else:
+            consumers = _named_consumers(ex, fs)
+            if consumers and not any(c in charged for c in consumers):
+                continue      # cita un bloque que el solver no cobra
+            omit, reason = False, "inferido del nombre"
+        out.append({"index": i, "name": str(ex.get("name", "?")),
+                    "family": fam, "declared": declared, "omit": omit,
+                    "consumers": consumers, "blocks": charged,
+                    "reason": reason})
+    return out
+
+
+# ======================================================
 # AUTO-SIZING DE BLOQUES UTILITY (boiler / cooling tower)
 # ======================================================
 # Si el user pone un Boiler block en el flowsheet, se dimensiona
@@ -1271,7 +1434,14 @@ def _collect_pfd_opex_rows(fs, feeds, products):
                     "stream":             "Utilities",
                 })
                 seen_ids.add(s.id)
-    for ex in fs.opex_extras:
+    # utilities (PFD-util) auto-calculadas desde duties; se calculan antes
+    # de los extras para omitir los que declaran un servicio ya cobrado.
+    auto_rows, _summary = compute_utilities_from_duties(fs)
+    omit = {o["index"] for o in opex_extra_overlaps(fs, _summary)
+            if o["omit"]}
+    for i, ex in enumerate(fs.opex_extras):
+        if i in omit:
+            continue      # doble cobro: el auditor avisa (opex_overlap)
         new_rows.append({
             "variable operating costs": f"{ex.get('name','?')} (PFD)",
             "units":              ex.get("units", "tm"),
@@ -1281,8 +1451,6 @@ def _collect_pfd_opex_rows(fs, feeds, products):
             "stream":             ex.get("stream", "Utilities"),
         })
 
-    # utilities (PFD-util) auto-calculadas desde duties
-    auto_rows, _summary = compute_utilities_from_duties(fs)
     for ex in auto_rows:
         new_rows.append({
             "variable operating costs": ex["name"],
