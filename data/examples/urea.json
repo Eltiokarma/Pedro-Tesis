@@ -1589,7 +1589,7 @@
    "price_usd_per_unit": 0.08,
    "stream": "Utilities",
    "time_basis": "year",
-   "units": "tm"
+   "units": "kWh"
   },
   {
    "flowrate": 8.0,

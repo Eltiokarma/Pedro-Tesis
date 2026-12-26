@@ -100,3 +100,19 @@ def test_turbina_de_ciclo_acredita_su_electricidad(clave):
     assert fila[1] == "electricity_generated"
     assert fila[3] == pytest.approx(-bloques["TUR-101"].duty * 8760.0)
     assert fila[4] < 0.0      # ingreso
+
+
+# ── COB-19: la electricidad fija se declara en kWh ───────────────────
+
+def test_filas_electricas_de_opex_extras_en_kwh():
+    import examples_registry as reg
+    filas = []
+    for clave in (e["clave"] for e in reg.list_examples()):
+        with open(os.path.join(EJEMPLOS, f"{clave}.json"),
+                  encoding="utf-8") as f:
+            for ex in json.load(f).get("opex_extras", []):
+                if ex["name"].lower().startswith(("energía eléctrica",
+                                                  "electricidad")):
+                    filas.append((clave, ex["units"]))
+    assert len(filas) >= 8
+    assert {u for _, u in filas} == {ep.UTILITIES["electricity"]["units"]}
