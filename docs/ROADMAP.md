@@ -729,8 +729,10 @@ el efecto de cada una y los PR que conviene esperar están en
   uno: el área de E-103 de `industrial` (es un caudal de vapor), la soda al
   32 % cobrada como seca, el aire a 1 USD/t, la electricidad de la celda de
   `quimpac`, y otros cuatro (TAM-01 y 7 más).
-- [ ] **D15** Los consumibles declarados llegan al costo: sumar al costo las
-  filas de consumibles que hoy se declaran y nadie lee (PRE-03).
+- [x] ✅ 2026-12-26 (PR #248) **D15** Los consumibles declarados llegan al
+  costo (PRE-03), igual que «Tratamiento de residuos» y «Otros»: 2,62 M
+  USD/año en 26 ejemplos, sin cambio de veredicto. La malla Pt-Rh de `hno3`
+  pasa de 25 t a 0,81 kg al año. Detalle en `docs/D15_CONSUMIBLES.md`.
 - [ ] **D16** Electricidad de máquinas: no descontar dos veces la pérdida del
   motor; acreditar lo que generan las turbinas; cobrar el agitador; declarar
   la electricidad en kWh (COB-04 y 3 más).
