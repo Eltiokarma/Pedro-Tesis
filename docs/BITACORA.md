@@ -219,6 +219,12 @@ resultado · qué quedó pendiente.
   `tracking_time_s` ignorado sin declarar en v3. Los núcleos de red,
   intercambiador, tanque e hidráulica, sin hallazgos; 4 puntos no confirmados ·
   gates y goldens sin cambios · pendiente: C7b.
+- 2026-12-25 · D5 Auditoría de los 66 ejemplos (documento) · PR #244 (une #206
+  y #208) · `docs/auditoria_ejemplos_2026-12/`: 295 hallazgos quedan en 167 y 89
+  dudas en 73; cada caso corrido en `main` y con los PR abiertos encima (18 se
+  corrigen y 16 en parte); 314 fragmentos corridos desde los documentos finales;
+  ningún código ni ejemplo cambió · pendiente: Karma decide qué pasa a tareas;
+  #234 deja sin cobrar el rehervidor de `dist_eth_az`; tabla A.2 de Turton.
 - 2026-12-25 · A7 (candidatos, sin cargar el catálogo) · PR #243 (une #200 y
   #202) · `docs/A7_CANDIDATOS_VAPOR.md`: 22 fichas con los PDF bajados de nuevo,
   SHA-256 y cada cifra cotejada con su página; siete diferencias entre los dos
