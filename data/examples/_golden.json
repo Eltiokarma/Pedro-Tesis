@@ -586,7 +586,7 @@
   "hash_mass_flow": "44225796ee587b65",
   "hash_pressure_bar": "afbf7e423d8e6b4d",
   "hash_temperature": "64f19f5d2c038e8f",
-  "hash_vapor_fraction": "7d86838e0a4e7a06",
+  "hash_vapor_fraction": "92777319ffd78604",
   "mass_errors": 0,
   "max_energy_imbalance": 4166.64606,
   "max_mass_imbalance": 0.0,
@@ -596,7 +596,7 @@
   "sum_abs_mass_flow": 30201769.014998,
   "sum_abs_pressure_bar": 244.0,
   "sum_abs_temperature": 1246.438234,
-  "sum_abs_vapor_fraction": 0.59,
+  "sum_abs_vapor_fraction": 0.548,
   "sum_duty": 4621.696558
  },
  "glass": {
