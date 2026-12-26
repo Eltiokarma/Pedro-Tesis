@@ -2027,7 +2027,7 @@
    "mass_flow": 0.0,
    "mass_flow_locked": false,
    "name": "S-rich-hot-out",
-   "phase": "two_phase",
+   "phase": "liquid",
    "phase_locked": true,
    "pipe_K_local": 0.0,
    "pipe_diameter_m": 0.0,
@@ -2048,8 +2048,8 @@
    "target_purity_fraction": 0.0,
    "target_temperature": -999.0,
    "temperature": 88.0,
-   "temperature_locked": true,
-   "vapor_fraction": 0.042,
+   "temperature_locked": false,
+   "vapor_fraction": 0.0,
    "waypoints": []
   }
  },

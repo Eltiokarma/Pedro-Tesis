@@ -280,12 +280,12 @@
   "sum_duty": 0.231102
  },
  "chloralkali_hcl": {
-  "ISBL": 6692230.47,
+  "ISBL": 6692230.39,
   "energy_errors": 0,
   "hash_composition": "405d45e7262a17c1",
   "hash_mass_flow": "628524f5595112b4",
   "hash_pressure_bar": "3245737f9a989a3f",
-  "hash_temperature": "e4a9e14bd54cbfe3",
+  "hash_temperature": "afaf42cc6e74bebd",
   "hash_vapor_fraction": "602b7cb6d19cdb15",
   "mass_errors": 0,
   "max_energy_imbalance": 58.288138,
@@ -295,7 +295,7 @@
   "overall_status": "ok",
   "sum_abs_mass_flow": 72226.676397,
   "sum_abs_pressure_bar": 26.791,
-  "sum_abs_temperature": 1643.058992,
+  "sum_abs_temperature": 1642.34142,
   "sum_abs_vapor_fraction": 0.0,
   "sum_duty": -65.057072
  },
@@ -586,7 +586,7 @@
   "hash_mass_flow": "44225796ee587b65",
   "hash_pressure_bar": "afbf7e423d8e6b4d",
   "hash_temperature": "64f19f5d2c038e8f",
-  "hash_vapor_fraction": "7d86838e0a4e7a06",
+  "hash_vapor_fraction": "92777319ffd78604",
   "mass_errors": 0,
   "max_energy_imbalance": 4166.64606,
   "max_mass_imbalance": 0.0,
@@ -596,7 +596,7 @@
   "sum_abs_mass_flow": 30201769.014998,
   "sum_abs_pressure_bar": 244.0,
   "sum_abs_temperature": 1246.438234,
-  "sum_abs_vapor_fraction": 0.59,
+  "sum_abs_vapor_fraction": 0.548,
   "sum_duty": 4621.696558
  },
  "glass": {
@@ -665,8 +665,8 @@
   "hash_composition": "2d125358fb1038ab",
   "hash_mass_flow": "99065f0402d4f630",
   "hash_pressure_bar": "8052ea3e821cdfff",
-  "hash_temperature": "a2be26317740d60e",
-  "hash_vapor_fraction": "f599ed7090bfbf84",
+  "hash_temperature": "b66810bc07a610f7",
+  "hash_vapor_fraction": "394ce3b1c6cdfdcc",
   "mass_errors": 0,
   "max_energy_imbalance": 1571.138309,
   "max_mass_imbalance": 0.0,
@@ -675,8 +675,8 @@
   "overall_status": "ok",
   "sum_abs_mass_flow": 2294126.327403,
   "sum_abs_pressure_bar": 409.678,
-  "sum_abs_temperature": 4072.883517,
-  "sum_abs_vapor_fraction": 2.342,
+  "sum_abs_temperature": 4069.923977,
+  "sum_abs_vapor_fraction": 2.305,
   "sum_duty": 1202.386483
  },
  "hen": {
@@ -705,7 +705,7 @@
   "hash_composition": "5de72e239a3e6d56",
   "hash_mass_flow": "e29b06e16eecb8f8",
   "hash_pressure_bar": "cbf8fce63f982127",
-  "hash_temperature": "c8f45aea325a1d6f",
+  "hash_temperature": "c7c410630b3e3c32",
   "hash_vapor_fraction": "0a962f1f675871b5",
   "mass_errors": 0,
   "max_energy_imbalance": 476.283682,
@@ -715,7 +715,7 @@
   "overall_status": "warning",
   "sum_abs_mass_flow": 253478.200652,
   "sum_abs_pressure_bar": 156.604,
-  "sum_abs_temperature": 4226.718559,
+  "sum_abs_temperature": 4226.71852,
   "sum_abs_vapor_fraction": 6.547149,
   "sum_duty": -585.695957
  },
@@ -745,7 +745,7 @@
   "hash_composition": "601d7c304ce96c66",
   "hash_mass_flow": "38c761b7083f74f3",
   "hash_pressure_bar": "0522bc3ed96da737",
-  "hash_temperature": "67621d3ebd413d15",
+  "hash_temperature": "1b5f3c935ba65100",
   "hash_vapor_fraction": "1978eb3770dba615",
   "mass_errors": 0,
   "max_energy_imbalance": 6062.641872,
@@ -755,9 +755,9 @@
   "overall_status": "warning",
   "sum_abs_mass_flow": 16046330.83052,
   "sum_abs_pressure_bar": 1093.578,
-  "sum_abs_temperature": 2855.464968,
+  "sum_abs_temperature": 2849.988322,
   "sum_abs_vapor_fraction": 2.0,
-  "sum_duty": -3811.261048
+  "sum_duty": -3812.297051
  },
  "lazo_vapor_lacteo": {
   "ISBL": 3453350.5,

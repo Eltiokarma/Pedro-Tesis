@@ -25,6 +25,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from component_recovery import solve_component_recoveries as _recover_components
 from pseudocomponent_yields import solve_lumped_yields
 from cooling_tower import solve_cooling_towers
+from valve_energy import is_valve, valve_warnings
 
 
 def solve_component_recoveries(fs):
@@ -2129,6 +2130,9 @@ def auto_set_duties_from_thermo(fs, only_zero=False, respect_locks=True):
     assigned = {}
     for b in fs.blocks.values():
         if respect_locks and _is_duty_locked(b):
+            continue
+        if is_valve(b):
+            b.duty = 0.0  # isentálpica: una T fijada no se cierra con calor
             continue
         if getattr(b, "column_active", False):
             continue  # column solver owns reboiler/condenser duties
@@ -6725,6 +6729,7 @@ def solve(fs, max_iter=MAX_ITER):
         result.awareness_warnings = [
             f"[W-AWARE-ERR] auditoría de conciencia falló: "
             f"{type(e).__name__}: {e}"]
+    result.awareness_warnings.extend(valve_warnings(fs))
     result.awareness_warnings.extend(_property_gap_warnings(_td_gaps))
 
     result.success = (

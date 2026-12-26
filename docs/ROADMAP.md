@@ -719,6 +719,71 @@ que los propios documentos dejaron escritos:
   corregidos) y 73 dudas. No corrige nada; qué hallazgos pasan a tareas lo
   decide Karma. Ver `docs/auditoria_ejemplos_2026-12/README.md`.
 
+### Tareas que salen de la auditoría de los ejemplos (D5)
+
+Agrupan 140 hallazgos de `docs/auditoria_ejemplos_2026-12/`. Los identificadores,
+el efecto de cada una y los PR que conviene esperar están en
+`docs/D14_D34_TAREAS_EJEMPLOS.md`.
+
+- [ ] **D14** Datos mal escritos en los ejemplos: corregir el dato, uno por
+  uno: el área de E-103 de `industrial` (es un caudal de vapor), la soda al
+  32 % cobrada como seca, el aire a 1 USD/t, la electricidad de la celda de
+  `quimpac`, y otros cuatro (TAM-01 y 7 más).
+- [ ] **D15** Los consumibles declarados llegan al costo: sumar al costo las
+  filas de consumibles que hoy se declaran y nadie lee (PRE-03).
+- [ ] **D16** Electricidad de máquinas: no descontar dos veces la pérdida del
+  motor; acreditar lo que generan las turbinas; cobrar el agitador; declarar
+  la electricidad en kWh (COB-04 y 3 más).
+- [x] ✅ 2026-12-26 (PR #251) **D17** Las válvulas conservan la entalpía y no
+  se les cobra calor (CAL-03): 38 válvulas, aviso `[W-VALVULA]`. `gas_sweet`
+  queda VIABLE solo porque el vapor de T-102 no se cobra: D19 debe cobrar
+  17 473 kW, no 12 293. Detalle en `docs/D17_VALVULAS_ISENTALPICAS.md`.
+- [ ] **D18** Constante de equilibrio con ΔCp: K(T) con Cp(T), y aviso cuando
+  una conversión fijada supera el equilibrio. Arregla también `industrial`
+  R-101 (NC-19) (QUI-01 y 1 más).
+- [ ] **D19** Todo calor externo se cobra o se avisa: dejar de saltarse
+  recipientes, torres, divisores y flashes al calcular servicios. Donde falte
+  el equipo, avisar (CAL-01 y 8 más).
+- [ ] **D20** Aeroenfriadores y torres sin agua comprada: el aeroenfriador
+  paga electricidad de ventilador, no agua; no puede generar vapor. Falta una
+  fuente para esa electricidad (CAL-04 y 5 más).
+- [ ] **D21** Servicio elegido por la temperatura de salida: lo que deja #232:
+  medir otra vez con #232 dentro y cerrar los casos que queden (CAL-06 y 4
+  más).
+- [ ] **D22** Intercambiadores entre dos corrientes con área y costo:
+  dimensionar también cuando el calor neto del bloque es cero (PRE-08).
+- [ ] **D23** Dimensionador: equipo y criterio equivocados: divisores sin
+  volumen de tanque, columnas como columnas, torre por caudal de agua,
+  calderas por vapor producido, kettle dentro de su rango (TAM-05 y 6 más).
+- [ ] **D24** Material según temperatura y servicio: la sugerencia mira hoy
+  composición y presión; falta temperatura, grado sanitario y cloro seco
+  (TAM-21 y 4 más).
+- [ ] **D25** Fases que quedan mal después de #226: medir de nuevo gases
+  supercríticos y corrientes con la fase vacía (QUI-10 y 2 más).
+- [ ] **D26** Precios con fuente y fecha: un precio por producto, con fuente,
+  año y base (seca o solución) (PRE-01 y 9 más). *Requiere: Karma.*
+- [ ] **D27** Factor de integración 0,40: aplicarlo solo donde el ejemplo
+  declare que hay calor que integrar (COB-01 y 2 más). *Requiere: Karma.*
+- [ ] **D28** Tamaños fijados a mano: liberar el tamaño para que lo calcule el
+  motor, un grupo de ejemplos por PR (TAM-02 y 12 más). *Requiere: Karma,
+  D23.*
+- [ ] **D29** Separaciones que no respetan el equilibrio: un ejemplo por PR.
+  Primero `ammonia`, que condensa a 30 °C un amoníaco que no puede condensar
+  (QUI-02 y 10 más).
+- [ ] **D30** Reacciones y balances de química: corregir el dato con fuente, o
+  declarar la simplificación en las notas del ejemplo (QUI-23 y 9 más).
+- [ ] **D31** Alimentos: temperaturas y composición del producto: pan a 220 °C
+  con agua líquida, leche evaporada a 140 °C, papas con 60 % de aceite. Un
+  ejemplo por PR (ALI-04 y 12 más).
+- [ ] **D32** Evaporación en varios efectos de verdad: que el vapor de un
+  efecto caliente al siguiente y el destilado se condense. Sumarlo a la tarea
+  A8, que ya lo pide para `double_effect` (ALI-02 y 8 más).
+- [ ] **D33** Agua, energía y sólidos: tanques sin salida, torres sin
+  evaporación ni reposición, bombas sin ΔP, sólidos rotulados como líquido
+  (ALI-08 y 12 más).
+- [ ] **D34** Regenerar los documentos ANALISIS_GRUPO1 a 6: sacar las tablas
+  de un script, para que no se vuelvan a quedar viejas (PRE-09 y 5 más).
+
 ## 7. Visión (no es plan todavía)
 
 `docs/CONCEPTO_FICHA_SIMULABLE.md`: la ficha del fabricante como bloque
