@@ -304,3 +304,7 @@ resultado · qué quedó pendiente.
   ejemplos (D5) agrupados en 21 tareas; detalle en
   `docs/D14_D34_TAREAS_EJEMPLOS.md` · pendiente: Karma decide el año base de
   los precios (D26), el factor 0,40 (D27) y los tamaños fijados (D28).
+- 2026-12-26 · D14 Datos mal escritos en los ejemplos · PR #247 · ocho datos con
+  fuente en `docs/D14_DATOS_EJEMPLOS.md`; nueve pruebas que fallan en `main`;
+  gates en verde, se mueve el ISBL de `industrial` en `_golden.json` ·
+  pendiente: el VIABLE de `industrial` depende del metanol a 1 100 USD/t (D26).

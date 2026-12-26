@@ -725,10 +725,10 @@ Agrupan 140 hallazgos de `docs/auditoria_ejemplos_2026-12/`. Los identificadores
 el efecto de cada una y los PR que conviene esperar están en
 `docs/D14_D34_TAREAS_EJEMPLOS.md`.
 
-- [ ] **D14** Datos mal escritos en los ejemplos: corregir el dato, uno por
-  uno: el área de E-103 de `industrial` (es un caudal de vapor), la soda al
-  32 % cobrada como seca, el aire a 1 USD/t, la electricidad de la celda de
-  `quimpac`, y otros cuatro (TAM-01 y 7 más).
+- [x] ✅ 2026-12-26 (PR #247) **D14** Datos mal escritos en los ejemplos: ocho
+  hallazgos (TAM-01 y 7 más). E-103 de `industrial` pasa de 31 583 a 333 m²
+  y su ISBL, de 244,1 a 28,3 M USD. `industrial` queda VIABLE solo por el
+  precio del metanol (D26). Detalle en `docs/D14_DATOS_EJEMPLOS.md`.
 - [ ] **D15** Los consumibles declarados llegan al costo: sumar al costo las
   filas de consumibles que hoy se declaran y nadie lee (PRE-03).
 - [ ] **D16** Electricidad de máquinas: no descontar dos veces la pérdida del
