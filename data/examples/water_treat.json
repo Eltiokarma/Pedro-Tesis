@@ -483,7 +483,7 @@
    "units": "tm"
   },
   {
-   "flowrate": 80000.0,
+   "flowrate": 460.0,
    "name": "Energía eléctrica (bombas)",
    "price_usd_per_unit": 0.08,
    "stream": "Utilities",
