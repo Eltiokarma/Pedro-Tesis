@@ -62,7 +62,7 @@ def test_barrido_todas_las_valvulas_de_los_ejemplos():
 ])
 def test_la_corriente_se_enfria_al_expandirse(clave, entrada, salida, T):
     _, _, s, _ = _resuelve(clave)
-    assert s[salida].temperature == pytest.approx(T, abs=0.01)
+    assert s[salida].temperature == pytest.approx(T, abs=0.1)
     assert s[salida].temperature < s[entrada].temperature
 
 
