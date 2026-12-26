@@ -70,6 +70,9 @@ SEC_PER_YEAR = 8760.0 * 3600.0
 TM_TO_KG = 1000.0
 # Tolerancias para considerar el PFD convergido en un bloque.
 MASS_BALANCE_RTOL = 1e-9
+# Inventarios fijos: misma tolerancia relativa que exige la red (entrada − salida
+# frente a la suma de caudales del inventario).
+FIXED_BALANCE_RTOL = 1e-12
 TEMPERATURE_ATOL_K = 1e-6
 COMPOSITION_ATOL = 1e-6
 
@@ -193,6 +196,39 @@ def _option(options, key, assumptions, target, unit, detail):
     return float(DEFAULTS[key])
 
 
+def _positive_option(value, name, *, allow_zero=False):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) \
+            or value < 0 or (value == 0 and not allow_zero):
+        raise ValueError(f"options.{name}: número finito {'no negativo' if allow_zero else 'positivo'} requerido.")
+    return float(value)
+
+
+def _validate_options(options):
+    """Dominio de cada opción antes de usarla (no se recorta ni se trunca nada)."""
+    for key in ("exchanger_residence_s", "pass_through_residence_s", "minimum_holdup_kg", "density_kg_m3",
+                "ambient_temperature_K", "duration_residence_factor", "duration_s"):
+        if key in options:
+            _positive_option(options[key], key)
+    if "ua_ambient_W_K" in options:
+        _positive_option(options["ua_ambient_W_K"], "ua_ambient_W_K", allow_zero=True)
+    if "samples" in options and (isinstance(options["samples"], bool) or not isinstance(options["samples"], int)
+                                 or options["samples"] < 1):
+        raise ValueError("options.samples: entero positivo requerido.")
+    fractions = {key: options.get(key, DEFAULTS[key])
+                 for key in ("vessel_min_fraction", "vessel_fill_fraction", "vessel_max_fraction")}
+    for key, value in fractions.items():
+        _positive_option(value, key)
+    if not fractions["vessel_min_fraction"] < fractions["vessel_fill_fraction"] < fractions["vessel_max_fraction"] <= 1:
+        raise ValueError("options: se requiere 0 < vessel_min_fraction < vessel_fill_fraction < "
+                         f"vessel_max_fraction <= 1; recibido {fractions}.")
+    for key in ("holdup_kg", "volume_m3"):
+        if key in options:
+            if not isinstance(options[key], dict):
+                raise ValueError(f"options.{key}: objeto {{equipo: valor}} requerido.")
+            for name, value in options[key].items():
+                _positive_option(value, f"{key}.{name}")
+
+
 def compile_flowsheet_to_network(fs, *, options=None, case_id="pfd-network", title=None):
     """Traduce un ``Flowsheet`` ya resuelto a ``dynamic-network/v3``.
 
@@ -205,6 +241,7 @@ def compile_flowsheet_to_network(fs, *, options=None, case_id="pfd-network", tit
     unknown = set(options) - OPTION_KEYS
     if unknown:
         raise ValueError(f"options: claves desconocidas {sorted(unknown)}; admitidas {sorted(OPTION_KEYS)}.")
+    _validate_options(options)
     reasons, warnings, assumptions = [], [], []
     blocks = dict(fs.blocks)
     kinds = {}
@@ -294,6 +331,19 @@ def compile_flowsheet_to_network(fs, *, options=None, case_id="pfd-network", tit
                 stream_endpoint.setdefault(s.id, {})["target"] = uid
             for s in by_block_out[bid]:
                 stream_endpoint.setdefault(s.id, {})["source"] = uid
+    # Balance por inventario con la tolerancia que la red aplica a los fijos
+    # (dynamic_network._check_fixed_inventories): un intercambiador de dos lados
+    # cierra el bloque aunque cada lado no cierre, y un fijo no admite 1e-9.
+    for uid, unit in units.items():
+        if unit["kind"] == "vessel":
+            continue
+        m_in = math.fsum(_kg_s(s) for s in unit["ins"])
+        m_out = math.fsum(_kg_s(s) for s in unit["outs"])
+        if abs(m_in - m_out) > FIXED_BALANCE_RTOL * (m_in + m_out):
+            reasons.append(f"{uid}: inventario fijo con entrada {m_in:.12g} kg/s y salida {m_out:.12g} kg/s; "
+                           "resuelva el balance del lienzo (F5) antes de traducirlo.")
+    if reasons:
+        raise PFDTranslationError(reasons)
     sources = {}
     for s in streams:
         ends = stream_endpoint.setdefault(s.id, {})
@@ -467,6 +517,15 @@ def compile_flowsheet_to_network(fs, *, options=None, case_id="pfd-network", tit
                 "El lado frío solo recibe calor por la pared.")
     if reasons:
         raise PFDTranslationError(reasons)
+    # Con pérdidas al ambiente declaradas, la potencia de cada inventario las
+    # compensa para que la condición inicial siga siendo el estacionario del PFD.
+    if ua_ambient != 0:
+        for node in nodes:
+            loss = ua_ambient * (node["initial_temperature_K"] - ambient)
+            node["heat_power_W"] += loss
+            _record(assumptions, f"nodes.{node['id']}.ambient_loss_compensation_W", loss, "W", "from_pfd",
+                    f"Pérdida al ambiente UA · (T − T_amb) en el estacionario, sumada a heat_power_W "
+                    f"(total {node['heat_power_W']:.6g} W) para conservar las temperaturas del PFD.")
 
     edges, edge_of, edge_ids = [], {}, set()
     for s in streams:

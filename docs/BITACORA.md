@@ -203,4 +203,54 @@ resultado · qué quedó pendiente.
   1,4e-14, conservación ≤ 9e-16); v1 de la red y del recipiente sin cambios;
   C5 cerrado · pendiente: lazo de vapor (A9), flujo crítico del vapor, flash
   en las líneas, cotejo de Åström y Bell, «swell», región 3.
+- 2026-12-24 · Cobro de vapor de calderas · PR #194 · rama `claude/zealous-johnson-qqt4r9-cobro-vapor` · a las calderas ya no se les cobra el vapor que generan (boiler_ft paga fuel gas: CUT 1,01 → 0,54 M USD/año; rankine, industrial F-301 y nuclear GV-101 sin cobro de vapor, su calor ya va en opex_extras); goldens sin cambio · pendiente (Karma): hornos de proceso cobrados con vapor, torre de `cooling`, HI sobre combustible.
+- 2026-12-24 · Masa molar y densidad de sólidos (§8, propuesta) · PR #195 · rama `claude/zealous-johnson-qqt4r9-masa-molar` · M por una sola cadena (thermo_db → components.py → aviso [W-PROP], nunca M = 1) y ρ de sólidos desde `data/condensed_density.json` con fuente, o con aviso si no hay dato; `leche_gloria` pasa de ok a warning (S-mid a +0,10 K de la saturación), cyclone ISBL −0,011 %, sum_duty de 8 ejemplos; sin dato de ρ queda el supuesto 800 kg/m³, ahora con aviso (crudo de talara) · pendiente para Karma: ρ del crudo de talara, eximición de saturación (másica) frente a inferencia (molar), M media aritmética con fracciones másicas, verificar las páginas de las fuentes (`docs/MASA_MOLAR_SOLIDOS.md`).
+- 2026-12-25 · D3.2 Fase imposible: corrección de ejemplos y detector en `warning` · PR #197 · rama `claude/zealous-johnson-qqt4r9-d3-2-ejemplos` · con aprobación de Karma: presión (`feed_effluent` P-101 a 21 bar, `hen` a 41 bar), fase o presión de columna (`hda` S-2 líquido y T-101 a 1 atm; `hda_full` S-9 vapor y tope de T-102 a 1 atm) y bifásicas con reparto que satura el vapor según IF97 (`reformer_whb`, `talara`, `quimpac`, `hno3` A11); `phase_saturation` pasa a `warning` sin tocar el margen del 5 %; 9 goldens movidos y 5 solo de estado; barrido 66/66 con 13 `warning` · pendiente: separadores con gas sobresaturado y vapor bajo saturación (D3.6: `haber_rec`, `industrial`, `hno3` A9b, `smr_eq`, `boiler_ft`) y T calculadas por el solver (D3.7: `sidedraw`, `nested_recycle`, `double_effect`).
+- 2026-12-25 · A4 Evaporadores en el lazo lácteo · PR #196 · rama `claude/zealous-johnson-qqt4r9-a4-evaporador` · `Evaporator — vertical` suma `steam_in`/`cond_out`; con ellos su vapor sale por entalpía (IF97 para el vapor) como en los intercambiadores, sin ellos queda igual; EV-101 y EV-102 entran a `lazo_vapor_lacteo` con trampa y mirilla, el ramal pasivo SP-105 toma la suma de sus demandas; caldera 812,3 kg/h = 7 116 t/año frente a las 15 000 declaradas (antes 1 168), makeup 223,98 kg/h; solo se movió ese golden; suite 2477 passed, 3 skipped, salida 0; gates 66/66 · pendiente: doble efecto, conciliar las 15 000 t/año, makeup automático (otro PR).
+- 2026-12-25 · A4.1 Makeup y alimentación automáticos · PR #198 · rama `claude/zealous-johnson-qqt4r9-a4-makeup-auto` · la alimentación de la caldera sale de la demanda de vapor aguas abajo (`steam_station.steam_demand`) y el makeup del balance del desaireador (control de nivel, `deaerator.solve_auto_makeup`); los caudales fijados por el usuario se respetan; `lazo_vapor_lacteo` ya no declara S-211 ni S-217 y da lo mismo (< 3e-7 kg/h); E-102 × 1,5 sigue `ok` (makeup 36,320, alimentación 143,988 kg/h, agua cerrada a 1e-10) sin re-correr el script; inspector con tarjeta «Makeup»; solo se movió el golden del lazo (duty de bombas < 3e-4 kW); suite 2478 passed, 3 skipped, salida 0; gates 66/66 · pendiente: duty de bombas fijado antes del lazo térmico (P-101 0,080 contra 0,068 kW), caudal de humos declarado.
+- 2026-12-25 · A5.1 Indicadores y comparador de ahorro de vapor · PR #218 · rama `claude/zealous-johnson-qqt4r9-a5-ahorro` · `steam_savings.py` + `tools/a5_ahorro_vapor.py`: η de caldera, retorno, makeup, flash y costo del vapor (lácteo en `main` con evaporadores: 94,23 %, 75,2 %, 6,83 kg/h recuperados, 15,35 USD/t); seis medidas aplicadas a copias del flowsheet y re-resueltas con el lazo cerrado (flash 0,96 %, retorno 95 % 2,2 %, trampa 1/16 in 0,99 %, economizador 4,2 %, purga 1,4 %, aislamiento por correlación 3,3 % del combustible); `propagate_demand_upstream` cruza un intercambiador; goldens sin cambio; 38 pruebas, también sobre el lazo sin evaporadores · pendiente: panel A5.2, fuentes DOE con página, retorno al 100 % (divisor con salida en cero a 25 °C).
+- 2026-12-25 · C7a (revisión independiente del transitorio, parte 1) · PR #210 ·
+  rama `claude/zen-pasteur-83xy9y-c7a` · 11 módulos leídos (redes v1/v2/v3,
+  intercambiador y sus referencias, piloto en red, adaptador del lienzo, tanque,
+  lazo térmico, hidráulica): 4 hallazgos reproducidos y arreglados, cada uno con
+  su test (`docs/REVISION_TRANSITORIO_C7.md`). H1: con UA al ambiente el
+  adaptador del lienzo no arrancaba en el estacionario (0,0151 K/s); H2:
+  opciones sin validar; H3: balance por bloque y no por inventario; H4:
+  `tracking_time_s` ignorado sin declarar en v3. Los núcleos de red,
+  intercambiador, tanque e hidráulica, sin hallazgos; 4 puntos no confirmados ·
+  gates y goldens sin cambios · pendiente: C7b.
+- 2026-12-25 · C1b (diálogo Qt de calibración con v3) · PR #209 · rama
+  `claude/zen-pasteur-83xy9y-c1b` · el piloto ya no bloquea «Calibrar con
+  ensayos…» con el circuito cerrado y el diálogo carga, ajusta y exporta
+  estudios `dynamic-tank/v3` (demostración v3, alcance del circuito, etiquetas
+  en español, 7 rechazos propios de v3 explicados con el detalle original);
+  ajuste real de la demostración en el hilo del diálogo: 40,12 W/K y 0,9015
+  (verdad sintética 40 W/K y 0,90); `gate_dynamic_calibration.py` idéntico;
+  capturas `docs/capturas/C1b_*` · pendiente: nada propio de C1b; los datos
+  siguen siendo sintéticos (caso límite analítico, sin validación experimental).
+- 2026-12-25 · C6b (comparación contra OpenModelica ampliada) · PR #211 ·
+  presiones nodales v1 (dos tanques; planta con bomba, válvulas, gas cerrado
+  y eventos), reactor (Seborg, lote adiabático, ciclo límite), gravedad
+  (cuádruple tanque, mezcla) y recipiente bifásico con IF97 de la MSL 4.1.0
+  (instalada desde la caché apt `omlibrary`); nueve casos pasan con IDA y
+  DASSL; cinco criterios revisados con el original en `met: false`; hallazgo:
+  `h_g` de la MSL no reproduce la tabla 15 de IF97 en la octava cifra (cotejo
+  pendiente). Evidencia `outputs/comparacion_openmodelica_c6b.json`.
+- 2026-12-25 · C7b (revisión del código transitorio, parte 2) · PR #213 · rama
+  `claude/zen-pasteur-83xy9y-c7b` · Cuatro hallazgos reproducidos con prueba que
+  falla en la base y arreglados: bomba parada contada como ley de carga (caso
+  aceptado que perdía 1e-3 m³/s), isla sin referencia con tuberías en q = 0
+  (auditoría de energía 2,4e-2 → 5e-16), signo de `energy_flow_W` bajo
+  273,15 K y entradas de `steady_states` del reactor sin validar. Gates de
+  presiones, red bifásica y reactor sin cambios numéricos · pendiente: dos
+  puntos no confirmados (`docs/REVISION_TRANSITORIO_C7.md`).
+- 2026-12-25 · C4b (red de reacciones y camisa dinámica) · PR #214 ·
+  `dynamic-reactor/v2` (`dynamic_reactor_v2.py`): N especies con fórmula, R
+  reacciones con ν, órdenes, Arrhenius y ΔH propios, camisa prescrita o con
+  inventario; v1 y su gate sin cambios; gate 8/8, salida 0 (v1 a 2,9e-10 K;
+  camisa despreciable → v1 con UA_eff con cocientes 2,00 y Richardson
+  5,9e-6 K; elementos ≤ 9e-15; Bateman 4e-10; Van de Vusse de Klatt y Engell
+  a 0,009 K del nominal publicado; expm 4,00; BDF/Radau 1,1e-7 K); un
+  criterio revisado con `met: false` · pendiente: cotejar Klatt y Engell,
+  CLI/lienzo para v2, gas, equilibrio químico.
 - 2026-12-25 · D11 OPEX doble (auditoría 3, hallazgo 5) · PR #234 · rama `claude/zealous-johnson-qqt4r9-opex-doble` · un extra de servicios se omite solo si declara `"utility"` y `"consumidor"` y el solver cobra ese servicio a ese bloque (aviso `opex_overlap`, warning); si no, o por nombre, se cobra con `info`; `"complementa_duties"` marca lo no dibujado; 7 ejemplos dejan de declarar el extra repetido, comprobado bloque por bloque (CUT de `ethylene_crk` 53 145 → 9 945, `urea` 67 670 → 29 270, `dist_eth_az` 78 850 → 74 850 USD/año; también `ethane_pfr`, `glass`, `nuclear`, `hno3`); corregido en el mismo PR: el vapor del rehervidor de T-101 de `dist_eth_az` se había quitado y el solver no cobra la torre, así que volvió con `complementa_duties` y una prueba; ningún estado ni golden cambia; tabla en `docs/D11_OPEX_DOBLE.md` · pendiente para Karma (D11.1, §8): `talara`, `leche_gloria`, `desal`, `cement`, las 5 000 t/año del rehervidor de `dist_eth_az` frente a ~842 t/año del duty; `rankine` espera a #194; anotados sin arreglar: enfriadores de aire que cobran agua y un «kettle reboiler» con duty negativo en `dist_eth_az`.

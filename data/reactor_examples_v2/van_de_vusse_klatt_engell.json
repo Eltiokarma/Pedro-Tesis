@@ -1,0 +1,140 @@
+{
+  "schema_version": "dynamic-reactor/v2",
+  "case_id": "van-de-vusse-klatt-engell",
+  "title": "CSTR de Van de Vusse con camisa (Klatt y Engell, adaptación SI)",
+  "provenance": {
+    "classification": "documented_adaptation",
+    "source": "Klatt, K.-U. y Engell, S. (1998), Gain-scheduling trajectory control of a continuous stirred tank reactor, Computers & Chemical Engineering 22(4-5), 491-502; mismo modelo y parámetros en Chen, Kremling y Allgöwer (1995), Nonlinear predictive control of a benchmark CSTR, Proc. 3rd European Control Conference. Esquema de Van de Vusse: ciclopentadieno (A) → ciclopentenol (B) → ciclopentanodiol (C); 2A → diciclopentadieno (D).",
+    "notes": "Adaptación documentada; parámetros y punto nominal transcritos de memoria, cotejo con la fuente primaria pendiente. Conversión a SI: k10=k20=1,287e12 1/h=3,575e8 1/s; k30=9,043e9 L/(mol h)=2,5119e3 m3/(mol s); E/R=9758,3, 9758,3 y 8560 K; dH_AB=+4,2, dH_BC=-11,0 y dH_AD=-41,85 kJ/mol (por mol de avance con la tasa k3 c_A^2, A→½D); rho=0,9342 kg/L; Cp=3,01 kJ/(kg K); kw·A_R=4032 kJ/(h m2 K)·0,215 m2=240,8 W/K; V_R=10 L; m_K=5 kg; C_PK=2,0 kJ/(kg K); c_A0=5,10 mol/L; theta_0=104,9 °C=378,05 K. Nominal publicado con F/V_R=14,19 1/h y Q_K=-1113,5 kJ/h: c_A=2,14 mol/L, c_B=1,09 mol/L, theta=114,2 °C, theta_K=112,9 °C. Diferencias con la fuente: se agregan C, D y el agua (W, en exceso, orden 0, concentración de alimentación propia de 40000 mol/m3) para cerrar los balances de elementos; la camisa no tiene caudal (Q_K directo); límites de parada, duración, tolerancias y escenarios propios. Datos sintéticos."
+  },
+  "reactor": {
+    "volume_m3": 0.01,
+    "density_kg_m3": 934.2,
+    "cp_J_kg_K": 3010.0,
+    "ua_W_K": 240.79999999999998
+  },
+  "species": [
+    {
+      "id": "A",
+      "elements": {
+        "C": 5,
+        "H": 6
+      }
+    },
+    {
+      "id": "B",
+      "elements": {
+        "C": 5,
+        "H": 8,
+        "O": 1
+      }
+    },
+    {
+      "id": "C",
+      "elements": {
+        "C": 5,
+        "H": 10,
+        "O": 2
+      }
+    },
+    {
+      "id": "D",
+      "elements": {
+        "C": 10,
+        "H": 12
+      }
+    },
+    {
+      "id": "W",
+      "elements": {
+        "H": 2,
+        "O": 1
+      }
+    }
+  ],
+  "reactions": [
+    {
+      "id": "AB",
+      "stoichiometry": {
+        "A": -1.0,
+        "W": -1.0,
+        "B": 1.0
+      },
+      "orders": {
+        "A": 1.0
+      },
+      "pre_exponential_factor_SI": 357500000.0,
+      "activation_temperature_K": 9758.3,
+      "heat_of_reaction_J_mol": 4200.0
+    },
+    {
+      "id": "BC",
+      "stoichiometry": {
+        "B": -1.0,
+        "W": -1.0,
+        "C": 1.0
+      },
+      "orders": {
+        "B": 1.0
+      },
+      "pre_exponential_factor_SI": 357500000.0,
+      "activation_temperature_K": 9758.3,
+      "heat_of_reaction_J_mol": -11000.0
+    },
+    {
+      "id": "AD",
+      "stoichiometry": {
+        "A": -1.0,
+        "D": 0.5
+      },
+      "orders": {
+        "A": 2.0
+      },
+      "pre_exponential_factor_SI": 2511.9444444444443,
+      "activation_temperature_K": 8560.0,
+      "heat_of_reaction_J_mol": -41850.0
+    }
+  ],
+  "jacket": {
+    "mode": "dynamic",
+    "mass_kg": 5.0,
+    "cp_J_kg_K": 2000.0
+  },
+  "initial": {
+    "concentrations_mol_m3": {
+      "A": 2140.0,
+      "B": 1090.0,
+      "C": 0.0,
+      "D": 0.0,
+      "W": 40000.0
+    },
+    "temperature_K": 387.34999999999997,
+    "jacket_temperature_K": 386.04999999999995
+  },
+  "inputs": {
+    "flow_m3_s": 3.9416666666666665e-05,
+    "feed_concentrations_mol_m3": {
+      "A": 5100.0,
+      "B": 0.0,
+      "C": 0.0,
+      "D": 0.0,
+      "W": 40000.0
+    },
+    "feed_temperature_K": 378.04999999999995,
+    "external_heat_W": 0.0,
+    "coolant_flow_kg_s": 0.0,
+    "coolant_inlet_temperature_K": 386.04999999999995,
+    "coolant_heat_W": -309.30555555555554
+  },
+  "simulation": {
+    "duration_s": 3600.0,
+    "output_interval_s": 5.0,
+    "max_step_s": 5.0,
+    "rtol": 1e-10,
+    "atol": 1e-10,
+    "method": "BDF",
+    "min_temperature_K": 250.0,
+    "max_temperature_K": 500.0
+  },
+  "events": []
+}

@@ -245,7 +245,9 @@ el calor de los recipientes; las transferencias entre recipientes se cuentan
 una sola vez.
 
 **Diagnóstico de especificación** (`specification_report`). Además de las
-islas sub/sobredeterminadas de v1 (ahora con caudales másicos impuestos), cada
+islas sub/sobredeterminadas de v1 (ahora con caudales másicos impuestos; una
+bomba parada no une sus nodos y una isla sin referencia lleva el caudal que
+imponen sus balances, revisión C7b), cada
 *zona* (nodos unidos por cualquier elemento) lleva una sola fase declarada. Se
 rechazan:
 
