@@ -219,6 +219,11 @@ resultado · qué quedó pendiente.
   `tracking_time_s` ignorado sin declarar en v3. Los núcleos de red,
   intercambiador, tanque e hidráulica, sin hallazgos; 4 puntos no confirmados ·
   gates y goldens sin cambios · pendiente: C7b.
+- 2026-12-25 · A7 (candidatos, sin cargar el catálogo) · PR #243 (une #200 y
+  #202) · `docs/A7_CANDIDATOS_VAPOR.md`: 22 fichas con los PDF bajados de nuevo,
+  SHA-256 y cada cifra cotejada con su página; siete diferencias entre los dos
+  PR resueltas; GEA queda en reserva (su sitio responde 403) · pendiente: las
+  ocho decisiones de §7 y un PDF de economizador de condensación.
 - 2026-12-25 · D1.3 Caso publicado de entalpía residual · PR #235 (une #201 y
   #203) · `eos.py` reproduce el oxígeno con PR de Sandler y Furst, Table 6.4-4,
   y el n-butano de Smith-Van Ness-Abbott, Table 13.7, por fuente secundaria
