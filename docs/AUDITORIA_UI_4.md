@@ -32,8 +32,8 @@ sistema (U4-13, U4-14 y U4-36).
 ### Arreglos con PR abierto
 
 Las siete críticas ya tienen un PR abierto cada una. Se midieron el 2026-12-25 corriendo
-el fragmento del hallazgo con cada PR encima de `main` (`cf2b905`). Ninguno está
-mergeado y no se midieron todos juntos.
+el fragmento del hallazgo con cada PR encima de `main` (`cf2b905`). Ese día
+ninguno estaba mergeado; #236 entró a `main` después. No se midieron todos juntos.
 
 | Hallazgo | PR | Resultado del fragmento |
 |---|---|---|

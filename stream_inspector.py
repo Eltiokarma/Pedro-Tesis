@@ -1944,9 +1944,8 @@ class StreamInspectorPanel(QWidget):
 
     @staticmethod
     def _parse_num(s_):
-        if not s_:
-            return ""
-        return s_.replace(" ", "").replace(" ", "").replace(",", "")
+        """Coma o punto decimal, con o sin miles; `float()` decide."""
+        return funits.normalizar_numero(s_)
 
     def _on_prefs_changed(self):
         """Reload tras un cambio de tema/densidad/acento — preferencia
