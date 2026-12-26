@@ -29,7 +29,8 @@ publicada.
 | `dynamic_phase_network.py` | Red v2 (C5c): `validate_phase_network`, `specification_report`, `solve_network`, `network_state`, `simulate_phase_network(config, *, cancel=None)` |
 | `dynamic_phase_network_examples.py` | Casos de la red v2 y referencias independientes |
 | `gate_dynamic_phase_network.py` | Gate de la red v2; evidencia en `outputs/dynamic_phase_network_gate.json` |
-| `data/phase_network_examples/` | `vent_pipe`, `vent_valve`, `astrom_bell_drum`, `pumped_drum`, `flash_tank`, `pump_fill` |
+| `data/phase_network_examples/` | `vent_pipe`, `vent_valve`, `astrom_bell_drum`, `pumped_drum`, `flash_tank`, `pump_fill`, `choked_vent` (C5d) |
+| `gate_dynamic_phase_network_compressible.py` | Gate del vapor compresible por válvulas (C5d); evidencia en `outputs/dynamic_phase_network_compressible_gate.json` |
 
 ## Modelo
 
@@ -225,10 +226,11 @@ del nodo donante (aguas arriba):
 
 con w el caudal másico. Las fuentes de caudal imponen w. La energía que lleva
 cada elemento es w por la entalpía del donante. El vapor por una válvula o una
-tubería usa la misma ley incompresible con la densidad aguas arriba: no hay
-factor de expansión ni flujo crítico. La auditoría informa la caída relativa
-máxima Δp/p del vapor y deja una nota si supera 0,1 (umbral propio,
-indicativo).
+tubería usa por omisión la misma ley incompresible con la densidad aguas
+arriba: no hay factor de expansión ni flujo crítico. La auditoría informa la
+caída relativa máxima Δp/p del vapor y deja una nota si supera 0,1 (umbral
+propio, indicativo). Desde C5d una válvula puede declararse compresible
+(sección [Vapor compresible por válvulas](#vapor-compresible-por-válvulas-c5d)).
 
 **DAE.** Sigue siendo semiexplícita de índice 1. Dados los (M, U) de todos los
 recipientes, sus puertos son referencias de presión, y las algebraicas
@@ -245,7 +247,9 @@ el calor de los recipientes; las transferencias entre recipientes se cuentan
 una sola vez.
 
 **Diagnóstico de especificación** (`specification_report`). Además de las
-islas sub/sobredeterminadas de v1 (ahora con caudales másicos impuestos), cada
+islas sub/sobredeterminadas de v1 (ahora con caudales másicos impuestos; una
+bomba parada no une sus nodos y una isla sin referencia lleva el caudal que
+imponen sus balances, revisión C7b), cada
 *zona* (nodos unidos por cualquier elemento) lleva una sola fase declarada. Se
 rechazan:
 
@@ -300,7 +304,9 @@ publicada ni comparación con otro simulador.
 
 **Límites de la red v2.**
 
-- Sin factor de expansión ni flujo crítico para el vapor; sin compresor.
+- Factor de expansión y flujo crítico solo en válvulas con
+  `compressible: true` (C5d); las tuberías de vapor siguen incompresibles; sin
+  compresor.
 - Sin condensadores, atemperadores ni inyectores entre zonas; sin flash en las
   líneas.
 - Sin inercia del fluido, sin trabajo de bomba en la energía, adiabática
@@ -308,3 +314,91 @@ publicada ni comparación con otro simulador.
 - Sin tanques de líquido de ρ constante de v1 (se usan fronteras o
   recipientes bifásicos); sin trazador; sin CLI ni diálogo Qt.
 - Una corrida completada verifica el problema declarado, no una instalación.
+
+## Vapor compresible por válvulas (C5d)
+
+En la red v2 una válvula puede declararse `"compressible": true` con su
+`"xT"` (factor de razón de caída de presión del elemento, en (0, 1]) y,
+opcionalmente, `"specific_heat_ratio"` (γ declarada). Sin esos campos, o con
+`"compressible": false`, la válvula usa la ley incompresible de v1 y la
+corrida es idéntica a la de C5c (mismas series, auditoría y supuestos; el gate
+de C5c da el mismo JSON byte a byte). La validación rechaza `xT` o γ sin
+`compressible`, `xT` fuera de (0, 1], γ ≤ 1, `compressible` no booleano, el
+campo en tuberías y una válvula compresible en una zona de líquido.
+
+**Ley.** Ecuaciones de flujo compresible de IEC 60534-2-1 / ISA-75.01
+(transcritas sin la norma a la vista: cotejo pendiente), con F_P = 1 (válvula
+del tamaño de la línea, sin reductores) y x_T constante con la apertura:
+
+\[ x = \frac{\Delta p}{p_1},\quad F_\gamma = \frac{\gamma}{1{,}4},\quad
+   x_{ef} = \min(x,\ F_\gamma x_T),\quad Y = 1 - \frac{x_{ef}}{3 F_\gamma x_T} \]
+
+\[ W = \frac{K_v\,a}{3600}\, Y \sqrt{\frac{1000\,\rho_1\, x_{ef}\, p_1}{10^5}} \]
+
+con W en kg/s, p₁ la presión del nodo aguas arriba (Pa), ρ₁ su densidad
+(el donante) y a la apertura. Es W = N₆ K_v Y √(x p₁ ρ₁) con
+N₆ = √1000 ≈ 31,6 para kg/h, bar y kg/m³: la constante de la definición de
+K_v que ya usa la ley de líquido, así que con x → 0 (Y → 1) la ley es
+exactamente la incompresible. Δp incluye la columna ρ₁ g (z_a − z_b), como en
+v1. En el régimen crítico (x ≥ F_γ x_T) Y = 2/3 y W no depende de p₂.
+
+En el Newton algebraico la válvula conserva el residuo de v1 en pascales,
+ρ g K q|q|/a² = S, con el «empuje equivalente»
+S = sign(Δp) p₁ Φ(|Δp|/p₁) y Φ = Y² x_ef. Φ es de clase C1 en el punto
+crítico (dΦ/dx = (1 − x/(3x_c))(1 − x/x_c) se anula en x_c), así que la
+jacobiana es continua; su fila toma −∂S/∂p en lugar de −1, +1. Con ambos
+extremos fijos el caudal es explícito.
+
+**γ del vapor.** Por omisión, cp/cv de IF97 del vapor donante (región 2 de
+`steam_tables.py`, solo lectura, también metaestable sobre la saturación)
+por la identidad w² = γ (∂p/∂ρ)_T: γ = w² κ_T / v, con κ_T por diferencia
+centrada de cinco puntos en p. La temperatura del donante es la del
+recipiente o la frontera; en una unión sale de (p, h) por `properties_ph`
+refinada con Newton en T (vapor saturado si cae en la campana). γ entra en el
+punto fijo de densidades aguas arriba (tolerancia 1e-10). Cada muestra
+informa x, x_c = F_γ x_T, Y, si es crítica, γ y su origen, y el exponente
+isentrópico w²/(p v) del donante como dato. **Ojo:** junto a la saturación a
+presión alta cp/cv del vapor real crece mucho (1,41 a 1 MPa, 1,80 a 6 MPa,
+3,62 a 15 MPa) mientras el exponente isentrópico queda en 1,23–1,32. La norma
+pide la razón de calores específicos (transcrito; cotejo pendiente) y es la
+que se usa; para vapor húmedo o de alta presión, o para seguir un manual que
+use otro valor, declara `specific_heat_ratio`.
+
+### Referencias y resultados (C5d)
+
+`python gate_dynamic_phase_network_compressible.py --out outputs/dynamic_phase_network_compressible_gate.json --overwrite` (salida 0, 9/9).
+
+| Comprobación | Referencia independiente | Tolerancia | Medido |
+|---|---|---|---|
+| Ejemplo de flujo compresible no crítico de IEC 60534-2-1 (CO₂, válvula rotativa) | datos y resultados **transcritos de memoria; cotejo pendiente**: p₁ 680 kPa, p₂ 310 kPa, 433 K, M 44,01, Z 0,988, γ 1,30, x_T 0,60, 3800 m³/h normales → F_γ 0,929, x 0,544, Y 0,674, K_v 62,7 | 5e-4 en F_γ, x, Y; 1e-3 en K_v | F_γ 0,9286; x 0,5441; Y 0,6745; K_v 62,700 (2,9e-6) |
+| Límites de la ley | W/W_Kv = Y exacto y → 1 con pendiente 1/(3 x_c); ecuación de IEC escrita aparte; crítico igual para cinco p₂; continuidad C1 en x_c; flujo inverso antisimétrico | 1e-13; pendiente 1e-6 | Y 1,1e-16; IEC 2,2e-16; x = 1e-9 → 1 − 5,0e-10; diferencia crítica 0; salto de Φ 2,2e-13 |
+| γ de IF97 | cp/(cp − T v α²/κ_T) con α_v y κ_T por diferencias (otra identidad), 24 estados de 0,01 a 15 MPa; gas ideal cp/(cp − R) a 100 Pa | 1e-8; 1e-5 | 6,0e-9; 3,4e-6 |
+| Venteo de un domo por válvula crítica y luego subcrítica (1 MPa → 0,25 MPa, cabezal 150 kPa) | dU = h_g dM integrado en T y tiempo por cuadratura con W de IEC escrita aparte y γ por cp/cv | < 1e-7 | p 2,2e-9; V_l 1,6e-10 m³; W 7,0e-10; parada 547,63 s, 2,5e-9; 24/24 muestras críticas como la referencia |
+| Crítico independiente de p₂ | dos cabezales (100 y 150 kPa) hasta 0,55 MPa | 1e-12 | 0 (idéntico) |
+| x → 0 en la red | domo a 6 MPa, cabezal a p₀(1 − x), x = 1e-1…1e-4 | W/W_Kv − Y < 1e-12 | 5,4e-15; 1 − W/W_Kv = 3,7e-5 en x = 1e-4 |
+| Dos válvulas compresibles en serie con una unión | leyes recalculadas desde la salida; γ del donante de unión contra cp/cv en (p, h); balance de unión; libro mayor | leyes 1e-10; γ 1e-7 | 5,4e-16; 2,0e-10; balance 0 |
+| BDF/Radau y refinamiento del venteo crítico | la misma cuadratura | cada método < 1e-4; refinado ≤ BDF/5 | BDF 1,5e-7; Radau 7,1e-9; refinado 2,2e-9 |
+| Comportamiento por omisión y rechazos | `compressible: false` igual a sin el campo; 9 especificaciones inválidas | idéntico; rechazo | idéntico; 9/9 |
+
+La conservación de masa y energía cierra a ≤ 7,8e-16 relativo en todas las
+corridas.
+
+**Lectura.** En el venteo, el domo a 1 MPa sale crítico (γ = 1,406,
+x_c = 0,703, Y = 2/3, 0,352 kg/s); a 0,48 MPa pasa a subcrítico y Y sube
+hasta 0,80 en la parada. Como en C5c, la trayectoria de estado dU = h_g dM no
+depende de la ley: la válvula solo cambia el reloj, y la referencia lo calcula
+aparte. De 94,0 kg venteados, 90,5 kg vienen de líquido evaporado por flash.
+En las dos válvulas en serie, la de aguas abajo queda crítica casi todo el
+tiempo y fija el caudal; la unión baja de 0,547 a 0,229 MPa.
+
+**Clasificación.** El ejemplo de IEC es una **adaptación documentada;
+transcrito, cotejo pendiente**: los datos y los resultados se escribieron de
+memoria y la coincidencia de K_v (62,700 frente a 62,7) no sustituye el
+cotejo con la norma. Los demás casos son `analytical_limit` (casos propios).
+Ninguno es reproducción publicada ni comparación con otro simulador.
+
+**Límites de C5d.** F_P = 1 (sin reductores ni F_LP); x_T constante con la
+apertura; sin número de Reynolds (F_R = 1) ni ruido; sin flujo crítico en
+tuberías (Fanno) ni flash en las líneas; la densidad de una unión de vapor es
+la mezcla ideal de lo que entra, sin corrección por su presión. Prerrequisito
+de A9 (lazo de vapor, Frente A), que no se aborda aquí.

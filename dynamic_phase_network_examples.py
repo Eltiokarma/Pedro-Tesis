@@ -70,6 +70,13 @@ def _pump(identifier, source, target, shutoff, coefficient, speed=1.0, max_flow=
             "curve_coefficient_s2_m5": coefficient, "speed_fraction": speed, "max_flow_m3_s": max_flow}
 
 
+def _compressible_valve(identifier, source, target, kv, xT, opening=1.0, gamma=None):
+    valve = {**_valve(identifier, source, target, kv, opening), "compressible": True, "xT": xT}
+    if gamma is not None:
+        valve["specific_heat_ratio"] = gamma
+    return valve
+
+
 def _flow(identifier, source, target, mass_flow):
     return {"id": identifier, "kind": "flow_source", "source": source, "target": target, "mass_flow_kg_s": mass_flow}
 
@@ -236,11 +243,53 @@ def pump_fill_case():
                  [drum], boundaries, elements, _simulation(400.0, 5.0, 5.0, atol_kg=1e-8, atol_J=1e-2))
 
 
+CHOKED = {"volume_m3": 2.0, "area_m2": 1.0, "pressure_Pa": 1.0e6, "liquid_volume_m3": 1.0, "header_Pa": 1.5e5,
+          "header_K": 450.0, "kv_m3_h": 10.0, "xT": 0.70, "duration_s": 600.0, "min_pressure_Pa": 2.5e5}
+
+
+def choked_vent_case(header_Pa=None, min_pressure_Pa=None, gamma=None):
+    """Dome vented through a compressible valve (IEC 60534-2-1) to a steam header: choked, then subcritical."""
+    p = CHOKED
+    header = p["header_Pa"] if header_Pa is None else header_Pa
+    floor = p["min_pressure_Pa"] if min_pressure_Pa is None else min_pressure_Pa
+    height = p["volume_m3"] / p["area_m2"]
+    drum = _vessel("drum", {"regime": "two_phase", "pressure_Pa": p["pressure_Pa"],
+                            "liquid_volume_m3": p["liquid_volume_m3"]},
+                   volume=p["volume_m3"], area=p["area_m2"], pressure=(floor, 3e7), liquid=(0.05, 1.95))
+    boundary = _boundary("header", "vapor", header, p["header_K"], elevation=height)
+    valve = _compressible_valve("vent", "drum.top", "header", p["kv_m3_h"], p["xT"], gamma=gamma)
+    source = "IEC 60534-2-1 / ISA-75.01 (flujo compresible; ecuaciones transcritas, cotejo pendiente); " + OWN
+    return _case("network_choked_vent", "Domo venteado por una válvula compresible con flujo crítico", ANALYTICAL,
+                 source,
+                 "Adiabático y sin metal; válvula compresible x_T = 0,70 con gamma = cp/cv de IF97 del vapor "
+                 "saturado: crítica mientras x = (p - p_h)/p >= F_gamma x_T (p sobre unos 0,48 MPa), subcrítica "
+                 "después. Trayectoria de estado dU = h_g dM independiente de la ley; tiempo por cuadratura con "
+                 "W = (Kv/3600) Y sqrt(1000 rho_g x p/1e5) escrita aparte. Parada en la presión mínima declarada.",
+                 [drum], [boundary], [valve], _simulation(p["duration_s"], 10.0, 10.0))
+
+
+def choked_series_case():
+    """Dome vented through two compressible valves in series with a junction between them."""
+    case = choked_vent_case(header_Pa=1.0e5, min_pressure_Pa=4.0e5)
+    height = CHOKED["volume_m3"] / CHOKED["area_m2"]
+    case["case_id"] = "network_compressible_series"
+    case["title"] = "Domo venteado por dos válvulas compresibles en serie"
+    case["provenance"]["notes"] = ("Dos válvulas compresibles en serie con una unión sin inventario: la presión de "
+                                   "la unión es incógnita y la segunda válvula toma de ella p_1 y la densidad y "
+                                   "gamma por mezcla e IF97 (p, h). Comprobación de leyes recalculadas desde la "
+                                   "salida, balance de la unión y conservación.")
+    case["junctions"] = [{"id": "mid", "elevation_m": height}]
+    case["elements"] = [_compressible_valve("upstream", "drum.top", "mid", 10.0, 0.70),
+                        _compressible_valve("downstream", "mid", "header", 14.0, 0.60)]
+    case["simulation"] = _simulation(300.0, 10.0, 10.0, min_junction_pressure_Pa=1.0e4)
+    return case
+
+
 def example_cases():
     """Cases stored in data/phase_network_examples/, keyed by file name."""
     return {"vent_pipe.json": vent_pipe_case(), "vent_valve.json": vent_valve_case(),
             "pumped_drum.json": pumped_drum_case(), "flash_tank.json": flash_tank_case(),
-            "pump_fill.json": pump_fill_case(),
+            "pump_fill.json": pump_fill_case(), "choked_vent.json": choked_vent_case(),
             "astrom_bell_drum.json": from_phase_vessel(pvx.astrom_bell_drum_case())}
 
 
@@ -249,6 +298,39 @@ def example_cases():
 def kv_mass_flow(kv, opening, density, drop):
     """Kv definition (Q in m3/h = Kv a sqrt(dp/1 bar / (rho/1000 kg/m3))), as a mass flow in kg/s."""
     return math.copysign(kv * opening / 3600.0 * math.sqrt(1000.0 * density * abs(drop) / 1e5), drop)
+
+
+def iec_compressible_mass_flow(kv, opening, p1, p2, rho1, gamma, xT):
+    """IEC 60534-2-1 compressible mass flow (kg/s), written from its definition independently of the network.
+
+    W = N6 Kv Y sqrt(x p1 rho1) with x = (p1 - p2)/p1, F_gamma = gamma/1.4,
+    x limited to F_gamma x_T (choked) and Y = 1 - x/(3 F_gamma x_T). The
+    constant is that of the Kv definition used for liquids (W in kg/h = Kv
+    sqrt(1000 rho dp/1 bar)), i.e. N6 = sqrt(1000) = 31.62 for kg/h, bar and
+    kg/m3, so x -> 0 gives the incompressible Kv law.
+    """
+    x = (p1 - p2) / p1
+    limit = gamma / 1.4 * xT
+    x_eff = min(x, limit)
+    y = 1.0 - x_eff / (3.0 * limit)
+    n6 = math.sqrt(1000.0)
+    return kv * opening * n6 * y * math.sqrt(x_eff * (p1 / 1e5) * rho1) / 3600.0, {"x": x, "x_limit": limit,
+                                                                                  "Y": y, "choked": x >= limit}
+
+
+def vapor_gamma_cp_cv(p_Pa, T_K):
+    """cp/cv of steam (IF97 region 2) as cp / (cp - T v alpha^2 / kappa_T), derivatives by central differences.
+
+    Independent route from the network's w^2 kappa_T / v: alpha_v from a
+    temperature difference, kappa_T from a pressure difference.
+    """
+    p = p_Pa / 1e6
+    base = st._region2(p, T_K)
+    v, cp = base["v_m3_kg"], base["cp_kJ_kg_K"] * 1e3
+    dT, dp = T_K * 1e-6, p * 1e-6
+    alpha = (st._region2(p, T_K + dT)["v_m3_kg"] - st._region2(p, T_K - dT)["v_m3_kg"]) / (2 * dT * v)
+    kappa = -(st._region2(p + dp, T_K)["v_m3_kg"] - st._region2(p - dp, T_K)["v_m3_kg"]) / (2e6 * dp * v)
+    return cp / (cp - T_K * v * alpha ** 2 / kappa)
 
 
 def _sat(T_K):
@@ -279,6 +361,10 @@ def _vent_solution(case):
         drop = s["p"] - header
         if element["kind"] == "pipe":
             return drop / (case["gravity_m_s2"] * element["linear_coefficient_s_m2"])
+        if element.get("compressible"):
+            gamma = element.get("specific_heat_ratio") or vapor_gamma_cp_cv(s["p"], T_K)
+            return iec_compressible_mass_flow(element["kv_m3_h"], element["opening"], s["p"], header,
+                                              1.0 / s["vg"], gamma, element["xT"])[0]
         return kv_mass_flow(element["kv_m3_h"], element["opening"], 1.0 / s["vg"], drop)
 
     def rhs(T_K, y):
@@ -404,7 +490,17 @@ def element_law_residuals(case, row):
         a, b = element["source"], element["target"]
         drive = pressure[a] - pressure[b] + rho * g * (elevation[a] - elevation[b])
         scale = max(abs(pressure[a]), abs(pressure[b]))
-        if element["kind"] == "valve":
+        if element["kind"] == "valve" and element.get("compressible") and item["specific_heat_ratio"] is not None:
+            if not element["opening"]:
+                expected = 0.0
+            else:  # ley de IEC con la gamma informada (la gamma se coteja aparte contra cp/cv de IF97)
+                up, down = (a, b) if drive >= 0 else (b, a)
+                p_up = pressure[up]
+                expected = math.copysign(iec_compressible_mass_flow(
+                    element["kv_m3_h"], element["opening"], p_up, p_up - abs(drive), rho,
+                    item["specific_heat_ratio"], element["xT"])[0], drive)
+            out[element["id"]] = abs(w - expected) / max(abs(expected), 1e-6)
+        elif element["kind"] == "valve":
             expected = kv_mass_flow(element["kv_m3_h"], element["opening"], rho, drive) if element["opening"] else 0.0
             out[element["id"]] = abs(w - expected) / max(abs(expected), 1e-6)
         elif element["kind"] == "pipe":

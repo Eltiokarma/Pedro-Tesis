@@ -401,6 +401,11 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   vapor (MVR), economizadores de condensación, recuperadores de purga.
   Cada entrada con PDF del fabricante, página y estado de certeza. Sin PDF
   verificado no entra.
+  *Avance 2026-12-25:* 22 fichas cotejadas contra el PDF del fabricante y una
+  en reserva (`docs/A7_CANDIDATOS_VAPOR.md`, PR #243, une #200 y #202): 9 de
+  bombas, 6 de monitores, 3 de termocompresores, 3 de MVR y 1 de purga. Sin
+  candidato: economizador de condensación. Falta que Karma decida los tipos
+  de equipo que no existen (§7) y cargar el catálogo.
 - [ ] **A8 Aplicar a las demás plantas** (la láctea ya va en A4): dar su
   lazo de vapor real y un reporte de ahorro a `sugar` (el doc de auditoría
   dice que hoy no integra el vapor entre efectos), `beer` y `double_effect`.
@@ -486,6 +491,18 @@ que los propios documentos dejaron escritos:
   `dynamic-reactor/v1` (`docs/REACTOR_TRANSITORIO.md`), 7/7 tras revisar tres
   criterios de la especificación original (registrados con `met: false`).
   Multirreacción, gas y camisa dinámica quedan fuera.
+  - [x] ✅ 2026-12-25 C4b Red de reacciones y camisa dinámica:
+    `dynamic-reactor/v2` (`dynamic_reactor_v2.py`, `docs/REACTOR_TRANSITORIO.md`),
+    matriz estequiométrica con Arrhenius y ΔH por reacción, fórmulas por
+    especie (se rechaza una reacción que no conserve elementos) y camisa con
+    inventario, caudal y calor directo; v1 sin cambios (gate idéntico). Gate
+    8/8 (`gate_dynamic_reactor_v2.py`): v1 reproducido a 2,9e-10 K; camisa de
+    inventario despreciable → v1 con UA_eff, orden 1 (cocientes 2,00);
+    elementos ≤ 9e-15; Bateman y paralelas ≤ 2,3e-8; Van de Vusse de Klatt y
+    Engell (adaptación documentada; transcrito, cotejo pendiente) con el
+    nominal publicado dentro de su redondeo; expm (cociente 4,00); energía
+    5,7e-13 K; BDF/Radau 1,1e-7 K. Un criterio revisado con `met: false`.
+    Falta: CLI y lienzo para v2, gas, equilibrio químico y cotejo de la fuente. PR #214.
 - [x] ✅ 2026-12-24 C5 Presión dinámica, determinación de caudales y cambio de fase
   (prerrequisito de A9): caudales por nivel (`docs/REDES_POR_GRAVEDAD.md`,
   cuádruple tanque de Johansson, 2026-12-15),
@@ -517,6 +534,16 @@ que los propios documentos dejaron escritos:
     recipiente aislado de C5b (1,4e-10), estacionario algebraico de un domo
     con bomba (2e-14), tanque flash y BDF/Radau (PR #185). La v1 de la red y
     el recipiente no cambian. Sin flujo crítico ni flash en las líneas.
+  - [x] ✅ 2026-12-25 C5d Vapor compresible por válvulas en la red v2:
+    `compressible: true` con `xT` (y γ declarada opcional) usa la ley de
+    IEC 60534-2-1 / ISA-75.01 (Y = 1 − x/(3 F_γ x_T), flujo crítico en
+    x = F_γ x_T, F_P = 1) con γ = cp/cv de IF97 del donante
+    (`docs/CAMBIO_DE_FASE.md`); por omisión nada cambia (gate de C5c con el
+    mismo JSON). Gate 9/9: ejemplo de la norma (transcrito; cotejo pendiente,
+    K_v 62,700 frente a 62,7), x → 0 recupera la ley Kv, crítico
+    independiente de p₂, γ contra otra identidad (6e-9), venteo crítico de un
+    domo contra cuadratura (2,2e-9), válvulas en serie con unión, BDF/Radau
+    (PR #215). Prerrequisito de A9. Sin F_P, F_R ni Fanno en tuberías.
 - [x] ✅ 2026-12-24 C6 Comparación **ejecutada** contra otro simulador (OpenModelica o
   DWSIM instalados), no solo leer su código. OpenModelica 1.28.0-dev.beta.2
   (IDA y DASSL) contra nuestro BDF en cinco casos (`dynamic-network/v1` y
@@ -533,7 +560,7 @@ que los propios documentos dejaron escritos:
     un piso de propiedades de ~5e-6 K (`h_g` de la MSL difiere ~0,1 J/kg de
     la tabla 15 de IF97). Falta: cambios de régimen del recipiente y la red
     v2. PR #211.
-- [ ] C7 Revisión independiente del código transitorio: errores de balance, signos,
+- [x] ✅ 2026-12-25 C7 Revisión independiente del código transitorio: errores de balance, signos,
   unidades, propiedades del donante, eventos, validación y tests que no prueban lo
   que dicen; cada hallazgo con un caso que lo reproduce (`docs/REVISION_TRANSITORIO_C7.md`).
   - [x] ✅ 2026-12-25 C7a Parte 1: redes v1/v2/v3, intercambiador (y referencias de dos
@@ -541,6 +568,13 @@ que los propios documentos dejaron escritos:
     hidráulica. 4 hallazgos reproducidos y arreglados con su test, todos en el adaptador del
     lienzo (pérdidas al ambiente, opciones, balance por inventario) y en el piloto en red
     (una lista informativa); núcleos sin hallazgos; 4 puntos no confirmados (PR #210).
+  - [x] ✅ 2026-12-25 C7b Parte 2 (reactor, gravedad, presiones v1/v2, cambio
+    de fase, calibración, instrumentación, mediciones, estudio y sus CLI):
+    cuatro hallazgos reproducidos y arreglados (bomba parada que el
+    diagnóstico contaba como unión, isla sin referencia con tuberías en
+    q = 0, signo de `energy_flow_W` bajo 273,15 K, entradas de
+    `steady_states` sin validar), dos no confirmados; gates sin cambios
+    numéricos (PR #213).
 
 ## 6. Frente D — Límites del motor estacionario
 
@@ -559,9 +593,15 @@ que los propios documentos dejaron escritos:
     Z = 1; en S-3 de `methanol` PR da 0,976).
   - [ ] D1.2 Parámetros binarios k_ij de PR con fuente para los pares de
     los lazos de H₂, CO₂ y NH₃. *Requiere: Karma.*
-  - [ ] D1.3 Reproducir un caso publicado de H^R (Smith-Van Ness-Abbott o
-    Poling-Prausnitz-O'Connell con página, o NIST WebBook si la red lo
-    permite).
+  - [x] ✅ 2026-12-25 (PR #235) D1.3 Reproducir un caso publicado de
+    H^R. Oxígeno con PR, Sandler y Furst, 6.ª ed., Table 6.4-4, leída en el
+    repositorio del autor: Z y H^R coinciden en los decimales impresos.
+    Además, n-butano de Smith-Van Ness-Abbott, Table 13.7, por fuente
+    secundaria (−4984,7 frente a −4988 J/mol, −0,07 %). Aparte, el error del
+    modelo frente a NIST WebBook en 9 fluidos: dentro del 10 % en 4 y de
+    0,10·RT en los 9. Falta cotejar la Table 13.7 con el libro y su página.
+    Une los PR #201 y #203. Detalle en `docs/D1_ENTALPIA_RESIDUAL.md` §4.1
+    y §4.2.
   - [ ] D1.4 Datos de ejemplos que PR delata: `hda` S-2/S-8 (líquidos
     rotulados vapor), `haber_rec` S-gases (NH₃ sobresaturado) y
     `reformer_whb` S-frio (bajo su rocío). *Requiere: Karma.*

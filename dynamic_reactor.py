@@ -71,6 +71,17 @@ def validate_reactor(config):
         raise ValueError("Parámetros derivados fuera del rango numérico.") from exc
 
 
+def _check_inputs(values, low, high):
+    """Dominio de las entradas (en sitio): temperaturas en [low, high], caudal y concentraciones ≥ 0."""
+    for key, value in values.items():
+        if key.endswith("temperature_K"):
+            values[key] = _number(value, "inputs." + key, low=low, high=high)
+        elif key == "external_heat_W":
+            values[key] = _number(value, "inputs." + key)
+        else:
+            values[key] = _number(value, "inputs." + key, low=0)
+
+
 def _validate(config):
     template = default_case()
     _keys(config, set(template), "reactor")
@@ -118,13 +129,7 @@ def _validate(config):
         raise ValueError("Temperatura inicial fuera del intervalo abierto de parada.")
 
     def check_inputs(values):
-        for key, value in values.items():
-            if key.endswith("temperature_K"):
-                values[key] = _number(value, "inputs." + key, low=low, high=high)
-            elif key == "external_heat_W":
-                values[key] = _number(value, "inputs." + key)
-            else:
-                values[key] = _number(value, "inputs." + key, low=0)
+        _check_inputs(values, low, high)
     check_inputs(c["inputs"])
     if not isinstance(c["events"], list) or len(c["events"]) > MAX_EVENTS:
         raise ValueError(f"events: lista de hasta {MAX_EVENTS} cambios.")
@@ -258,7 +263,9 @@ def steady_states(config, *, inputs=None, temperature_range_K=None, grid_points=
     active = dict(c["inputs"])
     if inputs:
         _keys(inputs, set(), "inputs", optional=INPUT_KEYS)
-        active.update(inputs)
+        overrides = dict(inputs)
+        _check_inputs(overrides, c["simulation"]["min_temperature_K"], c["simulation"]["max_temperature_K"])
+        active.update(overrides)
     low, high = temperature_range_K or (c["simulation"]["min_temperature_K"], c["simulation"]["max_temperature_K"])
     low, high = _number(low, "temperature_range_K", positive=True), _number(high, "temperature_range_K", positive=True)
     if not low < high or not isinstance(grid_points, int) or not 3 <= grid_points <= 10**6:
