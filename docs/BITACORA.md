@@ -294,3 +294,4 @@ resultado · qué quedó pendiente.
   del lienzo no guarda disposición ni coeficientes de película; pasos múltiples
   y mezcla transversal fuera.
 - 2026-12-25 · B14 Coma decimal en los inspectores · PR #236 · rama `claude/keen-keller-9sos5i-ui-coma` · los dos `_parse_num` leen con `flowsheet_units.normalizar_numero`: «1,5» es 1,5 y no 15; prueba `tests/test_ui4_coma_decimal.py` (falla en `main`, pasa aquí)
+- 2026-12-25 · B15 Deshacer la edición de un bloque · PR #237 · rama `claude/keen-keller-9sos5i-ui-deshacer` · el estado previo se toma antes de escribir en el bloque; Ctrl+Z ya no borra el diagrama; prueba `tests/test_ui4_deshacer_bloque.py` (falla en `main`, pasa aquí)
