@@ -88,3 +88,15 @@ def test_ventilador_sin_modelo_calorico_tambien_es_electrico():
         potencia[eq[:3]] = fs.blocks[2].duty
     assert potencia["Pum"] > 0
     assert potencia["Fan"] == pytest.approx(potencia["Pum"] / 0.95, rel=1e-6)
+
+
+# ── COB-12: la turbina acredita lo que genera ────────────────────────
+
+@pytest.mark.parametrize("clave", ["rankine", "nuclear"])
+def test_turbina_de_ciclo_acredita_su_electricidad(clave):
+    bloques, filas = _resuelto(clave)
+    assert "TUR-101" in filas, "la turbina genera y no tiene fila"
+    fila = filas["TUR-101"]
+    assert fila[1] == "electricity_generated"
+    assert fila[3] == pytest.approx(-bloques["TUR-101"].duty * 8760.0)
+    assert fila[4] < 0.0      # ingreso
