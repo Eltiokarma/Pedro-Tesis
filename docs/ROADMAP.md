@@ -578,9 +578,15 @@ que los propios documentos dejaron escritos:
     Z = 1; en S-3 de `methanol` PR da 0,976).
   - [ ] D1.2 Parámetros binarios k_ij de PR con fuente para los pares de
     los lazos de H₂, CO₂ y NH₃. *Requiere: Karma.*
-  - [ ] D1.3 Reproducir un caso publicado de H^R (Smith-Van Ness-Abbott o
-    Poling-Prausnitz-O'Connell con página, o NIST WebBook si la red lo
-    permite).
+  - [x] ✅ 2026-12-25 (PR #235) D1.3 Reproducir un caso publicado de
+    H^R. Oxígeno con PR, Sandler y Furst, 6.ª ed., Table 6.4-4, leída en el
+    repositorio del autor: Z y H^R coinciden en los decimales impresos.
+    Además, n-butano de Smith-Van Ness-Abbott, Table 13.7, por fuente
+    secundaria (−4984,7 frente a −4988 J/mol, −0,07 %). Aparte, el error del
+    modelo frente a NIST WebBook en 9 fluidos: dentro del 10 % en 4 y de
+    0,10·RT en los 9. Falta cotejar la Table 13.7 con el libro y su página.
+    Une los PR #201 y #203. Detalle en `docs/D1_ENTALPIA_RESIDUAL.md` §4.1
+    y §4.2.
   - [ ] D1.4 Datos de ejemplos que PR delata: `hda` S-2/S-8 (líquidos
     rotulados vapor), `haber_rec` S-gases (NH₃ sobresaturado) y
     `reformer_whb` S-frio (bajo su rocío). *Requiere: Karma.*
