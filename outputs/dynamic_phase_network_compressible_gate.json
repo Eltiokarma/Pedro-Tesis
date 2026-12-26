@@ -1,0 +1,1017 @@
+{
+  "schema_version": "dynamic-pressure-network-v2-compressible-verification/v1",
+  "success": true,
+  "data_kind": "synthetic_theoretical_verification",
+  "comparison_with_external_simulator_executed": false,
+  "experimental_validation": false,
+  "published_reproduction": false,
+  "checks": [
+    {
+      "name": "iec_60534_2_1_compressible_example_transcribed",
+      "passed": true,
+      "classification": "documented_adaptation",
+      "source_status": "transcrito de memoria; cotejo pendiente con IEC 60534-2-1 (ejemplo de flujo compresible no crítico); no es reproducción publicada",
+      "reference": "W = N6 Kv Y sqrt(x p1 rho1) con N6 = sqrt(1000) (definición de Kv); rho1 = p1 M/(Z R T1); caudal normal a 0 °C y 101,325 kPa por gas ideal; F_P = 1",
+      "tolerances": {
+        "F_gamma": 0.0005,
+        "x": 0.0005,
+        "Y": 0.0005,
+        "Kv_relative": 0.001
+      },
+      "inputs": {
+        "fluid": "CO2",
+        "p1_Pa": 680000.0,
+        "p2_Pa": 310000.0,
+        "T1_K": 433.0,
+        "molar_mass_kg_kmol": 44.01,
+        "Z1": 0.988,
+        "gamma": 1.3,
+        "xT": 0.6,
+        "flow_normal_m3_h": 3800.0
+      },
+      "expected_transcribed": {
+        "F_gamma": 0.929,
+        "x": 0.544,
+        "Y": 0.674,
+        "Kv_m3_h": 62.7
+      },
+      "computed": {
+        "F_gamma": 0.9285714285714287,
+        "x": 0.5441176470588235,
+        "Y": 0.6744595274007039,
+        "Kv_m3_h": 62.700182386008976,
+        "choked": false,
+        "x_choked": 0.5571428571428572
+      },
+      "deviation": {
+        "F_gamma": 0.0004285714285713338,
+        "x": 0.00011764705882344462,
+        "Y": 0.0004595274007038741,
+        "Kv_relative": 2.908867766659995e-06
+      },
+      "derived": {
+        "rho_normal_kg_m3": 1.9635076202109372,
+        "rho1_kg_m3": 8.41358826696102,
+        "mass_flow_kg_s": 2.0725913768893225
+      }
+    },
+    {
+      "name": "iec_law_analytical_limits",
+      "passed": true,
+      "classification": "analytical_limit",
+      "reference": "W/W_incompresible = Y = 1 - x/(3 F_gamma x_T) exacto, luego -> 1 con pendiente 1/(3 F_gamma x_T); crítico: W igual para todo p2 < p1 (1 - F_gamma x_T) e igual a la ecuación escrita aparte con Y = 2/3; Phi = Y^2 x continuo con derivada nula en x_c; flujo inverso antisimétrico",
+      "tolerances": {
+        "ratio_minus_Y": 1e-13,
+        "independent_iec": 1e-13,
+        "slope_relative": 1e-06,
+        "x_1e-9_ratio": 1e-09,
+        "choked_difference_kg_s": 0.0
+      },
+      "element": {
+        "kind": "valve",
+        "kv_m3_h": 25.0,
+        "opening": 0.6,
+        "xT": 0.7
+      },
+      "gamma": 1.33,
+      "p1_Pa": 2000000.0,
+      "rho1_kg_m3": 9.0,
+      "x_choked": 0.665,
+      "small_x": [
+        {
+          "x": 0.1,
+          "ratio_to_incompressible": 0.9498746867167922,
+          "ratio_minus_Y": 2.220446049250313e-16,
+          "deviation_over_x": 0.501253132832078,
+          "expected_slope": 0.5012531328320802,
+          "vs_independent_iec": 2.220446049250313e-16
+        },
+        {
+          "x": 0.01,
+          "ratio_to_incompressible": 0.9949874686716791,
+          "ratio_minus_Y": 1.1102230246251565e-16,
+          "deviation_over_x": 0.5012531328320913,
+          "expected_slope": 0.5012531328320802,
+          "vs_independent_iec": 0.0
+        },
+        {
+          "x": 0.001,
+          "ratio_to_incompressible": 0.9994987468671678,
+          "ratio_minus_Y": 1.1102230246251565e-16,
+          "deviation_over_x": 0.5012531328322245,
+          "expected_slope": 0.5012531328320802,
+          "vs_independent_iec": 1.1102230246251565e-16
+        },
+        {
+          "x": 0.0001,
+          "ratio_to_incompressible": 0.9999498746867169,
+          "ratio_minus_Y": 1.1102230246251565e-16,
+          "deviation_over_x": 0.5012531328307812,
+          "expected_slope": 0.5012531328320802,
+          "vs_independent_iec": 0.0
+        },
+        {
+          "x": 1e-06,
+          "ratio_to_incompressible": 0.9999994987468672,
+          "ratio_minus_Y": 0.0,
+          "deviation_over_x": 0.5012531327786007,
+          "expected_slope": 0.5012531328320802,
+          "vs_independent_iec": 1.1102230246251565e-16
+        },
+        {
+          "x": 1e-09,
+          "ratio_to_incompressible": 0.9999999994987467,
+          "ratio_minus_Y": 1.1102230246251565e-16,
+          "deviation_over_x": 0.5012532611203824,
+          "expected_slope": 0.5012531328320802,
+          "vs_independent_iec": 2.220446049250313e-16
+        }
+      ],
+      "choked": [
+        {
+          "p2_Pa": 669329.9999999999,
+          "mass_flow_kg_s": 0.9610468828892331,
+          "choked": true,
+          "Y": 0.6666666666666667,
+          "difference_kg_s": 0.0
+        },
+        {
+          "p2_Pa": 602999.9999999999,
+          "mass_flow_kg_s": 0.9610468828892331,
+          "choked": true,
+          "Y": 0.6666666666666667,
+          "difference_kg_s": 0.0
+        },
+        {
+          "p2_Pa": 334999.99999999994,
+          "mass_flow_kg_s": 0.9610468828892331,
+          "choked": true,
+          "Y": 0.6666666666666667,
+          "difference_kg_s": 0.0
+        },
+        {
+          "p2_Pa": 66999.99999999999,
+          "mass_flow_kg_s": 0.9610468828892331,
+          "choked": true,
+          "Y": 0.6666666666666667,
+          "difference_kg_s": 0.0
+        },
+        {
+          "p2_Pa": 669.9999999999999,
+          "mass_flow_kg_s": 0.9610468828892331,
+          "choked": true,
+          "Y": 0.6666666666666667,
+          "difference_kg_s": 0.0
+        }
+      ],
+      "continuity_at_choke": {
+        "phi_jump": 2.2171153801764376e-13,
+        "dphi_dx_below": 6.666670000931853e-07,
+        "dphi_dx_above": 0.0,
+        "Y_at_choke": 0.6666666666666667
+      },
+      "reverse_flow": {
+        "forward_kg_s": 0.8938667729604421,
+        "backward_kg_s": -0.8938667729604421
+      }
+    },
+    {
+      "name": "if97_specific_heat_ratio",
+      "passed": true,
+      "classification": "analytical_limit",
+      "reference": "cp/cv = cp/(cp - T v alpha_v^2/kappa_T) con alpha_v y kappa_T por diferencias de la región 2 (otra identidad que la de producción, gamma = w^2 kappa_T / v); límite de gas ideal cp/(cp - R) a 100 Pa y 600 K",
+      "tolerances": {
+        "relative": 1e-08,
+        "ideal_gas_limit_relative": 1e-05
+      },
+      "max_relative_difference": 6.014813092036775e-09,
+      "ideal_gas_limit": {
+        "p_Pa": 100.0,
+        "T_K": 600.0,
+        "gamma": 1.2968512881745804,
+        "cp_over_cp_minus_R": 1.2968469250392562,
+        "relative_difference": 3.3644181436365272e-06
+      },
+      "states": [
+        {
+          "p_MPa": 0.01,
+          "state": "saturated",
+          "T_K": 318.9575482070235,
+          "gamma_w2_kappaT_over_v": 1.3274151407084587,
+          "gamma_cp_over_cv": 1.3274151407034065,
+          "relative_difference": 3.806066573019962e-12,
+          "isentropic_exponent": 1.3226899030286998
+        },
+        {
+          "p_MPa": 0.01,
+          "state": "superheated_50K",
+          "T_K": 368.9575482070235,
+          "gamma_w2_kappaT_over_v": 1.324880869749166,
+          "gamma_cp_over_cv": 1.3248808699438477,
+          "relative_difference": 1.469426802458429e-10,
+          "isentropic_exponent": 1.3228276913329902
+        },
+        {
+          "p_MPa": 0.01,
+          "state": "superheated_200K",
+          "T_K": 518.9575482070235,
+          "gamma_w2_kappaT_over_v": 1.3070423897822023,
+          "gamma_cp_over_cv": 1.3070423899183043,
+          "relative_difference": 1.0412981588103776e-10,
+          "isentropic_exponent": 1.3065817428541362
+        },
+        {
+          "p_MPa": 0.1,
+          "state": "saturated",
+          "T_K": 372.7559186113376,
+          "gamma_w2_kappaT_over_v": 1.336988512781469,
+          "gamma_cp_over_cv": 1.3369885125465075,
+          "relative_difference": 1.7573920096936035e-10,
+          "isentropic_exponent": 1.3154200975986794
+        },
+        {
+          "p_MPa": 0.1,
+          "state": "superheated_50K",
+          "T_K": 422.7559186113376,
+          "gamma_w2_kappaT_over_v": 1.3265549656417133,
+          "gamma_cp_over_cv": 1.3265549657254025,
+          "relative_difference": 6.308764621820728e-11,
+          "isentropic_exponent": 1.3152485439749673
+        },
+        {
+          "p_MPa": 0.1,
+          "state": "superheated_200K",
+          "T_K": 572.7559186113376,
+          "gamma_w2_kappaT_over_v": 1.3030327269661495,
+          "gamma_cp_over_cv": 1.303032727011531,
+          "relative_difference": 3.48275852601887e-11,
+          "isentropic_exponent": 1.2998781640927017
+        },
+        {
+          "p_MPa": 0.5,
+          "state": "saturated",
+          "T_K": 424.9862438768451,
+          "gamma_w2_kappaT_over_v": 1.3699295825508804,
+          "gamma_cp_over_cv": 1.3699295826071474,
+          "relative_difference": 4.107292284061259e-11,
+          "isentropic_exponent": 1.301129661590281
+        },
+        {
+          "p_MPa": 0.5,
+          "state": "superheated_50K",
+          "T_K": 474.9862438768451,
+          "gamma_w2_kappaT_over_v": 1.3432488430663425,
+          "gamma_cp_over_cv": 1.343248843173605,
+          "relative_difference": 7.985301309076931e-11,
+          "isentropic_exponent": 1.3060352143842142
+        },
+        {
+          "p_MPa": 0.5,
+          "state": "superheated_200K",
+          "T_K": 624.986243876845,
+          "gamma_w2_kappaT_over_v": 1.3046905795861048,
+          "gamma_cp_over_cv": 1.3046905795952026,
+          "relative_difference": 6.973199795368146e-12,
+          "isentropic_exponent": 1.2932410676021493
+        },
+        {
+          "p_MPa": 1.0,
+          "state": "saturated",
+          "T_K": 453.0356323914666,
+          "gamma_w2_kappaT_over_v": 1.406481441959146,
+          "gamma_cp_over_cv": 1.4064814420223917,
+          "relative_difference": 4.496725214409025e-11,
+          "isentropic_exponent": 1.2909500989270564
+        },
+        {
+          "p_MPa": 1.0,
+          "state": "superheated_50K",
+          "T_K": 503.0356323914666,
+          "gamma_w2_kappaT_over_v": 1.3629802559851585,
+          "gamma_cp_over_cv": 1.3629802559848616,
+          "relative_difference": 2.1782575743145571e-13,
+          "isentropic_exponent": 1.3005767186212893
+        },
+        {
+          "p_MPa": 1.0,
+          "state": "superheated_200K",
+          "T_K": 653.0356323914666,
+          "gamma_w2_kappaT_over_v": 1.309323944380204,
+          "gamma_cp_over_cv": 1.3093239443507536,
+          "relative_difference": 2.2492896434300746e-11,
+          "isentropic_exponent": 1.2896997734033044
+        },
+        {
+          "p_MPa": 3.0,
+          "state": "saturated",
+          "T_K": 507.0084450062522,
+          "gamma_w2_kappaT_over_v": 1.551472770141426,
+          "gamma_cp_over_cv": 1.5514727702104458,
+          "relative_difference": 4.4486747619032485e-11,
+          "isentropic_exponent": 1.2704572520046649
+        },
+        {
+          "p_MPa": 3.0,
+          "state": "superheated_50K",
+          "T_K": 557.0084450062523,
+          "gamma_w2_kappaT_over_v": 1.434040451541098,
+          "gamma_cp_over_cv": 1.4340404513918628,
+          "relative_difference": 1.040663111240292e-10,
+          "isentropic_exponent": 1.28929998741931
+        },
+        {
+          "p_MPa": 3.0,
+          "state": "superheated_200K",
+          "T_K": 707.0084450062523,
+          "gamma_w2_kappaT_over_v": 1.3285475043413724,
+          "gamma_cp_over_cv": 1.3285475043021926,
+          "relative_difference": 2.949063215851311e-11,
+          "isentropic_exponent": 1.2832988170895248
+        },
+        {
+          "p_MPa": 6.0,
+          "state": "saturated",
+          "T_K": 548.7364107560489,
+          "gamma_w2_kappaT_over_v": 1.8047550380269475,
+          "gamma_cp_over_cv": 1.8047550381656225,
+          "relative_difference": 7.683875757891201e-11,
+          "isentropic_exponent": 1.2535220098790303
+        },
+        {
+          "p_MPa": 6.0,
+          "state": "superheated_50K",
+          "T_K": 598.7364107560489,
+          "gamma_w2_kappaT_over_v": 1.5358030608366002,
+          "gamma_cp_over_cv": 1.5358030608217004,
+          "relative_difference": 9.701572878384468e-12,
+          "isentropic_exponent": 1.280680657090369
+        },
+        {
+          "p_MPa": 6.0,
+          "state": "superheated_200K",
+          "T_K": 748.7364107560489,
+          "gamma_w2_kappaT_over_v": 1.3554492917939318,
+          "gamma_cp_over_cv": 1.355449291858507,
+          "relative_difference": 4.764122429889994e-11,
+          "isentropic_exponent": 1.2794994125508914
+        },
+        {
+          "p_MPa": 10.0,
+          "state": "saturated",
+          "T_K": 584.1494879985282,
+          "gamma_w2_kappaT_over_v": 2.2966021854098426,
+          "gamma_cp_over_cv": 2.296602186215047,
+          "relative_difference": 3.506067658420875e-10,
+          "isentropic_exponent": 1.2376779130054512
+        },
+        {
+          "p_MPa": 10.0,
+          "state": "superheated_50K",
+          "T_K": 634.1494879985282,
+          "gamma_w2_kappaT_over_v": 1.6765034169290045,
+          "gamma_cp_over_cv": 1.6765034166826982,
+          "relative_difference": 1.4691670102706667e-10,
+          "isentropic_exponent": 1.275967179545231
+        },
+        {
+          "p_MPa": 10.0,
+          "state": "superheated_200K",
+          "T_K": 784.1494879985282,
+          "gamma_w2_kappaT_over_v": 1.3891432707581826,
+          "gamma_cp_over_cv": 1.3891432708453333,
+          "relative_difference": 6.273703778703066e-11,
+          "isentropic_exponent": 1.2784979202785758
+        },
+        {
+          "p_MPa": 15.0,
+          "state": "saturated",
+          "T_K": 615.3078712489836,
+          "gamma_w2_kappaT_over_v": 3.6237634391313596,
+          "gamma_cp_over_cv": 3.6237634609276195,
+          "relative_difference": 6.014813092036775e-09,
+          "isentropic_exponent": 1.2337253500794376
+        },
+        {
+          "p_MPa": 15.0,
+          "state": "superheated_50K",
+          "T_K": 665.3078712489836,
+          "gamma_w2_kappaT_over_v": 1.868140841311061,
+          "gamma_cp_over_cv": 1.8681408418736334,
+          "relative_difference": 3.0114022386840134e-10,
+          "isentropic_exponent": 1.2796891798577317
+        },
+        {
+          "p_MPa": 15.0,
+          "state": "superheated_200K",
+          "T_K": 815.3078712489836,
+          "gamma_w2_kappaT_over_v": 1.4294348150839515,
+          "gamma_cp_over_cv": 1.4294348150227256,
+          "relative_difference": 4.2832182245433614e-11,
+          "isentropic_exponent": 1.2814727929112344
+        }
+      ],
+      "note": "Junto a la saturación a presión alta cp/cv del vapor real crece mucho (1,80 a 6 MPa, 3,62 a 15 MPa) mientras el exponente isentrópico w^2/(p v) queda en 1,23-1,32; IEC pide la razón de calores específicos. Se informan ambos y se admite un valor declarado."
+    },
+    {
+      "name": "choked_dome_vent_quasi_analytic",
+      "passed": true,
+      "classification": "analytical_limit",
+      "reference": "dU = h_g dM integrado con T como variable independiente (Radau rtol 1e-12) y tiempo por cuadratura dt = -dM/W(T) con W de IEC escrita aparte y gamma = cp/cv de IF97 por la otra identidad; régimen crítico de la referencia contado por muestra",
+      "tolerances": {
+        "relative": 1e-07,
+        "liquid_volume_m3": 1e-07,
+        "gamma_relative": 1e-08,
+        "element_law_relative": 1e-10,
+        "conservation_relative": 1e-10
+      },
+      "errors": {
+        "pressure_relative": 2.1840803140047644e-09,
+        "liquid_volume_m3": 1.6351042742002164e-10,
+        "mass_flow_relative_to_initial": 6.972706492622482e-10,
+        "stop_time_relative": 2.519077452059157e-09
+      },
+      "max_gamma_mismatch": 1.3561729517164167e-10,
+      "max_element_law_residual": 4.334543737376511e-16,
+      "trajectory": {
+        "initial_pressure_Pa": 999999.9999999978,
+        "final_pressure_Pa": 250000.00000000023,
+        "stop_time_s": 547.629900950776,
+        "reference_stop_time_s": 547.6298995712539,
+        "initial_mass_flow_kg_s": 0.3522631541970725,
+        "first_subcritical_sample_s": 240.0,
+        "choked_samples": 24,
+        "reference_choked_samples": 24,
+        "vented_mass_kg": 94.00627394078401,
+        "flashed_liquid_kg_reference": 90.46070024300104,
+        "initial_gamma": 1.4064814419590501,
+        "initial_isentropic_exponent": 1.2909500989270564
+      },
+      "run": {
+        "summary": {
+          "success": false,
+          "status": "limit",
+          "stop_reason": "drum.minimum_pressure",
+          "final_time_s": 547.629900950776,
+          "requested_duration_s": 600.0,
+          "final_regimes": {
+            "drum": "two_phase"
+          },
+          "phase_changes": 0,
+          "samples": 56,
+          "rhs_evaluations": 355
+        },
+        "audit": {
+          "max_relative_residual": {
+            "mass": 3.50384759666795e-16,
+            "energy": 6.489240313488868e-16
+          },
+          "max_junction_imbalance_kg_s": 0.0,
+          "peak_element_flow_kg_s": 0.3522631541970725,
+          "max_junction_imbalance_relative": 0.0,
+          "max_algebraic_iterations": 0,
+          "max_density_iterations": 2,
+          "max_vapor_pressure_drop_ratio": 0.0,
+          "max_pump_flow_over_envelope": 0.0,
+          "min_junction_pressure_Pa": null,
+          "compressible_valves": [
+            "vent"
+          ],
+          "max_compressible_pressure_ratio_over_choked": 1.2086899615483833,
+          "choked_samples": 24,
+          "phase_changes": [],
+          "scope": "all vessels (water and metal); ports at pressure boundaries; heat",
+          "evaluated_at": "reported_samples_and_segment_endpoints"
+        },
+        "events": [
+          {
+            "time_s": 547.629900950776,
+            "kind": "terminal_limit",
+            "reason": "drum.minimum_pressure"
+          }
+        ],
+        "diagnostics": [
+          "Parada terminal: drum.minimum_pressure alcanzado en t = 547.629901 s."
+        ],
+        "configuration_sha256": "789577a17478ed16f5f69eef61b552ce72a2d0e7bcc927373d8fe8d2b75cb06b",
+        "solver_settings": {
+          "duration_s": 600.0,
+          "output_interval_s": 10.0,
+          "max_step_s": 10.0,
+          "rtol": 1e-10,
+          "atol_kg": 1e-08,
+          "atol_J": 0.01,
+          "method": "BDF",
+          "min_junction_pressure_Pa": 1000.0
+        }
+      }
+    },
+    {
+      "name": "choked_vent_independent_of_downstream_pressure",
+      "passed": true,
+      "classification": "analytical_limit",
+      "reference": "con x >= F_gamma x_T el caudal no depende de p2: dos cabezales (100 y 150 kPa) dan la misma trayectoria mientras ambas corridas siguen críticas (parada a 0,55 MPa)",
+      "tolerances": {
+        "relative": 1e-12
+      },
+      "same_sample_times": true,
+      "max_relative_difference": 0.0,
+      "all_samples_choked": true,
+      "samples": 19,
+      "runs": [
+        {
+          "header_Pa": 100000.0,
+          "summary": {
+            "success": false,
+            "status": "limit",
+            "stop_reason": "drum.minimum_pressure",
+            "final_time_s": 178.46152271598504,
+            "requested_duration_s": 600.0,
+            "final_regimes": {
+              "drum": "two_phase"
+            },
+            "phase_changes": 0,
+            "samples": 19,
+            "rhs_evaluations": 163
+          },
+          "audit": {
+            "max_relative_residual": {
+              "mass": 2.3690787727470796e-16,
+              "energy": 5.191392250791095e-16
+            },
+            "max_junction_imbalance_kg_s": 0.0,
+            "peak_element_flow_kg_s": 0.3522631541970725,
+            "max_junction_imbalance_relative": 0.0,
+            "max_algebraic_iterations": 0,
+            "max_density_iterations": 2,
+            "max_vapor_pressure_drop_ratio": 0.0,
+            "max_pump_flow_over_envelope": 0.0,
+            "min_junction_pressure_Pa": null,
+            "compressible_valves": [
+              "vent"
+            ],
+            "max_compressible_pressure_ratio_over_choked": 1.2797893710512296,
+            "choked_samples": 19,
+            "phase_changes": [],
+            "scope": "all vessels (water and metal); ports at pressure boundaries; heat",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "events": [
+            {
+              "time_s": 178.46152271598504,
+              "kind": "terminal_limit",
+              "reason": "drum.minimum_pressure"
+            }
+          ],
+          "diagnostics": [
+            "Parada terminal: drum.minimum_pressure alcanzado en t = 178.461523 s."
+          ],
+          "configuration_sha256": "9ca954ecf9485ff0017eee3cb8ccdc1978b800575f2578ff93ef4c42af231678",
+          "solver_settings": {
+            "duration_s": 600.0,
+            "output_interval_s": 10.0,
+            "max_step_s": 10.0,
+            "rtol": 1e-10,
+            "atol_kg": 1e-08,
+            "atol_J": 0.01,
+            "method": "BDF",
+            "min_junction_pressure_Pa": 1000.0
+          }
+        },
+        {
+          "header_Pa": 150000.0,
+          "summary": {
+            "success": false,
+            "status": "limit",
+            "stop_reason": "drum.minimum_pressure",
+            "final_time_s": 178.46152271598504,
+            "requested_duration_s": 600.0,
+            "final_regimes": {
+              "drum": "two_phase"
+            },
+            "phase_changes": 0,
+            "samples": 19,
+            "rhs_evaluations": 163
+          },
+          "audit": {
+            "max_relative_residual": {
+              "mass": 2.3690787727470796e-16,
+              "energy": 5.191392250791095e-16
+            },
+            "max_junction_imbalance_kg_s": 0.0,
+            "peak_element_flow_kg_s": 0.3522631541970725,
+            "max_junction_imbalance_relative": 0.0,
+            "max_algebraic_iterations": 0,
+            "max_density_iterations": 2,
+            "max_vapor_pressure_drop_ratio": 0.0,
+            "max_pump_flow_over_envelope": 0.0,
+            "min_junction_pressure_Pa": null,
+            "compressible_valves": [
+              "vent"
+            ],
+            "max_compressible_pressure_ratio_over_choked": 1.2086899615483833,
+            "choked_samples": 19,
+            "phase_changes": [],
+            "scope": "all vessels (water and metal); ports at pressure boundaries; heat",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "events": [
+            {
+              "time_s": 178.46152271598504,
+              "kind": "terminal_limit",
+              "reason": "drum.minimum_pressure"
+            }
+          ],
+          "diagnostics": [
+            "Parada terminal: drum.minimum_pressure alcanzado en t = 178.461523 s."
+          ],
+          "configuration_sha256": "51727ca58980ab701e2a851375e7666303f0fae805a0ccd569189a4c68152a31",
+          "solver_settings": {
+            "duration_s": 600.0,
+            "output_interval_s": 10.0,
+            "max_step_s": 10.0,
+            "rtol": 1e-10,
+            "atol_kg": 1e-08,
+            "atol_J": 0.01,
+            "method": "BDF",
+            "min_junction_pressure_Pa": 1000.0
+          }
+        }
+      ]
+    },
+    {
+      "name": "small_pressure_ratio_recovers_incompressible_network",
+      "passed": true,
+      "classification": "analytical_limit",
+      "reference": "en la red, W_compresible/W_Kv = Y(x) = 1 - x/(3 F_gamma x_T) y -> 1 linealmente en x (domo de vent_valve a 6 MPa, cabezal a p0 (1 - x))",
+      "tolerances": {
+        "ratio_minus_Y": 1e-12,
+        "ratio_minus_one_at_1e-4": 0.0001,
+        "decay_per_decade": 9
+      },
+      "cases": [
+        {
+          "x": 0.1,
+          "ratio": 0.9630605454690736,
+          "expected_Y": 0.9630605454690682,
+          "ratio_minus_Y": 5.440092820663267e-15,
+          "ratio_minus_one": 0.0369394545309264
+        },
+        {
+          "x": 0.01,
+          "ratio": 0.9963060545469107,
+          "expected_Y": 0.9963060545469068,
+          "ratio_minus_Y": 3.885780586188048e-15,
+          "ratio_minus_one": 0.00369394545308932
+        },
+        {
+          "x": 0.001,
+          "ratio": 0.9996306054546943,
+          "expected_Y": 0.9996306054546907,
+          "ratio_minus_Y": 3.552713678800501e-15,
+          "ratio_minus_one": 0.00036939454530571236
+        },
+        {
+          "x": 0.0001,
+          "ratio": 0.9999630605454726,
+          "expected_Y": 0.999963060545469,
+          "ratio_minus_Y": 3.552713678800501e-15,
+          "ratio_minus_one": 3.6939454527429305e-05
+        }
+      ]
+    },
+    {
+      "name": "series_compressible_valves_with_junction",
+      "passed": true,
+      "classification": "analytical_limit",
+      "reference": "leyes de IEC recalculadas desde presiones, densidades y gamma de la salida; gamma del donante de unión contra cp/cv de IF97 en (p, h) de la unión; balance de la unión y libro mayor global",
+      "tolerances": {
+        "element_law_relative": 1e-10,
+        "gamma_relative": 1e-07,
+        "junction_balance_relative": 1e-12,
+        "conservation_relative": 1e-10
+      },
+      "max_element_law_residual": 5.383289170355311e-16,
+      "max_gamma_mismatch": 1.9580315147038618e-10,
+      "choked_samples": {
+        "upstream": 0,
+        "downstream": 29
+      },
+      "junction_pressure_Pa": {
+        "initial": 547380.5907241096,
+        "final": 228748.64331108853
+      },
+      "run": {
+        "summary": {
+          "success": true,
+          "status": "ok",
+          "stop_reason": "completed",
+          "final_time_s": 300.0,
+          "requested_duration_s": 300.0,
+          "final_regimes": {
+            "drum": "two_phase"
+          },
+          "phase_changes": 0,
+          "samples": 31,
+          "rhs_evaluations": 238
+        },
+        "audit": {
+          "max_relative_residual": {
+            "mass": 4.220543695986394e-16,
+            "energy": 7.787088376186642e-16
+          },
+          "max_junction_imbalance_kg_s": 0.0,
+          "peak_element_flow_kg_s": 0.3329639644179254,
+          "max_junction_imbalance_relative": 0.0,
+          "max_algebraic_iterations": 18,
+          "max_density_iterations": 7,
+          "max_vapor_pressure_drop_ratio": 0.0,
+          "max_pump_flow_over_envelope": 0.0,
+          "min_junction_pressure_Pa": 228748.64331108853,
+          "compressible_valves": [
+            "upstream",
+            "downstream"
+          ],
+          "max_compressible_pressure_ratio_over_choked": 1.395626383225769,
+          "choked_samples": 29,
+          "phase_changes": [],
+          "scope": "all vessels (water and metal); ports at pressure boundaries; heat",
+          "evaluated_at": "reported_samples_and_segment_endpoints"
+        },
+        "events": [],
+        "diagnostics": [],
+        "configuration_sha256": "5f07faccce0fd525da9ecae927339d35636c7f9376e6909ee2f135aad37cec00",
+        "solver_settings": {
+          "duration_s": 300.0,
+          "output_interval_s": 10.0,
+          "max_step_s": 10.0,
+          "rtol": 1e-10,
+          "atol_kg": 1e-08,
+          "atol_J": 0.01,
+          "method": "BDF",
+          "min_junction_pressure_Pa": 10000.0
+        }
+      }
+    },
+    {
+      "name": "bdf_radau_and_refinement_choked_vent",
+      "passed": true,
+      "reference": "misma referencia cuasi-analítica del venteo crítico; BDF y Radau con rtol 1e-6 frente a BDF rtol 1e-10",
+      "tolerances": {
+        "each_method_error": 0.0001,
+        "refinement_reduction": 5.0,
+        "refinement_floor": 1e-09
+      },
+      "runs": [
+        {
+          "method": "BDF",
+          "error": 1.5463887449673732e-07,
+          "conservation_ok": true,
+          "stop_reason": "drum.minimum_pressure",
+          "summary": {
+            "success": false,
+            "status": "limit",
+            "stop_reason": "drum.minimum_pressure",
+            "final_time_s": 547.6298960583239,
+            "requested_duration_s": 600.0,
+            "final_regimes": {
+              "drum": "two_phase"
+            },
+            "phase_changes": 0,
+            "samples": 56,
+            "rhs_evaluations": 169
+          },
+          "audit": {
+            "max_relative_residual": {
+              "mass": 3.9816449962135793e-16,
+              "energy": 5.191392250791095e-16
+            },
+            "max_junction_imbalance_kg_s": 0.0,
+            "peak_element_flow_kg_s": 0.3522631541970725,
+            "max_junction_imbalance_relative": 0.0,
+            "max_algebraic_iterations": 0,
+            "max_density_iterations": 2,
+            "max_vapor_pressure_drop_ratio": 0.0,
+            "max_pump_flow_over_envelope": 0.0,
+            "min_junction_pressure_Pa": null,
+            "compressible_valves": [
+              "vent"
+            ],
+            "max_compressible_pressure_ratio_over_choked": 1.2086899615483833,
+            "choked_samples": 24,
+            "phase_changes": [],
+            "scope": "all vessels (water and metal); ports at pressure boundaries; heat",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "events": [
+            {
+              "time_s": 547.6298960583239,
+              "kind": "terminal_limit",
+              "reason": "drum.minimum_pressure"
+            }
+          ],
+          "diagnostics": [
+            "Parada terminal: drum.minimum_pressure alcanzado en t = 547.629896 s."
+          ],
+          "configuration_sha256": "70b10b84b8bc170dd8cc875c6f454a65a19384e69467471907727d6e07d787f2",
+          "solver_settings": {
+            "duration_s": 600.0,
+            "output_interval_s": 10.0,
+            "max_step_s": 10.0,
+            "rtol": 1e-06,
+            "atol_kg": 1e-08,
+            "atol_J": 0.01,
+            "method": "BDF",
+            "min_junction_pressure_Pa": 1000.0
+          }
+        },
+        {
+          "method": "Radau",
+          "error": 7.05413511221236e-09,
+          "conservation_ok": true,
+          "stop_reason": "drum.minimum_pressure",
+          "summary": {
+            "success": false,
+            "status": "limit",
+            "stop_reason": "drum.minimum_pressure",
+            "final_time_s": 547.6298986399881,
+            "requested_duration_s": 600.0,
+            "final_regimes": {
+              "drum": "two_phase"
+            },
+            "phase_changes": 0,
+            "samples": 56,
+            "rhs_evaluations": 425
+          },
+          "audit": {
+            "max_relative_residual": {
+              "mass": 5.415037194850467e-16,
+              "energy": 5.191392250791095e-16
+            },
+            "max_junction_imbalance_kg_s": 0.0,
+            "peak_element_flow_kg_s": 0.3522631541970725,
+            "max_junction_imbalance_relative": 0.0,
+            "max_algebraic_iterations": 0,
+            "max_density_iterations": 2,
+            "max_vapor_pressure_drop_ratio": 0.0,
+            "max_pump_flow_over_envelope": 0.0,
+            "min_junction_pressure_Pa": null,
+            "compressible_valves": [
+              "vent"
+            ],
+            "max_compressible_pressure_ratio_over_choked": 1.2086899615483833,
+            "choked_samples": 24,
+            "phase_changes": [],
+            "scope": "all vessels (water and metal); ports at pressure boundaries; heat",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "events": [
+            {
+              "time_s": 547.6298986399881,
+              "kind": "terminal_limit",
+              "reason": "drum.minimum_pressure"
+            }
+          ],
+          "diagnostics": [
+            "Parada terminal: drum.minimum_pressure alcanzado en t = 547.629899 s."
+          ],
+          "configuration_sha256": "f3630eca933ef17894279e6457011dc1cd7c78a46f100a7cb70ba5da9fac427a",
+          "solver_settings": {
+            "duration_s": 600.0,
+            "output_interval_s": 10.0,
+            "max_step_s": 10.0,
+            "rtol": 1e-06,
+            "atol_kg": 1e-08,
+            "atol_J": 0.01,
+            "method": "Radau",
+            "min_junction_pressure_Pa": 1000.0
+          }
+        },
+        {
+          "method": "refined",
+          "error": 2.1840803140047644e-09,
+          "conservation_ok": true,
+          "stop_reason": "drum.minimum_pressure",
+          "summary": {
+            "success": false,
+            "status": "limit",
+            "stop_reason": "drum.minimum_pressure",
+            "final_time_s": 547.629900950776,
+            "requested_duration_s": 600.0,
+            "final_regimes": {
+              "drum": "two_phase"
+            },
+            "phase_changes": 0,
+            "samples": 56,
+            "rhs_evaluations": 355
+          },
+          "audit": {
+            "max_relative_residual": {
+              "mass": 3.50384759666795e-16,
+              "energy": 6.489240313488868e-16
+            },
+            "max_junction_imbalance_kg_s": 0.0,
+            "peak_element_flow_kg_s": 0.3522631541970725,
+            "max_junction_imbalance_relative": 0.0,
+            "max_algebraic_iterations": 0,
+            "max_density_iterations": 2,
+            "max_vapor_pressure_drop_ratio": 0.0,
+            "max_pump_flow_over_envelope": 0.0,
+            "min_junction_pressure_Pa": null,
+            "compressible_valves": [
+              "vent"
+            ],
+            "max_compressible_pressure_ratio_over_choked": 1.2086899615483833,
+            "choked_samples": 24,
+            "phase_changes": [],
+            "scope": "all vessels (water and metal); ports at pressure boundaries; heat",
+            "evaluated_at": "reported_samples_and_segment_endpoints"
+          },
+          "events": [
+            {
+              "time_s": 547.629900950776,
+              "kind": "terminal_limit",
+              "reason": "drum.minimum_pressure"
+            }
+          ],
+          "diagnostics": [
+            "Parada terminal: drum.minimum_pressure alcanzado en t = 547.629901 s."
+          ],
+          "configuration_sha256": "789577a17478ed16f5f69eef61b552ce72a2d0e7bcc927373d8fe8d2b75cb06b",
+          "solver_settings": {
+            "duration_s": 600.0,
+            "output_interval_s": 10.0,
+            "max_step_s": 10.0,
+            "rtol": 1e-10,
+            "atol_kg": 1e-08,
+            "atol_J": 0.01,
+            "method": "BDF",
+            "min_junction_pressure_Pa": 1000.0
+          }
+        }
+      ]
+    },
+    {
+      "name": "default_behaviour_unchanged_and_rejections",
+      "passed": true,
+      "reference": "compressible: false explícito da la misma corrida que sin el campo (serie, auditoría y supuestos idénticos, sin claves nuevas); campos compresibles fuera de dominio rechazados",
+      "identical_to_default": true,
+      "no_new_output_keys": true,
+      "cases": [
+        {
+          "case": "válvula compresible en una zona de líquido",
+          "rejected": true,
+          "error": "SpecificationError",
+          "message": "Incompatible: la válvula compresible feed_valve está en una zona de liquid; la ley de IEC 60534-2-1 es para vapor."
+        },
+        {
+          "case": "compresible sin xT",
+          "rejected": true,
+          "error": "ValueError",
+          "message": "vent: una válvula compresible requiere xT (factor de razón de caída de presión del elemento, IEC 60534-2-1)."
+        },
+        {
+          "case": "xT mayor que 1",
+          "rejected": true,
+          "error": "ValueError",
+          "message": "vent.xT: valor fuera del dominio permitido."
+        },
+        {
+          "case": "xT nulo",
+          "rejected": true,
+          "error": "ValueError",
+          "message": "vent.xT: valor fuera del dominio permitido."
+        },
+        {
+          "case": "xT sin compressible",
+          "rejected": true,
+          "error": "ValueError",
+          "message": "vent: xT y specific_heat_ratio solo valen con compressible: true."
+        },
+        {
+          "case": "gamma declarada sin compressible",
+          "rejected": true,
+          "error": "ValueError",
+          "message": "vent: xT y specific_heat_ratio solo valen con compressible: true."
+        },
+        {
+          "case": "gamma declarada <= 1",
+          "rejected": true,
+          "error": "ValueError",
+          "message": "vent.specific_heat_ratio: valor fuera del dominio permitido."
+        },
+        {
+          "case": "compressible no booleano",
+          "rejected": true,
+          "error": "ValueError",
+          "message": "vent.compressible: true o false."
+        },
+        {
+          "case": "compressible en una tubería",
+          "rejected": true,
+          "error": "ValueError",
+          "message": "elements: faltan []; claves desconocidas ['compressible']."
+        }
+      ]
+    }
+  ]
+}

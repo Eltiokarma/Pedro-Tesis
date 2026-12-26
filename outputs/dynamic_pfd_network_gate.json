@@ -8,7 +8,7 @@
       "name": "pfd_steady_state_is_network_steady_state",
       "passed": true,
       "classification": "documented_adaptation",
-      "reference": "Estacionario del PFD (examples_registry resuelto por flowsheet_solver; caso sintético).",
+      "reference": "Estacionario del PFD (examples_registry resuelto por flowsheet_solver; caso sintético con intercambiador distribuido, agrupado, en cocorriente y con inventario de cierre).",
       "tolerances": {
         "steady_dT_dt_K_s": 1e-09,
         "steady_drift_K": 1e-06,
@@ -32,7 +32,8 @@
           "max_relative_residual": 1.8411207789037892e-32,
           "fluids": [
             "water"
-          ]
+          ],
+          "exchangers": {}
         },
         {
           "case": "examples/pasteurizer",
@@ -51,10 +52,65 @@
           "max_relative_residual": 2.1742036533791013e-33,
           "fluids": [
             "water_mezcla"
-          ]
+          ],
+          "exchangers": {}
         },
         {
           "case": "synthetic_two_fluid",
+          "sha256": "2d0067640e819390793511af3ea5af24b6c5abb7d8487d5460e04e506e5b380d",
+          "steady_state_t0": {
+            "max_abs_dT_dt_K_s": 1.0352610546155089e-13,
+            "max_abs_dM_dt_kg_s": 0.0,
+            "max_relative_energy_rate": 6.140199415522641e-16
+          },
+          "drift_over_run": {
+            "temperature_K": 4.547473508864641e-13,
+            "relative_mass": 0.0
+          },
+          "duration_s": 1240.0,
+          "status": "ok",
+          "max_relative_residual": 3.8403914393594204e-16,
+          "fluids": [
+            "toluene",
+            "water"
+          ],
+          "exchangers": {
+            "E-1": {
+              "model": "distributed",
+              "UA_W_K": 2826.560412129308,
+              "closure_W": -1.8917489796876907e-10
+            }
+          }
+        },
+        {
+          "case": "synthetic_two_fluid/solved",
+          "sha256": "6854492ee306eecb1970c38e8e3daf1bbdfb86ccb13bdb003dcab0d134cd8c06",
+          "steady_state_t0": {
+            "max_abs_dT_dt_K_s": 1.1083774051810087e-13,
+            "max_abs_dM_dt_kg_s": 0.0,
+            "max_relative_energy_rate": 5.587330163873184e-16
+          },
+          "drift_over_run": {
+            "temperature_K": 6.252776074688882e-13,
+            "relative_mass": 0.0
+          },
+          "duration_s": 464.0,
+          "status": "ok",
+          "max_relative_residual": 5.241549952158166e-16,
+          "fluids": [
+            "toluene",
+            "water"
+          ],
+          "exchangers": {
+            "E-1": {
+              "model": "distributed",
+              "UA_W_K": 2826.5604119755544,
+              "closure_W": -5.958645488135517e-06
+            }
+          }
+        },
+        {
+          "case": "synthetic_two_fluid/lumped",
           "sha256": "1462e12695d4da199a0948d7d613e4eb4946b923202bc2ea33f11a1a74568af0",
           "steady_state_t0": {
             "max_abs_dT_dt_K_s": 1.3293881921226442e-16,
@@ -71,27 +127,68 @@
           "fluids": [
             "toluene",
             "water"
-          ]
+          ],
+          "exchangers": {
+            "E-1": {
+              "model": "lumped",
+              "UA_W_K": 5144.787323655093,
+              "closure_W": -1.8917489796876907e-10
+            }
+          }
         },
         {
-          "case": "synthetic_two_fluid/solved",
-          "sha256": "f5b3236371f8e3e608333a39d58e7cb4c14061fa148287e5921bf5cd146170a7",
+          "case": "synthetic_two_fluid/co_current",
+          "sha256": "4780d252ff781ab9ee2fcfb82c583677850971b9e5ed0a61640af509243e24b6",
           "steady_state_t0": {
-            "max_abs_dT_dt_K_s": 1.3293881921211498e-16,
+            "max_abs_dT_dt_K_s": 1.159891197627007e-13,
             "max_abs_dM_dt_kg_s": 0.0,
-            "max_relative_energy_rate": 2.6805781895643587e-17
+            "max_relative_energy_rate": 1.4458368610084745e-15
           },
           "drift_over_run": {
-            "temperature_K": 0.0,
+            "temperature_K": 3.979039320256561e-13,
             "relative_mass": 0.0
           },
-          "duration_s": 464.0,
+          "duration_s": 1240.0,
           "status": "ok",
-          "max_relative_residual": 1.3395834541937385e-17,
+          "max_relative_residual": 2.825455558120563e-16,
           "fluids": [
             "toluene",
             "water"
-          ]
+          ],
+          "exchangers": {
+            "E-1": {
+              "model": "distributed",
+              "UA_W_K": 3007.937105379297,
+              "closure_W": -1.8917489796876907e-10
+            }
+          }
+        },
+        {
+          "case": "synthetic_two_fluid/closure",
+          "sha256": "19ec01a66dce878615e3a8be59cad3fdaba77eec6082c487016c05b435f965d7",
+          "steady_state_t0": {
+            "max_abs_dT_dt_K_s": 2.2094431753078345e-13,
+            "max_abs_dM_dt_kg_s": 0.0,
+            "max_relative_energy_rate": 3.687113511966697e-15
+          },
+          "drift_over_run": {
+            "temperature_K": 6.252776074688882e-13,
+            "relative_mass": 0.0
+          },
+          "duration_s": 1240.0,
+          "status": "ok",
+          "max_relative_residual": 7.050992520739938e-16,
+          "fluids": [
+            "toluene",
+            "water"
+          ],
+          "exchangers": {
+            "E-1": {
+              "model": "distributed",
+              "UA_W_K": 2984.037216756291,
+              "closure_W": 3760.7505261695915
+            }
+          }
         }
       ]
     },
@@ -99,7 +196,7 @@
       "name": "feed_step_vs_matrix_exponential",
       "passed": true,
       "classification": "analytical_limit",
-      "reference": "Exponencial matricial armada desde el JSON público (dynamic_pfd_network_examples.linear_reference).",
+      "reference": "Exponencial matricial armada desde el JSON público (dynamic_pfd_network_examples.linear_reference); las celdas del intercambiador distribuido se arman desde su geometría con dynamic_network_multifluid_examples._exchanger_terms, como en el gate de redes multifluido.",
       "tolerances": {
         "temperature_K": 0.0002,
         "relative_residual": 1e-09
@@ -112,13 +209,14 @@
           "source": "S-tol_alim",
           "event_time_s": 124.0,
           "status": "ok",
-          "max_abs_error_K": 3.3328657309539267e-06,
-          "max_relative_residual": 3.917832400465381e-16,
+          "max_abs_error_K": 5.7785762805906415e-06,
+          "max_abs_error_inventories_K": 1.1918046993741882e-06,
+          "max_abs_error_exchanger_cells_K": 5.7785762805906415e-06,
+          "exchanger_cells": 20,
+          "max_relative_residual": 7.80960037720051e-16,
           "final_response_K": {
-            "TK-1": 9.332214783528343,
-            "P-1": 9.324018281740564,
-            "E-1_tubos": 4.645143172189478,
-            "E-1_coraza": 1.3451109741976666
+            "TK-1": 9.3322147898009,
+            "P-1": 9.324018288090144
           }
         },
         {
@@ -128,7 +226,46 @@
           "source": "S-tol_alim",
           "event_time_s": 124.0,
           "status": "ok",
+          "max_abs_error_K": 3.2003174510464305e-07,
+          "max_abs_error_inventories_K": 8.369204351765802e-08,
+          "max_abs_error_exchanger_cells_K": 3.2003174510464305e-07,
+          "exchanger_cells": 20,
+          "max_relative_residual": 1.1156997085503758e-15,
+          "final_response_K": {
+            "TK-1": 9.332214782901133,
+            "P-1": 9.324018281105623
+          }
+        },
+        {
+          "case": "synthetic_two_fluid/lumped",
+          "method": "BDF",
+          "step_K": 10.0,
+          "source": "S-tol_alim",
+          "event_time_s": 124.0,
+          "status": "ok",
+          "max_abs_error_K": 3.3328657309539267e-06,
+          "max_abs_error_inventories_K": 3.3328657309539267e-06,
+          "max_abs_error_exchanger_cells_K": 0.0,
+          "exchanger_cells": 0,
+          "max_relative_residual": 3.917832400465381e-16,
+          "final_response_K": {
+            "TK-1": 9.332214783528343,
+            "P-1": 9.324018281740564,
+            "E-1_tubos": 4.645143172189478,
+            "E-1_coraza": 1.3451109741976666
+          }
+        },
+        {
+          "case": "synthetic_two_fluid/lumped",
+          "method": "Radau",
+          "step_K": 10.0,
+          "source": "S-tol_alim",
+          "event_time_s": 124.0,
+          "status": "ok",
           "max_abs_error_K": 1.7191467804877902e-07,
+          "max_abs_error_inventories_K": 1.7191467804877902e-07,
+          "max_abs_error_exchanger_cells_K": 0.0,
+          "exchanger_cells": 0,
           "max_relative_residual": 1.7184196679311586e-16,
           "final_response_K": {
             "TK-1": 9.33221478290102,
@@ -145,6 +282,9 @@
           "event_time_s": 23200.0,
           "status": "ok",
           "max_abs_error_K": 5.7181011925422354e-08,
+          "max_abs_error_inventories_K": 5.7181011925422354e-08,
+          "max_abs_error_exchanger_cells_K": 0.0,
+          "exchanger_cells": 0,
           "max_relative_residual": 1.0884071614577702e-15,
           "final_response_K": {
             "E-101": 5.0,
@@ -161,6 +301,9 @@
           "event_time_s": 23200.0,
           "status": "ok",
           "max_abs_error_K": 4.629896466212813e-10,
+          "max_abs_error_inventories_K": 4.629896466212813e-10,
+          "max_abs_error_exchanger_cells_K": 0.0,
+          "exchanger_cells": 0,
           "max_relative_residual": 9.139757801200077e-16,
           "final_response_K": {
             "E-101": 5.0,
@@ -289,7 +432,7 @@
             "assumed_default",
             "from_pfd"
           ],
-          "assumptions": 24,
+          "assumptions": 36,
           "all_declared": true
         },
         {
@@ -298,7 +441,35 @@
             "assumed_default",
             "from_pfd"
           ],
+          "assumptions": 36,
+          "all_declared": true
+        },
+        {
+          "case": "synthetic_two_fluid/lumped",
+          "provenances": [
+            "assumed_default",
+            "from_pfd"
+          ],
           "assumptions": 24,
+          "all_declared": true
+        },
+        {
+          "case": "synthetic_two_fluid/co_current",
+          "provenances": [
+            "assumed_default",
+            "from_pfd",
+            "user"
+          ],
+          "assumptions": 36,
+          "all_declared": true
+        },
+        {
+          "case": "synthetic_two_fluid/closure",
+          "provenances": [
+            "assumed_default",
+            "from_pfd"
+          ],
+          "assumptions": 38,
           "all_declared": true
         },
         {
@@ -326,15 +497,220 @@
         },
         {
           "case": "synthetic_two_fluid",
-          "sha256": "1462e12695d4da199a0948d7d613e4eb4946b923202bc2ea33f11a1a74568af0",
+          "sha256": "2d0067640e819390793511af3ea5af24b6c5abb7d8487d5460e04e506e5b380d",
           "stable": true,
           "validate_network_idempotent": true
         },
         {
           "case": "synthetic_two_fluid/solved",
-          "sha256": "f5b3236371f8e3e608333a39d58e7cb4c14061fa148287e5921bf5cd146170a7",
+          "sha256": "6854492ee306eecb1970c38e8e3daf1bbdfb86ccb13bdb003dcab0d134cd8c06",
           "stable": true,
           "validate_network_idempotent": true
+        },
+        {
+          "case": "synthetic_two_fluid/lumped",
+          "sha256": "1462e12695d4da199a0948d7d613e4eb4946b923202bc2ea33f11a1a74568af0",
+          "stable": true,
+          "validate_network_idempotent": true
+        },
+        {
+          "case": "synthetic_two_fluid/co_current",
+          "sha256": "4780d252ff781ab9ee2fcfb82c583677850971b9e5ed0a61640af509243e24b6",
+          "stable": true,
+          "validate_network_idempotent": true
+        },
+        {
+          "case": "synthetic_two_fluid/closure",
+          "sha256": "19ec01a66dce878615e3a8be59cad3fdaba77eec6082c487016c05b435f965d7",
+          "stable": true,
+          "validate_network_idempotent": true
+        }
+      ]
+    },
+    {
+      "name": "distributed_exchanger_converges_to_effectiveness_ntu",
+      "passed": true,
+      "classification": "analytical_limit",
+      "reference": "Efectividad–NTU continua con resistencia de pared (dynamic_network_multifluid_examples.effectiveness_ntu, la del gate de redes multifluido) evaluada con el UA que el adaptador ajusta para N celdas; el estacionario de N celdas reproduce el PFD por construcción.",
+      "tolerances": {
+        "finest_outlet_K": 0.2,
+        "last_order": [
+          0.8,
+          1.2
+        ],
+        "lumped_ua_relative": 1e-09,
+        "pfd_outlet_K": 1e-09,
+        "steady_dT_dt_K_s": 1e-09
+      },
+      "one_cell_vs_lumped_UA_relative": -1.9984014443252818e-15,
+      "runs": [
+        {
+          "arrangement": "counter_current",
+          "cells": 8,
+          "UA_cells_W_K": 2935.6943280596565,
+          "UA_from_geometry_W_K": 2935.6943280596565,
+          "UA_effectiveness_ntu_W_K": 2757.7905410992585,
+          "UA_relative_difference": 0.06450953555359051,
+          "cells_outlet_minus_pfd_K": 2.2737367544323206e-13,
+          "continuum_outlet_minus_pfd_K": 1.220180452218358,
+          "steady_state_t0": {
+            "max_abs_dT_dt_K_s": 2.0605516977900982e-14,
+            "max_abs_dM_dt_kg_s": 0.0,
+            "max_relative_energy_rate": 6.517155723433309e-16
+          }
+        },
+        {
+          "arrangement": "counter_current",
+          "cells": 16,
+          "UA_cells_W_K": 2844.2372708865337,
+          "UA_from_geometry_W_K": 2844.2372708865337,
+          "UA_effectiveness_ntu_W_K": 2757.7905410992585,
+          "UA_relative_difference": 0.031346372575785875,
+          "cells_outlet_minus_pfd_K": 1.2505552149377763e-12,
+          "continuum_outlet_minus_pfd_K": 0.600296275406663,
+          "steady_state_t0": {
+            "max_abs_dT_dt_K_s": 7.577512695099072e-14,
+            "max_abs_dM_dt_kg_s": 0.0,
+            "max_relative_energy_rate": 6.827097576604317e-16
+          }
+        },
+        {
+          "arrangement": "counter_current",
+          "cells": 32,
+          "UA_cells_W_K": 2800.4134033879172,
+          "UA_from_geometry_W_K": 2800.4134033879172,
+          "UA_effectiveness_ntu_W_K": 2757.7905410992585,
+          "UA_relative_difference": 0.015455438567016477,
+          "cells_outlet_minus_pfd_K": 1.7053025658242404e-12,
+          "continuum_outlet_minus_pfd_K": 0.29775051909160766,
+          "steady_state_t0": {
+            "max_abs_dT_dt_K_s": 1.0289464607029266e-13,
+            "max_abs_dM_dt_kg_s": 0.0,
+            "max_relative_energy_rate": 5.315083941540381e-16
+          }
+        },
+        {
+          "arrangement": "counter_current",
+          "cells": 64,
+          "UA_cells_W_K": 2778.954916147303,
+          "UA_from_geometry_W_K": 2778.9549161473033,
+          "UA_effectiveness_ntu_W_K": 2757.7905410992585,
+          "UA_relative_difference": 0.007674395401910505,
+          "cells_outlet_minus_pfd_K": 7.105427357601002e-12,
+          "continuum_outlet_minus_pfd_K": 0.14828209507459178,
+          "steady_state_t0": {
+            "max_abs_dT_dt_K_s": 3.4457741939818937e-13,
+            "max_abs_dM_dt_kg_s": 0.0,
+            "max_relative_energy_rate": 7.206148086225473e-16
+          }
+        },
+        {
+          "arrangement": "counter_current",
+          "cells": 128,
+          "UA_cells_W_K": 2768.3363391613525,
+          "UA_from_geometry_W_K": 2768.336339161353,
+          "UA_effectiveness_ntu_W_K": 2757.7905410992585,
+          "UA_relative_difference": 0.0038240025502047637,
+          "cells_outlet_minus_pfd_K": 2.3874235921539366e-12,
+          "continuum_outlet_minus_pfd_K": 0.07399352905923706,
+          "steady_state_t0": {
+            "max_abs_dT_dt_K_s": 1.1654746280339221e-12,
+            "max_abs_dM_dt_kg_s": 0.0,
+            "max_relative_energy_rate": 9.179933198480277e-16
+          }
+        },
+        {
+          "arrangement": "counter_current",
+          "observed_orders": [
+            1.0233479016470368,
+            1.011570693404878,
+            1.0057596190324145,
+            1.0028733905611678
+          ]
+        },
+        {
+          "arrangement": "co_current",
+          "cells": 8,
+          "UA_cells_W_K": 3129.02025486835,
+          "UA_from_geometry_W_K": 3129.02025486835,
+          "UA_effectiveness_ntu_W_K": 2930.6494242904664,
+          "UA_relative_difference": 0.06768835225861625,
+          "cells_outlet_minus_pfd_K": 5.115907697472721e-13,
+          "continuum_outlet_minus_pfd_K": 1.1170751670411505,
+          "steady_state_t0": {
+            "max_abs_dT_dt_K_s": 2.2304647948407897e-14,
+            "max_abs_dM_dt_kg_s": 0.0,
+            "max_relative_energy_rate": 9.66683509619799e-16
+          }
+        },
+        {
+          "arrangement": "co_current",
+          "cells": 16,
+          "UA_cells_W_K": 3027.6813472145272,
+          "UA_from_geometry_W_K": 3027.6813472145272,
+          "UA_effectiveness_ntu_W_K": 2930.6494242904664,
+          "UA_relative_difference": 0.03310935866972664,
+          "cells_outlet_minus_pfd_K": 2.5579538487363607e-12,
+          "continuum_outlet_minus_pfd_K": 0.556206471275857,
+          "steady_state_t0": {
+            "max_abs_dT_dt_K_s": 7.411339171083741e-14,
+            "max_abs_dM_dt_kg_s": 0.0,
+            "max_relative_energy_rate": 1.0152689893060683e-15
+          }
+        },
+        {
+          "arrangement": "co_current",
+          "cells": 32,
+          "UA_cells_W_K": 2978.6400508410406,
+          "UA_from_geometry_W_K": 2978.6400508410406,
+          "UA_effectiveness_ntu_W_K": 2930.6494242904664,
+          "UA_relative_difference": 0.016375423874588124,
+          "cells_outlet_minus_pfd_K": 1.6484591469634324e-12,
+          "continuum_outlet_minus_pfd_K": 0.2774782479602891,
+          "steady_state_t0": {
+            "max_abs_dT_dt_K_s": 1.564417855237552e-13,
+            "max_abs_dM_dt_kg_s": 0.0,
+            "max_relative_energy_rate": 1.695046864571632e-15
+          }
+        },
+        {
+          "arrangement": "co_current",
+          "cells": 64,
+          "UA_cells_W_K": 2954.51499683094,
+          "UA_from_geometry_W_K": 2954.51499683094,
+          "UA_effectiveness_ntu_W_K": 2930.6494242904664,
+          "UA_relative_difference": 0.008143441635381388,
+          "cells_outlet_minus_pfd_K": 3.637978807091713e-12,
+          "continuum_outlet_minus_pfd_K": 0.1385778062604004,
+          "steady_state_t0": {
+            "max_abs_dT_dt_K_s": 3.405614357460547e-13,
+            "max_abs_dM_dt_kg_s": 0.0,
+            "max_relative_energy_rate": 1.8449917070516794e-15
+          }
+        },
+        {
+          "arrangement": "co_current",
+          "cells": 128,
+          "UA_cells_W_K": 2942.5499722495065,
+          "UA_from_geometry_W_K": 2942.549972249506,
+          "UA_effectiveness_ntu_W_K": 2930.6494242904664,
+          "UA_relative_difference": 0.004060720419304831,
+          "cells_outlet_minus_pfd_K": 9.322320693172514e-12,
+          "continuum_outlet_minus_pfd_K": 0.06924795259266148,
+          "steady_state_t0": {
+            "max_abs_dT_dt_K_s": 1.1238647776204833e-12,
+            "max_abs_dM_dt_kg_s": 0.0,
+            "max_relative_energy_rate": 2.134829223800756e-15
+          }
+        },
+        {
+          "arrangement": "co_current",
+          "observed_orders": [
+            1.0060338316458737,
+            1.0032458497272005,
+            1.001678457210179,
+            1.0008529014007321
+          ]
         }
       ]
     }

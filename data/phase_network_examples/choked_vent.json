@@ -1,0 +1,64 @@
+{
+  "schema_version": "dynamic-pressure-network/v2",
+  "case_id": "network_choked_vent",
+  "title": "Domo venteado por una válvula compresible con flujo crítico",
+  "provenance": {
+    "classification": "analytical_limit",
+    "source": "IEC 60534-2-1 / ISA-75.01 (flujo compresible; ecuaciones transcritas, cotejo pendiente); Caso propio; referencia independiente con IAPWS-IF97 (steam_tables.py) y las leyes de elemento.",
+    "notes": "Adiabático y sin metal; válvula compresible x_T = 0,70 con gamma = cp/cv de IF97 del vapor saturado: crítica mientras x = (p - p_h)/p >= F_gamma x_T (p sobre unos 0,48 MPa), subcrítica después. Trayectoria de estado dU = h_g dM independiente de la ley; tiempo por cuadratura con W = (Kv/3600) Y sqrt(1000 rho_g x p/1e5) escrita aparte. Parada en la presión mínima declarada."
+  },
+  "gravity_m_s2": 9.80665,
+  "vessels": [
+    {
+      "id": "drum",
+      "volume_m3": 2.0,
+      "metal_mass_kg": 0.0,
+      "metal_cp_J_kg_K": 0.0,
+      "level_area_m2": 1.0,
+      "bottom_elevation_m": 0.0,
+      "heat_W": 0.0,
+      "initial": {
+        "regime": "two_phase",
+        "pressure_Pa": 1000000.0,
+        "liquid_volume_m3": 1.0
+      },
+      "min_pressure_Pa": 250000.0,
+      "max_pressure_Pa": 30000000.0,
+      "min_liquid_volume_m3": 0.05,
+      "max_liquid_volume_m3": 1.95
+    }
+  ],
+  "junctions": [],
+  "boundaries": [
+    {
+      "id": "header",
+      "phase": "vapor",
+      "elevation_m": 2.0,
+      "pressure_Pa": 150000.0,
+      "temperature_K": 450.0
+    }
+  ],
+  "elements": [
+    {
+      "id": "vent",
+      "kind": "valve",
+      "source": "drum.top",
+      "target": "header",
+      "kv_m3_h": 10.0,
+      "opening": 1.0,
+      "compressible": true,
+      "xT": 0.7
+    }
+  ],
+  "simulation": {
+    "duration_s": 600.0,
+    "output_interval_s": 10.0,
+    "max_step_s": 10.0,
+    "rtol": 1e-10,
+    "atol_kg": 1e-08,
+    "atol_J": 0.01,
+    "method": "BDF",
+    "min_junction_pressure_Pa": 1000.0
+  },
+  "events": []
+}
