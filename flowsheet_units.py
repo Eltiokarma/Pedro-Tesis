@@ -297,6 +297,36 @@ def a_canonica(value, unit_canon, unit=None):
     return v
 
 
+def normalizar_numero(texto):
+    """Texto escrito por el usuario → texto que `float()` entiende.
+
+    Acepta coma o punto decimal y separadores de miles:
+      «1,5» → 1.5 · «1.234,5» → 1234.5 · «1,234.5» → 1234.5
+      «1 234,5» → 1234.5 · «1.234.567» y «1,234,567» → 1234567
+
+    Un único separador es SIEMPRE el decimal («1,234» → 1.234), igual que
+    en la tabla de composición.  Si los grupos de miles no son de tres
+    cifras («1,2,3») se devuelve el texto tal cual: `float()` lo rechaza y
+    el modelo conserva su valor, en vez de guardar otro número."""
+    s = "".join(str(texto or "").split())      # incluye espacios duros y finos
+    n_coma, n_punto = s.count(","), s.count(".")
+    if n_coma + n_punto <= 1:
+        return s.replace(",", ".")
+    if n_coma and n_punto:
+        dec = "," if s.rfind(",") > s.rfind(".") else "."
+        miles = "." if dec == "," else ","
+        if s.count(dec) > 1:
+            return s
+        entera, frac = s.split(dec)
+    else:
+        miles, entera, frac = ("," if n_coma else "."), s, ""
+    grupos = entera.lstrip("+-").split(miles)
+    if not (1 <= len(grupos[0]) <= 3 and all(len(g) == 3 for g in grupos[1:])
+            and all(g.isdigit() for g in grupos)):
+        return s
+    return entera.replace(miles, "") + (f".{frac}" if frac else "")
+
+
 def a_canonica_editada(texto, actual_canon, unit_canon, fmt="{:.1f}",
                        de_kelvin_modelo=False):
     """Lo que el usuario dejó en un campo, de vuelta a canónica —

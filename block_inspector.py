@@ -3985,13 +3985,8 @@ class BlockInspectorPanel(QWidget):
 
     @staticmethod
     def _parse_num(s: str) -> str:
-        """Limpia separadores de miles tipo NNN NNN o NNN,NNN."""
-        if not s:
-            return ""
-        s = s.replace(" ", "").replace(" ", "").replace(",", "")
-        # rechaza si quedan cosas no numéricas que no sean . - +
-        # (no es ultra estricto: float() decidirá)
-        return s
+        """Coma o punto decimal, con o sin miles; `float()` decide."""
+        return funits.normalizar_numero(s)
 
 
 # ════════════════════════════════════════════════════════

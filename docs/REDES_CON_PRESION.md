@@ -97,9 +97,14 @@ islas son grupos de nodos unidos por elementos con ley de carga. Sin tanque ni
 frontera en la isla, sus cargas no están determinadas (**subdeterminado**) y
 sus caudales impuestos deben balancear exactamente; si no, **sobredeterminado**
 (sin solución). Se revisa la topología estática, el estado inicial y el estado
-tras cada evento: un cierre de válvulas que deja una isla sin referencia se
-acepta solo si sus caudales impuestos balancean, y sus cargas se informan como
-indeterminadas (`null`). Una unión sin elementos o una red sin referencias se
+tras cada evento: un cierre de válvulas o una parada de bomba (con
+`speed_fraction` = 0 la bomba queda siempre bloqueada, q = 0) que deja una isla
+sin referencia se acepta solo si sus caudales impuestos balancean, y sus cargas
+se informan como indeterminadas (`null`). Los elementos de esa isla llevan el
+caudal que imponen sus balances: el solver fija la carga previa de una unión de
+la isla como calibre y comprueba que su balance cierre; una unión sin referencia
+con caudal neto no nulo deja el sistema sin convergencia (revisión C7b,
+`docs/REVISION_TRANSITORIO_C7.md`). Una unión sin elementos o una red sin referencias se
 rechazan. El informe cuenta incógnitas y ecuaciones (cargas = balances,
 caudales libres = leyes).
 
