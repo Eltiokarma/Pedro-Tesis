@@ -647,9 +647,12 @@ def compute_utilities_from_duties(fs):
     except ImportError:
         is_cross_exchange = lambda fs, b: False
 
+    from valve_energy import is_valve
     for b in fs.blocks.values():
         if b.duty == 0:
             continue
+        if is_valve(b):
+            continue  # estrangulación adiabática: nunca consume servicio
         if is_cross_exchange(fs, b):
             # heat integration: el calor lo entrega otra corriente del
             # proceso, no una utility.  Reporte informativo, sin costo.
