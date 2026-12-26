@@ -1079,7 +1079,7 @@ nuclear actual: [] | sin bloqueo: [['TUR-101', 'electricity_generated', 'kWh', 1
 - **Actual:** S = 5 kW, `duty` = 0; no aparece en los servicios.
 - **Esperado:** si gira con 5 kW en marcha continua, 43 800 kWh/año en el eje, o 51 529 kWh/año (4 122 USD/año) en la red con el rendimiento de 0,85 del repo.
 - **Fuente:** 5 kW × 8 760 h con el tamaño del propio ejemplo; contradicción interna.
-- **Nota:** 5 kW es el mínimo de la correlación de costo, y puede no ser la potencia real: el dimensionador pide 0,12 kW, que serían unos 1 225 kWh/año y 98 USD/año. Hay que decidir cuál es la potencia; lo que no puede sostenerse es costear 5 kW y consumir 0.
+- **Nota:** 5 kW es el mínimo de la correlación de costo, y puede no ser la potencia real: el dimensionador pide 0,12 kW, que serían unos 1 225 kWh/año y 98 USD/año. *Corrección 2026-12-26 (D16):* ese 0,12 es un volumen en m³, del dimensionador de mezcladores en línea; el del agitador (`size_agitator`) da 1,19 kW antes del mínimo de 5, unos 12 255 kWh/año y 980 USD/año. Hay que decidir cuál es la potencia; lo que no puede sostenerse es costear 5 kW y consumir 0.
 - **Difieren:** 43 800 y 51 529 kWh/año son la misma potencia, sin y con el rendimiento del motor. Para compararla con las bombas, que se cobran con ese rendimiento, corresponde 51 529.
 
 Reproducción de #208 G4-16, con el preludio 8.4:
