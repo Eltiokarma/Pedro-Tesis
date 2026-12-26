@@ -304,3 +304,7 @@ resultado · qué quedó pendiente.
   ejemplos (D5) agrupados en 21 tareas; detalle en
   `docs/D14_D34_TAREAS_EJEMPLOS.md` · pendiente: Karma decide el año base de
   los precios (D26), el factor 0,40 (D27) y los tamaños fijados (D28).
+- 2026-12-26 · D17 Válvulas isentálpicas · PR #251 · seis T de salida liberadas,
+  duty 0 en toda válvula y aviso `[W-VALVULA]`; cinco ejemplos y sus valores de
+  referencia cambian; ocho pruebas que fallan en `main` · pendiente: el VIABLE
+  de `gas_sweet` es engañoso hasta D19 (17 473 kW de T-102 sin cobrar).

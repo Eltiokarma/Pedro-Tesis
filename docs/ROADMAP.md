@@ -734,8 +734,10 @@ el efecto de cada una y los PR que conviene esperar están en
 - [ ] **D16** Electricidad de máquinas: no descontar dos veces la pérdida del
   motor; acreditar lo que generan las turbinas; cobrar el agitador; declarar
   la electricidad en kWh (COB-04 y 3 más).
-- [ ] **D17** Válvulas de expansión isentálpicas: la válvula deja libre su
-  temperatura de salida en vez de pedir vapor para mantenerla (CAL-03).
+- [x] ✅ 2026-12-26 (PR #251) **D17** Las válvulas conservan la entalpía y no
+  se les cobra calor (CAL-03): 38 válvulas, aviso `[W-VALVULA]`. `gas_sweet`
+  queda VIABLE solo porque el vapor de T-102 no se cobra: D19 debe cobrar
+  17 473 kW, no 12 293. Detalle en `docs/D17_VALVULAS_ISENTALPICAS.md`.
 - [ ] **D18** Constante de equilibrio con ΔCp: K(T) con Cp(T), y aviso cuando
   una conversión fijada supera el equilibrio. Arregla también `industrial`
   R-101 (NC-19) (QUI-01 y 1 más).
