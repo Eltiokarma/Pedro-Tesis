@@ -482,13 +482,13 @@
  "ethane_pfr": {
   "ISBL": 6219933.84,
   "energy_errors": 0,
-  "hash_composition": "ad9226b99f88856b",
+  "hash_composition": "20cc6be6bb3cefc2",
   "hash_mass_flow": "3ab3387f6760985f",
   "hash_pressure_bar": "b6c912da32bba66e",
   "hash_temperature": "7454133f8d9214ef",
   "hash_vapor_fraction": "20025de63a604192",
   "mass_errors": 0,
-  "max_energy_imbalance": 79.239352,
+  "max_energy_imbalance": 107.981143,
   "max_mass_imbalance": 0.0,
   "n_blocks": 7,
   "n_streams": 7,
@@ -497,7 +497,7 @@
   "sum_abs_pressure_bar": 13.013,
   "sum_abs_temperature": 2159.931857,
   "sum_abs_vapor_fraction": 1.0,
-  "sum_duty": 74.155134
+  "sum_duty": 100.71141
  },
  "ethanol": {
   "ISBL": 2770589.55,
@@ -522,22 +522,22 @@
  "ethylene_crk": {
   "ISBL": 6481020.91,
   "energy_errors": 0,
-  "hash_composition": "c8c3f8b6fc90d0b6",
-  "hash_mass_flow": "92da263bd8510cfb",
+  "hash_composition": "98a49c8f4c892c86",
+  "hash_mass_flow": "507f8a92918e827b",
   "hash_pressure_bar": "b880b9922075282d",
-  "hash_temperature": "63f68e203361d336",
+  "hash_temperature": "7982c91a44c3247d",
   "hash_vapor_fraction": "2144689d35f768df",
   "mass_errors": 0,
-  "max_energy_imbalance": 79.247203,
+  "max_energy_imbalance": 108.398688,
   "max_mass_imbalance": 0.0,
   "n_blocks": 10,
   "n_streams": 11,
   "overall_status": "ok",
   "sum_abs_mass_flow": 10000.0,
   "sum_abs_pressure_bar": 61.013,
-  "sum_abs_temperature": 2483.713517,
+  "sum_abs_temperature": 2489.613038,
   "sum_abs_vapor_fraction": 3.0,
-  "sum_duty": 83.437362
+  "sum_duty": 107.620606
  },
  "feed_effluent": {
   "ISBL": 4337040.65,
@@ -622,13 +622,13 @@
  "haber_rec": {
   "ISBL": 13483209.59,
   "energy_errors": 0,
-  "hash_composition": "6dfba51deb96e4be",
+  "hash_composition": "b222322f0e43005d",
   "hash_mass_flow": "9498e765797d060d",
   "hash_pressure_bar": "527e2103934cf009",
   "hash_temperature": "5f9b47866c91817d",
   "hash_vapor_fraction": "28914900aeb85d2d",
   "mass_errors": 0,
-  "max_energy_imbalance": 129.981121,
+  "max_energy_imbalance": 129.114734,
   "max_mass_imbalance": 0.0,
   "n_blocks": 9,
   "n_streams": 11,
@@ -637,7 +637,7 @@
   "sum_abs_pressure_bar": 1802.026,
   "sum_abs_temperature": 1557.235459,
   "sum_abs_vapor_fraction": 1.0,
-  "sum_duty": -60.295571
+  "sum_duty": -59.908882
  },
  "hda": {
   "ISBL": 9650113.32,
@@ -740,24 +740,24 @@
   "sum_duty": 9.350703
  },
  "industrial": {
-  "ISBL": 244101849.71,
+  "ISBL": 419195530.03,
   "energy_errors": 0,
-  "hash_composition": "601d7c304ce96c66",
-  "hash_mass_flow": "38c761b7083f74f3",
+  "hash_composition": "81b8fd53f04409a6",
+  "hash_mass_flow": "2847ed7f205a39c2",
   "hash_pressure_bar": "0522bc3ed96da737",
-  "hash_temperature": "67621d3ebd413d15",
+  "hash_temperature": "da4938f6a1ee1992",
   "hash_vapor_fraction": "1978eb3770dba615",
   "mass_errors": 0,
-  "max_energy_imbalance": 6062.641872,
+  "max_energy_imbalance": 5981.661063,
   "max_mass_imbalance": 0.0,
   "n_blocks": 30,
   "n_streams": 35,
   "overall_status": "warning",
-  "sum_abs_mass_flow": 16046330.83052,
+  "sum_abs_mass_flow": 16970374.066302,
   "sum_abs_pressure_bar": 1093.578,
-  "sum_abs_temperature": 2855.464968,
+  "sum_abs_temperature": 2856.357306,
   "sum_abs_vapor_fraction": 2.0,
-  "sum_duty": -3811.261048
+  "sum_duty": -3731.231262
  },
  "lazo_vapor_lacteo": {
   "ISBL": 3453350.5,
@@ -1142,13 +1142,13 @@
  "smr_eq": {
   "ISBL": 9564627.81,
   "energy_errors": 0,
-  "hash_composition": "7ec536df2f4f91c9",
-  "hash_mass_flow": "44cffa996b0d8709",
+  "hash_composition": "a3a4f949c218b8ac",
+  "hash_mass_flow": "364aae5796c086b2",
   "hash_pressure_bar": "142ddcbb7f8840c6",
   "hash_temperature": "51250dc9e6a0ef49",
   "hash_vapor_fraction": "e7b4ca73d69e3f90",
   "mass_errors": 0,
-  "max_energy_imbalance": 237.564912,
+  "max_energy_imbalance": 370.027789,
   "max_mass_imbalance": 0.0,
   "n_blocks": 8,
   "n_streams": 10,
@@ -1157,7 +1157,7 @@
   "sum_abs_pressure_bar": 226.013,
   "sum_abs_temperature": 2273.615404,
   "sum_abs_vapor_fraction": 1.0,
-  "sum_duty": -21.312808
+  "sum_duty": 112.855258
  },
  "soap": {
   "ISBL": 2125566.57,

@@ -6864,6 +6864,8 @@ def _compute_awareness_warnings(fs):
       [W-DUTY-S]       |duty| > S (costeo subestimado)
       [W-SIGN]         signo de duty inconsistente con el tipo de equipo
       [W-PURGE-ABS]    purga absoluta lockeada dentro de un loop de reciclo
+      [W-XEQ]          conversión declarada por encima del equilibrio
+      [W-KEQ]          K(T) sin corregir por ΔCp o con Cp fuera de rango
     """
     from flowsheet_model import T_REF_C
     try:
@@ -7221,6 +7223,11 @@ def _compute_awareness_warnings(fs):
         warns.append(
             f"[W-EOS-RESIDUAL] {s.name}: vapor a {s.pressure_bar:.1f} bar sin "
             f"entalpía residual ({why}); se usa h de gas ideal.")
+
+    # ── 1.5 [W-XEQ]/[W-KEQ] (D18) conversión declarada sobre el equilibrio y
+    #    K(T) sin ΔCp o con Cp fuera de rango.  Los calcula reactor_calorics.
+    for b in fs.blocks.values():
+        warns.extend(getattr(b, "_equilibrium_notices", None) or [])
 
     return warns
 

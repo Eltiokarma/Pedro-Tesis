@@ -6,7 +6,8 @@ API estructurada.  Una reacción tiene:
 
   · estequiometría (especie, fase, coef ν)
   · ΔH, ΔS, ΔG @ 298.15 K (extraídos de la termodinámica de Capa 3)
-  · coeficientes de Van't Hoff:  ln Keq(T) = A + B/T
+  · coeficientes de Van't Hoff a 298 K:  ln Keq = A + B/T, corregidos
+    por ΔCp(T) cuando todas las especies son gas con Cp (D18)
   · Δν, fase global, rango de T válido
   · flag irreversible (Keq(298) > 10²⁰ ⇒ usar conversión declarada)
   · flag derivable_de_capa3 (False para R022-R025: almidón, MDEA, Boudouard)
@@ -23,7 +24,8 @@ Mapeo formula→nombre canónico (para conectar con thermo_db):
   'CH4' → 'methane', 'CO2' → 'co2', 'H2O' → 'water', etc.
   Componentes sin contraparte en thermo_db (SO3, triolein, starch,
   C(grafito)) se marcan como 'unmapped' y NO se les puede calcular
-  ΔCp_rxn(T) — la reacción cae a la versión 2-parámetros.
+  ΔCp_rxn(T) — la reacción cae a la versión 2-parámetros y
+  Reaction.keq_cp_note() lo avisa.
 """
 
 import math
@@ -185,6 +187,54 @@ def reaction_extents_from_species(rxn_ids, initial, final):
 
 
 # ============================================================
+# Integrales exactas del Cp de gas (D18)
+# ============================================================
+# Holgura al comprobar que A y B salen de ΔH298 y ΔG298.  El catálogo las
+# imprime con 3 decimales en kJ/mol; 0,1 deja pasar el redondeo (4 % en K(298)
+# como mucho) y rechaza un ajuste hecho a otra temperatura.
+_VANT_HOFF_REF_TOL_KJ = 0.1
+
+
+def _cp_gas_segments(comp) -> List[Tuple[float, float, Tuple[float, ...], float]]:
+    """Tramos [(Tmin, Tmax, (a0..a4), e)] con Cp = Σ aₙ·Tⁿ + e/T² en
+    J/(mol·K) y T en K.  Vacío si no hay Cp de gas con rango declarado."""
+    if comp.cp_gas_shomate:
+        return [(lo, hi, (a, b / 1e3, c / 1e6, d / 1e9, 0.0), e * 1e6)
+                for lo, hi, a, b, c, d, e in comp.cp_gas_shomate]
+    lo, hi = comp.cp_gas_range_K
+    if not comp.cp_gas_coefs or hi <= lo:
+        return []
+    return [(lo, hi, tuple(c / 1000.0 for c in comp.cp_gas_coefs), 0.0)]
+
+
+def _cp_gas_integrals(comp, T_K: float) -> Tuple[float, float]:
+    """(∫Cp dT, ∫Cp/T dT) de 298,15 K a T_K.  Fuera del rango declarado el
+    Cp se retiene en el valor del límite, como los Cp condensados (D3.3)."""
+    segs = _cp_gas_segments(comp)
+
+    # Prolonga con Cp constante a cada lado del rango.
+    def _cp(seg, T):
+        return sum(a * T**n for n, a in enumerate(seg[2])) + seg[3] / T**2
+    first, last = segs[0], segs[-1]
+    pieces = ([(0.0, first[0], (_cp(first, first[0]),), 0.0)] + segs
+              + [(last[1], math.inf, (_cp(last, last[1]),), 0.0)])
+    sign = 1.0 if T_K >= T_REF_K else -1.0
+    T_lo, T_hi = min(T_K, T_REF_K), max(T_K, T_REF_K)
+    i_h = i_s = 0.0
+    for lo, hi, a, e in pieces:
+        x, y = max(lo, T_lo), min(hi, T_hi)
+        if y <= x:
+            continue
+        i_h += (sum(c * (y**(n + 1) - x**(n + 1)) / (n + 1)
+                    for n, c in enumerate(a)) - e * (1 / y - 1 / x))
+        i_s += (a[0] * math.log(y / x)
+                + sum(c * (y**n - x**n) / n
+                      for n, c in enumerate(a) if n)
+                - e / 2 * (1 / y**2 - 1 / x**2))
+    return sign * i_h, sign * i_s
+
+
+# ============================================================
 # Dataclass
 # ============================================================
 @dataclass
@@ -280,15 +330,91 @@ class Reaction:
     catalyst:     str = ""
 
     def keq_vant_hoff(self, T_K: float) -> Optional[float]:
-        """Keq(T) usando 2 parámetros (asume ΔCp_rxn = 0).
-        Válido en rango cercano a 298 K, error crece a alta T."""
+        """Keq(T) integrando ΔCp desde 298,15 K (D18):
+
+            ln K(T) = A + B/T + (1/R)·[∫ΔCp/T dT − (1/T)·∫ΔCp dT]
+
+        A y B dan la recta tangente en 298,15 K; el corchete es la
+        corrección exacta de van't Hoff con los mismos Cp de gas que usa
+        dh_rxn_kJ_mol, así que dlnK/dT = ΔH(T)/(R·T²).
+
+        Si la corrección no es posible (falta un Cp, hay fases que no son
+        gas o A/B no están referidos a 298 K) queda la recta A + B/T, como
+        siempre; keq_cp_note() dice por qué."""
         if self.vant_hoff_A is None or self.vant_hoff_B is None:
             return None
         ln_keq = self.vant_hoff_A + self.vant_hoff_B / T_K
+        if self._keq_cp_gap() is None:
+            i_h, i_s = self._delta_cp_gas_integrals(T_K)
+            ln_keq += (i_s - i_h / T_K) / R_GAS
         # Cap para evitar overflow
         if ln_keq > 700:  return float('inf')
         if ln_keq < -700: return 0.0
         return math.exp(ln_keq)
+
+    def _gas_components(self) -> Tuple[List[Tuple[int, object]], List[str]]:
+        """[(ν, componente)] y fórmulas a las que les falta el Cp de gas.
+        Un sólido arrastrado (cp_condensed_powers) no tiene Cp de gas."""
+        import thermo_db as _td
+        found, missing = [], []
+        for sp in self.stoich:
+            comp = _td.get(sp.thermo_name) if sp.thermo_name else None
+            if (comp is None or comp.cp_condensed_powers
+                    or not _cp_gas_segments(comp)):
+                missing.append(sp.formula)
+            else:
+                found.append((sp.nu, comp))
+        return found, missing
+
+    def _is_all_gas(self) -> bool:
+        return bool(self.stoich) and all(s.phase == 'g' for s in self.stoich)
+
+    def _keq_cp_gap(self) -> Optional[str]:
+        """Por qué K(T) no se puede corregir con ΔCp; None si se puede."""
+        if not self._is_all_gas():
+            return "no todas las especies son gas"
+        # Solo se corrige una recta referida a 298 K: B = −ΔH298/R y
+        # ln K(298) = −ΔG298/(R·298,15).  Una A/B ajustada cerca de su T de
+        # trabajo ya lleva dentro el ΔCp y corregirla lo contaría dos veces.
+        dh, dg = self.dh_rxn_298_kJ_mol, self.dg_rxn_298_kJ_mol
+        r_kJ = R_GAS / 1000.0
+        ln_k298 = self.vant_hoff_A + self.vant_hoff_B / T_REF_K
+        if (dh is None or dg is None
+                or abs(dh + r_kJ * self.vant_hoff_B) > _VANT_HOFF_REF_TOL_KJ
+                or abs(dg + r_kJ * T_REF_K * ln_k298) > _VANT_HOFF_REF_TOL_KJ):
+            return "A y B no están referidos a ΔH y ΔG de 298 K"
+        missing = self._gas_components()[1]
+        if missing:
+            return "falta el Cp de gas de " + ", ".join(missing)
+        return None
+
+    def _delta_cp_gas_integrals(self, T_K: float) -> Tuple[float, float]:
+        """(∫ΔCp dT [J/mol], ∫ΔCp/T dT [J/(mol·K)]) de 298,15 K a T."""
+        i_h = i_s = 0.0
+        for nu, comp in self._gas_components()[0]:
+            h, s = _cp_gas_integrals(comp, T_K)
+            i_h += nu * h
+            i_s += nu * s
+        return i_h, i_s
+
+    def keq_cp_note(self, T_K: float) -> Optional[str]:
+        """Aviso sobre K(T) a esta T, o None si no hay nada que avisar."""
+        if self.vant_hoff_A is None or self.vant_hoff_B is None:
+            return None
+        gap = self._keq_cp_gap()
+        if gap is not None:
+            return (f"K(T) de {self.id} sin corregir por ΔCp ({gap}): es la "
+                    f"recta de 298 K y su error a {T_K:.0f} K no está acotado")
+        out = []
+        for _nu, comp in self._gas_components()[0]:
+            segs = _cp_gas_segments(comp)
+            # 298 contra 298,15 K es redondeo del rango, no extrapolación.
+            if not segs[0][0] - 2.0 <= T_K <= segs[-1][1] + 2.0:
+                out.append(f"{comp.name} ({segs[0][0]:.0f}–{segs[-1][1]:.0f} K)")
+        if out:
+            return (f"K(T) de {self.id} a {T_K:.0f} K: Cp de gas fuera de su "
+                    f"rango en {', '.join(out)}; se usa el valor del límite")
+        return None
 
     def dh_rxn_kJ_mol(self, T_K: float) -> Optional[float]:
         """ΔH_rxn(T) corregido por ΔCp_rxn integrado desde 298 K usando
@@ -304,6 +430,13 @@ class Reaction:
             import thermo_db as _td
         except ImportError:
             return self.dh_rxn_298_kJ_mol   # sin Cp, devuelvo el de 298
+        # Todo gas: la misma integral exacta que usa keq_vant_hoff (D18), con
+        # el Cp retenido en el límite de su rango en vez de extrapolarlo.
+        if self._is_all_gas():
+            if self._gas_components()[1]:
+                return self.dh_rxn_298_kJ_mol
+            return (self.dh_rxn_298_kJ_mol
+                    + self._delta_cp_gas_integrals(T_K)[0] / 1000.0)
         # Σ νᵢ · ∫ Cp_i(T) dT  para todas las especies con Cp en thermo_db
         n_steps = max(20, int(abs(T_K - T_REF_K) / 25))
         dT = (T_K - T_REF_K) / n_steps
@@ -927,8 +1060,9 @@ def reaction_from_dict(d: dict) -> Reaction:
         vant_hoff_B=B,
         irreversible=irrev,
         derivable_capa3=False,
-        comments=("Reacción custom in-memory.  Keq(T) usa forma 2-param "
-                   "(ΔCp=0); error crece a T lejana de 298 K."),
+        comments=("Reacción custom in-memory.  Keq(T) se corrige por ΔCp si "
+                   "todas las especies son gas con Cp; si no, usa la recta "
+                   "de 298 K (ΔCp=0) y su error crece lejos de 298 K."),
         kinetics_available=False,
         origin=origin,
         estimation_method=est_method,
@@ -1645,11 +1779,11 @@ def solve_stoichiometric_reactor(
 #     extremadamente rápidas (stiff): R003 SMR @ 1100K, R004 Haber
 #     @ 700K, R005 MeOH @ 525K.  Para estos casos usar CSTR
 #     (algebraico, robusto) o mode='equilibrium' (Capa 4).
-#   · Validado contra equilibrio termo Capa 4:
-#       PFR  R002 WGS @700K V=5L:    conv=73.26% ≡ equilibrio ✓
-#       PFR  R011 cracking @1100K V=50L: conv=50.84% ≡ equilibrio 50.85% ✓
-#       PFR  R012 dehydro @870K V=50m³:  conv=36.08% ≡ equilibrio 36.10% ✓
-#       CSTR R003 SMR @1100K V=10L: conv=47.83% ≡ equilibrio 47.84% ✓
+#   · Validado contra equilibrio termo Capa 4 (K con ΔCp, D18):
+#       PFR  R002 WGS @700K V=5L:    conv=75.03% ≡ equilibrio ✓
+#       PFR  R011 cracking @1100K V=50L: conv=69.35% ≡ equilibrio 69.55% ✓
+#       PFR  R012 dehydro @870K V=50m³:  conv=46.61% ≡ equilibrio 46.96% ✓
+#       CSTR R003 SMR @1100K V=10L: conv=75.80% ≡ equilibrio 75.80% ✓
 
 
 def _check_kinetics_compatibility(rxn_ids: List[str]) -> Optional[str]:
