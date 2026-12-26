@@ -304,3 +304,8 @@ resultado · qué quedó pendiente.
   ejemplos (D5) agrupados en 21 tareas; detalle en
   `docs/D14_D34_TAREAS_EJEMPLOS.md` · pendiente: Karma decide el año base de
   los precios (D26), el factor 0,40 (D27) y los tamaños fijados (D28).
+- 2026-12-26 · D16 Electricidad de máquinas · PR #249 · el duty de las máquinas de
+  gas ya es eléctrico y se cobra tal cual (`duty_ya_es_electrico`); 27 ejemplos
+  cambian, ningún veredicto ni valor de referencia; nueve pruebas que fallan en
+  `main` · pendiente: potencia del agitador (D16.1); el 0,85 de las bombas no
+  tiene fuente.

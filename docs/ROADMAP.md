@@ -731,9 +731,12 @@ el efecto de cada una y los PR que conviene esperar están en
   `quimpac`, y otros cuatro (TAM-01 y 7 más).
 - [ ] **D15** Los consumibles declarados llegan al costo: sumar al costo las
   filas de consumibles que hoy se declaran y nadie lee (PRE-03).
-- [ ] **D16** Electricidad de máquinas: no descontar dos veces la pérdida del
-  motor; acreditar lo que generan las turbinas; cobrar el agitador; declarar
-  la electricidad en kWh (COB-04 y 3 más).
+- [x] ✅ 2026-12-26 (PR #249) **D16** Electricidad de máquinas: la pérdida del
+  motor se cobra una vez, `rankine` y `nuclear` acreditan lo que generan y la
+  electricidad se declara en kWh (COB-04, COB-12, COB-19). Cambian 27
+  ejemplos, ningún veredicto. Detalle en `docs/D16_ELECTRICIDAD_MAQUINAS.md`.
+  - [ ] D16.1 Potencia que consume el agitador de `agitated_blend` (COB-13):
+    1,19 kW del dimensionador o los 5 kW con que se compra. *Requiere: Karma.*
 - [ ] **D17** Válvulas de expansión isentálpicas: la válvula deja libre su
   temperatura de salida en vez de pedir vapor para mantenerla (CAL-03).
 - [ ] **D18** Constante de equilibrio con ΔCp: K(T) con Cp(T), y aviso cuando
