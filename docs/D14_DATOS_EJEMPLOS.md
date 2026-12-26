@@ -35,6 +35,7 @@ Solo se mueve un valor de referencia: el ISBL de `industrial` en `_golden.json`.
 
 ## Lo que queda
 
+- Con la constante de equilibrio de D18, E-103 pediría 353 m², un 6 % más que los 333 fijados. La prueba admite 10 %.
 - El área de E-103 está fijada porque el motor no dimensiona intercambiadores entre dos corrientes de proceso (PRE-08). Con D22 se
   puede liberar.
 - El precio de 400 USD/t de soda seca no se verificó aquí: solo se corrigió la base. Los precios son la tarea D26.
