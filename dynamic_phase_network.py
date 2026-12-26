@@ -19,9 +19,14 @@ All units are SI; pressures absolute in Pa; mass flows in kg/s. Nodes:
 Elements reuse the v1 head laws (pipe, valve Kv, pump with check valve) per
 unit weight of the fluid that flows through them, whose density is that of
 the donor node (upwind): rho g loss(w/rho) = p_a - p_b + rho g (z_a - z_b).
-Flow sources prescribe a mass flow. Vapour flow through a valve uses the same
-incompressible Kv law with the upstream density (no expansion factor, no
-choking); the audit reports the largest pressure-drop ratio.
+Flow sources prescribe a mass flow. By default vapour flow through a valve
+uses the same incompressible Kv law with the upstream density (no expansion
+factor, no choking); the audit reports the largest pressure-drop ratio. A
+valve declared ``compressible: true`` (C5d) uses instead the compressible-flow
+law of IEC 60534-2-1 / ISA-75.01 with the expansion factor
+Y = 1 - x/(3 F_gamma x_T), x = dp/p_1, F_gamma = gamma/1.4, and the choked
+limit x <= F_gamma x_T; gamma is the declared ``specific_heat_ratio`` or the
+IF97 cp/cv of the donor vapour. As x -> 0 the law is the incompressible one.
 
 The DAE is semi-explicit of index 1: given (M, U) of every vessel, the vessel
 ports are pressure references and the algebraic system (element mass flows,
@@ -36,6 +41,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import functools
 import math
 from collections.abc import Mapping
 
@@ -49,7 +55,7 @@ from dynamic_network import _identifier, _items, _keys, _number
 from dynamic_pressure_network import SpecificationError, _flow_at_one_metre, element_flow, element_loss
 
 SCHEMA_VERSION = "dynamic-pressure-network/v2"
-MODEL_VERSION = "1.0.0"
+MODEL_VERSION = "1.1.0"   # 1.1.0: válvulas de vapor compresibles opcionales (C5d)
 MAX_NODES = 64
 MAX_ELEMENTS = 256
 MAX_EVENTS = 1000
@@ -58,6 +64,7 @@ MAX_RHS_EVALUATIONS = 400000
 MAX_PHASE_CHANGES = 50
 MAX_DENSITY_ITERATIONS = 30
 DENSITY_RTOL = 1e-13
+GAMMA_RTOL = 1e-10   # gamma de un donante de unión depende de su presión; T por Newton a redondeo
 VAPOR_DROP_NOTE = 0.1   # umbral propio, indicativo: por encima la ley Kv incompresible es dudosa
 CLASSIFICATIONS = {"published_reproduction", "documented_adaptation", "analytical_limit"}
 ELEMENT_KINDS = ("pipe", "valve", "pump", "flow_source")
@@ -70,6 +77,8 @@ _ELEMENT_FIELDS = {
     "pump": {"shutoff_head_m", "curve_coefficient_s2_m5", "speed_fraction", "max_flow_m3_s"},
     "flow_source": {"mass_flow_kg_s"},
 }
+_COMPRESSIBLE_FIELDS = {"compressible", "xT", "specific_heat_ratio"}   # opcionales de una válvula (C5d)
+IEC_GAMMA_REFERENCE = 1.4   # F_gamma = gamma / 1.4 (IEC 60534-2-1; transcrito, cotejo pendiente)
 _EVENT_FIELDS = {
     "elements": {"opening", "speed_fraction", "mass_flow_kg_s"},
     "boundaries": {"pressure_Pa", "temperature_K"},
@@ -78,6 +87,28 @@ _EVENT_FIELDS = {
 _VESSEL_FIELDS = {"id", "volume_m3", "metal_mass_kg", "metal_cp_J_kg_K", "level_area_m2", "bottom_elevation_m",
                   "heat_W", "initial", "min_pressure_Pa", "max_pressure_Pa", "min_liquid_volume_m3",
                   "max_liquid_volume_m3"}
+
+
+ASSUMPTIONS = (
+    "Recipientes de dynamic-phase-vessel/v1: rígidos, agua pura en equilibrio, IF97 regiones 1, 2 y 4, metal "
+    "a la temperatura del agua, sin «swell».",
+    "Puerto superior a la presión del recipiente; puerto inferior con la columna hidrostática de vapor y "
+    "líquido (H = V/A); la termodinámica usa una sola presión.",
+    "Cada elemento lleva el fluido de su nodo donante (aguas arriba) con su densidad, entalpía y volumen "
+    "específico; leyes de carga de v1 por unidad de peso de ese fluido.",
+    "Vapor por válvula o tubería con la misma ley incompresible y la densidad aguas arriba: sin factor de "
+    "expansión ni flujo crítico; la auditoría informa la caída relativa máxima.",
+    "Uniones sin inventario: balance de masa algebraico; mezcla perfecta de entalpía y volumen específico "
+    "(volumen ideal, sin exceso).",
+    "Sin trabajo de bomba ni disipación en el balance de energía; sin pérdidas al ambiente; sin inercia del "
+    "fluido (sin golpe de ariete).",
+    "Una zona de la red lleva una sola fase declarada; no hay condensadores, atemperadores ni inyectores.",
+    "Una corrida completada verifica el problema declarado; no acredita una instalación experimental.")
+COMPRESSIBLE_ASSUMPTION = (
+    "Vapor por tubería, o por válvula sin «compressible», con la ley incompresible y la densidad aguas arriba; "
+    "las válvulas con compressible: true usan W = (Kv/3600) Y sqrt(1000 rho_1 x p_1/1e5) de IEC 60534-2-1 con "
+    "Y = 1 - x/(3 F_gamma x_T), F_gamma = gamma/1,4 y x <= F_gamma x_T (flujo crítico), F_P = 1 (sin reductores), "
+    "x_T constante con la apertura y gamma declarado o cp/cv de IF97 del vapor donante.")
 
 
 class _Cancelled(Exception):
@@ -126,14 +157,15 @@ def boundary_properties(boundary):
                          "(líquido subenfriado: región 1; vapor sobrecalentado: región 2).")
     props = st.properties_pT(p_Pa / 1e6, T_K)
     return {"p": p_Pa, "z": boundary["elevation_m"], "h": props["h_kJ_kg"] * 1e3, "v": props["v_m3_kg"],
-            "phase": boundary["phase"]}
+            "phase": boundary["phase"], "T": T_K}
 
 
 def _validate_element(element, nodes):
     if not isinstance(element, Mapping) or element.get("kind") not in ELEMENT_KINDS:
         raise ValueError(f"elements: kind debe ser uno de {list(ELEMENT_KINDS)}.")
     kind = element["kind"]
-    _keys(element, {"id", "kind", "source", "target"} | _ELEMENT_FIELDS[kind], "elements")
+    _keys(element, {"id", "kind", "source", "target"} | _ELEMENT_FIELDS[kind], "elements",
+          optional=_COMPRESSIBLE_FIELDS if kind == "valve" else ())
     identifier = element["id"]
     for end in ("source", "target"):
         if not isinstance(element[end], str) or element[end] not in nodes:
@@ -153,6 +185,7 @@ def _validate_element(element, nodes):
     elif kind == "valve":
         element["kv_m3_h"] = _number(element["kv_m3_h"], identifier + ".kv_m3_h", positive=True)
         element["opening"] = _number(element["opening"], identifier + ".opening", low=0, high=1)
+        _validate_compressible(element)
     elif kind == "pump":
         element["shutoff_head_m"] = _number(element["shutoff_head_m"], identifier + ".shutoff_head_m", low=0)
         element["curve_coefficient_s2_m5"] = _number(element["curve_coefficient_s2_m5"],
@@ -161,6 +194,29 @@ def _validate_element(element, nodes):
         element["max_flow_m3_s"] = _number(element["max_flow_m3_s"], identifier + ".max_flow_m3_s", positive=True)
     else:
         element["mass_flow_kg_s"] = _number(element["mass_flow_kg_s"], identifier + ".mass_flow_kg_s", low=0)
+
+
+def _validate_compressible(element):
+    """Optional compressible-vapour fields of a valve (C5d); absent means the v1 incompressible law."""
+    identifier = element["id"]
+    flag = element.get("compressible", False)
+    if not isinstance(flag, bool):
+        raise ValueError(f"{identifier}.compressible: true o false.")
+    if not flag:
+        if {"xT", "specific_heat_ratio"} & element.keys():
+            raise ValueError(f"{identifier}: xT y specific_heat_ratio solo valen con compressible: true.")
+        return
+    if "xT" not in element:
+        raise ValueError(f"{identifier}: una válvula compresible requiere xT (factor de razón de caída de presión "
+                         "del elemento, IEC 60534-2-1).")
+    element["xT"] = _number(element["xT"], identifier + ".xT", positive=True, high=1.0)
+    if "specific_heat_ratio" in element:
+        element["specific_heat_ratio"] = _number(element["specific_heat_ratio"], identifier + ".specific_heat_ratio",
+                                                 low=1.0 + 1e-9, high=10.0)
+
+
+def is_compressible(element):
+    return element["kind"] == "valve" and element.get("compressible", False) is True
 
 
 def validate_phase_network(config):
@@ -346,8 +402,11 @@ def _head_law(element):
 
 
 def _open_head_law(element):
+    # A closed valve and a stopped pump (always blocked, w = 0) do not join their end nodes.
     if element["kind"] == "valve":
         return element["opening"] > 0
+    if element["kind"] == "pump":
+        return element["speed_fraction"] > 0
     return _head_law(element)
 
 
@@ -389,6 +448,9 @@ def specification_report(config, *, validated=False):
             if element["kind"] == "pump" and element["source"] in zone and label == "vapor":
                 raise SpecificationError(f"Incompatible: la bomba {element['id']} está en una zona de vapor "
                                          "(una bomba de líquido no comprime vapor).")
+            if is_compressible(element) and element["source"] in zone and label != "vapor":
+                raise SpecificationError(f"Incompatible: la válvula compresible {element['id']} está en una zona "
+                                         f"de {label or 'fase sin declarar'}; la ley de IEC 60534-2-1 es para vapor.")
     junctions = [j["id"] for j in c["junctions"]]
     connected = {e["source"] for e in c["elements"]} | {e["target"] for e in c["elements"]}
     loose = [j for j in junctions if j not in connected]
@@ -421,7 +483,8 @@ def specification_report(config, *, validated=False):
             net = _net_prescribed(state, island)
             if abs(net) > 0:
                 raise SpecificationError(
-                    f"Sobredeterminado en t = {time:g} s: con las válvulas cerradas, los caudales impuestos "
+                    f"Sobredeterminado en t = {time:g} s: con las válvulas cerradas y las bombas paradas, "
+                    f"los caudales impuestos "
                     f"en {sorted(island)} no tienen salida (neto {net:.6g} kg/s).")
             isolated.append({"state": label, "time_s": time, "nodes": sorted(island)})
     n_elements = len(c["elements"])
@@ -460,9 +523,11 @@ def vessel_ports(vessel, state, gravity):
     p_bottom = p_top + gravity * ((height - level) / v_up + level / v_low)
     z = vessel["bottom_elevation_m"]
     phase = state["regime"] if state["regime"] != "two_phase" else None
-    return {f"{vessel['id']}.top": {"p": p_top, "z": z + height, "h": h_top, "v": v_up, "phase": phase or "vapor"},
+    T = state["T_K"]
+    return {f"{vessel['id']}.top": {"p": p_top, "z": z + height, "h": h_top, "v": v_up, "phase": phase or "vapor",
+                                    "T": T},
             f"{vessel['id']}.bottom": {"p": p_bottom, "z": z, "h": h_bottom, "v": v_low,
-                                       "phase": phase or "liquid"}}
+                                       "phase": phase or "liquid", "T": T}}
 
 
 def fixed_nodes(case, states, boundary_props=None):
@@ -475,12 +540,128 @@ def fixed_nodes(case, states, boundary_props=None):
     return nodes
 
 
+# ------------------------------------------------- vapor compresible (C5d)
+
+def expansion_terms(x, gamma, xT):
+    """IEC 60534-2-1 terms of a compressible flow at pressure-drop ratio x = dp/p_1 >= 0.
+
+    F_gamma = gamma/1.4; choked ratio x_c = F_gamma x_T; x_eff = min(x, x_c);
+    Y = 1 - x_eff/(3 x_c). Returns also Phi = Y^2 x_eff, the squared mass-flow
+    factor (W^2 proportional to rho_1 p_1 Phi), and dPhi/dx, which is
+    (1 - x/(3 x_c))(1 - x/x_c) below the choke and 0 above: Phi is C1 at x_c.
+    """
+    critical = gamma / IEC_GAMMA_REFERENCE * xT
+    choked = x >= critical
+    effective = critical if choked else x
+    y = 1.0 - effective / (3.0 * critical)
+    slope = 0.0 if choked else y * (1.0 - x / critical)
+    return {"x": x, "x_choked": critical, "x_effective": effective, "Y": y, "choked": bool(choked),
+            "phi": y * y * effective, "dphi_dx": slope, "F_gamma": gamma / IEC_GAMMA_REFERENCE}
+
+
+def compressible_drive(drop, p_source, p_target, gamma, xT):
+    """Equivalent incompressible drive S (Pa) of a compressible valve and dS/dp_source, dS/dp_target.
+
+    ``drop`` = p_source - p_target + rho_1 g (z_source - z_target); the
+    upstream pressure p_1 is the source's when drop >= 0, the target's
+    otherwise. S = sign(drop) p_1 Phi(|drop|/p_1): the v1 element residual
+    rho g K q|q| = S then gives W = (Kv/3600) Y sqrt(1000 rho_1 x_eff p_1/1e5),
+    and S = drop + O(drop^2/p_1) as x -> 0. Both derivatives are continuous.
+    """
+    upstream = p_source if drop >= 0 else p_target
+    if not upstream > 0:
+        raise FloatingPointError("Presión aguas arriba no positiva en una válvula compresible.")
+    terms = expansion_terms(abs(drop) / upstream, gamma, xT)
+    sign = 1.0 if drop >= 0 else -1.0
+    value = sign * upstream * terms["phi"]
+    secant = terms["phi"] - terms["x"] * terms["dphi_dx"]   # dS/dp_1 a caída fija, por el signo
+    if drop >= 0:
+        d_source, d_target = terms["dphi_dx"] + secant, -terms["dphi_dx"]
+    else:
+        d_source, d_target = terms["dphi_dx"], -(terms["dphi_dx"] + secant)
+    return value, d_source, d_target, terms
+
+
+def compressible_valve_mass_flow(element, p_source, p_target, density, gamma, gravity=9.80665, dz=0.0):
+    """Mass flow (kg/s, source to target) of a compressible valve between two known pressures."""
+    if element["opening"] == 0:
+        return 0.0, None
+    drop = p_source - p_target + density * gravity * dz
+    value, _, _, terms = compressible_drive(drop, p_source, p_target, gamma, element["xT"])
+    return element_flow(element, value / (density * gravity), gravity)[0] * density, terms
+
+
+@functools.lru_cache(maxsize=4096)
+def _if97_vapor_ratio(p_Pa, T_K):
+    p_MPa = p_Pa / 1e6
+    props = st._region2(p_MPa, T_K)   # región 2 (también metaestable junto a la saturación); solo lectura
+    step = p_MPa * 1e-3   # diferencia centrada de cinco puntos: truncamiento ~h^4 y redondeo ~eps/h, ambos ~1e-12
+
+    def volume(k):
+        return st._region2(p_MPa + k * step, T_K)["v_m3_kg"]
+    dv_dp = (volume(-2) - 8.0 * volume(-1) + 8.0 * volume(1) - volume(2)) / (12e6 * step)
+    v = props["v_m3_kg"]
+    compressibility = -dv_dp / v
+    gamma = props["w_m_s"] ** 2 * compressibility / v
+    return gamma, props["w_m_s"] ** 2 / (p_Pa * v)
+
+
+def vapor_specific_heat_ratio(p_Pa, T_K):
+    """IF97 cp/cv of steam at (p, T) from w^2 = gamma (dp/drho)_T: gamma = w^2 kappa_T / v.
+
+    w and v from region 2 of ``steam_tables`` (read only); kappa_T by a
+    five-point central difference in p (relative step 1e-3). Returns (gamma, kappa_s) where
+    kappa_s = w^2/(p v) is the isentropic exponent, reported for information.
+    """
+    return _if97_vapor_ratio(float(p_Pa), float(T_K))
+
+
+def _donor_temperature(p_Pa, h_J_kg):
+    """Temperature of a vapour donor from (p, h); saturated vapour if (p, h) falls in the dome."""
+    p_MPa, h_kJ = p_Pa / 1e6, h_J_kg / 1e3
+    state = st.properties_ph(p_MPa, h_kJ)
+    if state["region"] == 1:
+        return None
+    if state["region"] != 2:
+        return st.saturation_temperature_K(p_MPa)
+    temperature = state["T_K"]
+    for _ in range(3):   # Newton en T sobre h(p, T) de la región 2: quita el ruido de la inversión por brentq
+        props = st._region2(p_MPa, temperature)
+        temperature -= (props["h_kJ_kg"] - h_kJ) / props["cp_kJ_kg_K"]
+    return temperature
+
+
+def _element_gamma(element, node, props, pressure, fixed):
+    """Specific-heat ratio of a compressible valve's donor; None if the donor is not vapour."""
+    if node in fixed:
+        if fixed[node]["phase"] != "vapor":
+            return None
+        if "specific_heat_ratio" in element:
+            return element["specific_heat_ratio"]
+        return vapor_specific_heat_ratio(fixed[node]["p"], fixed[node]["T"])[0]
+    if props is None or props.get("h") is None:
+        return None
+    temperature = _donor_temperature(pressure, props["h"])
+    if temperature is None:
+        return None
+    if "specific_heat_ratio" in element:
+        return element["specific_heat_ratio"]
+    return vapor_specific_heat_ratio(pressure, temperature)[0]
+
+
 # ----------------------------------------------------- hidráulica algebraica
 
-def _fixed_pair_flow(element, a, b, gravity):
-    """Explicit mass flow of an element between two fixed nodes, with upwind density."""
+def _fixed_pair_flow(element, a, b, gravity, gamma=None):
+    """Explicit mass flow of an element between two fixed nodes, with upwind density.
+
+    With ``gamma`` (a compressible valve with a vapour donor) the head is the
+    equivalent drive S of :func:`compressible_drive` per unit weight.
+    """
     def head(v):
-        return (a["p"] - b["p"]) * v / gravity + a["z"] - b["z"]
+        drive = (a["p"] - b["p"]) * v / gravity + a["z"] - b["z"]
+        if gamma is None:
+            return drive
+        return compressible_drive(drive * gravity / v, a["p"], b["p"], gamma, element["xT"])[0] * v / gravity
 
     if element["kind"] == "pump":
         return element_flow(element, head(a["v"]), gravity)[0] / a["v"]
@@ -558,13 +739,17 @@ def _donor(element, w, fixed, junction_props, fallback):
     return node, props
 
 
-def _solve_fixed_density(case, fixed, elevation, pressures, flows, blocked, volume):
+def _solve_fixed_density(case, fixed, elevation, pressures, flows, blocked, volume, gamma=None):
     """Newton on element mass flows and junction pressures at fixed element densities.
 
     Element residual (Pa): rho g loss(w/rho) - (p_a - p_b) - rho g (z_a - z_b);
     junction residual: sum of mass inflows. Same saddle-point structure,
-    Armijo search and check-valve active set as v1.
+    Armijo search and check-valve active set as v1. A compressible valve with
+    a vapour donor (``gamma[id]`` set) replaces the drive by S(drive, p_1) of
+    :func:`compressible_drive`; its row of the Jacobian takes -dS/dp instead
+    of the -1, +1 of the saddle point.
     """
+    gamma = gamma or {}
     g = case["gravity_m_s2"]
     junction_ids = [j["id"] for j in case["junctions"]]
     elements = case["elements"]
@@ -580,16 +765,24 @@ def _solve_fixed_density(case, fixed, elevation, pressures, flows, blocked, volu
             elif (e["kind"] == "valve" and e["opening"] == 0) or e["id"] in blocked:
                 constant[e["id"]] = 0.0
             elif e["source"] in fixed and e["target"] in fixed:
-                constant[e["id"]] = _fixed_pair_flow(e, fixed[e["source"]], fixed[e["target"]], g)
+                constant[e["id"]] = _fixed_pair_flow(e, fixed[e["source"]], fixed[e["target"]], g,
+                                                     gamma.get(e["id"]))
             else:
                 free.append(e)
         free_ids = {x["id"] for x in free}
-        determined = set()
+        determined, gauges, solved = set(), set(), set()
         for island in _islands(case, lambda e: e["id"] in free_ids):
             if island & set(fixed):
                 determined |= island
-        unknown = [j for j in junction_ids if j in determined]
-        loose = [e for e in free if e["source"] not in determined and e["target"] not in determined]
+                solved |= island
+            elif any(x["source"] in island for x in free):
+                # Island without a pressure reference: its elements still carry the
+                # flows its balances impose. One junction holds its previous pressure
+                # as a gauge (its balance is checked below); the island stays undetermined.
+                gauges.add(next(j for j in junction_ids if j in island))
+                solved |= island
+        unknown = [j for j in junction_ids if j in solved and j not in gauges]
+        loose = [e for e in free if e["source"] not in solved and e["target"] not in solved]
         for e in loose:
             if e["kind"] == "pump":
                 return False, iterations, "Bomba en un lazo sin referencia de presión.", flows, determined
@@ -598,6 +791,7 @@ def _solve_fixed_density(case, fixed, elevation, pressures, flows, blocked, volu
         p_index = {j: len(free) + i for i, j in enumerate(unknown)}
         position = {e["id"]: i for i, e in enumerate(free)}
         size = len(free) + len(unknown)
+        compressible_rows = {e["id"]: None for e in free if gamma.get(e["id"]) is not None}
         rho = np.array([1.0 / volume[e["id"]] for e in free])
         x = np.array([flows[e["id"]] if e["id"] in flows else r * _flow_at_one_metre(e, g)
                       for e, r in zip(free, rho)] + [pressures[j] for j in unknown], dtype=float)
@@ -611,7 +805,13 @@ def _solve_fixed_density(case, fixed, elevation, pressures, flows, blocked, volu
                 loss, slope = element_loss(e, vector[i] / rho[i], g)
                 a, b = all_p[e["source"]], all_p[e["target"]]
                 weight = rho[i] * g
-                out[i] = weight * loss - (a - b) - weight * (elevation[e["source"]] - elevation[e["target"]])
+                if e["id"] in compressible_rows:
+                    drive = (a - b) + weight * (elevation[e["source"]] - elevation[e["target"]])
+                    value, d_a, d_b, _ = compressible_drive(drive, a, b, gamma[e["id"]], e["xT"])
+                    out[i] = weight * loss - value
+                    compressible_rows[e["id"]] = (d_a, d_b)
+                else:
+                    out[i] = weight * loss - (a - b) - weight * (elevation[e["source"]] - elevation[e["target"]])
                 slopes[i] = g * slope
                 tolerance[i] = 64.0 * eps * max(abs(a), abs(b), abs(weight * loss), 1.0)
             balance = np.zeros(len(unknown))
@@ -641,6 +841,12 @@ def _solve_fixed_density(case, fixed, elevation, pressures, flows, blocked, volu
             jacobian[:len(free), :len(free)] = np.diag(slopes)
             jacobian[:len(free), len(free):] = matrix_b.T
             jacobian[len(free):, :len(free)] = matrix_b
+            for i, e in enumerate(free):
+                if e["id"] in compressible_rows:
+                    d_a, d_b = compressible_rows[e["id"]]
+                    for end, derivative in (("source", d_a), ("target", d_b)):
+                        if e[end] in p_index:
+                            jacobian[i, p_index[e[end]]] = -derivative
             try:
                 step = np.linalg.solve(jacobian, -out)
             except np.linalg.LinAlgError:
@@ -689,6 +895,18 @@ def _solve_fixed_density(case, fixed, elevation, pressures, flows, blocked, volu
         converged = False
     else:
         message = "Conjunto activo de válvulas de retención sin convergencia"
+    if converged:
+        # Junctions without a pressure reference cannot absorb a net mass flow.
+        balance = {j: 0.0 for j in set(junction_ids) - determined}
+        for e in elements:
+            for end, sign in (("source", -1.0), ("target", 1.0)):
+                if e[end] in balance:
+                    balance[e[end]] += sign * flows.get(e["id"], 0.0)
+        scale = max([1e-300, *map(abs, flows.values())])
+        unbalanced = sorted(j for j, value in balance.items() if abs(value) > 1e-11 * scale)
+        if unbalanced:
+            converged = False
+            message = f"Caudales sin salida en uniones sin referencia de presión {unbalanced}"
     return converged, iterations, message, flows, determined
 
 
@@ -698,7 +916,9 @@ def solve_network(case, states, guess=None, boundary_props=None):
     Outer fixed point on the upwind element densities (exact after the flow
     directions settle when no junction mixes different fluids); inner Newton
     at fixed densities. Junctions not joined to a reference through flowing
-    elements keep their previous pressure and are reported as undetermined.
+    elements are reported as undetermined; one per island keeps its previous
+    pressure as a gauge and the island's elements carry the flows its balances
+    impose (a nonzero net flow there is reported as not converged).
     """
     fixed = fixed_nodes(case, states, boundary_props)
     elevation = {j["id"]: j["elevation_m"] for j in case["junctions"]}
@@ -714,19 +934,42 @@ def solve_network(case, states, guess=None, boundary_props=None):
     for e in case["elements"]:
         guess_v = previous.get("volume", {}).get(e["id"])
         volume[e["id"]] = guess_v if guess_v else fallback[e["source"]][0]
+    gamma = {}
+    for e in case["elements"]:
+        if is_compressible(e):
+            if e["id"] in previous.get("gamma", {}):
+                gamma[e["id"]] = previous["gamma"][e["id"]]
+            else:
+                node = e["source"] if e["source"] in fixed else e["target"]
+                gamma[e["id"]] = _element_gamma(e, node, None, None, fixed) if node in fixed else None
     converged, iterations, message, density_iterations = False, 0, "", 0
+    used_gamma = dict(gamma)
     determined = set()
     junction_props, stagnant = {}, set()
     for density_iterations in range(1, MAX_DENSITY_ITERATIONS + 1):
+        used_gamma = dict(gamma)
         converged, count, message, flows, determined = _solve_fixed_density(
-            case, fixed, elevation, pressures, dict(flows), blocked, volume)
+            case, fixed, elevation, pressures, dict(flows), blocked, volume, used_gamma)
         iterations += count
         if not converged:
             break
         junction_props, stagnant = _mixing(case, fixed, flows, fallback)
-        new = {e["id"]: _donor(e, flows[e["id"]], fixed, junction_props, fallback)[1]["v"] for e in case["elements"]}
+        donors = {e["id"]: _donor(e, flows[e["id"]], fixed, junction_props, fallback) for e in case["elements"]}
+        new = {k: donor[1]["v"] for k, donor in donors.items()}
         change = max(abs(new[k] / volume[k] - 1.0) for k in new)
         volume = new
+        if gamma:
+            updated = {}
+            for e in case["elements"]:
+                if e["id"] in gamma:
+                    node, props = donors[e["id"]]
+                    updated[e["id"]] = _element_gamma(e, node, props, pressures.get(node), fixed)
+            for k, value in updated.items():
+                if (value is None) != (gamma[k] is None):
+                    change = math.inf
+                elif value is not None and abs(value / gamma[k] - 1.0) > GAMMA_RTOL:
+                    change = math.inf
+            gamma = updated
         if change <= DENSITY_RTOL:
             break
     else:
@@ -746,11 +989,12 @@ def solve_network(case, states, guess=None, boundary_props=None):
             "junction_pressure_Pa": {j["id"]: float(pressures[j["id"]]) for j in case["junctions"]},
             "pressure_Pa": all_p, "flows_kg_s": flow_values, "element_specific_volume_m3_kg": volume,
             "junction_props": junction_props, "stagnant": stagnant, "fallback": fallback,
+            "specific_heat_ratio": used_gamma,
             "max_junction_imbalance_kg_s": max((abs(v) for v in balance.values()), default=0.0),
             "flow_scale_kg_s": max([1e-300, *map(abs, flow_values.values())]),
             "undetermined": sorted({j["id"] for j in case["junctions"]} - determined),
             "_guess": {"pressures": dict(pressures), "flows": dict(flow_values), "volume": dict(volume),
-                       "blocked": sorted(blocked)}}
+                       "blocked": sorted(blocked), "gamma": dict(gamma)}}
 
 
 def network_state(config):
@@ -827,6 +1071,10 @@ def simulate_phase_network(config, *, cancel=None):
              "max_junction_imbalance_relative": 0.0, "max_algebraic_iterations": 0, "max_density_iterations": 0,
              "max_vapor_pressure_drop_ratio": 0.0, "max_pump_flow_over_envelope": 0.0,
              "min_junction_pressure_Pa": math.inf}
+    compressible = [e["id"] for e in c["elements"] if is_compressible(e)]
+    if compressible:
+        audit.update({"compressible_valves": compressible, "max_compressible_pressure_ratio_over_choked": 0.0,
+                      "choked_samples": 0})
     evaluations = 0
     status, reason, time_now = "ok", "completed", 0.0
 
@@ -937,7 +1185,16 @@ def simulate_phase_network(config, *, cancel=None):
                     "density_kg_m3": float(density), "donor": donor, "donor_phase": phase,
                     "pressure_drop_Pa": float(drop),
                     "energy_flow_W": float(math.copysign(flux[1], w) if w else 0.0)}
-            if phase == "vapor" and w != 0 and element["kind"] != "flow_source":
+            gamma = hydraulics["specific_heat_ratio"].get(element["id"])
+            if is_compressible(element):
+                item.update(_compressible_record(element, gamma, pressure, hydraulics["elevation_m"], density, g,
+                                                 hydraulics["fixed"].get(donor)))
+                if item["choked"] is not None:
+                    audit["max_compressible_pressure_ratio_over_choked"] = max(
+                        audit["max_compressible_pressure_ratio_over_choked"], item["pressure_ratio_x"]
+                        / item["choked_pressure_ratio_x"])
+                    audit["choked_samples"] += int(item["choked"] and w != 0)
+            elif phase == "vapor" and w != 0 and element["kind"] != "flow_source":
                 ratio = abs(drop) / pressure[donor]
                 audit["max_vapor_pressure_drop_ratio"] = max(audit["max_vapor_pressure_drop_ratio"], ratio)
             if element["kind"] == "pump":
@@ -1114,6 +1371,9 @@ def simulate_phase_network(config, *, cancel=None):
         diagnostics.append(f"Caída de presión relativa del vapor hasta {audit['max_vapor_pressure_drop_ratio']:.3g} "
                            f"(> {VAPOR_DROP_NOTE}, umbral propio): la ley incompresible con la densidad aguas arriba "
                            "es dudosa ahí (sin factor de expansión ni flujo crítico).")
+    assumptions = list(ASSUMPTIONS)
+    if compressible:
+        assumptions[3] = COMPRESSIBLE_ASSUMPTION
     if not math.isfinite(audit["min_junction_pressure_Pa"]):
         audit["min_junction_pressure_Pa"] = None
     result = {
@@ -1129,21 +1389,7 @@ def simulate_phase_network(config, *, cancel=None):
                      "dae": "semi-explicit index 1, reduced by nested Newton solve of junction pressures",
                      "numpy_version": np.__version__, "scipy_version": scipy.__version__},
         "specification": specification_report(c, validated=True),
-        "assumptions": [
-            "Recipientes de dynamic-phase-vessel/v1: rígidos, agua pura en equilibrio, IF97 regiones 1, 2 y 4, metal "
-            "a la temperatura del agua, sin «swell».",
-            "Puerto superior a la presión del recipiente; puerto inferior con la columna hidrostática de vapor y "
-            "líquido (H = V/A); la termodinámica usa una sola presión.",
-            "Cada elemento lleva el fluido de su nodo donante (aguas arriba) con su densidad, entalpía y volumen "
-            "específico; leyes de carga de v1 por unidad de peso de ese fluido.",
-            "Vapor por válvula o tubería con la misma ley incompresible y la densidad aguas arriba: sin factor de "
-            "expansión ni flujo crítico; la auditoría informa la caída relativa máxima.",
-            "Uniones sin inventario: balance de masa algebraico; mezcla perfecta de entalpía y volumen específico "
-            "(volumen ideal, sin exceso).",
-            "Sin trabajo de bomba ni disipación en el balance de energía; sin pérdidas al ambiente; sin inercia del "
-            "fluido (sin golpe de ariete).",
-            "Una zona de la red lleva una sola fase declarada; no hay condensadores, atemperadores ni inyectores.",
-            "Una corrida completada verifica el problema declarado; no acredita una instalación experimental."],
+        "assumptions": assumptions,
         "audit": {"max_relative_residual": dict(zip(("mass", "energy"), map(float, maximum_relative))),
                   **audit, "phase_changes": phase_log, "initializations": initializations,
                   "scope": "all vessels (water and metal); ports at pressure boundaries; heat",
@@ -1152,6 +1398,26 @@ def simulate_phase_network(config, *, cancel=None):
     }
     json.dumps(result, allow_nan=False)
     return result
+
+
+def _compressible_record(element, gamma, pressure, elevation, density, gravity, fixed_donor):
+    """Reported IEC terms of a compressible valve at one sample (None while closed or not vapour)."""
+    out = {"compressible": True, "xT": element["xT"], "specific_heat_ratio": gamma,
+           "specific_heat_ratio_source": "declarado" if "specific_heat_ratio" in element else "IF97 cp/cv",
+           "isentropic_exponent_if97": None, "pressure_ratio_x": None, "choked_pressure_ratio_x": None,
+           "expansion_factor_Y": None, "choked": None}
+    if gamma is None or element["opening"] == 0:
+        return out
+    a, b = element["source"], element["target"]
+    drop = pressure[a] - pressure[b] + density * gravity * (elevation[a] - elevation[b])
+    upstream = pressure[a] if drop >= 0 else pressure[b]
+    terms = expansion_terms(abs(drop) / upstream, gamma, element["xT"])
+    if fixed_donor is not None and fixed_donor["phase"] == "vapor":
+        out["isentropic_exponent_if97"] = float(vapor_specific_heat_ratio(fixed_donor["p"], fixed_donor["T"])[1])
+    out.update({"specific_heat_ratio": float(gamma), "pressure_ratio_x": float(terms["x"]),
+                "choked_pressure_ratio_x": float(terms["x_choked"]), "expansion_factor_Y": float(terms["Y"]),
+                "choked": terms["choked"]})
+    return out
 
 
 def _junction_phase(case, junction, hydraulics):
