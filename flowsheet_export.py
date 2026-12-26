@@ -281,24 +281,13 @@ def compute_turton_costing(fs, df_variable, df_fixed, fci_musd,
             continue
 
     # CRM, CUT, CWT, REVENUE desde df_variable
-    crm = cut = cwt = revenue = 0.0
+    tot = _totales_opex()
     if df_variable is not None and not df_variable.empty:
         for _, row in df_variable.iterrows():
-            stream = str(row.get("stream", "")).strip()
-            flow   = float(row.get("flowrate", 0.0) or 0.0)
-            price  = float(row.get("price usd/units", 0.0) or 0.0)
-            cost   = flow * price
-            if stream == "Raw Materials":
-                crm += cost
-            elif stream == "Utilities":
-                cut += cost
-            elif stream == "Waste / Byproduct":
-                if price < 0:
-                    cwt += abs(cost)         # disposal cost
-                elif price > 0:
-                    revenue += cost          # byproduct vendible
-            elif stream == "Key Products":
-                revenue += cost              # producto principal
+            _sumar_fila_opex(tot, row.get("stream", ""),
+                             row.get("flowrate", 0.0),
+                             row.get("price usd/units", 0.0))
+    crm, cut, cwt, revenue = (tot[k] for k in ("crm", "cut", "cwt", "revenue"))
 
     # COL desde df_fixed (Labor)
     col = 0.0
@@ -424,6 +413,11 @@ def compute_turton_costing(fs, df_variable, df_fixed, fci_musd,
     rows.append(("", "", ""))
     rows.append(("OPEX COMPONENTS (USD/year)", "", ""))
     rows.append(("  CRM (Raw Materials)",   "", f"{crm:>14,.0f} USD/yr"))
+    if tot["consumibles"]:
+        rows.append(("    incluye consumibles", "",
+                     f"{tot['consumibles']:>14,.0f} USD/yr"))
+    if tot["otros"]:
+        rows.append(("    incluye otros", "", f"{tot['otros']:>14,.0f} USD/yr"))
     rows.append(("  CUT (Utilities)",       "", f"{cut:>14,.0f} USD/yr"))
     rows.append(("  CWT (Waste Treatment)", "", f"{cwt:>14,.0f} USD/yr"))
     rows.append(("  COL (Operating Labor)", "", f"{col:>14,.0f} USD/yr"))
@@ -1295,44 +1289,67 @@ def _collect_pfd_opex_rows(fs, feeds, products):
     return new_rows
 
 
+def _sumar_fila_opex(tot, stream, flow, price):
+    """Suma una fila de costo variable a ``tot`` {revenue, crm, cut, cwt,
+    consumibles, otros}.  La usan los dos caminos (categorize_opex y
+    compute_turton_costing) para que ninguna categoría de la interfaz se
+    pierda (D15).
+
+      · Raw Materials, Consumables, Other → crm
+      · Utilities                         → cut
+      · Waste Treatment                   → cwt
+      · Waste / Byproduct                 → cwt (price<0) | revenue (price>0)
+      · Key Products                      → revenue
+
+    Consumibles y otros van dentro de crm porque la ec. 8.2 de Turton da el
+    mismo coeficiente a CRM, CUT y CWT; además se informan aparte, en
+    ``consumibles`` y ``otros``.  Una categoría desconocida cuenta como
+    «otros»: un costo declarado no se descarta en silencio."""
+    stream = str(stream or "").strip()
+    cost = float(flow or 0.0) * float(price or 0.0)
+    if cost != cost:                         # NaN: fila vacía de un Excel
+        return
+    if stream == "Raw Materials":
+        tot["crm"] += cost
+    elif stream == "Utilities":
+        tot["cut"] += cost
+    elif stream == "Waste / Byproduct":
+        if cost < 0:
+            tot["cwt"] += abs(cost)          # disposición
+        else:
+            tot["revenue"] += cost           # subproducto vendible
+    elif stream == "Waste Treatment":
+        tot["cwt"] += cost
+    elif stream == "Key Products":
+        tot["revenue"] += cost
+    else:
+        tot["crm"] += cost
+        tot["consumibles" if stream == "Consumables" else "otros"] += cost
+
+
+def _totales_opex():
+    return dict.fromkeys(
+        ("revenue", "crm", "cut", "cwt", "consumibles", "otros"), 0.0)
+
+
 def categorize_opex(fs):
     """Agrega los costos operativos del flowsheet por categoría económica.
     PURO (sin disco, sin DataFrames, sin UI).
 
-    Devuelve {revenue, crm, cut, cwt, col} en USD/yr, con la MISMA
-    categorización que ana_qt._run_solver y compute_turton_costing aplican
-    sobre df_variable/df_fixed:
-      · Raw Materials      → crm
-      · Utilities          → cut
-      · Waste / Byproduct  → cwt (price<0, disposición) | revenue (price>0)
-      · Key Products       → revenue
-      · Labor              → col (override o auto-Turton)
+    Devuelve {revenue, crm, cut, cwt, consumibles, otros, col} en USD/yr.
+    ``consumibles`` y ``otros`` ya están dentro de ``crm``: no se suman otra
+    vez.  La clasificación está en ``_sumar_fila_opex``.
+      · Labor → col (override o auto-Turton)
     """
     feeds    = [s for s in fs.streams.values() if s.role == "feed"]
     products = [s for s in fs.streams.values() if s.role == "product"]
     rows = _collect_pfd_opex_rows(fs, feeds, products)
 
-    crm = cut = cwt = revenue = 0.0
+    tot = _totales_opex()
     for r in rows:
-        stream = str(r.get("stream", "")).strip()
-        flow   = float(r.get("flowrate", 0.0) or 0.0)
-        price  = float(r.get("price usd/units", 0.0) or 0.0)
-        cost   = flow * price
-        if stream == "Raw Materials":
-            crm += cost
-        elif stream == "Utilities":
-            cut += cost
-        elif stream == "Waste / Byproduct":
-            if price < 0:
-                cwt += abs(cost)
-            elif price > 0:
-                revenue += cost
-        elif stream == "Key Products":
-            revenue += cost
-    return {
-        "revenue": revenue, "crm": crm, "cut": cut, "cwt": cwt,
-        "col": _resolve_labor_usd(fs),
-    }
+        _sumar_fila_opex(tot, r.get("stream", ""), r.get("flowrate", 0.0),
+                         r.get("price usd/units", 0.0))
+    return {**tot, "col": _resolve_labor_usd(fs)}
 
 
 def write_project_xlsx(path, fs, isbl, feeds, products, base_xlsx=None):
