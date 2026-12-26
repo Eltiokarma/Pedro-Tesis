@@ -224,6 +224,13 @@ resultado · qué quedó pendiente.
   SHA-256 y cada cifra cotejada con su página; siete diferencias entre los dos
   PR resueltas; GEA queda en reserva (su sitio responde 403) · pendiente: las
   ocho decisiones de §7 y un PDF de economizador de condensación.
+- 2026-12-25 · D1.3 Caso publicado de entalpía residual · PR #235 (une #201 y
+  #203) · `eos.py` reproduce el oxígeno con PR de Sandler y Furst, Table 6.4-4,
+  y el n-butano de Smith-Van Ness-Abbott, Table 13.7, por fuente secundaria
+  (−0,07 %); frente a NIST WebBook, 10 % de H^R en 4 de 9 fluidos y 0,10·RT en
+  los 9 (es error del modelo, no reproducción); los nueve estados se bajaron de
+  nuevo y coinciden; `eos.py` sin cambio · pendiente: cotejar la Table 13.7 con
+  el libro (página) y Goodwin NBSIR 79-1621 (host bloqueado).
 - 2026-12-25 · C1b (diálogo Qt de calibración con v3) · PR #209 · rama
   `claude/zen-pasteur-83xy9y-c1b` · el piloto ya no bloquea «Calibrar con
   ensayos…» con el circuito cerrado y el diálogo carga, ajusta y exporta
@@ -241,3 +248,20 @@ resultado · qué quedó pendiente.
   DASSL; cinco criterios revisados con el original en `met: false`; hallazgo:
   `h_g` de la MSL no reproduce la tabla 15 de IF97 en la octava cifra (cotejo
   pendiente). Evidencia `outputs/comparacion_openmodelica_c6b.json`.
+- 2026-12-25 · C7b (revisión del código transitorio, parte 2) · PR #213 · rama
+  `claude/zen-pasteur-83xy9y-c7b` · Cuatro hallazgos reproducidos con prueba que
+  falla en la base y arreglados: bomba parada contada como ley de carga (caso
+  aceptado que perdía 1e-3 m³/s), isla sin referencia con tuberías en q = 0
+  (auditoría de energía 2,4e-2 → 5e-16), signo de `energy_flow_W` bajo
+  273,15 K y entradas de `steady_states` del reactor sin validar. Gates de
+  presiones, red bifásica y reactor sin cambios numéricos · pendiente: dos
+  puntos no confirmados (`docs/REVISION_TRANSITORIO_C7.md`).
+- 2026-12-25 · C4b (red de reacciones y camisa dinámica) · PR #214 ·
+  `dynamic-reactor/v2` (`dynamic_reactor_v2.py`): N especies con fórmula, R
+  reacciones con ν, órdenes, Arrhenius y ΔH propios, camisa prescrita o con
+  inventario; v1 y su gate sin cambios; gate 8/8, salida 0 (v1 a 2,9e-10 K;
+  camisa despreciable → v1 con UA_eff con cocientes 2,00 y Richardson
+  5,9e-6 K; elementos ≤ 9e-15; Bateman 4e-10; Van de Vusse de Klatt y Engell
+  a 0,009 K del nominal publicado; expm 4,00; BDF/Radau 1,1e-7 K); un
+  criterio revisado con `met: false` · pendiente: cotejar Klatt y Engell,
+  CLI/lienzo para v2, gas, equilibrio químico.
