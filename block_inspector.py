@@ -3763,9 +3763,26 @@ class BlockInspectorPanel(QWidget):
             return 0.0
 
     # ─── Persistencia ────────────────────────────────────
-    def _do_save(self):
+    def _error_de_datos(self) -> str:
+        """Por qué no se puede guardar lo escrito; vacío si está bien.
+
+        El 0 sí vale: es el tamaño de los equipos que todavía no se
+        dimensionaron."""
+        d = self._estado_seccion()
+        if not d["S"] >= 0:      # atrapa también nan
+            return "El tamaño S no puede ser negativo."
+        return ""
+
+    def _do_save(self) -> bool:
+        """True si lo escrito quedó guardado."""
         if not self.block:
-            return
+            return False
+        error = self._error_de_datos()
+        if error:
+            # lo escrito se queda en el panel para que se corrija
+            QMessageBox.warning(self, "Dato no válido",
+                                f"{error}\n\nNo se guardó nada.")
+            return False
         if self._on_before_save:
             self._on_before_save()
         try:
@@ -3777,7 +3794,7 @@ class BlockInspectorPanel(QWidget):
                 self, "Error al guardar",
                 f"No se pudo aplicar los cambios:\n{e}"
             )
-            return
+            return False
         if self._on_save:
             self._on_save()
         # guardado: lo que queda a la vista es la nueva línea base
@@ -3795,6 +3812,7 @@ class BlockInspectorPanel(QWidget):
             self._projected_streams_out(),
             block_tag=self.block.name,
         )
+        return True
 
     def _apply_to_block(self, b=None):
         """Persiste los valores actuales de los SpecField + extras al Block
@@ -4111,8 +4129,8 @@ class BlockInspectorDock(QDockWidget):
             QMessageBox.Save,
         )
         if ans == QMessageBox.Save:
-            self.panel._do_save()
-        return ans in (QMessageBox.Save, QMessageBox.Discard)
+            return self.panel._do_save()
+        return ans == QMessageBox.Discard
 
     def show_for(self, block, flowsheet, on_save=None, on_before_save=None):
         if self.hay_cambios_pendientes():
