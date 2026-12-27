@@ -223,3 +223,19 @@ def test_distributed_exchanger_runs_with_default_atol_on_both_methods(synthetic)
         first, last = result["series"][0]["nodes"], result["series"][-1]["nodes"]
         assert max(abs(last[k]["temperature_K"] - first[k]["temperature_K"]) for k in first) < 1e-6
 
+
+def test_gate_reports_why_a_run_failed(monkeypatch):
+    """C3e: si una corrida no termina en ok, el gate dice status, stop_reason y diagnóstico."""
+    import dynamic_network
+    import gate_dynamic_pfd_network as gate
+    # Una muestra: la validación admite entonces un presupuesto de 12 evaluaciones,
+    # que no alcanza ni para el primer paso con jacobiana.
+    monkeypatch.setattr(dynamic_network, "MAX_RHS_EVALUATIONS", 12)
+    case = {"synthetic_two_fluid": compile_flowsheet_to_network(synthetic_two_fluid_flowsheet(),
+                                                                options={"samples": 1})}
+    check = gate.steady_state_check(case)
+    assert not check["passed"]
+    run = check["runs"][0]
+    assert run["solver"]["status"] == "error"
+    assert run["solver"]["stop_reason"] == "evaluation_budget_exceeded"
+    assert any("evaluation_budget_exceeded" in f and "synthetic_two_fluid" in f for f in check["failures"])
