@@ -80,6 +80,11 @@ y nada de eso cambió.
 
 ## Pendiente
 
+- **COB-13 quedó decidido en D16.1** (Karma, 2026-12-27): MX-101 consume los
+  1,19 kW del dimensionador, 12 264 kWh y 981 USD al año, y se sigue comprando
+  con 5 kW. La potencia va como `duty` fijado en el ejemplo: entra al balance y
+  calienta la mezcla 0,09 °C. Está fijada, así que no sigue al caudal si
+  alguien lo cambia. Lo que sigue es el análisis de antes de decidir.
 - **COB-13 · Potencia del agitador de `agitated_blend` (decisión de Karma).**
   MX-101 sigue comprado con 5 kW y consumo 0. Los 0,12 «kW» que la auditoría
   atribuye al dimensionador no son una potencia: salen de
