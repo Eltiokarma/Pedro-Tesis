@@ -373,3 +373,11 @@ resultado · qué quedó pendiente.
 - 2026-12-27 · D18.2 Cp del CO según NIST · PR #254 · Shomate de la WebBook, y Cp
   retenido en el límite fuera de su tabla; cinco ejemplos cambian, ningún
   veredicto; 19 pruebas · pendiente: Cp de gas de SO₃, Cl₂ y HCl.
+- 2026-12-27 · CI (sin tarea propia) · rama
+  `claude/keen-keller-9sos5i-ci-limite` · Plazo del job 40 → 60 min y de la
+  suite 25 → 40 min. En una máquina lenta el CI del #241 se cortó a los 40 min
+  sin ninguna prueba fallida (la suite llevaba 23 min); lo normal son 18 a 27.
+  Los plazos por prueba no cambian y el externo se conserva para atrapar
+  cuelgues de Qt · pendiente: la causa del fallo de `gate_dynamic_pfd_network`
+  en el CI del #237 no es el plazo y sigue sin confirmar.
+- 2026-12-25 · B20 Guardar una corriente no cambia sus puertos · PR #242 · rama `claude/keen-keller-9sos5i-ui-puertos` · el combo muestra el puerto del modelo aunque no esté en la lista del equipo; antes guardaba el primero; prueba `tests/test_ui4_puertos_intactos.py` (falla en `main`, pasa aquí)
