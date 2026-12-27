@@ -80,7 +80,7 @@ guarda OPEX).
 |---|---|---:|---:|---:|---:|
 | `ethylene_crk` | Gas natural (horno F-101): 240 t × 180 | 43 200 | 11 438 (F-101 y R-101, fuel gas) | 53 145 | 9 945 |
 | `ethane_pfr` | Gas natural (F-101 horno): 200 t × 180 | 36 000 | 13 892 (F-101 y R-101, fuel gas) | 27 040 | −8 960 |
-| `dist_eth_az` | Agua de enfriamiento (condensador): 80 000 t × 0,05 | 4 000 | 6 273 (E-102 y E-103) | 78 850 | 74 850 |
+| `dist_eth_az` | Agua de enfriamiento (condensador): 80 000 t × 0,05; y el extra del rehervidor baja de 5 000 a 884 t/año (decisión de Karma, ver abajo) | 4 000 + 49 392 | 6 273 (E-102 y E-103) | 78 850 | 25 458 |
 | `urea` | Energía eléctrica (compresores): 480 000 × 0,08 | 38 400 | 14 916 (K-101..K-104 y P-101) | 67 670 | 29 270 |
 | `glass` | Gas natural (horno): 180 t × 180 | 32 400 | 11 125 (F-GLASS) | 29 312 | −3 088 |
 | `nuclear` | Agua de enfriamiento (condensador): 50 000 t × 0,05 | 2 500 | 370 (CON-101) | 7 690 | 5 190 |
@@ -91,23 +91,28 @@ guarda OPEX).
 
 Una primera versión de este PR quitó también «Vapor MP (reboiler)»
 (5 000 t/año × 12 = 60 000 USD/año), y con eso el rehervidor de T-101 se
-dejó de cobrar: el CUT bajaba a 14 850. El extra volvió tal como estaba en
-`main`, marcado `"complementa_duties": "rehervidor de T-101: el solver no
-cobra la torre"`, y una prueba exige que el OPEX de `dist_eth_az` lo
-incluya. Su valor no se tocó, pero no cuadra con el duty: 52,91 kW durante
-8 760 h/año dan 842 t/año de vapor LP (Δh IF97 2 086,7 kJ/kg, η 0,95) u
-884 t/año de vapor MP, no 5 000. Queda como pregunta para Karma (§8).
+dejó de cobrar: el CUT bajaba a 14 850. El extra volvió, marcado
+`"complementa_duties": "rehervidor de T-101: el solver no cobra la torre"`,
+y una prueba exige que el OPEX de `dist_eth_az` lo incluya con 884 t/año.
 
-- El CUT negativo de `ethane_pfr` y `glass` es el crédito por el vapor que
-  exportan sus calderas de recuperación (`bfw_to_steam_*`), que ahora
-  supera al combustible del horno. Antes lo tapaba el extra.
-- En `hno3` el crédito del vapor exportado se contaba dos veces; quitarlo
-  sube el CUT.
-- `quimpac` y `chloralkali_hcl` no cambian: su extra «Energía eléctrica
-  celda» es la electrólisis, que no es el duty de ningún bloque (las
-  bombas y el compresor se cobran aparte). Se marcaron con
-  `complementa_duties`, igual que el vapor del rehervidor de `dist_eth_az`.
-- Ningún estado cambia (barrido de los 66 ejemplos antes y después).
+**Resuelto (decisión de Karma, 2026-12-27):** el extra baja de 5 000 a
+**884 t/año** de vapor de media presión, con el mismo precio (12 USD/t) y
+el mismo nombre: 10 608 USD/año en vez de 60 000 (−49 392). El CUT de
+`dist_eth_az` queda en 25 458 USD/año. De dónde sale el 884:
+
+- duty del rehervidor: Q = 52,91 kW, el duty que el solver calcula para
+  T-101 en el ejemplo resuelto;
+- operación: 8 760 h/año (la misma base que `equipment_ports.utility_consumption`);
+- latente del vapor MP: Δh = 1 987,3 kJ/kg, h_g − h_f de saturación a
+  12,013 bar a (11 barg declarados en `UTILITIES["steam_MP"]` + 1,013),
+  calculado con IAPWS-IF97 (IAPWS R7-97(2012), `steam_tables.py`;
+  verificación en `docs/TABLAS_VAPOR_IF97.md`);
+- eficiencia del intercambio: η = 0,95, la de `UTILITIES["steam_MP"]`
+  (supuesto sin fuente, ya anotado en A2.6).
+
+ṁ = Q · 8 760 h · 3 600 s/h / (η · Δh) = 52,91 × 31 536 000 /
+(0,95 × 1 987,3) kg/año = 883,8 t/año ≈ 884 t/año. (Con vapor LP, a
+6,013 bar a, Δh = 2 086,7 kJ/kg, serían 842 t/año.)
 
 ## Pendientes (el auditor los informa como `info`)
 

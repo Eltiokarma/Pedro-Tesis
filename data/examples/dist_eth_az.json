@@ -376,7 +376,7 @@
  "opex_extras": [
   {
    "complementa_duties": "rehervidor de T-101: el solver no cobra la torre",
-   "flowrate": 5000.0,
+   "flowrate": 884.0,
    "name": "Vapor MP (reboiler)",
    "price_usd_per_unit": 12.0,
    "stream": "Utilities",

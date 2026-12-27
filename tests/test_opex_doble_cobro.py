@@ -114,7 +114,13 @@ def test_dist_eth_az_cobra_el_vapor_del_rehervidor_de_T101():
     assert "Vapor MP (reboiler) (PFD)" in names
     reb = next(r for r in rows
                if r["variable operating costs"] == "Vapor MP (reboiler) (PFD)")
-    assert reb["flowrate"] * reb["price usd/units"] == pytest.approx(60000.0)
+    # decisión de Karma (2026-12-27): 884 t/año de vapor MP, el duty de
+    # T-101 (52,91 kW × 8760 h / (0,95 × Δh_IF97 a 12,013 bar a))
+    assert reb["flowrate"] == pytest.approx(884.0)
+    assert reb["price usd/units"] == pytest.approx(12.0)
+    import equipment_ports as ep
+    assert ep.utility_consumption("steam_MP", t101.duty) \
+        == pytest.approx(884.0, abs=1.0)
     # aunque se le quite la marca y se declare como vapor de T-101, no se
     # omite: el solver no le cobra vapor a T-101
     fs.opex_extras[0].pop("complementa_duties")

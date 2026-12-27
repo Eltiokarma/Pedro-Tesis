@@ -706,13 +706,14 @@ que los propios documentos dejaron escritos:
   (info); `"complementa_duties"` marca lo no dibujado. Ocho ejemplos
   dejan de declarar el extra repetido, comprobado bloque por bloque
   (`ethylene_crk` CUT 53 145 → 9 945 USD/año, `urea` 67 670 → 29 270,
-  `dist_eth_az` 78 850 → 74 850 solo por el agua del condensador E-102,
-  `ethane_pfr`, `glass`, `nuclear`, `rankine`, `hno3`); el vapor del rehervidor de
-  T-101 se queda porque el solver no cobra la torre. Ningún estado ni
-  golden cambia. Detalle en `docs/D11_OPEX_DOBLE.md`.
+  `dist_eth_az` 78 850 → 25 458 por el agua del condensador E-102 y el
+  rehervidor, `ethane_pfr`, `glass`, `nuclear`, `rankine`, `hno3`); el
+  vapor del rehervidor de T-101 se queda porque el solver no cobra la
+  torre, ajustado a su duty: 884 t/año (decisión de Karma, 2026-12-27).
+  Ningún estado ni golden cambia. Detalle en `docs/D11_OPEX_DOBLE.md`.
   - [ ] D11.1 Conciliar los extras que quedan como `info`: `talara`,
-    `leche_gloria`, `desal` y `cement`, y las 5 000 t/año del rehervidor
-    de `dist_eth_az`. *Requiere: Karma.*
+    `leche_gloria`, `desal` y `cement`. *Requiere: Karma.* (El rehervidor
+    de `dist_eth_az` ya lo resolvió Karma el 2026-12-27: 884 t/año.)
 
 ## 7. Visión (no es plan todavía)
 
@@ -857,10 +858,10 @@ Siguen abiertas:
   desde su duty y el extra, coque y biomasa. ¿Se reduce cada extra a lo no
   dibujado, se quita, o se marca `complementa_duties`? En `cement`, ¿qué
   combustible manda?
-  Además, `dist_eth_az` declara 5 000 t/año de vapor para el rehervidor de
-  T-101 (60 000 USD/año), pero sus 52,91 kW dan unas 842 t/año de vapor LP
-  (884 t/año de vapor MP). ¿Se ajusta el extra al duty, o se cobra la torre
-  desde su duty y se quita el extra?
+  *Respondida en parte el 2026-12-27:* `dist_eth_az` declaraba 5 000 t/año
+  de vapor para el rehervidor de T-101, y sus 52,91 kW dan 884 t/año de
+  vapor MP. Karma decidió bajar el extra a 884 t/año (mismo precio y
+  nombre). Siguen abiertos `talara`, `desal`, `leche_gloria` y `cement`.
 - PSV (A6.1): ¿se habilitan en la red de las sesiones los manuales de
   fabricantes (emerson.com, spiraxsarco.com) o se consigue una copia de
   API 520 Parte I? Hoy la ecuación, la tabla K_SH y el ejemplo verificado
