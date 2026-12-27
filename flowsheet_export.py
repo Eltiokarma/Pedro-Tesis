@@ -679,9 +679,12 @@ def compute_utilities_from_duties(fs):
             continue
         # Skip vessels puros sin servicio térmico explícito (V-XX como
         # decantadores, knock-out drums sin chaqueta).  Solo si su duty
-        # fue auto-asignado.  Si user puso duty_locked, se respeta.
+        # fue auto-asignado.  Si user puso duty_locked, se respeta.  También
+        # si declaró su servicio (heat_source): dice que ese calor viene de
+        # fuera (gas_sweet T-102, vapor LP del rehervidor; D19).
         if (("Vessel" in b.eq_type or "Tower" in b.eq_type)
                 and not getattr(b, "duty_locked", False)
+                and not getattr(b, "heat_source", "")
                 and not getattr(b, "column_active", False)):
             continue
         # Skip si el bloque YA tiene un stream de utility entrando
