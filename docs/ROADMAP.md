@@ -444,6 +444,12 @@ Después de la tarea 0.1 (están en `docs/AUDITORIA_UI_3.md` de la rama
   los siete críticos tienen PR propio (#236 a #242).
 - [x] ✅ 2026-12-25 B14 Coma decimal en los inspectores: los dos `_parse_num` leen con `flowsheet_units.normalizar_numero`: «1,5» es 1,5 y no 15
   (PR #236).
+- [x] ✅ 2026-12-25 B15 Deshacer la edición de un bloque: el estado previo se toma antes de escribir en el bloque; Ctrl+Z ya no borra el diagrama
+  (PR #237).
+- [x] ✅ 2026-12-25 B16 Lo escrito sobrevive al cambio de sección: el inspector de bloque guarda lo escrito como pendiente, sin tocar el modelo, hasta «Guardar»
+  (PR #238).
+- [x] ✅ 2026-12-25 B17 Preguntar antes de perder cambios: cerrar la ventana o abrir otro archivo con cambios sin guardar ofrece Guardar / Descartar / Cancelar
+  (PR #239).
 
 ## 5. Frente C — Solver transitorio (continuidad del trabajo de Codex)
 

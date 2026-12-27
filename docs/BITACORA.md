@@ -313,3 +313,6 @@ resultado · qué quedó pendiente.
   reactores bajan al equilibrio, sin avisos `[W-XEQ]`; ningún veredicto cambia;
   cinco pruebas · pendiente: el ácido de `sulfuric` queda en 97 % porque el agua
   de absorción está fijada.
+- 2026-12-25 · B15 Deshacer la edición de un bloque · PR #237 · rama `claude/keen-keller-9sos5i-ui-deshacer` · el estado previo se toma antes de escribir en el bloque; Ctrl+Z ya no borra el diagrama; prueba `tests/test_ui4_deshacer_bloque.py` (falla en `main`, pasa aquí)
+- 2026-12-25 · B16 Lo escrito sobrevive al cambio de sección · PR #238 · rama `claude/keen-keller-9sos5i-ui-secciones` · el inspector de bloque guarda lo escrito como pendiente, sin tocar el modelo, hasta «Guardar»; prueba `tests/test_ui4_cambio_de_seccion.py` (falla en `main`, pasa aquí)
+- 2026-12-25 · B17 Preguntar antes de perder cambios · PR #239 · rama `claude/keen-keller-9sos5i-ui-cerrar` · cerrar la ventana o abrir otro archivo con cambios sin guardar ofrece Guardar / Descartar / Cancelar; prueba `tests/test_ui4_cerrar_sin_guardar.py` (falla en `main`, pasa aquí)
