@@ -505,7 +505,7 @@ que los propios documentos dejaron escritos:
     vuelve a atol = 1e-9 con intercambiadores distribuidos (BDF 126 832 → 502
     evaluaciones, Radau de presupuesto agotado a 1 434). Además, el gate del
     adaptador dice status, stop_reason y diagnóstico de cada corrida que falla
-    (PR pendiente).
+    (PR #255).
 - [x] ✅ 2026-12-15 C4 Reactor con cinética y energía acopladas:
   `dynamic-reactor/v1` (`docs/REACTOR_TRANSITORIO.md`), 7/7 tras revisar tres
   criterios de la especificación original (registrados con `met: false`).

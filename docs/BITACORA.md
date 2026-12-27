@@ -302,7 +302,7 @@ resultado · qué quedó pendiente.
 - 2026-12-25 · B14 Coma decimal en los inspectores · PR #236 · rama `claude/keen-keller-9sos5i-ui-coma` · los dos `_parse_num` leen con `flowsheet_units.normalizar_numero`: «1,5» es 1,5 y no 15; prueba `tests/test_ui4_coma_decimal.py` (falla en `main`, pasa aquí)
 - 2026-12-25 · B15 Deshacer la edición de un bloque · PR #237 · rama `claude/keen-keller-9sos5i-ui-deshacer` · el estado previo se toma antes de escribir en el bloque; Ctrl+Z ya no borra el diagrama; prueba `tests/test_ui4_deshacer_bloque.py` (falla en `main`, pasa aquí)
 - 2026-12-27 · C3e (tolerancia absoluta por estado y motivo de falla en el gate del
-  adaptador) · PR pendiente · rama `claude/zen-pasteur-83xy9y-c3e` · el atol 1e-4
+  adaptador) · PR #255 · rama `claude/zen-pasteur-83xy9y-c3e` · el atol 1e-4
   del #217 tapaba que el núcleo de redes integraba sus seis libros de auditoría
   (parten de 0) con el mismo atol escalar que los inventarios; en un estacionario
   la tasa del libro de energía es ruido de redondeo y gobernaba el paso. Medido
