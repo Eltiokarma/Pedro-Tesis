@@ -444,6 +444,14 @@ Después de la tarea 0.1 (están en `docs/AUDITORIA_UI_3.md` de la rama
   los siete críticos tienen PR propio (#236 a #242).
 - [x] ✅ 2026-12-25 B14 Coma decimal en los inspectores: los dos `_parse_num` leen con `flowsheet_units.normalizar_numero`: «1,5» es 1,5 y no 15
   (PR #236).
+- [x] ✅ 2026-12-25 B15 Deshacer la edición de un bloque: el estado previo se toma antes de escribir en el bloque; Ctrl+Z ya no borra el diagrama
+  (PR #237).
+- [x] ✅ 2026-12-25 B16 Lo escrito sobrevive al cambio de sección: el inspector de bloque guarda lo escrito como pendiente, sin tocar el modelo, hasta «Guardar»
+  (PR #238).
+- [x] ✅ 2026-12-25 B17 Preguntar antes de perder cambios: cerrar la ventana o abrir otro archivo con cambios sin guardar ofrece Guardar / Descartar / Cancelar
+  (PR #239).
+- [x] ✅ 2026-12-25 B18 Campo de caudal en las corrientes: campo «Caudal másico» en Termodinámica, en la unidad activa; escribirlo fija el caudal y «auto» lo libera
+  (PR #240).
 
 ## 5. Frente C — Solver transitorio (continuidad del trabajo de Codex)
 
@@ -498,6 +506,12 @@ que los propios documentos dejaron escritos:
     informado (+2,5 % con 20 celdas, primer orden en 1/N), escalón contra
     exponencial matricial ≤ 5,8e-6 K; agrupado como opción
     (`docs/PFD_A_RED_TRANSITORIA.md`) (PR #217).
+  - [ ] C3e Tolerancia absoluta por estado en el núcleo de redes: los seis
+    libros de auditoría integran a rtol × escala inicial, así que el adaptador
+    vuelve a atol = 1e-9 con intercambiadores distribuidos (BDF 126 832 → 502
+    evaluaciones, Radau de presupuesto agotado a 1 434). Además, el gate del
+    adaptador dice status, stop_reason y diagnóstico de cada corrida que falla
+    (PR #255).
 - [x] ✅ 2026-12-15 C4 Reactor con cinética y energía acopladas:
   `dynamic-reactor/v1` (`docs/REACTOR_TRANSITORIO.md`), 7/7 tras revisar tres
   criterios de la especificación original (registrados con `met: false`).

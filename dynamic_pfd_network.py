@@ -877,17 +877,6 @@ def compile_flowsheet_to_network(fs, *, options=None, case_id="pfd-network", tit
                 f"{factor:g} veces la mayor residencia de un inventario.")
     samples = int(options.get("samples", DEFAULTS["samples"]))
     interval = duration / samples
-    # Con intercambiadores distribuidos el arranque es un estacionario exacto
-    # de muchas celdas: la tasa del libro externo de energía del núcleo (estado
-    # que parte de 0 J) es solo ruido de redondeo, y con atol = 1e-9 J ese ruido
-    # obliga a BDF/Radau a pasos de centésimas de segundo. 1e-4 (kg, J) sigue
-    # muy por debajo de las masas y energías de la red.
-    atol = 1e-4 if components else 1e-9
-    if components:
-        _record(assumptions, "simulation.atol", atol, "kg | J", "assumed_default",
-                "Tolerancia absoluta del integrador con intercambiadores distribuidos: el libro externo de "
-                "energía parte de 0 J y en el estacionario su tasa es ruido de redondeo; con 1e-9 los pasos "
-                "se vuelven de centésimas de segundo. rtol = 1e-8 sigue gobernando masas y energías.")
     network = {
         "schema_version": SCHEMA_VERSION,
         "case_id": case_id,
@@ -907,7 +896,7 @@ def compile_flowsheet_to_network(fs, *, options=None, case_id="pfd-network", tit
         "heat_exchangers": components,
         "ambient_temperature_K": ambient,
         "simulation": {"duration_s": duration, "output_interval_s": interval, "max_step_s": interval,
-                       "rtol": 1e-8, "atol": atol, "method": "BDF",
+                       "rtol": 1e-8, "atol": 1e-9, "method": "BDF",
                        "min_temperature_K": lo_T, "max_temperature_K": hi_T},
         "events": [],
     }

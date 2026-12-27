@@ -16,7 +16,7 @@
       "runs": [
         {
           "method": "BDF",
-          "profile_error_K": 3.277740972862375e-06,
+          "profile_error_K": 3.2777409160189563e-06,
           "summary": {
             "success": true,
             "status": "ok",
@@ -29,12 +29,12 @@
           "audit": {
             "max_residual": {
               "mass_kg": 0.0,
-              "energy_J": 5.587935447692871e-09,
+              "energy_J": 7.450580596923828e-09,
               "tracer_kg": 0.0
             },
             "max_relative_residual": {
               "mass": 0.0,
-              "energy": 4.3588524008231575e-16,
+              "energy": 5.811803201097543e-16,
               "tracer": 0.0
             },
             "max_relative_rate_residual": {
@@ -61,7 +61,7 @@
         },
         {
           "method": "Radau",
-          "profile_error_K": 1.6709782357793301e-07,
+          "profile_error_K": 1.6709788042135187e-07,
           "summary": {
             "success": true,
             "status": "ok",
@@ -119,17 +119,17 @@
           "audit": {
             "max_residual": {
               "mass_kg": 0.0,
-              "energy_J": 1.1175870895385742e-08,
+              "energy_J": 1.30385160446167e-08,
               "tracer_kg": 0.0
             },
             "max_relative_residual": {
               "mass": 0.0,
-              "energy": 8.717704801646315e-16,
+              "energy": 1.01706556019207e-15,
               "tracer": 0.0
             },
             "max_relative_rate_residual": {
               "mass": 0.0,
-              "energy": 3.246212760872154e-17,
+              "energy": 4.0900980707935115e-17,
               "tracer": 0.0
             },
             "min_tracer_mass_fraction": 0.0,
@@ -163,7 +163,7 @@
       "runs": [
         {
           "method": "BDF",
-          "profile_error_K": 3.434548943914706e-06,
+          "profile_error_K": 3.4345490576015436e-06,
           "summary": {
             "success": true,
             "status": "ok",
@@ -208,7 +208,7 @@
         },
         {
           "method": "Radau",
-          "profile_error_K": 1.3143500154910726e-07,
+          "profile_error_K": 1.3143517207936384e-07,
           "summary": {
             "success": true,
             "status": "ok",
@@ -253,7 +253,7 @@
         },
         {
           "method": "refined",
-          "profile_error_K": 8.154228225976112e-08,
+          "profile_error_K": 8.154233910317998e-08,
           "summary": {
             "success": true,
             "status": "ok",
@@ -266,17 +266,17 @@
           "audit": {
             "max_residual": {
               "mass_kg": 0.0,
-              "energy_J": 1.6763806343078613e-08,
+              "energy_J": 7.450580596923828e-09,
               "tracer_kg": 0.0
             },
             "max_relative_residual": {
               "mass": 0.0,
-              "energy": 1.3076557202469472e-15,
+              "energy": 5.811803201097543e-16,
               "tracer": 0.0
             },
             "max_relative_rate_residual": {
               "mass": 0.0,
-              "energy": 3.21008203719566e-17,
+              "energy": 2.0088443253758037e-17,
               "tracer": 0.0
             },
             "min_tracer_mass_fraction": 0.0,
@@ -302,26 +302,26 @@
       "name": "residence_through_exchanger_and_tank",
       "passed": true,
       "reference": "Erlang step response, five equal liquid inventories in series",
-      "temperature_error_K": 5.695159131846594e-06,
-      "tracer_error": 9.51363923196169e-08,
+      "temperature_error_K": 5.766432309428637e-06,
+      "tracer_error": 9.632332498288321e-08,
       "audit": {
         "max_residual": {
           "mass_kg": 0.0,
-          "energy_J": 1.862645149230957e-09,
-          "tracer_kg": 5.249754408964691e-09
+          "energy_J": 2.3283064365386963e-09,
+          "tracer_kg": 5.266976188522676e-09
         },
         "max_relative_residual": {
           "mass": 0.0,
-          "energy": 1.5102618913940394e-16,
-          "tracer": 1.7324056770529473e-10
+          "energy": 3.852241023921229e-16,
+          "tracer": 1.7324513862587263e-10
         },
         "max_relative_rate_residual": {
           "mass": 0.0,
-          "energy": 1.8668751566029798e-17,
-          "tracer": 2.891284733894239e-17
+          "energy": 1.6227880160672894e-17,
+          "tracer": 2.174887964141207e-17
         },
         "min_tracer_mass_fraction": 0.0,
-        "max_tracer_mass_fraction": 0.9999999999615827,
+        "max_tracer_mass_fraction": 0.9999999999613683,
         "scope": "all tanks, exchanger fluid cells and real solid wall masses; external boundary ledgers only",
         "evaluated_at": "reported_samples_and_segment_endpoints"
       },
