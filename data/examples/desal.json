@@ -459,7 +459,7 @@
    "units": "tm"
   },
   {
-   "flowrate": 120000.0,
+   "flowrate": 840.0,
    "name": "Electricidad (bombas alta P + vacío)",
    "price_usd_per_unit": 0.08,
    "stream": "Utilities",

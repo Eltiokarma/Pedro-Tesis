@@ -388,14 +388,6 @@
  },
  "opex_extras": [
   {
-   "flowrate": 120.0,
-   "name": "Aireación estéril (oxígeno + filtrado)",
-   "price_usd_per_unit": 120.0,
-   "stream": "Utilities",
-   "time_basis": "year",
-   "units": "tm"
-  },
-  {
    "flowrate": 30.0,
    "name": "Solventes de extracción (acetato de butilo)",
    "price_usd_per_unit": 2500.0,
