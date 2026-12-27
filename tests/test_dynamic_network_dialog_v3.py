@@ -106,7 +106,10 @@ def test_import_flowsheet_shows_assumptions_and_starts_steady(dialog):
     assert provenances == {"from_pfd", "assumed_default"}
     assert dialog.tabs.currentWidget() is dialog.assumptions_table
     assert "estacionario" in dialog.status_label.text()
-    dialog.start_simulation(); wait_until(lambda: dialog._worker is None)
+    # El intercambiador distribuido (C3d, 20 celdas) cuesta ~15 veces más que el
+    # agrupado: ~4,5 s en local y más de 20 s en el runner de CI con Python 3.11.
+    # El plazo solo vigila cuelgues del hilo; las aserciones no cambian.
+    dialog.start_simulation(); wait_until(lambda: dialog._worker is None, timeout_ms=120000)
     first, last = dialog._result["series"][0]["nodes"], dialog._result["series"][-1]["nodes"]
     assert max(abs(last[k]["temperature_K"] - first[k]["temperature_K"]) for k in first) < 1e-6
     # Loading another case clears the import assumptions.

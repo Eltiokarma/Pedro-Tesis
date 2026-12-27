@@ -1031,6 +1031,7 @@ class BlockInspectorPanel(QWidget):
         self.block = None
         self.fs = None
         self._on_save = None
+        self._on_before_save = None
         self._fields: Dict[str, SpecField] = {}
         self._extras: Dict[str, object] = {}   # widgets no-SpecField
         self._reaction_rows: List[Tuple[str, ReactionRow]] = []
@@ -1183,7 +1184,8 @@ class BlockInspectorPanel(QWidget):
         pendientes = self._pendientes
         tag = self._header.tag()
         pendiente = self._equipo_pendiente
-        self.load_block(self.block, self.fs, on_save=self._on_save)
+        self.load_block(self.block, self.fs, on_save=self._on_save,
+                        on_before_save=self._on_before_save)
         # cambiar de tema no es cancelar: la elección sin guardar sigue
         self._equipo_pendiente = pendiente
         self._pendientes = pendientes
@@ -1197,11 +1199,15 @@ class BlockInspectorPanel(QWidget):
             pass
 
     # ─── API pública ─────────────────────────────────────
-    def load_block(self, block, flowsheet, on_save: Optional[Callable] = None):
-        """Carga un Block en el panel. on_save() se invoca tras un Guardar OK."""
+    def load_block(self, block, flowsheet, on_save: Optional[Callable] = None,
+                   on_before_save: Optional[Callable] = None):
+        """Carga un Block en el panel. on_save() se invoca tras un Guardar OK;
+        on_before_save() justo ANTES de escribir en el Block, para que la
+        ventana tome el estado al que vuelve «Deshacer»."""
         self.block = block
         self.fs = flowsheet
         self._on_save = on_save
+        self._on_before_save = on_before_save
         self._hx_vm_cache = None
         self._fields.clear()
         self._extras.clear()
@@ -3760,6 +3766,8 @@ class BlockInspectorPanel(QWidget):
     def _do_save(self):
         if not self.block:
             return
+        if self._on_before_save:
+            self._on_before_save()
         try:
             for attr, valor in self._pendientes.items():
                 setattr(self.block, attr, valor)
@@ -4051,13 +4059,8 @@ class BlockInspectorPanel(QWidget):
 
     @staticmethod
     def _parse_num(s: str) -> str:
-        """Limpia separadores de miles tipo NNN NNN o NNN,NNN."""
-        if not s:
-            return ""
-        s = s.replace(" ", "").replace(" ", "").replace(",", "")
-        # rechaza si quedan cosas no numéricas que no sean . - +
-        # (no es ultra estricto: float() decidirá)
-        return s
+        """Coma o punto decimal, con o sin miles; `float()` decide."""
+        return funits.normalizar_numero(s)
 
 
 # ════════════════════════════════════════════════════════
@@ -4111,14 +4114,15 @@ class BlockInspectorDock(QDockWidget):
             self.panel._do_save()
         return ans in (QMessageBox.Save, QMessageBox.Discard)
 
-    def show_for(self, block, flowsheet, on_save=None):
+    def show_for(self, block, flowsheet, on_save=None, on_before_save=None):
         if self.hay_cambios_pendientes():
             if block is self.panel.block:
                 self.raise_()          # ya está abierto: no pisar lo escrito
                 return
             if not self._resolver_pendientes():
                 return
-        self.panel.load_block(block, flowsheet, on_save=on_save)
+        self.panel.load_block(block, flowsheet, on_save=on_save,
+                              on_before_save=on_before_save)
         self.show()
         self.raise_()
         # Ancho por defecto = PANEL_W en pantallas grandes, acotado en chicas.
