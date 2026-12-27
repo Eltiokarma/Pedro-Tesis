@@ -25,7 +25,7 @@
   "hash_composition": "109c778575dae36a",
   "hash_mass_flow": "b26a78e9e2b6ab1c",
   "hash_pressure_bar": "368eeaafbbcf3c59",
-  "hash_temperature": "f60656a266b51673",
+  "hash_temperature": "7ee9e168a89a8aea",
   "hash_vapor_fraction": "d6a50121dfc2283f",
   "mass_errors": 0,
   "max_energy_imbalance": 0.729616,
@@ -35,9 +35,9 @@
   "overall_status": "ok",
   "sum_abs_mass_flow": 300000.0,
   "sum_abs_pressure_bar": 11.065,
-  "sum_abs_temperature": 125.0,
+  "sum_abs_temperature": 125.094975,
   "sum_abs_vapor_fraction": 0.0,
-  "sum_duty": 0.884605
+  "sum_duty": 2.074605
  },
  "air_sep": {
   "ISBL": 2401001.95,

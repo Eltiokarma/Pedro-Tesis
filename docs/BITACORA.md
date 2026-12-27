@@ -360,3 +360,6 @@ resultado · qué quedó pendiente.
   cambian, ningún veredicto; 99 pruebas, 91 fallan en `main` · pendiente:
   D18.1, D18.2, el Cp de SO₃, Cl₂ y HCl, y regenerar el ISBL de `industrial`
   al unir con D14.
+- 2026-12-27 · D16.1 Agitador de `agitated_blend` · PR #252 · 1,19 kW fijados en
+  el ejemplo, 981 USD/año; tres pruebas; solo cambia ese ejemplo · pendiente:
+  el floculador de `water_treat` sigue comprado con 30 kW y sin consumo.

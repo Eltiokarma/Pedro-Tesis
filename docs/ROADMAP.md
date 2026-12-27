@@ -789,8 +789,6 @@ el efecto de cada una y los PR que conviene esperar están en
   motor se cobra una vez, `rankine` y `nuclear` acreditan lo que generan y la
   electricidad se declara en kWh (COB-04, COB-12, COB-19). Cambian 27
   ejemplos, ningún veredicto. Detalle en `docs/D16_ELECTRICIDAD_MAQUINAS.md`.
-  - [ ] D16.1 Potencia que consume el agitador de `agitated_blend` (COB-13):
-    1,19 kW del dimensionador o los 5 kW con que se compra. *Requiere: Karma.*
 - [x] ✅ 2026-12-26 (PR #251) **D17** Las válvulas conservan la entalpía y no
   se les cobra calor (CAL-03): 38 válvulas, aviso `[W-VALVULA]`. `gas_sweet`
   queda VIABLE solo porque el vapor de T-102 no se cobra: D19 debe cobrar
@@ -803,6 +801,8 @@ el efecto de cada una y los PR que conviene esperar están en
     equilibrio. *Requiere: Karma.*
   - [ ] D18.2 Cp del CO según NIST: mueve todos los ejemplos con CO.
     *Requiere: Karma.*
+  - [x] ✅ 2026-12-27 (PR #252) D16.1 El agitador de `agitated_blend` consume
+    los 1,19 kW del dimensionador, 981 USD al año (COB-13).
 - [ ] **D19** Todo calor externo se cobra o se avisa: dejar de saltarse
   recipientes, torres, divisores y flashes al calcular servicios. Donde falte
   el equipo, avisar (CAL-01 y 8 más).
