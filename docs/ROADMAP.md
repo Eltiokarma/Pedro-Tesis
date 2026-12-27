@@ -510,7 +510,7 @@ que los propios documentos dejaron escritos:
     informado (+2,5 % con 20 celdas, primer orden en 1/N), escalón contra
     exponencial matricial ≤ 5,8e-6 K; agrupado como opción
     (`docs/PFD_A_RED_TRANSITORIA.md`) (PR #217).
-  - [ ] C3e Tolerancia absoluta por estado en el núcleo de redes: los seis
+  - [x] ✅ 2026-12-27 C3e Tolerancia absoluta por estado en el núcleo de redes: los seis
     libros de auditoría integran a rtol × escala inicial, así que el adaptador
     vuelve a atol = 1e-9 con intercambiadores distribuidos (BDF 126 832 → 502
     evaluaciones, Radau de presupuesto agotado a 1 434). Además, el gate del
