@@ -303,6 +303,7 @@ resultado · qué quedó pendiente.
 - 2026-12-25 · B15 Deshacer la edición de un bloque · PR #237 · rama `claude/keen-keller-9sos5i-ui-deshacer` · el estado previo se toma antes de escribir en el bloque; Ctrl+Z ya no borra el diagrama; prueba `tests/test_ui4_deshacer_bloque.py` (falla en `main`, pasa aquí)
 - 2026-12-25 · B16 Lo escrito sobrevive al cambio de sección · PR #238 · rama `claude/keen-keller-9sos5i-ui-secciones` · el inspector de bloque guarda lo escrito como pendiente, sin tocar el modelo, hasta «Guardar»; prueba `tests/test_ui4_cambio_de_seccion.py` (falla en `main`, pasa aquí)
 - 2026-12-25 · B17 Preguntar antes de perder cambios · PR #239 · rama `claude/keen-keller-9sos5i-ui-cerrar` · cerrar la ventana o abrir otro archivo con cambios sin guardar ofrece Guardar / Descartar / Cancelar; prueba `tests/test_ui4_cerrar_sin_guardar.py` (falla en `main`, pasa aquí)
+- 2026-12-25 · B18 Campo de caudal en las corrientes · PR #240 · rama `claude/keen-keller-9sos5i-ui-caudal` · campo «Caudal másico» en Termodinámica, en la unidad activa; escribirlo fija el caudal y «auto» lo libera; prueba `tests/test_ui4_campo_caudal.py` (falla en `main`, pasa aquí)
 - 2026-12-27 · C3e (tolerancia absoluta por estado y motivo de falla en el gate del
   adaptador) · PR #255 · rama `claude/zen-pasteur-83xy9y-c3e` · el atol 1e-4
   del #217 tapaba que el núcleo de redes integraba sus seis libros de auditoría
