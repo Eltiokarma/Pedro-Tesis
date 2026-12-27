@@ -732,6 +732,23 @@ que los propios documentos dejaron escritos:
   167 hallazgos reproducidos en `main` (49 altos, 87 medios, 31 bajos; 4 ya
   corregidos) y 73 dudas. No corrige nada; qué hallazgos pasan a tareas lo
   decide Karma. Ver `docs/auditoria_ejemplos_2026-12/README.md`.
+- [x] ✅ 2026-12-25 (PR #234) **D11** OPEX doble entre `opex_extras` y los
+  servicios que el solver calcula desde los duties (auditoría 3, hallazgo
+  5). Criterio: un servicio con su consumidor dibujado lo cobra el duty; un
+  extra que declara `"utility"` y su `"consumidor"` se omite con aviso
+  `opex_overlap` (warning) solo si el solver cobra ese servicio a ese
+  bloque; si no, o si solo se infiere del nombre, se cobra y se informa
+  (info); `"complementa_duties"` marca lo no dibujado. Ocho ejemplos
+  dejan de declarar el extra repetido, comprobado bloque por bloque
+  (`ethylene_crk` CUT 53 145 → 9 945 USD/año, `urea` 67 670 → 29 270,
+  `dist_eth_az` 78 850 → 25 458 por el agua del condensador E-102 y el
+  rehervidor, `ethane_pfr`, `glass`, `nuclear`, `rankine`, `hno3`); el
+  vapor del rehervidor de T-101 se queda porque el solver no cobra la
+  torre, ajustado a su duty: 884 t/año (decisión de Karma, 2026-12-27).
+  Ningún estado ni golden cambia. Detalle en `docs/D11_OPEX_DOBLE.md`.
+  - [ ] D11.1 Conciliar los extras que quedan como `info`: `talara`,
+    `leche_gloria`, `desal` y `cement`. *Requiere: Karma.* (El rehervidor
+    de `dist_eth_az` ya lo resolvió Karma el 2026-12-27: 884 t/año.)
 
 ## 7. Visión (no es plan todavía)
 
@@ -867,6 +884,19 @@ Siguen abiertas:
   talara)?, la torre de enfriamiento de `cooling` que paga su propia
   agua, y si la integración térmica (×0,40) debe rebajar el combustible
   de una caldera. Ver `docs/A2_IF97_SOLVER.md`, «Cobro de vapor».
+- OPEX doble (D11, 2026-12-25, PR #234): quedan extras que el nombre señala
+  como posible doble cobro y que cubren más de lo dibujado (tabla en
+  `docs/D11_OPEX_DOBLE.md`). `talara`: vapor de cogeneración 66 M USD/año
+  frente a 3,4 M que el solver cobra a sus consumidores dibujados; `desal`:
+  6 M frente a 7 274; `leche_gloria`: vapor 225 000 frente a 62 060 y
+  electricidad 72 000 frente a 764; `cement`: el horno paga gas natural
+  desde su duty y el extra, coque y biomasa. ¿Se reduce cada extra a lo no
+  dibujado, se quita, o se marca `complementa_duties`? En `cement`, ¿qué
+  combustible manda?
+  *Respondida en parte el 2026-12-27:* `dist_eth_az` declaraba 5 000 t/año
+  de vapor para el rehervidor de T-101, y sus 52,91 kW dan 884 t/año de
+  vapor MP. Karma decidió bajar el extra a 884 t/año (mismo precio y
+  nombre). Siguen abiertos `talara`, `desal`, `leche_gloria` y `cement`.
 - PSV (A6.1): ¿se habilitan en la red de las sesiones los manuales de
   fabricantes (emerson.com, spiraxsarco.com) o se consigue una copia de
   API 520 Parte I? Hoy la ecuación, la tabla K_SH y el ejemplo verificado

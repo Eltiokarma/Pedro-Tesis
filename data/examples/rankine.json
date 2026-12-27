@@ -307,14 +307,6 @@
    "stream": "Utilities",
    "time_basis": "year",
    "units": "tm"
-  },
-  {
-   "flowrate": 50000.0,
-   "name": "Agua de enfriamiento (condensador)",
-   "price_usd_per_unit": 0.05,
-   "stream": "Utilities",
-   "time_basis": "year",
-   "units": "tm"
   }
  ],
  "streams": {
