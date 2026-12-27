@@ -810,6 +810,9 @@ el efecto de cada una y los PR que conviene esperar están en
 - [ ] **D19** Todo calor externo se cobra o se avisa: dejar de saltarse
   recipientes, torres, divisores y flashes al calcular servicios. Donde falte
   el equipo, avisar (CAL-01 y 8 más).
+  - [x] ✅ 2026-12-27 (PR #258) D19.1 El regenerador de `gas_sweet` paga su
+    vapor (CAL-01): VPN de +2,69 a −7,36 M USD, INVIABLE. Detalle en
+    `docs/D19_1_VAPOR_GAS_SWEET.md`.
 - [ ] **D20** Aeroenfriadores y torres sin agua comprada: el aeroenfriador
   paga electricidad de ventilador, no agua; no puede generar vapor. Falta una
   fuente para esa electricidad (CAL-04 y 5 más).
