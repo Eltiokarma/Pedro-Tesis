@@ -450,6 +450,8 @@ Después de la tarea 0.1 (están en `docs/AUDITORIA_UI_3.md` de la rama
   (PR #238).
 - [x] ✅ 2026-12-25 B17 Preguntar antes de perder cambios: cerrar la ventana o abrir otro archivo con cambios sin guardar ofrece Guardar / Descartar / Cancelar
   (PR #239).
+- [x] ✅ 2026-12-25 B18 Campo de caudal en las corrientes: campo «Caudal másico» en Termodinámica, en la unidad activa; escribirlo fija el caudal y «auto» lo libera
+  (PR #240).
 
 ## 5. Frente C — Solver transitorio (continuidad del trabajo de Codex)
 
