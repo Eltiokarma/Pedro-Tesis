@@ -373,3 +373,8 @@ resultado · qué quedó pendiente.
 - 2026-12-27 · D18.2 Cp del CO según NIST · PR #254 · Shomate de la WebBook, y Cp
   retenido en el límite fuera de su tabla; cinco ejemplos cambian, ningún
   veredicto; 19 pruebas · pendiente: Cp de gas de SO₃, Cl₂ y HCl.
+- 2026-12-27 · D19.1 Vapor del regenerador de `gas_sweet` · PR #258 · una torre
+  o recipiente que declara su servicio paga según su duty; T-102 paga 2,22 M
+  USD/año y el ejemplo vuelve a INVIABLE (−7,36 M USD); cuatro pruebas, solo
+  cambia ese ejemplo · pendiente: calor de desorción, E-103 con carga 0, el
+  signo de T-101 y el resto de D19.

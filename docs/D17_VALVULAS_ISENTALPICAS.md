@@ -10,6 +10,7 @@ datos de planta ni con otro simulador.
 > recibía la válvula son ahora carga del regenerador T-102, y ese vapor
 > todavía no se cobra (CAL-01, tarea D19). Con todo el vapor de T-102
 > cobrado, el VPN es −7,25 M USD (INVIABLE).
+> **Cobrado en D19.1** (`docs/D19_1_VAPOR_GAS_SWEET.md`).
 
 ## Causa
 
