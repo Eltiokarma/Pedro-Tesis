@@ -143,6 +143,10 @@ class ComponentThermo:
             return self.mw * sum(a * T_K**p for p, a in self.cp_condensed_powers)
         if phase in ("vapor", "gas"):
             if self.cp_gas_shomate:
+                # Fuera del rango de NIST el Cp se retiene en el límite,
+                # como los condensados (D3.3) y las integrales de K(T) (D18).
+                T_K = min(max(T_K, self.cp_gas_shomate[0][0]),
+                          self.cp_gas_shomate[-1][1])
                 for lo, hi, a, b, c, d, e in self.cp_gas_shomate:
                     if lo <= T_K <= hi:
                         t = T_K / 1000.0

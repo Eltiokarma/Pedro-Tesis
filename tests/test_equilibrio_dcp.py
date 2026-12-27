@@ -131,7 +131,7 @@ def test_recta_ajustada_a_otra_temperatura_no_se_corrige_dos_veces():
 
 
 def test_cp_fuera_de_rango_se_retiene_y_avisa():
-    r = rdb.get("R002")
+    r = rdb.get("R004")   # N2, H2 y NH3: sus Cp llegan a 1 500 K
     assert r.keq_cp_note(1400.0) is None
     assert "fuera de su rango" in r.keq_cp_note(1800.0)
     # Cp constante sobre 1500 K: ΔH es lineal, no sigue el polinomio.
