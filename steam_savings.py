@@ -390,7 +390,9 @@ def indicadores(fs, lazo=None, prec=None) -> Optional[Dict]:
     # Electricidad de las bombas del lazo (potencia al eje / η motor del
     # servicio «electricity» de equipment_ports, como el panel económico).
     w_bombas = sum(abs(float(b.duty or 0.0)) for b in lazo["bombas"])
-    kwh = ep.utility_consumption("electricity", w_bombas) if w_bombas else 0.0
+    kwh = sum(ep.utility_consumption("electricity", float(b.duty or 0.0),
+                                     ep.duty_ya_es_electrico(b))
+              for b in lazo["bombas"])
     # Costos anuales.
     t_comb = comb["combustible_kgh"] * KGH
     c_comb = t_comb * prec["combustible_usd_t"]

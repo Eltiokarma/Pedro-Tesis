@@ -84,7 +84,8 @@ def wet_steam_expander(feed, pressure_out_bar, efficiency=.75,
     A pure-water vapor inlet must be at or above its IF97 saturation; a wet
     inlet must be at saturation (IF97, or the former Antoine curve within
     0.01 K) and carry a mass vapor fraction in [0,1]. No stream is mutated.
-    Negative W_act is exported shaft power; mechanical loss is positive
+    Negative W_act is electricity generated, as in compressor_thermo (it
+    already includes mechanical_efficiency); mechanical loss is positive
     heat rejected, so Hout-Hin = W_act-Q_mechanical_loss.
     """
     try:
