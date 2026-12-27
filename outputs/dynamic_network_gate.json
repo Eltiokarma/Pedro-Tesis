@@ -9,20 +9,20 @@
       "passed": true,
       "errors": {
         "BDF": {
-          "temperature_K": 1.6477347344334703e-06,
-          "tracer_mass_fraction": 4.125028174595258e-08
+          "temperature_K": 1.579732838763448e-06,
+          "tracer_mass_fraction": 3.954530924943356e-08
         },
         "Radau": {
-          "temperature_K": 7.315827588172397e-08,
-          "tracer_mass_fraction": 1.776055968960577e-09
+          "temperature_K": 5.910851541557349e-08,
+          "tracer_mass_fraction": 1.4123754388251086e-09
         },
         "refined": {
-          "temperature_K": 9.633822628529742e-10,
-          "tracer_mass_fraction": 2.4084220728859407e-11
+          "temperature_K": 9.629275155020878e-10,
+          "tracer_mass_fraction": 2.407271604276673e-11
         }
       },
-      "max_conservation_relative": 9.227087957654012e-11,
-      "BDF_Radau_max_temperature_difference_K": 1.654286961638718e-06,
+      "max_conservation_relative": 9.446843122382851e-11,
+      "BDF_Radau_max_temperature_difference_K": 1.5805996440576564e-06,
       "time_grids_match": true,
       "configuration_sha256": "560711069579eaa2da06396ebea9af664f232e09a9ac976e632f13a9ac5fc89a",
       "provenance": {
@@ -37,26 +37,26 @@
         "final_time_s": 600.0,
         "requested_duration_s": 600.0,
         "samples": 61,
-        "rhs_evaluations": 378
+        "rhs_evaluations": 363
       },
       "audit": {
         "max_residual": {
           "mass_kg": 0.0,
-          "energy_J": 1.4901161193847656e-08,
-          "tracer_kg": 2.4489651195835904e-08
+          "energy_J": 2.9802322387695312e-08,
+          "tracer_kg": 2.1488517631951254e-08
         },
         "max_relative_residual": {
           "mass": 0.0,
-          "energy": 4.0104799863824434e-16,
-          "tracer": 6.134886289541835e-11
+          "energy": 2.8247395948622876e-16,
+          "tracer": 6.126906049259352e-11
         },
         "max_relative_rate_residual": {
           "mass": 0.0,
-          "energy": 1.8522415858804422e-17,
-          "tracer": 2.643587779846539e-17
+          "energy": 1.8146547715748908e-17,
+          "tracer": 2.5246199988790253e-17
         },
         "min_tracer_mass_fraction": 0.0,
-        "max_tracer_mass_fraction": 0.9975212370613775,
+        "max_tracer_mass_fraction": 0.9975212370367831,
         "scope": "all finite inventories; boundary mass/enthalpy/tracer and external heat",
         "evaluated_at": "reported_samples_and_segment_endpoints"
       },
@@ -71,20 +71,20 @@
       "passed": true,
       "errors": {
         "BDF": {
-          "temperature_K": 1.8963398247251462e-06,
-          "tracer_mass_fraction": 4.749680604376749e-08
+          "temperature_K": 1.8906976038124412e-06,
+          "tracer_mass_fraction": 4.735922831677897e-08
         },
         "Radau": {
-          "temperature_K": 8.327913292305311e-08,
-          "tracer_mass_fraction": 2.1243790060410106e-09
+          "temperature_K": 7.378656619039248e-08,
+          "tracer_mass_fraction": 1.910172131580623e-09
         },
         "refined": {
-          "temperature_K": 9.737277650856413e-10,
-          "tracer_mass_fraction": 2.4343541071836228e-11
+          "temperature_K": 9.748646334628575e-10,
+          "tracer_mass_fraction": 2.4371241136300625e-11
         }
       },
-      "max_conservation_relative": 9.095217218350246e-11,
-      "BDF_Radau_max_temperature_difference_K": 1.8940330051009369e-06,
+      "max_conservation_relative": 9.275886916095046e-11,
+      "BDF_Radau_max_temperature_difference_K": 1.894365368571016e-06,
       "time_grids_match": true,
       "configuration_sha256": "3c2983e164c8c67758ab3f53258037b350f6e974deb48a71c2714d1b43d7678e",
       "provenance": {
@@ -104,21 +104,21 @@
       "audit": {
         "max_residual": {
           "mass_kg": 0.0,
-          "energy_J": 2.2351741790771484e-08,
-          "tracer_kg": 3.6160656691208715e-08
+          "energy_J": 2.9802322387695312e-08,
+          "tracer_kg": 3.8557516290893545e-08
         },
         "max_relative_residual": {
           "mass": 0.0,
-          "energy": 3.267798507422732e-16,
-          "tracer": 8.37000751454726e-11
+          "energy": 4.753161465342155e-16,
+          "tracer": 8.314660900797558e-11
         },
         "max_relative_rate_residual": {
           "mass": 0.0,
-          "energy": 1.6128086106282164e-17,
-          "tracer": 2.64358777984546e-17
+          "energy": 1.814654771575159e-17,
+          "tracer": 4.314746604050135e-17
         },
         "min_tracer_mass_fraction": 0.0,
-        "max_tracer_mass_fraction": 0.9975212361005917,
+        "max_tracer_mass_fraction": 0.9975212359975987,
         "scope": "all finite inventories; boundary mass/enthalpy/tracer and external heat",
         "evaluated_at": "reported_samples_and_segment_endpoints"
       },
@@ -134,18 +134,18 @@
       "errors": {
         "BDF": {
           "temperature_K": 1.3820528579344682e-06,
-          "tracer_mass_fraction": 3.3569723223436654e-08
+          "tracer_mass_fraction": 3.3569723334458956e-08
         },
         "Radau": {
           "temperature_K": 5.075582976132864e-08,
-          "tracer_mass_fraction": 1.2369795188149624e-09
+          "tracer_mass_fraction": 1.23697940779266e-09
         },
         "refined": {
           "temperature_K": 2.320064140803879e-08,
           "tracer_mass_fraction": 4.762298333460535e-10
         }
       },
-      "max_conservation_relative": 1.1499584190343924e-15,
+      "max_conservation_relative": 1.6099417866481493e-15,
       "BDF_Radau_max_temperature_difference_K": 1.381603738082049e-06,
       "time_grids_match": true,
       "configuration_sha256": "5f0aa36f2a8e2d9392cbf5a8264015596c31d53a823af2ef048d9334c69c948f",
@@ -196,20 +196,20 @@
       "passed": true,
       "errors": {
         "BDF": {
-          "temperature_K": 3.1377567211166024e-11,
+          "temperature_K": 5.9133185459359083e-08,
           "tracer_mass_fraction": 0.0
         },
         "Radau": {
-          "temperature_K": 1.1368683772161603e-13,
+          "temperature_K": 5.684341886080802e-14,
           "tracer_mass_fraction": 0.0
         },
         "refined": {
-          "temperature_K": 1.2505552149377763e-12,
+          "temperature_K": 1.994465037569171e-09,
           "tracer_mass_fraction": 0.0
         }
       },
-      "max_conservation_relative": 9.943315871278957e-16,
-      "BDF_Radau_max_temperature_difference_K": 3.1320723792305216e-11,
+      "max_conservation_relative": 7.5883200070286785e-16,
+      "BDF_Radau_max_temperature_difference_K": 5.9133185459359083e-08,
       "time_grids_match": true,
       "configuration_sha256": "a29c4efad5f65a8bf4f0271c351d858115318118ad9498d40c566b78bad344b1",
       "provenance": {
@@ -224,17 +224,17 @@
         "final_time_s": 269.2,
         "requested_duration_s": 269.2,
         "samples": 271,
-        "rhs_evaluations": 328
+        "rhs_evaluations": 298
       },
       "audit": {
         "max_residual": {
           "mass_kg": 0.0,
-          "energy_J": 3.073364496231079e-08,
+          "energy_J": 2.0489096641540527e-08,
           "tracer_kg": 0.0
         },
         "max_relative_residual": {
           "mass": 0.0,
-          "energy": 8.634984835584358e-16,
+          "energy": 5.756656557056239e-16,
           "tracer": 0.0
         },
         "max_relative_rate_residual": {
@@ -256,7 +256,7 @@
         "source": "https://github.com/NatLabRockies/EnergyPlus/blob/v24.2.0/tst/EnergyPlus/unit/WaterThermalTanks.unit.cc#L1060",
         "published_integral_C_s": 14716.6,
         "published_tolerance_C_s": 0.1,
-        "numerical_integral_C_s": 14716.592986048345,
+        "numerical_integral_C_s": 14716.592985564585,
         "analytical_integral_C_s": 14716.592986047968,
         "independent_integral_tolerance_C_s": 0.0001
       }

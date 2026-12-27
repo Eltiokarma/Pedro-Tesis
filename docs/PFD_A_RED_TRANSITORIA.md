@@ -113,12 +113,15 @@ pared sólida por celda. Lo que el lienzo da y lo que se supone:
   PFD; si supera 0,1 % (o 1 W) se avisa en `warnings`.
 - Si la disposición no alcanza la efectividad del PFD (cruce de temperaturas),
   o las N celdas no la alcanzan con el área y la pared, se rechaza con el motivo.
-- La tolerancia absoluta del integrador pasa a 10⁻⁴ (kg, J) cuando hay
-  intercambiadores distribuidos: el libro externo de energía del núcleo parte de
-  0 J y en un estacionario exacto su tasa es ruido de redondeo, y con 10⁻⁹
-  BDF y Radau caían a pasos de centésimas de segundo (la corrida sintética de
-  464 s pasaba de 4×10⁴ evaluaciones). rtol = 10⁻⁸ sigue gobernando masas y
-  energías. Sin intercambiadores distribuidos se mantiene 10⁻⁹.
+- La tolerancia absoluta del integrador es 10⁻⁹ también con intercambiadores
+  distribuidos (C3e). Hasta C3d se subía a 10⁻⁴: el libro externo de energía
+  del núcleo parte de 0 J y en un estacionario exacto su tasa es ruido de
+  redondeo, y con un atol escalar de 10⁻⁹ ese ruido gobernaba el paso (BDF
+  126 832 evaluaciones en la corrida sintética de 464 s; Radau agotaba el
+  presupuesto de 2×10⁵). Ahora el núcleo da a sus seis libros de auditoría un
+  atol propio, rtol × escala inicial de cada magnitud (ver
+  `docs/REDES_TRANSITORIAS.md`), y la misma corrida usa 502 evaluaciones con
+  BDF y 1 434 con Radau.
 
 ## Rechazos (todos se listan juntos)
 

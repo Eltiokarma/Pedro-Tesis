@@ -133,6 +133,20 @@ un intervalo que no terminó. Hay límites de 32 inventarios, 128 conexiones de 
 tipo, 1.000 eventos, 20.000 muestras y 200.000 evaluaciones del RHS. El agotamiento
 del presupuesto es un error explícito.
 
+### Tolerancia absoluta por estado (C3e)
+
+Además de masa, energía y trazador de cada inventario, el integrador lleva seis
+libros de auditoría: la integral de lo que cruza la frontera (masa, energía,
+trazador) y la de su valor absoluto. Parten de 0 y no entran en la dinámica;
+solo alimentan la auditoría, que exige |residuo|/escala ≤ 100·rtol con
+escala ≥ suma de |inventario inicial| de cada magnitud. Los estados de los
+inventarios usan el `atol` de la configuración; cada libro usa
+max(`atol`, rtol × esa escala inicial), 100 veces más fino que lo que la
+auditoría pide. Con el `atol` escalar, en un estacionario exacto la tasa del
+libro de energía (diferencia de flujos de entalpía grandes) era ruido de
+redondeo y gobernaba el paso: la red del lienzo con un intercambiador de 20
+celdas pasaba de 10⁵ evaluaciones con BDF y agotaba el presupuesto con Radau.
+
 ## Casos y soluciones independientes
 
 Los oráculos de `dynamic_network_examples.py` usan fórmulas específicas de cada
