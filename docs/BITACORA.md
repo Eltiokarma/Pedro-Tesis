@@ -326,3 +326,10 @@ resultado · qué quedó pendiente.
   reprodujo: ok con main y con esta rama, en Python 3.13/scipy 1.18.1 y en
   Python 3.11/scipy 1.17.1/numpy 2.4.6 (las del CI); la causa sigue sin
   confirmar, y si vuelve el gate dirá cuál fue.
+- 2026-12-27 · CI (sin tarea propia) · rama
+  `claude/keen-keller-9sos5i-ci-limite` · Plazo del job 40 → 60 min y de la
+  suite 25 → 40 min. En una máquina lenta el CI del #241 se cortó a los 40 min
+  sin ninguna prueba fallida (la suite llevaba 23 min); lo normal son 18 a 27.
+  Los plazos por prueba no cambian y el externo se conserva para atrapar
+  cuelgues de Qt · pendiente: la causa del fallo de `gate_dynamic_pfd_network`
+  en el CI del #237 no es el plazo y sigue sin confirmar.
