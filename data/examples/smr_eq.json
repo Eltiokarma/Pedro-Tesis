@@ -701,7 +701,7 @@
    "pressure_bar": 25.0,
    "pressure_lock_origin": "user",
    "pressure_locked": true,
-   "price_usd_per_tm": 12.0,
+   "price_usd_per_tm": 25.0,
    "reaction_warnings": [],
    "residence_time_s": null,
    "role": "feed",
@@ -930,10 +930,10 @@
    "bubble_show_enthalpy": false,
    "bubble_visible": false,
    "composition": {
-    "co": 0.2654690618762475,
-    "co2": 0.3293413173652695,
-    "hydrogen": 0.11776447105788422,
-    "methane": 0.2874251497005988
+    "co": 0.34274784449961776,
+    "co2": 0.39678983825659614,
+    "hydrogen": 0.14671133542586673,
+    "methane": 0.11375098181791937
    },
    "composition_locked": true,
    "cp": 0.0,
@@ -946,7 +946,7 @@
    "id": 16,
    "is_pipe": false,
    "main_component": "hydrogen",
-   "mass_flow": 1783,
+   "mass_flow": 2200.1,
    "mass_flow_locked": true,
    "name": "S-syngas",
    "phase": "gas",

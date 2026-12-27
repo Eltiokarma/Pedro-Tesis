@@ -36,6 +36,63 @@ def reaction_reference_heat_kW(extents):
     return q
 
 
+# Presión hasta la que el catálogo declara válido el Kp de gas ideal
+# (data/reactions_db.md, limitación 1): por encima no se juzga la conversión.
+IDEAL_GAS_KP_MAX_BAR = 30.0
+# Puntos de conversión que hay que pasar para avisar.  Evita avisos por
+# redondeo cuando el equilibrio y la conversión declarada son ambos ~100 %.
+EQUILIBRIUM_MARGIN = 0.01
+
+
+def conversion_over_equilibrium(rxn, composition, T_K, P_bar, conversion):
+    """[W-XEQ] si la conversión declarada pasa la de equilibrio; si no, None.
+
+    Solo juzga con datos de equilibrio válidos a esa T y P: reacción
+    reversible con K(T), toda en gas, T dentro del rango declarado y presión
+    de gas ideal.  Si a K le falta la corrección por ΔCp, solo se acepta la
+    del catálogo curado, cuyo rango está declarado reacción por reacción; el
+    aviso lo dice.  Es advisory: no cambia la conversión."""
+    if (rxn is None or rxn.irreversible or rxn.vant_hoff_A is None
+            or any(sp.phase != "g" for sp in rxn.stoich)
+            or not rxn.T_min_K <= T_K <= rxn.T_max_K
+            or P_bar > IDEAL_GAS_KP_MAX_BAR):
+        return None
+    note = rxn.keq_cp_note(T_K)
+    if note and rxn.origin != "curated":
+        return None
+    moles = {}
+    for name, fraction in composition.items():
+        prop = rdb.component_for_mass(name)
+        if fraction <= 0:
+            continue
+        if prop is None or prop.mw <= 0:
+            return None                 # sin M no hay fracción molar honesta
+        key = rdb.formula_for(name) or name
+        moles[key] = moles.get(key, 0.0) + fraction / prop.mw
+    eq = rdb.equilibrium_conversion_gas(rxn.id, moles, T_K, P_bar)
+    if eq is None or conversion <= eq["conversion_lim"] + EQUILIBRIUM_MARGIN:
+        return None
+    text = (f"conversión declarada de {eq['limiting']} {100 * conversion:.1f} % "
+            f"por encima del equilibrio de {rxn.id}, "
+            f"{100 * eq['conversion_lim']:.1f} % a {T_K:.0f} K y "
+            f"{P_bar:.2f} bar con esa alimentación (gas ideal, contando solo esa "
+            f"reacción). Se respeta la declarada, pero un paso isotérmico no la "
+            f"alcanza.")
+    return text + (f" {note}." if note else "")
+
+
+def _equilibrium_notices(block, ids, mode, composition, T_K, P_bar):
+    """Avisos advisory del equilibrio usado (o ignorado) por un reactor."""
+    rxns = [rdb.get(rid) for rid in ids]
+    if mode == "stoich":
+        text = conversion_over_equilibrium(
+            rxns[0], composition, T_K, P_bar,
+            getattr(block, "reactor_conversion", 0.95))
+        return [f"[W-XEQ] {block.name}: {text}"] if text else []
+    notes = [r.keq_cp_note(T_K) for r in rxns if not r.irreversible]
+    return [f"[W-KEQ] {block.name}: {n}." for n in notes if n]
+
+
 def solve_reactors(fs, *, only_adiabatic=False):
     # Runtime import avoids making the independent caloric helper depend on
     # the solver during import.
@@ -54,6 +111,7 @@ def solve_reactors(fs, *, only_adiabatic=False):
                           and not getattr(s, "auto_aux", False))
         if only_adiabatic and signature == getattr(b, "_adiabatic_inlet_signature", None):
             continue
+        b._equilibrium_notices = []
         registered = []
         cache = rdb._ensure_loaded()
         try:
@@ -255,6 +313,7 @@ def solve_reactors(fs, *, only_adiabatic=False):
                 electrical_inputs[0].energy_kW = b._electrical_work_kW
             if is_adiabatic:
                 b._adiabatic_inlet_signature = signature
+            b._equilibrium_notices = _equilibrium_notices(b, ids, mode, agg, t, p)
             messages.append(f"✓ Reactor {b.name}: Q={b.duty:+.3f} kW, T={t:.2f} K")
         except (ValueError, KeyError, ArithmeticError) as exc:
             messages.append(f"❌ Reactor {b.name}: {exc}")

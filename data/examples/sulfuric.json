@@ -148,7 +148,7 @@
    "reactions": [
     "R006"
    ],
-   "reactor_conversion": 0.95,
+   "reactor_conversion": 0.904,
    "reactor_mode": "stoich",
    "reactor_volume_L": 0.0,
    "separator_active": false,

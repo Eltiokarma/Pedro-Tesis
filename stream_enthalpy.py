@@ -262,18 +262,22 @@ def _integral_cp(s, lo, hi, phase):
         if comp is not None and phase in ("gas", "vapor") and comp.cp_gas_shomate:
             # Shomate contains E/t², so use its analytic integral rather
             # than the polynomial quadrature. Split at validity boundaries.
+            # Outside the tabulated range Cp is held at the limit, same
+            # policy as thermo_db.cp_J_mol_K.
+            segs = comp.cp_gas_shomate
+            t0, t1 = segs[0][0], segs[-1][1]
             tlo, thi = sorted((lo + 273.15, hi + 273.15))
-            cursor, integral = tlo, 0.0
-            for aT, bT, a, b, c, d, e in comp.cp_gas_shomate:
-                end = min(thi, bT)
-                if aT <= cursor <= end:
-                    u, v = cursor / 1000, end / 1000
+            integral = 0.0
+            for aT, bT, a, b, c, d, e in segs:
+                u, v = max(tlo, aT) / 1000, min(thi, bT) / 1000
+                if v > u:
                     integral += 1000 * (a*(v-u) + b*(v*v-u*u)/2
                         + c*(v**3-u**3)/3 + d*(v**4-u**4)/4 - e*(1/v-1/u))
-                    cursor = end
-                    if cursor >= thi:
-                        return (1 if hi >= lo else -1) * integral / comp.mw
-            return None
+            if tlo < t0:
+                integral += comp.cp_J_mol_K(t0, "gas") * (min(thi, t0) - tlo)
+            if thi > t1:
+                integral += comp.cp_J_mol_K(t1, "gas") * (thi - max(tlo, t1))
+            return (1 if hi >= lo else -1) * integral / comp.mw
         if comp is not None and comp.mw > 0:
             coefs = comp.cp_gas_coefs if phase in ("gas", "vapor") else comp.cp_liq_coefs
             if coefs is not None:

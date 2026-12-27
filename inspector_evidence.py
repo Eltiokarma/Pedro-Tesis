@@ -3225,7 +3225,7 @@ def equilibrium_figure(block, fs):
     · Curva X_eq(T): re-resuelve el equilibrio multi-reacción con el
       inlet REAL del bloque sobre una grilla de T, usando
       reactions_db.solve_equilibrium_reactor_from_composition (van't
-      Hoff ln K = A + B/T del catálogo — sin constantes inventadas).
+      Hoff A + B/T del catálogo más ΔCp — sin constantes inventadas).
     · Punto de operación: (T_op del bloque, X alcanzada por el solver,
       leída de las corrientes de salida).
     · Línea adiabática: SOLO si el bloque opera adiabático y el solver
@@ -3394,7 +3394,12 @@ def equilibrium_figure(block, fs):
             f"{'+' if r.vant_hoff_B >= 0 else '−'} "
             f"{abs(r.vant_hoff_B):.4g}/T"
             for r in rxns)
-        caption = f"K(T) van't Hoff — reactions_db: {srcs}{adiab_note}"
+        # D18: A + B/T es la recta de 298 K; ΔCp se suma donde se puede.
+        con_dcp = [r.id for r in rxns if r._keq_cp_gap() is None]
+        dcp_note = (f"  ·  más ΔCp(T): {', '.join(con_dcp)}" if con_dcp
+                    else "")
+        caption = (f"K(T) van't Hoff — reactions_db: {srcs}{dcp_note}"
+                   f"{adiab_note}")
         if sin_kt:
             caption += f"  ·  sin K(T): {', '.join(sin_kt)}"
         fig.text(0.02, 0.005, caption, fontsize=5.2,
