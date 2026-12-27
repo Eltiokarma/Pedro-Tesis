@@ -742,8 +742,9 @@ el efecto de cada una y los PR que conviene esperar están en
   `docs/D18_EQUILIBRIO_DCP.md`.
   - [ ] D18.1 Conversiones declaradas de `sulfuric` y `talara`, que pasan el
     equilibrio. *Requiere: Karma.*
-  - [ ] D18.2 Cp del CO según NIST: mueve todos los ejemplos con CO.
-    *Requiere: Karma.*
+  - [x] ✅ 2026-12-27 (PR #254) D18.2 Cp del CO según NIST: las K con CO quedan
+    a cerca de 1 % de la referencia. Cambian cinco ejemplos, ningún veredicto.
+    Detalle en `docs/D18_2_CP_CO.md`.
 - [ ] **D19** Todo calor externo se cobra o se avisa: dejar de saltarse
   recipientes, torres, divisores y flashes al calcular servicios. Donde falte
   el equipo, avisar (CAL-01 y 8 más).

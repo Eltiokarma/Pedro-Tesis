@@ -309,3 +309,6 @@ resultado · qué quedó pendiente.
   cambian, ningún veredicto; 99 pruebas, 91 fallan en `main` · pendiente:
   D18.1, D18.2, el Cp de SO₃, Cl₂ y HCl, y regenerar el ISBL de `industrial`
   al unir con D14.
+- 2026-12-27 · D18.2 Cp del CO según NIST · PR #254 · Shomate de la WebBook, y Cp
+  retenido en el límite fuera de su tabla; cinco ejemplos cambian, ningún
+  veredicto; 19 pruebas · pendiente: Cp de gas de SO₃, Cl₂ y HCl.
