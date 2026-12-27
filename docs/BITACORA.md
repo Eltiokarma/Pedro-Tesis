@@ -351,3 +351,7 @@ resultado · qué quedó pendiente.
   veredicto cambia; `hno3` y `water_treat` con su fila corregida; seis pruebas
   que fallan en `main`; gates en verde · pendiente: las cantidades y precios de
   los otros consumibles no se verificaron.
+- 2026-12-26 · D17 Válvulas isentálpicas · PR #251 · seis T de salida liberadas,
+  duty 0 en toda válvula y aviso `[W-VALVULA]`; cinco ejemplos y sus valores de
+  referencia cambian; ocho pruebas que fallan en `main` · pendiente: el VIABLE
+  de `gas_sweet` es engañoso hasta D19 (17 473 kW de T-102 sin cobrar).
