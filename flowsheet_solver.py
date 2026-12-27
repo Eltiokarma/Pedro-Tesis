@@ -25,6 +25,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from component_recovery import solve_component_recoveries as _recover_components
 from pseudocomponent_yields import solve_lumped_yields
 from cooling_tower import solve_cooling_towers
+from valve_energy import is_valve, valve_warnings
 
 
 def solve_component_recoveries(fs):
@@ -2149,6 +2150,9 @@ def auto_set_duties_from_thermo(fs, only_zero=False, respect_locks=True):
     for b in fs.blocks.values():
         if respect_locks and _is_duty_locked(b):
             continue
+        if is_valve(b):
+            b.duty = 0.0  # isentálpica: una T fijada no se cierra con calor
+            continue
         if getattr(b, "column_active", False):
             continue  # column solver owns reboiler/condenser duties
         outs = [s for s in fs.streams.values() if s.src == b.id
@@ -3898,6 +3902,11 @@ def solve_pressure_propagation(fs):
                     if rho and rho > 0:
                         eta = getattr(b, "efficiency", 0.75) or 0.75
                         W_elec_kW = m_kg_s * dp_block * 1e5 / (rho * eta * 1000.0)
+                        if "fan" in eq_lower:
+                            # El duty del ventilador es eléctrico, con el
+                            # mismo 0.95 de compressor_thermo (que lo pisa
+                            # cuando puede resolver el gas).
+                            W_elec_kW /= 0.95
                         b.duty = W_elec_kW
                         changed = True
 
@@ -6744,6 +6753,7 @@ def solve(fs, max_iter=MAX_ITER):
         result.awareness_warnings = [
             f"[W-AWARE-ERR] auditoría de conciencia falló: "
             f"{type(e).__name__}: {e}"]
+    result.awareness_warnings.extend(valve_warnings(fs))
     result.awareness_warnings.extend(_property_gap_warnings(_td_gaps))
 
     result.success = (
@@ -6883,6 +6893,8 @@ def _compute_awareness_warnings(fs):
       [W-DUTY-S]       |duty| > S (costeo subestimado)
       [W-SIGN]         signo de duty inconsistente con el tipo de equipo
       [W-PURGE-ABS]    purga absoluta lockeada dentro de un loop de reciclo
+      [W-XEQ]          conversión declarada por encima del equilibrio
+      [W-KEQ]          K(T) sin corregir por ΔCp o con Cp fuera de rango
     """
     from flowsheet_model import T_REF_C
     try:
@@ -7240,6 +7252,11 @@ def _compute_awareness_warnings(fs):
         warns.append(
             f"[W-EOS-RESIDUAL] {s.name}: vapor a {s.pressure_bar:.1f} bar sin "
             f"entalpía residual ({why}); se usa h de gas ideal.")
+
+    # ── 1.5 [W-XEQ]/[W-KEQ] (D18) conversión declarada sobre el equilibrio y
+    #    K(T) sin ΔCp o con Cp fuera de rango.  Los calcula reactor_calorics.
+    for b in fs.blocks.values():
+        warns.extend(getattr(b, "_equilibrium_notices", None) or [])
 
     return warns
 

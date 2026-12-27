@@ -38,6 +38,14 @@ Cambiar ΔHf° del etanol en Capa 3 → todas las reacciones que lo involucran s
 | Cp constante | `Keq_from_dGdH(dG, dH, T, dCp)` | ΔCp_rxn = constante | Rango medio (300–600 K) |
 | **DIPPR-100** | `Keq_DIPPR(stoich, T)` | Cp polinomio en T | **Producción — preferida** |
 
+> **En este repo (D18):** los nombres de la tabla y el módulo `rxn_thermo` son
+> del proyecto de origen y no existen aquí. La forma rigurosa es
+> `Reaction.keq_vant_hoff(T)` de `reactions_db.py`: parte de A y B de 298 K y
+> suma la integral de ΔCp con los Cp de gas de `thermo_db`. Si falta un Cp o hay
+> fases que no son gas, queda la forma de 2 parámetros y el motor avisa
+> (`[W-KEQ]`). La columna «Keq (DIPPR-100)» de cada ficha es la del origen; los
+> valores del motor están en `docs/D18_EQUILIBRIO_DCP.md`.
+
 ## Resumen de coherencia (autoverificación)
 
 Tolerancias: |ΔH_err| < 2 kJ/mol, |ΔG_err| < 3 kJ/mol.

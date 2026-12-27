@@ -64,5 +64,38 @@
       ]
     ],
     "source": "NIST Chemistry WebBook SRD69, Chase 1998, https://webbook.nist.gov/cgi/cbook.cgi?ID=C10102440&Mask=1"
+  },
+  "co": {
+    "columns": [
+      "Tmin_K",
+      "Tmax_K",
+      "A",
+      "B",
+      "C",
+      "D",
+      "E"
+    ],
+    "equation": "Cp [J/mol/K] = A+B*t+C*t^2+D*t^3+E/t^2; t=T[K]/1000",
+    "segments": [
+      [
+        298,
+        1300,
+        25.56759,
+        6.09613,
+        4.054656,
+        -2.671301,
+        0.131021
+      ],
+      [
+        1300,
+        6000,
+        35.1507,
+        1.300095,
+        -0.205921,
+        0.01355,
+        -3.28278
+      ]
+    ],
+    "source": "NIST Chemistry WebBook SRD69, Chase 1998, https://webbook.nist.gov/cgi/cbook.cgi?ID=C630080&Units=SI&Mask=1"
   }
 }

@@ -775,6 +775,86 @@ que los propios documentos dejaron escritos:
   - [x] ✅ 2026-12-25 (PR #232) D13.5 Los interenfriadores de compresores se cobran
     (agua) y se costean (methanol: ISBL 5,21 → 6,00 M USD).
 
+### Tareas que salen de la auditoría de los ejemplos (D5)
+
+Agrupan 140 hallazgos de `docs/auditoria_ejemplos_2026-12/`. Los identificadores,
+el efecto de cada una y los PR que conviene esperar están en
+`docs/D14_D34_TAREAS_EJEMPLOS.md`.
+
+- [x] ✅ 2026-12-26 (PR #247) **D14** Datos mal escritos en los ejemplos: ocho
+  hallazgos (TAM-01 y 7 más). E-103 de `industrial` pasa de 31 583 a 333 m²
+  y su ISBL, de 244,1 a 28,3 M USD. `industrial` queda VIABLE solo por el
+  precio del metanol (D26). Detalle en `docs/D14_DATOS_EJEMPLOS.md`.
+- [x] ✅ 2026-12-26 (PR #248) **D15** Los consumibles declarados llegan al
+  costo (PRE-03), igual que «Tratamiento de residuos» y «Otros»: 2,62 M
+  USD/año en 26 ejemplos, sin cambio de veredicto. La malla Pt-Rh de `hno3`
+  pasa de 25 t a 0,81 kg al año. Detalle en `docs/D15_CONSUMIBLES.md`.
+- [x] ✅ 2026-12-26 (PR #249) **D16** Electricidad de máquinas: la pérdida del
+  motor se cobra una vez, `rankine` y `nuclear` acreditan lo que generan y la
+  electricidad se declara en kWh (COB-04, COB-12, COB-19). Cambian 27
+  ejemplos, ningún veredicto. Detalle en `docs/D16_ELECTRICIDAD_MAQUINAS.md`.
+  - [x] ✅ 2026-12-27 (PR #252) D16.1 El agitador de `agitated_blend` consume
+    los 1,19 kW del dimensionador, 981 USD al año (COB-13).
+- [x] ✅ 2026-12-26 (PR #251) **D17** Las válvulas conservan la entalpía y no
+  se les cobra calor (CAL-03): 38 válvulas, aviso `[W-VALVULA]`. `gas_sweet`
+  queda VIABLE solo porque el vapor de T-102 no se cobra: D19 debe cobrar
+  17 473 kW, no 12 293. Detalle en `docs/D17_VALVULAS_ISENTALPICAS.md`.
+- [x] ✅ 2026-12-26 (PR #250) **D18** Constante de equilibrio con ΔCp (QUI-01,
+  NC-19) y aviso `[W-XEQ]` si la conversión declarada pasa el equilibrio
+  (QUI-11). Cambian cinco ejemplos, ningún veredicto. Detalle en
+  `docs/D18_EQUILIBRIO_DCP.md`.
+  - [x] ✅ 2026-12-27 (PR #253) D18.1 `sulfuric` y `talara` convierten hasta el
+    equilibrio: 90,4 %, 85,4 % y 88,4 %. Detalle en
+    `docs/D18_1_CONVERSIONES.md`.
+  - [x] ✅ 2026-12-27 (PR #254) D18.2 Cp del CO según NIST: las K con CO quedan
+    a cerca de 1 % de la referencia. Cambian cinco ejemplos, ningún veredicto.
+    Detalle en `docs/D18_2_CP_CO.md`.
+- [ ] **D19** Todo calor externo se cobra o se avisa: dejar de saltarse
+  recipientes, torres, divisores y flashes al calcular servicios. Donde falte
+  el equipo, avisar (CAL-01 y 8 más).
+  - [x] ✅ 2026-12-27 (PR #258) D19.1 El regenerador de `gas_sweet` paga su
+    vapor (CAL-01): VPN de +2,69 a −7,36 M USD, INVIABLE. Detalle en
+    `docs/D19_1_VAPOR_GAS_SWEET.md`.
+- [ ] **D20** Aeroenfriadores y torres sin agua comprada: el aeroenfriador
+  paga electricidad de ventilador, no agua; no puede generar vapor. Falta una
+  fuente para esa electricidad (CAL-04 y 5 más).
+- [ ] **D21** Servicio elegido por la temperatura de salida: lo que deja #232:
+  medir otra vez con #232 dentro y cerrar los casos que queden (CAL-06 y 4
+  más).
+- [ ] **D22** Intercambiadores entre dos corrientes con área y costo:
+  dimensionar también cuando el calor neto del bloque es cero (PRE-08).
+- [ ] **D23** Dimensionador: equipo y criterio equivocados: divisores sin
+  volumen de tanque, columnas como columnas, torre por caudal de agua,
+  calderas por vapor producido, kettle dentro de su rango (TAM-05 y 6 más).
+- [ ] **D24** Material según temperatura y servicio: la sugerencia mira hoy
+  composición y presión; falta temperatura, grado sanitario y cloro seco
+  (TAM-21 y 4 más).
+- [ ] **D25** Fases que quedan mal después de #226: medir de nuevo gases
+  supercríticos y corrientes con la fase vacía (QUI-10 y 2 más).
+- [ ] **D26** Precios con fuente y fecha: un precio por producto, con fuente,
+  año y base (seca o solución) (PRE-01 y 9 más). *Requiere: Karma.*
+- [ ] **D27** Factor de integración 0,40: aplicarlo solo donde el ejemplo
+  declare que hay calor que integrar (COB-01 y 2 más). *Requiere: Karma.*
+- [ ] **D28** Tamaños fijados a mano: liberar el tamaño para que lo calcule el
+  motor, un grupo de ejemplos por PR (TAM-02 y 12 más). *Requiere: Karma,
+  D23.*
+- [ ] **D29** Separaciones que no respetan el equilibrio: un ejemplo por PR.
+  Primero `ammonia`, que condensa a 30 °C un amoníaco que no puede condensar
+  (QUI-02 y 10 más).
+- [ ] **D30** Reacciones y balances de química: corregir el dato con fuente, o
+  declarar la simplificación en las notas del ejemplo (QUI-23 y 9 más).
+- [ ] **D31** Alimentos: temperaturas y composición del producto: pan a 220 °C
+  con agua líquida, leche evaporada a 140 °C, papas con 60 % de aceite. Un
+  ejemplo por PR (ALI-04 y 12 más).
+- [ ] **D32** Evaporación en varios efectos de verdad: que el vapor de un
+  efecto caliente al siguiente y el destilado se condense. Sumarlo a la tarea
+  A8, que ya lo pide para `double_effect` (ALI-02 y 8 más).
+- [ ] **D33** Agua, energía y sólidos: tanques sin salida, torres sin
+  evaporación ni reposición, bombas sin ΔP, sólidos rotulados como líquido
+  (ALI-08 y 12 más).
+- [ ] **D34** Regenerar los documentos ANALISIS_GRUPO1 a 6: sacar las tablas
+  de un script, para que no se vuelvan a quedar viejas (PRE-09 y 5 más).
+
 ## 7. Visión (no es plan todavía)
 
 `docs/CONCEPTO_FICHA_SIMULABLE.md`: la ficha del fabricante como bloque

@@ -136,7 +136,8 @@ def econ_metrics(econ: dict, costing: dict = None) -> Optional[dict]:
         opex_breakdown = {
             "com_d": com.get("COM_d_usd_yr"),
             "directos": [
-                ("Materias primas (CRM)", opex.get("crm")),
+                ("Materias primas y consumibles (CRM)" if opex.get("consumibles")
+                 else "Materias primas (CRM)", opex.get("crm")),
                 ("Utilities (CUT)", opex.get("cut")),
                 ("Tratamiento de residuos (CWT)", opex.get("cwt")),
                 ("Mano de obra (COL)", opex.get("col")),

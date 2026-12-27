@@ -1171,7 +1171,7 @@
    "price_usd_per_unit": 0.08,
    "stream": "Utilities",
    "time_basis": "year",
-   "units": "tm"
+   "units": "kWh"
   },
   {
    "flowrate": 0.2,
@@ -1326,7 +1326,7 @@
    "pipe_roughness_m": 4.5e-05,
    "pressure_bar": 1.013,
    "pressure_locked": false,
-   "price_usd_per_tm": 400.0,
+   "price_usd_per_tm": 128.0,
    "reaction_warnings": [],
    "residence_time_s": null,
    "role": "product",
@@ -2090,7 +2090,7 @@
    "target_purity_fraction": 0.0,
    "target_temperature": -999.0,
    "temperature": 85,
-   "temperature_locked": true,
+   "temperature_locked": false,
    "vapor_fraction": 0.0,
    "waypoints": []
   },
@@ -2140,7 +2140,7 @@
    "target_purity_fraction": 0.0,
    "target_temperature": -999.0,
    "temperature": 85,
-   "temperature_locked": true,
+   "temperature_locked": false,
    "vapor_fraction": 0.0,
    "waypoints": []
   },

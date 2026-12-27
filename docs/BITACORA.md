@@ -301,6 +301,15 @@ resultado · qué quedó pendiente.
   y mezcla transversal fuera.
 - 2026-12-25 · B14 Coma decimal en los inspectores · PR #236 · rama `claude/keen-keller-9sos5i-ui-coma` · los dos `_parse_num` leen con `flowsheet_units.normalizar_numero`: «1,5» es 1,5 y no 15; prueba `tests/test_ui4_coma_decimal.py` (falla en `main`, pasa aquí)
 - 2026-12-25 · D11 OPEX doble (auditoría 3, hallazgo 5) · PR #234 · rama `claude/zealous-johnson-qqt4r9-opex-doble` · un extra de servicios se omite solo si declara `"utility"` y `"consumidor"` y el solver cobra ese servicio a ese bloque (aviso `opex_overlap`, warning); si no, o por nombre, se cobra con `info`; `"complementa_duties"` marca lo no dibujado; 8 ejemplos dejan de declarar el extra repetido, comprobado bloque por bloque (CUT de `ethylene_crk` 53 145 → 9 945, `urea` 67 670 → 29 270, `dist_eth_az` 78 850 → 25 458 USD/año; también `ethane_pfr`, `glass`, `nuclear`, `rankine` (tras entrar #194), `hno3`); corregido en el mismo PR: el vapor del rehervidor de T-101 de `dist_eth_az` se había quitado y el solver no cobra la torre, así que volvió con `complementa_duties` y una prueba, y por decisión de Karma (2026-12-27) baja de 5 000 a 884 t/año de vapor MP (52,91 kW × 8 760 h, Δh IF97 1 987,3 kJ/kg, η 0,95; −49 392 USD/año); ningún estado ni golden cambia; tabla en `docs/D11_OPEX_DOBLE.md` · pendiente para Karma (D11.1, §8): `talara`, `leche_gloria`, `desal`, `cement`; anotados sin arreglar: enfriadores de aire que cobran agua y un «kettle reboiler» con duty negativo en `dist_eth_az`.
+- 2026-12-26 · Roadmap: D14 a D34 · PR #246 · 140 hallazgos de la auditoría de los
+  ejemplos (D5) agrupados en 21 tareas; detalle en
+  `docs/D14_D34_TAREAS_EJEMPLOS.md` · pendiente: Karma decide el año base de
+  los precios (D26), el factor 0,40 (D27) y los tamaños fijados (D28).
+- 2026-12-26 · D16 Electricidad de máquinas · PR #249 · el duty de las máquinas de
+  gas ya es eléctrico y se cobra tal cual (`duty_ya_es_electrico`); 27 ejemplos
+  cambian, ningún veredicto ni valor de referencia; nueve pruebas que fallan en
+  `main` · pendiente: potencia del agitador (D16.1); el 0,85 de las bombas no
+  tiene fuente.
 - 2026-12-25 · B15 Deshacer la edición de un bloque · PR #237 · rama `claude/keen-keller-9sos5i-ui-deshacer` · el estado previo se toma antes de escribir en el bloque; Ctrl+Z ya no borra el diagrama; prueba `tests/test_ui4_deshacer_bloque.py` (falla en `main`, pasa aquí)
 - 2026-12-25 · B16 Lo escrito sobrevive al cambio de sección · PR #238 · rama `claude/keen-keller-9sos5i-ui-secciones` · el inspector de bloque guarda lo escrito como pendiente, sin tocar el modelo, hasta «Guardar»; prueba `tests/test_ui4_cambio_de_seccion.py` (falla en `main`, pasa aquí)
 - 2026-12-25 · B17 Preguntar antes de perder cambios · PR #239 · rama `claude/keen-keller-9sos5i-ui-cerrar` · cerrar la ventana o abrir otro archivo con cambios sin guardar ofrece Guardar / Descartar / Cancelar; prueba `tests/test_ui4_cerrar_sin_guardar.py` (falla en `main`, pasa aquí)
@@ -329,6 +338,46 @@ resultado · qué quedó pendiente.
   confirmar, y si vuelve el gate dirá cuál fue.
 - 2026-12-25 · D13 Hornos a combustible, servicio factible e interenfriadores · PR #232 · rama `claude/zealous-johnson-qqt4r9-hornos-combustible` · todo horno de fuego directo paga fuel gas en vez de vapor (bypass, feed_effluent, haber_rec, hen, talara; talara 9,80 → 8,14 M USD/año de servicios), sin doble cobro en cement (ethane_pfr, ethylene_crk y glass: gana D11 #234, que quita su fila de `opex_extras`), y la torre CT-101 de `cooling` ya no paga su propia agua; goldens sin cambio; además el servicio se elige por factibilidad (vapor con T_sat sobre la salida, CW solo sobre su suministro; hno3 E-501 pasa a fuel gas, leche a 4 °C a refrigeración), un cruce con el servicio se avisa en vez de dimensionarse con ΔT_lm = 40 K, y los interenfriadores de compresores se cobran y costean (ISBL de 16 ejemplos en el golden, methanol 5,21 → 6,00 M USD) · pendiente (Karma): HI ×0,40 sobre el combustible, fila de combustible de cement, η de horno, costo de la torre sola, acercamientos mínimos, cobro partido CW/refrigeración, agua helada, T de interenfriamiento.
 - 2026-12-25 · B19 Editar alimentaciones y productos · PR #241 · rama `claude/keen-keller-9sos5i-ui-alimentaciones` · un extremo `<= 0` es frontera y no se valida como conexión, igual que en el solver; prueba `tests/test_ui4_alimentaciones.py` (falla en `main`, pasa aquí)
+- 2026-12-26 · Roadmap: D14 a D34 · PR #246 · 140 hallazgos de la auditoría de los
+  ejemplos (D5) agrupados en 21 tareas; detalle en
+  `docs/D14_D34_TAREAS_EJEMPLOS.md` · pendiente: Karma decide el año base de
+  los precios (D26), el factor 0,40 (D27) y los tamaños fijados (D28).
+- 2026-12-26 · D14 Datos mal escritos en los ejemplos · PR #247 · ocho datos con
+  fuente en `docs/D14_DATOS_EJEMPLOS.md`; nueve pruebas que fallan en `main`;
+  gates en verde, se mueve el ISBL de `industrial` en `_golden.json` ·
+  pendiente: el VIABLE de `industrial` depende del metanol a 1 100 USD/t (D26).
+- 2026-12-26 · D15 Consumibles al costo · PR #248 · una sola función clasifica
+  el OPEX en `simulate` y en el Excel; 2,62 M USD/año en 26 ejemplos, ningún
+  veredicto cambia; `hno3` y `water_treat` con su fila corregida; seis pruebas
+  que fallan en `main`; gates en verde · pendiente: las cantidades y precios de
+  los otros consumibles no se verificaron.
+- 2026-12-26 · D17 Válvulas isentálpicas · PR #251 · seis T de salida liberadas,
+  duty 0 en toda válvula y aviso `[W-VALVULA]`; cinco ejemplos y sus valores de
+  referencia cambian; ocho pruebas que fallan en `main` · pendiente: el VIABLE
+  de `gas_sweet` es engañoso hasta D19 (17 473 kW de T-102 sin cobrar).
+- 2026-12-26 · D18 Constante de equilibrio con ΔCp · PR #250 · K(T) integra ΔCp
+  con los Cp de gas de `thermo_db`; cinco ejemplos y sus valores de referencia
+  cambian, ningún veredicto; 99 pruebas, 91 fallan en `main` · pendiente:
+  D18.1, D18.2, el Cp de SO₃, Cl₂ y HCl, y regenerar el ISBL de `industrial`
+  al unir con D14.
+- 2026-12-27 · D16.1 Agitador de `agitated_blend` · PR #252 · 1,19 kW fijados en
+  el ejemplo, 981 USD/año; tres pruebas; solo cambia ese ejemplo · pendiente:
+  el floculador de `water_treat` sigue comprado con 30 kW y sin consumo.
+- 2026-12-27 · D18.1 Conversiones de `sulfuric` y `talara` · PR #253 · tres
+  reactores bajan al equilibrio, sin avisos `[W-XEQ]`; ningún veredicto cambia;
+  cinco pruebas · pendiente: el ácido de `sulfuric` queda en 97 % porque el agua
+  de absorción está fijada.
+- 2026-12-25 · B15 Deshacer la edición de un bloque · PR #237 · rama `claude/keen-keller-9sos5i-ui-deshacer` · el estado previo se toma antes de escribir en el bloque; Ctrl+Z ya no borra el diagrama; prueba `tests/test_ui4_deshacer_bloque.py` (falla en `main`, pasa aquí)
+- 2026-12-25 · B16 Lo escrito sobrevive al cambio de sección · PR #238 · rama `claude/keen-keller-9sos5i-ui-secciones` · el inspector de bloque guarda lo escrito como pendiente, sin tocar el modelo, hasta «Guardar»; prueba `tests/test_ui4_cambio_de_seccion.py` (falla en `main`, pasa aquí)
+- 2026-12-25 · B17 Preguntar antes de perder cambios · PR #239 · rama `claude/keen-keller-9sos5i-ui-cerrar` · cerrar la ventana o abrir otro archivo con cambios sin guardar ofrece Guardar / Descartar / Cancelar; prueba `tests/test_ui4_cerrar_sin_guardar.py` (falla en `main`, pasa aquí)
+- 2026-12-27 · D18.2 Cp del CO según NIST · PR #254 · Shomate de la WebBook, y Cp
+  retenido en el límite fuera de su tabla; cinco ejemplos cambian, ningún
+  veredicto; 19 pruebas · pendiente: Cp de gas de SO₃, Cl₂ y HCl.
+- 2026-12-27 · D19.1 Vapor del regenerador de `gas_sweet` · PR #258 · una torre
+  o recipiente que declara su servicio paga según su duty; T-102 paga 2,22 M
+  USD/año y el ejemplo vuelve a INVIABLE (−7,36 M USD); cuatro pruebas, solo
+  cambia ese ejemplo · pendiente: calor de desorción, E-103 con carga 0, el
+  signo de T-101 y el resto de D19.
 - 2026-12-27 · CI (sin tarea propia) · rama
   `claude/keen-keller-9sos5i-ci-limite` · Plazo del job 40 → 60 min y de la
   suite 25 → 40 min. En una máquina lenta el CI del #241 se cortó a los 40 min
