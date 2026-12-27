@@ -1903,9 +1903,9 @@
  "fixed_overrides": {},
  "opex_extras": [
   {
-   "flowrate": 25.0,
+   "flowrate": 0.00081,
    "name": "Catalizador Pt-Rh (gauze, reposición)",
-   "price_usd_per_unit": 85000.0,
+   "price_usd_per_unit": 30887000.0,
    "stream": "Consumables",
    "time_basis": "year",
    "units": "tm"

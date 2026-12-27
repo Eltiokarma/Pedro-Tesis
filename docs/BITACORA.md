@@ -337,3 +337,8 @@ resultado · qué quedó pendiente.
   fuente en `docs/D14_DATOS_EJEMPLOS.md`; nueve pruebas que fallan en `main`;
   gates en verde, se mueve el ISBL de `industrial` en `_golden.json` ·
   pendiente: el VIABLE de `industrial` depende del metanol a 1 100 USD/t (D26).
+- 2026-12-26 · D15 Consumibles al costo · PR #248 · una sola función clasifica
+  el OPEX en `simulate` y en el Excel; 2,62 M USD/año en 26 ejemplos, ningún
+  veredicto cambia; `hno3` y `water_treat` con su fila corregida; seis pruebas
+  que fallan en `main`; gates en verde · pendiente: las cantidades y precios de
+  los otros consumibles no se verificaron.
