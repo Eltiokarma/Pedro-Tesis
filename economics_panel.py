@@ -3,7 +3,8 @@ economics_panel.py — Panel económico IN-PROCESS de la GUI viva.
 
 UNA sola UI (rediseño 1e/1f): el diálogo monta EconRichView desde el
 arranque — header + hero de KPIs (una sola vez) + sidebar de 7 panes
-reales + footer de acciones.  Los parámetros viven en el pane
+reales + footer de acciones (más el pane «♨ Ahorro de vapor» de
+steam_savings_pane, A5.2, con su propio «Calcular»).  Los parámetros viven en el pane
 «⚙ Parámetros» (este módulo construye el formulario) y Monte Carlo corre
 EMBEBIDO en su pane con las figuras de econ_figures (densidad de NPV +
 tornado).  El dump ASCII de resultados, la tab bar exterior duplicada,
@@ -78,6 +79,8 @@ class EconomicsPanel(QDialog):
         self._mc_pane = MonteCarloPane(
             get_flowsheet_dict=lambda: self.fs.to_dict(),
             get_econ_inputs=self.collect_econ_inputs)
+        from steam_savings_pane import SteamSavingsPane
+        self._vapor_pane = SteamSavingsPane(get_flowsheet=lambda: self.fs)
         self._rich = None
         self._rich_lay = outer
         self._last_metrics = None
@@ -250,6 +253,7 @@ class EconomicsPanel(QDialog):
         rv = EconRichView(m, project=desc,
                           params_widget=self._params_widget,
                           mc_widget=self._mc_pane,
+                          vapor_widget=self._vapor_pane,
                           show_export=callable(export_cb))
         rv.rerun.connect(self._run)
         rv.closeClicked.connect(self.reject)
