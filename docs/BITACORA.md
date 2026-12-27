@@ -355,3 +355,8 @@ resultado · qué quedó pendiente.
   duty 0 en toda válvula y aviso `[W-VALVULA]`; cinco ejemplos y sus valores de
   referencia cambian; ocho pruebas que fallan en `main` · pendiente: el VIABLE
   de `gas_sweet` es engañoso hasta D19 (17 473 kW de T-102 sin cobrar).
+- 2026-12-26 · D18 Constante de equilibrio con ΔCp · PR #250 · K(T) integra ΔCp
+  con los Cp de gas de `thermo_db`; cinco ejemplos y sus valores de referencia
+  cambian, ningún veredicto; 99 pruebas, 91 fallan en `main` · pendiente:
+  D18.1, D18.2, el Cp de SO₃, Cl₂ y HCl, y regenerar el ISBL de `industrial`
+  al unir con D14.

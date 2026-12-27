@@ -930,10 +930,10 @@
    "bubble_show_enthalpy": false,
    "bubble_visible": false,
    "composition": {
-    "co": 0.2654690618762475,
-    "co2": 0.3293413173652695,
-    "hydrogen": 0.11776447105788422,
-    "methane": 0.2874251497005988
+    "co": 0.35840397992164597,
+    "co2": 0.383324157412908,
+    "hydrogen": 0.14762452205350088,
+    "methane": 0.11064734061194509
    },
    "composition_locked": true,
    "cp": 0.0,
@@ -946,7 +946,7 @@
    "id": 16,
    "is_pipe": false,
    "main_component": "hydrogen",
-   "mass_flow": 1783,
+   "mass_flow": 2195.5,
    "mass_flow_locked": true,
    "name": "S-syngas",
    "phase": "gas",

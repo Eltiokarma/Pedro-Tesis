@@ -795,9 +795,14 @@ el efecto de cada una y los PR que conviene esperar están en
   se les cobra calor (CAL-03): 38 válvulas, aviso `[W-VALVULA]`. `gas_sweet`
   queda VIABLE solo porque el vapor de T-102 no se cobra: D19 debe cobrar
   17 473 kW, no 12 293. Detalle en `docs/D17_VALVULAS_ISENTALPICAS.md`.
-- [ ] **D18** Constante de equilibrio con ΔCp: K(T) con Cp(T), y aviso cuando
-  una conversión fijada supera el equilibrio. Arregla también `industrial`
-  R-101 (NC-19) (QUI-01 y 1 más).
+- [x] ✅ 2026-12-26 (PR #250) **D18** Constante de equilibrio con ΔCp (QUI-01,
+  NC-19) y aviso `[W-XEQ]` si la conversión declarada pasa el equilibrio
+  (QUI-11). Cambian cinco ejemplos, ningún veredicto. Detalle en
+  `docs/D18_EQUILIBRIO_DCP.md`.
+  - [ ] D18.1 Conversiones declaradas de `sulfuric` y `talara`, que pasan el
+    equilibrio. *Requiere: Karma.*
+  - [ ] D18.2 Cp del CO según NIST: mueve todos los ejemplos con CO.
+    *Requiere: Karma.*
 - [ ] **D19** Todo calor externo se cobra o se avisa: dejar de saltarse
   recipientes, torres, divisores y flashes al calcular servicios. Donde falte
   el equipo, avisar (CAL-01 y 8 más).
