@@ -309,3 +309,6 @@ resultado · qué quedó pendiente.
   cambian, ningún veredicto ni valor de referencia; nueve pruebas que fallan en
   `main` · pendiente: potencia del agitador (D16.1); el 0,85 de las bombas no
   tiene fuente.
+- 2026-12-27 · D16.1 Agitador de `agitated_blend` · PR #252 · 1,19 kW fijados en
+  el ejemplo, 981 USD/año; tres pruebas; solo cambia ese ejemplo · pendiente:
+  el floculador de `water_treat` sigue comprado con 30 kW y sin consumo.

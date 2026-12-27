@@ -735,8 +735,8 @@ el efecto de cada una y los PR que conviene esperar están en
   motor se cobra una vez, `rankine` y `nuclear` acreditan lo que generan y la
   electricidad se declara en kWh (COB-04, COB-12, COB-19). Cambian 27
   ejemplos, ningún veredicto. Detalle en `docs/D16_ELECTRICIDAD_MAQUINAS.md`.
-  - [ ] D16.1 Potencia que consume el agitador de `agitated_blend` (COB-13):
-    1,19 kW del dimensionador o los 5 kW con que se compra. *Requiere: Karma.*
+  - [x] ✅ 2026-12-27 (PR #252) D16.1 El agitador de `agitated_blend` consume
+    los 1,19 kW del dimensionador, 981 USD al año (COB-13).
 - [ ] **D17** Válvulas de expansión isentálpicas: la válvula deja libre su
   temperatura de salida en vez de pedir vapor para mantenerla (CAL-03).
 - [ ] **D18** Constante de equilibrio con ΔCp: K(T) con Cp(T), y aviso cuando
