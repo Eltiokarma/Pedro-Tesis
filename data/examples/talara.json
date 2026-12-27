@@ -1967,7 +1967,7 @@
    "reactions": [
     "R003"
    ],
-   "reactor_conversion": 0.9,
+   "reactor_conversion": 0.854,
    "reactor_mode": "stoich",
    "reactor_volume_L": 0.0,
    "separator_active": false,
@@ -4871,7 +4871,7 @@
    "reactions": [
     "R002"
    ],
-   "reactor_conversion": 0.98,
+   "reactor_conversion": 0.884,
    "reactor_mode": "stoich",
    "reactor_volume_L": 0.0,
    "separator_active": false,

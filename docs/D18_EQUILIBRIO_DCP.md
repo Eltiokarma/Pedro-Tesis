@@ -136,8 +136,8 @@ avisan.
    Peng-Robinson contra 29,9 % ideal, y en `industrial` 76,9 contra 71,2 %. Por
    eso `[W-XEQ]` no juzga `ammonia`, `methanol` ni otros sobre 30 bar.
 4. V-101 de `haber_rec` sigue con NH₃ sobresaturado en el gas (D3.6).
-5. `sulfuric` y `talara` declaran conversiones que un paso isotérmico no alcanza.
-   Cambiarlas es decisión de Karma.
+5. ~~Conversiones de `sulfuric` y `talara`~~: bajadas al equilibrio en D18.1
+   (`D18_1_CONVERSIONES.md`).
 6. `ANALISIS_GRUPO2_REACTORES_SOLVER.md` conserva el «49 % de etano sin
    convertir», calculado con la K vieja; ahora queda 31 %.
 7. La columna «Keq lit» de R003 a 800 K en `data/reactions_db.md` dice 1,36 y
