@@ -10126,7 +10126,7 @@
    "vapor_fraction": 0.6914,
    "waypoints": [],
    "component_vapor_fractions": {
-    "water": 0.0139,
+    "water": 0.0115,
     "methane": 1.0,
     "co": 1.0,
     "hydrogen": 1.0,

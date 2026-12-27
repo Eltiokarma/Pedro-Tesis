@@ -29,6 +29,8 @@ Los dos siguen INVIABLES, con los balances cerrados y sin avisos `[W-XEQ]`.
 - **El ácido de `sulfuric` baja de 98 a 97 %.** El agua de absorción está fijada en 295,1 t/año y ahora hay menos SO₃. No la toqué: ajustarla es
   otra decisión.
 - **Una planta real de ácido convierte más** porque usa varios lechos con enfriamiento y absorción intermedia. El ejemplo tiene un solo lecho.
+- **Se rehízo un dato fijado en `talara`.** En C-syngas-enfriado, la fracción del agua que va en el vapor pasa de 0,0139 a 0,0115. Sale de la
+  presión de saturación a 40 °C (IF97) y del gas que hay ahora; con el valor viejo el vapor quedaba 21 % sobre la saturación.
 - **El NPV de `talara` mejora un poco** porque hay menos hidrógeno que comprimir y enfriar. Los hidrotratadores no pierden producto porque el
   ejemplo no calcula cuánto H₂ consumen (`TALARA_MODELO_Y_LIMITES.md`).
 
