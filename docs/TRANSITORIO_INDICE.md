@@ -37,6 +37,7 @@ validación experimental.
 | 20 | [Revisión independiente, parte 2](REVISION_TRANSITORIO_C7.md#parte-2-c7b-reactor-gravedad-presiones-cambio-de-fase-calibración-e-instrumentación) (C7b) | #213 | arreglos en `dynamic_pressure_network.py`, `dynamic_phase_network.py`, `dynamic_reactor.py` | — (gates de presiones, red bifásica y reactor sin cambios numéricos) | `test_revision_transitorio_c7b.py` |
 | 21 | [Reactor con red de reacciones y camisa dinámica](REACTOR_TRANSITORIO.md#red-de-reacciones-y-camisa-dinámica-dynamic-reactorv2) (C4b) | #214 | `dynamic_reactor_v2.py` (`dynamic-reactor/v2`, sobre `dynamic_reactor.py` sin cambios), `dynamic_reactor_v2_examples.py`, datos en `data/reactor_examples_v2/` | `gate_dynamic_reactor_v2.py` | `test_dynamic_reactor_v2.py` |
 | 22 | [Vapor compresible por válvulas](CAMBIO_DE_FASE.md#vapor-compresible-por-válvulas-c5d) (C5d) | #215 | `dynamic_phase_network.py` (campos opcionales de válvula en `dynamic-pressure-network/v2`), `dynamic_phase_network_examples.py` | `gate_dynamic_phase_network_compressible.py` | `test_dynamic_phase_network_compressible.py` |
+| 23 | [Lienzo PFD a red con intercambiador distribuido](PFD_A_RED_TRANSITORIA.md#intercambiador-distribuido-c3d) (C3d) | #217 | `dynamic_pfd_network.py`, `dynamic_pfd_network_examples.py` (sobre `dynamic_network_components.py` sin cambios) | `gate_dynamic_pfd_network.py` | `test_dynamic_pfd_network.py` |
 
 La auditoría física industrial (#151) corrigió balances del motor
 **estacionario**; no es parte del transitorio, pero es la base de la que este
@@ -63,8 +64,10 @@ Es lo mismo que corre CI en su primer paso.
 Actualizado el 2026-12-24, después de C5c (#185).
 
 - **Adaptador PFD estacionario → red transitoria:** desde C3 (#173) el editor
-  deduce inventarios y condiciones iniciales del lienzo y abre casos v3; el
-  intercambiador de dos corrientes se traduce todavía como modelo agrupado.
+  deduce inventarios y condiciones iniciales del lienzo y abre casos v3; desde
+  C3d (#217) el intercambiador de dos corrientes es distribuido, pero el bloque
+  del lienzo no guarda disposición ni coeficientes de película (contracorriente
+  y h iguales quedan como supuestos).
 - **Reactor:** una reacción con camisa prescrita (hito 8, C4) y red de
   reacciones con camisa dinámica (hito 18, C4b), ambos en líquido. Fase gas,
   equilibrio químico y enumeración de estacionarios múltiples en v2 quedan

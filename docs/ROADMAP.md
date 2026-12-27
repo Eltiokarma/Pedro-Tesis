@@ -401,6 +401,11 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   vapor (MVR), economizadores de condensación, recuperadores de purga.
   Cada entrada con PDF del fabricante, página y estado de certeza. Sin PDF
   verificado no entra.
+  *Avance 2026-12-25:* 22 fichas cotejadas contra el PDF del fabricante y una
+  en reserva (`docs/A7_CANDIDATOS_VAPOR.md`, PR #243, une #200 y #202): 9 de
+  bombas, 6 de monitores, 3 de termocompresores, 3 de MVR y 1 de purga. Sin
+  candidato: economizador de condensación. Falta que Karma decida los tipos
+  de equipo que no existen (§7) y cargar el catálogo.
 - [ ] **A8 Aplicar a las demás plantas** (la láctea ya va en A4): dar su
   lazo de vapor real y un reporte de ahorro a `sugar` (el doc de auditoría
   dice que hoy no integra el vapor entre efectos), `beer` y `double_effect`.
@@ -433,6 +438,12 @@ Después de la tarea 0.1 (están en `docs/AUDITORIA_UI_3.md` de la rama
 - [x] ✅ 2026-12-15 B7 El chip de tipo dice TURBINE / COMPRESSOR, no «PUMP» (PR #164).
 - [x] ✅ 2026-12-15 B8 Combo comercial agrupado por marca con rótulos no
   elegibles (PR #164).
+- [x] ✅ 2026-12-25 (PR #245) B9 Auditoría UI 4 (documento):
+  `docs/AUDITORIA_UI_4.md`, une #204 y #207 en 46 hallazgos reproducidos (7
+  críticos, 11 altos, 17 medios, 11 bajos), con capturas. No corrige código;
+  los siete críticos tienen PR propio (#236 a #242).
+- [x] ✅ 2026-12-25 B14 Coma decimal en los inspectores: los dos `_parse_num` leen con `flowsheet_units.normalizar_numero`: «1,5» es 1,5 y no 15
+  (PR #236).
 
 ## 5. Frente C — Solver transitorio (continuidad del trabajo de Codex)
 
@@ -468,9 +479,8 @@ que los propios documentos dejaron escritos:
   comparar con sus valores tabulados.
 - [x] ✅ 2026-12-24 C3 Adaptador PFD estacionario → red transitoria: el editor
   deduce inventarios y condiciones iniciales del lienzo con supuestos
-  declarados (`docs/PFD_A_RED_TRANSITORIA.md`) (PR #173). Fuera de C3 queda
-  traducir el intercambiador de dos corrientes al componente distribuido (hoy
-  es agrupado: dos inventarios y un UA deducido).
+  declarados (`docs/PFD_A_RED_TRANSITORIA.md`) (PR #173). El intercambiador
+  de dos corrientes pasó de agrupado a distribuido en C3d.
   - [x] ✅ 2026-12-15 Adaptador explícito del piloto v1/v3 a
     `dynamic-network/v1` (`docs/PILOTO_EN_RED.md`).
   - [x] ✅ 2026-12-15 C3a Red con varios fluidos `dynamic-network/v3`
@@ -482,6 +492,12 @@ que los propios documentos dejaron escritos:
   - [x] ✅ 2026-12-24 C3c Editor Qt de redes con v3 (fluidos por circuito,
     contactos térmicos, ejemplos multifluido) e «Importar lienzo» con la
     pestaña Supuestos (PR #173).
+  - [x] ✅ 2026-12-25 C3d Intercambiador de dos corrientes del lienzo como
+    componente distribuido `dynamic-heat-exchanger/v1` en la red v3: UA
+    ajustado a N celdas (estacionario = PFD, dT/dt ≤ 2,2e-13 K/s), UA ε-NTU
+    informado (+2,5 % con 20 celdas, primer orden en 1/N), escalón contra
+    exponencial matricial ≤ 5,8e-6 K; agrupado como opción
+    (`docs/PFD_A_RED_TRANSITORIA.md`) (PR #217).
 - [x] ✅ 2026-12-15 C4 Reactor con cinética y energía acopladas:
   `dynamic-reactor/v1` (`docs/REACTOR_TRANSITORIO.md`), 7/7 tras revisar tres
   criterios de la especificación original (registrados con `met: false`).
@@ -697,6 +713,11 @@ que los propios documentos dejaron escritos:
     se marca «parcial» y dice cuál y qué fracción quedó fuera. S-slurry:
     M = 20,54 g/mol, Cp = 3,681 kJ/(kg·K) (el del solver); ρ y μ, parciales
     (sin dato para la caliza, 15 %). Ningún golden se mueve.
+- [x] ✅ 2026-12-25 (PR #244) **D5** Auditoría de los 66 ejemplos
+  (documento): balances, fases, T, P, servicios y costos. Une #206 y #208:
+  167 hallazgos reproducidos en `main` (49 altos, 87 medios, 31 bajos; 4 ya
+  corregidos) y 73 dudas. No corrige nada; qué hallazgos pasan a tareas lo
+  decide Karma. Ver `docs/auditoria_ejemplos_2026-12/README.md`.
 - [x] ✅ 2026-12-25 (PR #234) **D11** OPEX doble entre `opex_extras` y los
   servicios que el solver calcula desde los duties (auditoría 3, hallazgo
   5). Criterio: un servicio con su consumidor dibujado lo cobra el duty; un

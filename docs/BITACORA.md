@@ -219,6 +219,23 @@ resultado · qué quedó pendiente.
   `tracking_time_s` ignorado sin declarar en v3. Los núcleos de red,
   intercambiador, tanque e hidráulica, sin hallazgos; 4 puntos no confirmados ·
   gates y goldens sin cambios · pendiente: C7b.
+- 2026-12-25 · B9 Auditoría UI 4 (documento) · PR #245 (une #204 y #207) ·
+  `docs/AUDITORIA_UI_4.md`: 64 hallazgos quedan en 46, todos vigentes en `main`;
+  46 fragmentos corridos desde el documento; diez contradicciones medidas de
+  nuevo; los siete críticos, probados con sus PR (#236 a #242) uno por uno · pendiente:
+  probar esos PR juntos, ver dos hallazgos en un escritorio real y que Karma
+  elija entre las 13 tareas propuestas.
+- 2026-12-25 · D5 Auditoría de los 66 ejemplos (documento) · PR #244 (une #206
+  y #208) · `docs/auditoria_ejemplos_2026-12/`: 295 hallazgos quedan en 167 y 89
+  dudas en 73; cada caso corrido en `main` y con los PR abiertos encima (18 se
+  corrigen y 16 en parte); 314 fragmentos corridos desde los documentos finales;
+  ningún código ni ejemplo cambió · pendiente: Karma decide qué pasa a tareas;
+  #234 deja sin cobrar el rehervidor de `dist_eth_az`; tabla A.2 de Turton.
+- 2026-12-25 · A7 (candidatos, sin cargar el catálogo) · PR #243 (une #200 y
+  #202) · `docs/A7_CANDIDATOS_VAPOR.md`: 22 fichas con los PDF bajados de nuevo,
+  SHA-256 y cada cifra cotejada con su página; siete diferencias entre los dos
+  PR resueltas; GEA queda en reserva (su sitio responde 403) · pendiente: las
+  ocho decisiones de §7 y un PDF de economizador de condensación.
 - 2026-12-25 · D1.3 Caso publicado de entalpía residual · PR #235 (une #201 y
   #203) · `eos.py` reproduce el oxígeno con PR de Sandler y Furst, Table 6.4-4,
   y el n-butano de Smith-Van Ness-Abbott, Table 13.7, por fuente secundaria
@@ -270,4 +287,17 @@ resultado · qué quedó pendiente.
   conservación ≤ 7,8e-16) · pendiente: cotejar el ejemplo con la norma, F_P,
   F_R, Fanno en tuberías; cp/cv del vapor saturado de alta presión es grande
   (1,8 a 6 MPa) frente al exponente isentrópico: A9 decidirá qué γ declarar.
+- 2026-12-25 · C3d (intercambiador de dos corrientes distribuido) · PR #217 · rama
+  `claude/zen-pasteur-83xy9y-c3d` · el adaptador del lienzo traduce los
+  intercambiadores tube/shell a `dynamic-heat-exchanger/v1` (20 celdas,
+  contracorriente salvo indicación, área S del bloque) con UA ajustado para que
+  el estacionario de las celdas dé las temperaturas del PFD; arranca en reposo
+  (dT/dt ≤ 2,2e-13 K/s, deriva ≤ 6,3e-13 K); UA ajustado/UA ε-NTU − 1 = 6,5 % →
+  0,38 % de 8 a 128 celdas (orden 1,00); escalón frente a exponencial matricial
+  ≤ 5,8e-6 K (BDF), 3,2e-7 K (Radau); agrupado con `exchanger_model="lumped"`;
+  atol 1e-4 con distribuidos (con 1e-9 el libro externo en reposo daba pasos de
+  centésimas de segundo); capturas `docs/capturas/C3d_*` · pendiente: el bloque
+  del lienzo no guarda disposición ni coeficientes de película; pasos múltiples
+  y mezcla transversal fuera.
+- 2026-12-25 · B14 Coma decimal en los inspectores · PR #236 · rama `claude/keen-keller-9sos5i-ui-coma` · los dos `_parse_num` leen con `flowsheet_units.normalizar_numero`: «1,5» es 1,5 y no 15; prueba `tests/test_ui4_coma_decimal.py` (falla en `main`, pasa aquí)
 - 2026-12-25 · D11 OPEX doble (auditoría 3, hallazgo 5) · PR #234 · rama `claude/zealous-johnson-qqt4r9-opex-doble` · un extra de servicios se omite solo si declara `"utility"` y `"consumidor"` y el solver cobra ese servicio a ese bloque (aviso `opex_overlap`, warning); si no, o por nombre, se cobra con `info`; `"complementa_duties"` marca lo no dibujado; 8 ejemplos dejan de declarar el extra repetido, comprobado bloque por bloque (CUT de `ethylene_crk` 53 145 → 9 945, `urea` 67 670 → 29 270, `dist_eth_az` 78 850 → 25 458 USD/año; también `ethane_pfr`, `glass`, `nuclear`, `rankine` (tras entrar #194), `hno3`); corregido en el mismo PR: el vapor del rehervidor de T-101 de `dist_eth_az` se había quitado y el solver no cobra la torre, así que volvió con `complementa_duties` y una prueba, y por decisión de Karma (2026-12-27) baja de 5 000 a 884 t/año de vapor MP (52,91 kW × 8 760 h, Δh IF97 1 987,3 kJ/kg, η 0,95; −49 392 USD/año); ningún estado ni golden cambia; tabla en `docs/D11_OPEX_DOBLE.md` · pendiente para Karma (D11.1, §8): `talara`, `leche_gloria`, `desal`, `cement`; anotados sin arreglar: enfriadores de aire que cobran agua y un «kettle reboiler» con duty negativo en `dist_eth_az`.
