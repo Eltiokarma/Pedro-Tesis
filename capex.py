@@ -54,6 +54,43 @@ def _block_material(fs, block_id, default="CS"):
     return eq.suggested_material(comps, p_op_bar=p_op, eq_type=b.eq_type)
 
 
+def intercooler_cost(fs, block, year_target=2024, p_op=None, material=None):
+    """Costo Turton de los interenfriadores de un compresor multietapa
+    (``equipment_sizing.intercooler_units``), o None si no tiene o si su
+    área no se puede calcular.  dict(n, area_m2, eq_type, categoria, Cp,
+    CBM), ya multiplicado por el número de interenfriadores y por
+    ``block.n``."""
+    try:
+        import equipment_sizing as _es
+        units = _es.intercooler_units(fs, block)
+    except Exception:
+        return None
+    if not units or not units.get("area_m2"):
+        return None
+    eq_type = _es.INTERCOOLER_EQ_TYPE
+    if p_op is None:
+        p_op = _eff_p(fs, block)
+    if material is None:
+        material = _block_material(fs, block.id)
+    # Bajo el área mínima de la correlación se costea en el mínimo (cota
+    # superior, como hacen los sizers con S_min): extrapolar la cuadrática
+    # en log de Turton hacia áreas chicas SUBE el costo (smr_eq: 2,4 m²
+    # salía más caro que 38 m²).
+    s_min = float(eq.EQUIPMENT_DATA.get(eq_type, {}).get("S_min", 0.0) or 0.0)
+    area_cost = max(units["area_m2"], s_min)
+    try:
+        res = eq.bare_module_cost(eq_type, area_cost, P_op_bar=p_op,
+                                  year_target=year_target, material=material)
+    except Exception:
+        return None
+    k = units["n"] * int(getattr(block, "n", 1) or 1)
+    return {"n": k, "area_m2": units["area_m2"], "area_cost_m2": area_cost,
+            "eq_type": eq_type,
+            "categoria": eq.EQUIPMENT_DATA.get(eq_type, {}).get(
+                "categoria", "Heat exchangers"),
+            "Cp": res["Cp_target"] * k, "CBM": res["CBM"] * k}
+
+
 def compute_fci(fs,
                 year_target:        int   = 2024,
                 isbl_override_usd:  Optional[float] = None,
@@ -146,6 +183,18 @@ def compute_fci(fs,
         by_cat[cat][0] += cbm_block
         by_cat[cat][1] += int(b.n)
         by_cat[cat][2].add(mat)
+        # Interenfriadores de un compresor multietapa: equipos reales que
+        # el bloque no dibuja (docs/A2_IF97_SOLVER.md, «Interenfriadores»).
+        ic = intercooler_cost(fs, b, year_target, p_op, mat)
+        if ic is not None:
+            sum_cp  += ic["Cp"]
+            sum_cbm += ic["CBM"]
+            ic_cat = ic["categoria"]
+            if ic_cat not in by_cat:
+                by_cat[ic_cat] = [0.0, 0, set()]
+            by_cat[ic_cat][0] += ic["CBM"]
+            by_cat[ic_cat][1] += ic["n"]
+            by_cat[ic_cat][2].add(mat)
 
     # ── Override ISBL (user-provided) ──
     isbl_override_used = (

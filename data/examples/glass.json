@@ -323,16 +323,7 @@
  "fixed_overrides": {
   "Labor": 150000.0
  },
- "opex_extras": [
-  {
-   "flowrate": 180.0,
-   "name": "Gas natural (horno)",
-   "price_usd_per_unit": 180.0,
-   "stream": "Utilities",
-   "time_basis": "year",
-   "units": "tm"
-  }
- ],
+ "opex_extras": [],
  "streams": {
   "9": {
    "active_reactions": [],

@@ -1704,6 +1704,7 @@
    "units": "tm"
   },
   {
+   "complementa_duties": "electrólisis de la celda: no es un duty del PFD; las bombas y el compresor se cobran aparte",
    "flowrate": 12000.0,
    "name": "Energía eléctrica celda (kWh/t Cl2)",
    "price_usd_per_unit": 0.08,

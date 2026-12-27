@@ -1,6 +1,6 @@
 {
  "acetic": {
-  "ISBL": 2926337.82,
+  "ISBL": 3206957.8,
   "energy_errors": 0,
   "hash_composition": "de36cada2e70f3f3",
   "hash_mass_flow": "25bfb5a4d86ebbee",
@@ -40,7 +40,7 @@
   "sum_duty": 0.884605
  },
  "air_sep": {
-  "ISBL": 2269553.86,
+  "ISBL": 2401001.95,
   "energy_errors": 0,
   "hash_composition": "40ad3891c9f5c7e9",
   "hash_mass_flow": "f5fa7b3662f1b4bc",
@@ -60,7 +60,7 @@
   "sum_duty": -10.222536
  },
  "ammonia": {
-  "ISBL": 7381938.38,
+  "ISBL": 8243333.13,
   "energy_errors": 0,
   "hash_composition": "add6a7c76bbdfcde",
   "hash_mass_flow": "e0294997cc61fe6a",
@@ -520,7 +520,7 @@
   "sum_duty": 21.816787
  },
  "ethylene_crk": {
-  "ISBL": 6481020.91,
+  "ISBL": 6613931.59,
   "energy_errors": 0,
   "hash_composition": "c8c3f8b6fc90d0b6",
   "hash_mass_flow": "92da263bd8510cfb",
@@ -560,7 +560,7 @@
   "sum_duty": 390.656574
  },
  "gas_expander": {
-  "ISBL": 4176845.51,
+  "ISBL": 4364603.48,
   "energy_errors": 0,
   "hash_composition": "b95576119f4767e8",
   "hash_mass_flow": "04059c7bac9f23b3",
@@ -620,7 +620,7 @@
   "sum_duty": 82.482306
  },
  "haber_rec": {
-  "ISBL": 13483209.59,
+  "ISBL": 14384790.88,
   "energy_errors": 0,
   "hash_composition": "6dfba51deb96e4be",
   "hash_mass_flow": "9498e765797d060d",
@@ -640,7 +640,7 @@
   "sum_duty": -60.295571
  },
  "hda": {
-  "ISBL": 9650113.32,
+  "ISBL": 9924674.53,
   "energy_errors": 0,
   "hash_composition": "5619c195cfa02d37",
   "hash_mass_flow": "3b74136135a127a6",
@@ -660,7 +660,7 @@
   "sum_duty": 69.807821
  },
  "hda_full": {
-  "ISBL": 28833101.45,
+  "ISBL": 29100438.72,
   "energy_errors": 0,
   "hash_composition": "2d125358fb1038ab",
   "hash_mass_flow": "99065f0402d4f630",
@@ -700,7 +700,7 @@
   "sum_duty": 359.125847
  },
  "hno3": {
-  "ISBL": 10568549.12,
+  "ISBL": 10825584.88,
   "energy_errors": 0,
   "hash_composition": "5de72e239a3e6d56",
   "hash_mass_flow": "e29b06e16eecb8f8",
@@ -740,7 +740,7 @@
   "sum_duty": 9.350703
  },
  "industrial": {
-  "ISBL": 244101849.71,
+  "ISBL": 245339190.48,
   "energy_errors": 0,
   "hash_composition": "601d7c304ce96c66",
   "hash_mass_flow": "38c761b7083f74f3",
@@ -780,7 +780,7 @@
   "sum_duty": 511.438526
  },
  "ldpe": {
-  "ISBL": 4361120.48,
+  "ISBL": 4818114.47,
   "energy_errors": 0,
   "hash_composition": "8f4b79f7969c6026",
   "hash_mass_flow": "e33e5d5d4f47464d",
@@ -840,7 +840,7 @@
   "sum_duty": 6.070478
  },
  "methanol": {
-  "ISBL": 5206941.66,
+  "ISBL": 6001788.92,
   "energy_errors": 0,
   "hash_composition": "5f5cf65d23e1a80e",
   "hash_mass_flow": "18da69c2685cc171",
@@ -1020,7 +1020,7 @@
   "sum_duty": 76.0
  },
  "quimpac": {
-  "ISBL": 48298169.66,
+  "ISBL": 48863838.24,
   "energy_errors": 0,
   "hash_composition": "83c191aa8f885e23",
   "hash_mass_flow": "29e7ff03d5ae7844",
@@ -1140,7 +1140,7 @@
   "sum_duty": 2600.731665
  },
  "smr_eq": {
-  "ISBL": 9564627.81,
+  "ISBL": 9839189.01,
   "energy_errors": 0,
   "hash_composition": "7ec536df2f4f91c9",
   "hash_mass_flow": "44cffa996b0d8709",
@@ -1180,7 +1180,7 @@
   "sum_duty": 2.138902
  },
  "solvent_rec": {
-  "ISBL": 1230604.84,
+  "ISBL": 1195777.97,
   "energy_errors": 0,
   "hash_composition": "3b60ec21f920fcde",
   "hash_mass_flow": "aca79fd343b04e6e",
@@ -1260,7 +1260,7 @@
   "sum_duty": -105.468686
  },
  "talara": {
-  "ISBL": 50010299.05,
+  "ISBL": 50656260.05,
   "energy_errors": 0,
   "hash_composition": "6d4d11c4f7360586",
   "hash_mass_flow": "3d6d4491b36f7b38",
