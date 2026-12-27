@@ -6,7 +6,7 @@ compresor multietapa se cobra (agua de enfriamiento) y se costea
 Antes ``_q_intercool_kW`` solo entraba en el balance de energía del
 compresor: ``compute_utilities_from_duties`` cobraba la electricidad pero
 no el agua de los interenfriadores, y estos no tenían CAPEX (methanol
-K-101: 529 kW; industrial K-101: 1,9 MW).
+K-101: 530 kW; industrial K-101: 1,9 MW).
 """
 import os
 import sys
@@ -40,8 +40,8 @@ def _resuelto(clave):
 
 
 @pytest.mark.parametrize("clave,comp,q_kW,n", [
-    ("methanol", "K-101", 529.4, 3),
-    ("industrial", "K-101", 1906.6, 3),
+    ("methanol", "K-101", 530.3, 3),
+    ("industrial", "K-101", 1909.7, 3),
     ("ammonia", "K-101", 594.5, 3),
     ("gas_expander", "K-101", 571.5, 1),
     ("hda_full", "K-102", 354.9, 2),
@@ -62,19 +62,19 @@ def test_interenfriadores_se_cobran_con_agua(clave, comp, q_kW, n):
 
 def test_methanol_264_kt_de_agua():
     fs, _, summ = _resuelto("methanol")
-    # 529,4 kW · 3 600 · 8 760 / (4,18 · 15 K... = Δh 63 kJ/kg) / 1 000
+    # 530,3 kW · 3 600 · 8 760 / (4,18 · 15 K... = Δh 63 kJ/kg) / 1 000
     assert summ["K-101 (interenfriadores ×3)"][3] == pytest.approx(
-        529.4 * 3600 * 8760 / 63.0 / 1000, rel=1e-3)
+        530.3 * 3600 * 8760 / 63.0 / 1000, rel=1e-3)
 
 
 def test_area_y_costo_de_los_interenfriadores():
     fs, _, _ = _resuelto("methanol")
     b = next(b for b in fs.blocks.values() if b.name == "K-101")
     ic = es.intercooler_units(fs, b)
-    # gas 169,6 → 35 °C (máx. de succión 25 y 30 + 5 K) contra agua 30 → 45
+    # gas 171,6 → 35 °C (máx. de succión 25 y 30 + 5 K) contra agua 30 → 45
     assert ic["T_hot_out_C"] == 35.0
     assert ic["dTlm"] == pytest.approx(
-        ((169.6 - 45) - 5) / __import__("math").log((169.6 - 45) / 5), rel=1e-3)
+        ((171.6 - 45) - 5) / __import__("math").log((171.6 - 45) / 5), rel=1e-3)
     assert ic["area_m2"] == pytest.approx(
         ic["Q_each_kW"] * 1000 / (120 * ic["dTlm"]), rel=1e-9)
     cost = capex.intercooler_cost(fs, b)

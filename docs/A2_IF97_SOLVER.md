@@ -786,8 +786,8 @@ Supuestos (sin fuente verificada en el repo):
 
 | Ejemplo | Compresor | Etapas − 1 | Q total kW | T descarga °C | Área c/u m² | CBM total USD |
 |---|---|---|---|---|---|---|
-| methanol | K-101 | 3 | 529,4 | 169,6 | 39,5 | 794 847 |
-| industrial | K-101 | 3 | 1 906,6 | 169,0 | 142,9 | 1 237 341 |
+| methanol | K-101 | 3 | 530,3 | 171,6 | 39,2 | 793 604 |
+| industrial | K-101 | 3 | 1 909,7 | 170,8 | 141,6 | 1 231 494 |
 | ammonia | K-101 | 3 | 594,5 | 209,3 | 36,2 | 861 395 |
 | gas_expander | K-101 | 1 | 571,5 | 171,4 | 126,7 | 187 758 |
 | hda_full | K-102 | 2 | 354,9 | 177,0 | 38,1 | 267 337 |

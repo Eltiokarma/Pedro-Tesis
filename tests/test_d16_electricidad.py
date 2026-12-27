@@ -114,5 +114,6 @@ def test_filas_electricas_de_opex_extras_en_kwh():
                 if ex["name"].lower().startswith(("energía eléctrica",
                                                   "electricidad")):
                     filas.append((clave, ex["units"]))
-    assert len(filas) >= 8
+    # siete: D11 quitó la de urea, que repetía el servicio del compresor
+    assert len(filas) >= 7
     assert {u for _, u in filas} == {ep.UTILITIES["electricity"]["units"]}
