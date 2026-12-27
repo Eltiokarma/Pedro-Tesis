@@ -38,6 +38,7 @@ validación experimental.
 | 21 | [Reactor con red de reacciones y camisa dinámica](REACTOR_TRANSITORIO.md#red-de-reacciones-y-camisa-dinámica-dynamic-reactorv2) (C4b) | #214 | `dynamic_reactor_v2.py` (`dynamic-reactor/v2`, sobre `dynamic_reactor.py` sin cambios), `dynamic_reactor_v2_examples.py`, datos en `data/reactor_examples_v2/` | `gate_dynamic_reactor_v2.py` | `test_dynamic_reactor_v2.py` |
 | 22 | [Vapor compresible por válvulas](CAMBIO_DE_FASE.md#vapor-compresible-por-válvulas-c5d) (C5d) | #215 | `dynamic_phase_network.py` (campos opcionales de válvula en `dynamic-pressure-network/v2`), `dynamic_phase_network_examples.py` | `gate_dynamic_phase_network_compressible.py` | `test_dynamic_phase_network_compressible.py` |
 | 23 | [Lienzo PFD a red con intercambiador distribuido](PFD_A_RED_TRANSITORIA.md#intercambiador-distribuido-c3d) (C3d) | #217 | `dynamic_pfd_network.py`, `dynamic_pfd_network_examples.py` (sobre `dynamic_network_components.py` sin cambios) | `gate_dynamic_pfd_network.py` | `test_dynamic_pfd_network.py` |
+| 24 | [Tolerancia absoluta por estado del núcleo de redes](REDES_TRANSITORIAS.md#tolerancia-absoluta-por-estado-c3e) (C3e) | pendiente | `dynamic_network.py` (atol propio de los libros de auditoría), `dynamic_pfd_network.py` (sin el atol 1e-4), `gate_dynamic_pfd_network.py` (motivo de cada falla) | `gate_dynamic_pfd_network.py` y los gates de red | `test_dynamic_pfd_network.py` |
 
 La auditoría física industrial (#151) corrigió balances del motor
 **estacionario**; no es parte del transitorio, pero es la base de la que este
