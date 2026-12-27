@@ -129,8 +129,8 @@ avisan.
 
 ## Pendiente
 
-1. Cp del CO: pasar a Shomate de NIST dejaría R003 y R002 a cerca de 1 % de la
-   referencia. Mueve todos los ejemplos con CO.
+1. ~~Cp del CO según NIST~~: hecho en D18.2 (`D18_2_CP_CO.md`). Las cifras de este
+   documento son las de antes de ese cambio.
 2. Cp de gas de SO₃, Cl₂ y HCl para corregir R006 y R028.
 3. Fugacidades: K es de gas ideal. A 200 bar la auditoría da 32,3 % de NH₃ con
    Peng-Robinson contra 29,9 % ideal, y en `industrial` 76,9 contra 71,2 %. Por

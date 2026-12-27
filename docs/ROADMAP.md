@@ -800,10 +800,11 @@ el efecto de cada una y los PR que conviene esperar están en
   - [x] ✅ 2026-12-27 (PR #253) D18.1 `sulfuric` y `talara` convierten hasta el
     equilibrio: 90,4 %, 85,4 % y 88,4 %. Detalle en
     `docs/D18_1_CONVERSIONES.md`.
-  - [ ] D18.2 Cp del CO según NIST: mueve todos los ejemplos con CO.
-    *Requiere: Karma.*
   - [x] ✅ 2026-12-27 (PR #252) D16.1 El agitador de `agitated_blend` consume
     los 1,19 kW del dimensionador, 981 USD al año (COB-13).
+  - [x] ✅ 2026-12-27 (PR #254) D18.2 Cp del CO según NIST: las K con CO quedan
+    a cerca de 1 % de la referencia. Cambian cinco ejemplos, ningún veredicto.
+    Detalle en `docs/D18_2_CP_CO.md`.
 - [ ] **D19** Todo calor externo se cobra o se avisa: dejar de saltarse
   recipientes, torres, divisores y flashes al calcular servicios. Donde falte
   el equipo, avisar (CAL-01 y 8 más).
