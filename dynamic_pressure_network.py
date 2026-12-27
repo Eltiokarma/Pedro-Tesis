@@ -339,8 +339,12 @@ def _head_law(element):
 
 
 def _open_head_law(element):
+    # A closed valve and a stopped pump (always blocked by solve_hydraulics,
+    # q = 0) do not join their end nodes.
     if element["kind"] == "valve":
         return element["opening"] > 0
+    if element["kind"] == "pump":
+        return element["speed_fraction"] > 0
     return _head_law(element)
 
 
@@ -402,7 +406,8 @@ def specification_report(config, *, validated=False):
             net = _net_prescribed(state, island)
             if abs(net) > 0:
                 raise SpecificationError(
-                    f"Sobredeterminado en t = {time:g} s: con las válvulas cerradas, los caudales impuestos "
+                    f"Sobredeterminado en t = {time:g} s: con las válvulas cerradas y las bombas paradas, "
+                    f"los caudales impuestos "
                     f"en {sorted(island)} no tienen salida (neto {net:.6g} m3/s).")
             isolated.append({"state": label, "time_s": time, "nodes": sorted(island)})
     n_elements = len(c["elements"])
@@ -529,8 +534,10 @@ def solve_hydraulics(case, levels, guess=None):
     dead-end branch carries exactly zero flow. Pumps have an ideal check
     valve handled by an active set (blocked pumps carry q = 0). Elements
     between two fixed-head nodes use the explicit inverse law. Junctions not
-    connected to a pressure reference through flowing elements keep their
-    previous head and are reported as undetermined.
+    connected to a pressure reference through flowing elements are reported
+    as undetermined: one junction per such island keeps its previous head as
+    a gauge, the island's elements carry the flows its balances impose, and a
+    nonzero net flow at an unreferenced junction is reported as not converged.
     """
     g = case["gravity_m_s2"]
     fixed, gas = _node_heads(case, levels)
@@ -558,12 +565,21 @@ def solve_hydraulics(case, levels, guess=None):
             else:
                 free.append(e)
         references = set(fixed)
-        determined = set()
-        for island in _islands(case, lambda e, ids={x["id"] for x in free}: e["id"] in ids):
+        determined, gauges, solved = set(), set(), set()
+        free_ids = {x["id"] for x in free}
+        for island in _islands(case, lambda e, ids=free_ids: e["id"] in ids):
             if island & references:
                 determined |= island
-        unknown_heads = [j for j in junction_ids if j in determined]
-        loose = [e for e in free if e["source"] not in determined and e["target"] not in determined]
+                solved |= island
+            elif any(x["source"] in island for x in free):
+                # Island without a pressure reference: its elements still carry
+                # the flows its balances impose. One junction holds its previous
+                # head as a gauge (its balance is checked below); every head of
+                # the island is reported as undetermined.
+                gauges.add(next(j for j in junction_ids if j in island))
+                solved |= island
+        unknown_heads = [j for j in junction_ids if j in solved and j not in gauges]
+        loose = [e for e in free if e["source"] not in solved and e["target"] not in solved]
         for e in loose:
             if e["kind"] == "pump":
                 return _hydraulic_result(case, fixed, gas, heads, {**constant, **flows}, False, iterations,
@@ -672,6 +688,19 @@ def solve_hydraulics(case, levels, guess=None):
         converged = False
     else:
         message = "Conjunto activo de válvulas de retención sin convergencia"
+    if converged:
+        # Junctions without a pressure reference have no head to absorb an
+        # imbalance: a nonzero net flow there has no solution.
+        balance = {j: 0.0 for j in set(junction_ids) - determined}
+        for e in elements:
+            for end, sign in (("source", -1.0), ("target", 1.0)):
+                if e[end] in balance:
+                    balance[e[end]] += sign * flows.get(e["id"], 0.0)
+        scale = max([1e-300, *map(abs, flows.values())])
+        unbalanced = sorted(j for j, value in balance.items() if abs(value) > 1e-11 * scale)
+        if unbalanced:
+            converged = False
+            message = f"Caudales sin salida en uniones sin referencia de presión {unbalanced}"
     return _hydraulic_result(case, fixed, gas, heads, flows, converged, iterations, message, junction_ids,
                              determined, blocked)
 
@@ -957,8 +986,10 @@ def simulate_pressure_network(config, *, cancel=None):
             item = {"kind": element["kind"], "source": element["source"], "target": element["target"],
                     "volumetric_flow_m3_s": float(q), "mass_flow_kg_s": float(rho * q),
                     "head_drop_m": float(heads[element["source"]] - heads[element["target"]]),
-                    "donor": donor, "energy_flow_W": float(math.copysign(flux[1], q) if q else 0.0),
-                    "tracer_flow_kg_s": float(math.copysign(flux[2], q) if q else 0.0)}
+                    # Signed like q (source to target); the donor's energy may be negative
+                    # below the 273.15 K reference, so copysign would lose its sign.
+                    "donor": donor, "energy_flow_W": float((flux[1] if q > 0 else -flux[1]) if q else 0.0),
+                    "tracer_flow_kg_s": float((flux[2] if q > 0 else -flux[2]) if q else 0.0)}
             if element["kind"] == "pump":
                 lift = heads[element["target"]] - heads[element["source"]]
                 envelope = element["max_flow_m3_s"] * element["speed_fraction"]

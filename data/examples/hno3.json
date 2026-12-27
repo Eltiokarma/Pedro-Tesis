@@ -1917,14 +1917,6 @@
    "stream": "Utilities",
    "time_basis": "year",
    "units": "tm"
-  },
-  {
-   "flowrate": 4000.0,
-   "name": "Vapor AP recuperado (crédito WHB)",
-   "price_usd_per_unit": -25.0,
-   "stream": "Utilities",
-   "time_basis": "year",
-   "units": "tm"
   }
  ],
  "streams": {

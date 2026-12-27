@@ -219,6 +219,30 @@ resultado · qué quedó pendiente.
   `tracking_time_s` ignorado sin declarar en v3. Los núcleos de red,
   intercambiador, tanque e hidráulica, sin hallazgos; 4 puntos no confirmados ·
   gates y goldens sin cambios · pendiente: C7b.
+- 2026-12-25 · B9 Auditoría UI 4 (documento) · PR #245 (une #204 y #207) ·
+  `docs/AUDITORIA_UI_4.md`: 64 hallazgos quedan en 46, todos vigentes en `main`;
+  46 fragmentos corridos desde el documento; diez contradicciones medidas de
+  nuevo; los siete críticos, probados con sus PR (#236 a #242) uno por uno · pendiente:
+  probar esos PR juntos, ver dos hallazgos en un escritorio real y que Karma
+  elija entre las 13 tareas propuestas.
+- 2026-12-25 · D5 Auditoría de los 66 ejemplos (documento) · PR #244 (une #206
+  y #208) · `docs/auditoria_ejemplos_2026-12/`: 295 hallazgos quedan en 167 y 89
+  dudas en 73; cada caso corrido en `main` y con los PR abiertos encima (18 se
+  corrigen y 16 en parte); 314 fragmentos corridos desde los documentos finales;
+  ningún código ni ejemplo cambió · pendiente: Karma decide qué pasa a tareas;
+  #234 deja sin cobrar el rehervidor de `dist_eth_az`; tabla A.2 de Turton.
+- 2026-12-25 · A7 (candidatos, sin cargar el catálogo) · PR #243 (une #200 y
+  #202) · `docs/A7_CANDIDATOS_VAPOR.md`: 22 fichas con los PDF bajados de nuevo,
+  SHA-256 y cada cifra cotejada con su página; siete diferencias entre los dos
+  PR resueltas; GEA queda en reserva (su sitio responde 403) · pendiente: las
+  ocho decisiones de §7 y un PDF de economizador de condensación.
+- 2026-12-25 · D1.3 Caso publicado de entalpía residual · PR #235 (une #201 y
+  #203) · `eos.py` reproduce el oxígeno con PR de Sandler y Furst, Table 6.4-4,
+  y el n-butano de Smith-Van Ness-Abbott, Table 13.7, por fuente secundaria
+  (−0,07 %); frente a NIST WebBook, 10 % de H^R en 4 de 9 fluidos y 0,10·RT en
+  los 9 (es error del modelo, no reproducción); los nueve estados se bajaron de
+  nuevo y coinciden; `eos.py` sin cambio · pendiente: cotejar la Table 13.7 con
+  el libro (página) y Goodwin NBSIR 79-1621 (host bloqueado).
 - 2026-12-25 · C1b (diálogo Qt de calibración con v3) · PR #209 · rama
   `claude/zen-pasteur-83xy9y-c1b` · el piloto ya no bloquea «Calibrar con
   ensayos…» con el circuito cerrado y el diálogo carga, ajusta y exporta
@@ -236,4 +260,73 @@ resultado · qué quedó pendiente.
   DASSL; cinco criterios revisados con el original en `met: false`; hallazgo:
   `h_g` de la MSL no reproduce la tabla 15 de IF97 en la octava cifra (cotejo
   pendiente). Evidencia `outputs/comparacion_openmodelica_c6b.json`.
+- 2026-12-25 · C7b (revisión del código transitorio, parte 2) · PR #213 · rama
+  `claude/zen-pasteur-83xy9y-c7b` · Cuatro hallazgos reproducidos con prueba que
+  falla en la base y arreglados: bomba parada contada como ley de carga (caso
+  aceptado que perdía 1e-3 m³/s), isla sin referencia con tuberías en q = 0
+  (auditoría de energía 2,4e-2 → 5e-16), signo de `energy_flow_W` bajo
+  273,15 K y entradas de `steady_states` del reactor sin validar. Gates de
+  presiones, red bifásica y reactor sin cambios numéricos · pendiente: dos
+  puntos no confirmados (`docs/REVISION_TRANSITORIO_C7.md`).
+- 2026-12-25 · C4b (red de reacciones y camisa dinámica) · PR #214 ·
+  `dynamic-reactor/v2` (`dynamic_reactor_v2.py`): N especies con fórmula, R
+  reacciones con ν, órdenes, Arrhenius y ΔH propios, camisa prescrita o con
+  inventario; v1 y su gate sin cambios; gate 8/8, salida 0 (v1 a 2,9e-10 K;
+  camisa despreciable → v1 con UA_eff con cocientes 2,00 y Richardson
+  5,9e-6 K; elementos ≤ 9e-15; Bateman 4e-10; Van de Vusse de Klatt y Engell
+  a 0,009 K del nominal publicado; expm 4,00; BDF/Radau 1,1e-7 K); un
+  criterio revisado con `met: false` · pendiente: cotejar Klatt y Engell,
+  CLI/lienzo para v2, gas, equilibrio químico.
+- 2026-12-25 · C5d (vapor compresible por válvulas) · PR #215 · válvulas de la
+  red v2 con `compressible: true` y `xT`: factor de expansión Y y flujo
+  crítico de IEC 60534-2-1 con γ = cp/cv de IF97 o declarada; por omisión el
+  gate de C5c da el mismo JSON; gate nuevo 9/9 (ejemplo de la norma transcrito
+  de memoria, K_v 62,700 frente a 62,7, cotejo pendiente; x → 0 a 5e-15 de Y;
+  crítico idéntico con dos p₂; γ 6e-9 contra cp/cv por otra identidad; venteo
+  crítico→subcrítico contra cuadratura 2,2e-9; BDF 1,5e-7, Radau 7,1e-9;
+  conservación ≤ 7,8e-16) · pendiente: cotejar el ejemplo con la norma, F_P,
+  F_R, Fanno en tuberías; cp/cv del vapor saturado de alta presión es grande
+  (1,8 a 6 MPa) frente al exponente isentrópico: A9 decidirá qué γ declarar.
+- 2026-12-25 · C3d (intercambiador de dos corrientes distribuido) · PR #217 · rama
+  `claude/zen-pasteur-83xy9y-c3d` · el adaptador del lienzo traduce los
+  intercambiadores tube/shell a `dynamic-heat-exchanger/v1` (20 celdas,
+  contracorriente salvo indicación, área S del bloque) con UA ajustado para que
+  el estacionario de las celdas dé las temperaturas del PFD; arranca en reposo
+  (dT/dt ≤ 2,2e-13 K/s, deriva ≤ 6,3e-13 K); UA ajustado/UA ε-NTU − 1 = 6,5 % →
+  0,38 % de 8 a 128 celdas (orden 1,00); escalón frente a exponencial matricial
+  ≤ 5,8e-6 K (BDF), 3,2e-7 K (Radau); agrupado con `exchanger_model="lumped"`;
+  atol 1e-4 con distribuidos (con 1e-9 el libro externo en reposo daba pasos de
+  centésimas de segundo); capturas `docs/capturas/C3d_*` · pendiente: el bloque
+  del lienzo no guarda disposición ni coeficientes de película; pasos múltiples
+  y mezcla transversal fuera.
+- 2026-12-25 · B14 Coma decimal en los inspectores · PR #236 · rama `claude/keen-keller-9sos5i-ui-coma` · los dos `_parse_num` leen con `flowsheet_units.normalizar_numero`: «1,5» es 1,5 y no 15; prueba `tests/test_ui4_coma_decimal.py` (falla en `main`, pasa aquí)
+- 2026-12-25 · D11 OPEX doble (auditoría 3, hallazgo 5) · PR #234 · rama `claude/zealous-johnson-qqt4r9-opex-doble` · un extra de servicios se omite solo si declara `"utility"` y `"consumidor"` y el solver cobra ese servicio a ese bloque (aviso `opex_overlap`, warning); si no, o por nombre, se cobra con `info`; `"complementa_duties"` marca lo no dibujado; 8 ejemplos dejan de declarar el extra repetido, comprobado bloque por bloque (CUT de `ethylene_crk` 53 145 → 9 945, `urea` 67 670 → 29 270, `dist_eth_az` 78 850 → 25 458 USD/año; también `ethane_pfr`, `glass`, `nuclear`, `rankine` (tras entrar #194), `hno3`); corregido en el mismo PR: el vapor del rehervidor de T-101 de `dist_eth_az` se había quitado y el solver no cobra la torre, así que volvió con `complementa_duties` y una prueba, y por decisión de Karma (2026-12-27) baja de 5 000 a 884 t/año de vapor MP (52,91 kW × 8 760 h, Δh IF97 1 987,3 kJ/kg, η 0,95; −49 392 USD/año); ningún estado ni golden cambia; tabla en `docs/D11_OPEX_DOBLE.md` · pendiente para Karma (D11.1, §8): `talara`, `leche_gloria`, `desal`, `cement`; anotados sin arreglar: enfriadores de aire que cobran agua y un «kettle reboiler» con duty negativo en `dist_eth_az`.
+- 2026-12-25 · B15 Deshacer la edición de un bloque · PR #237 · rama `claude/keen-keller-9sos5i-ui-deshacer` · el estado previo se toma antes de escribir en el bloque; Ctrl+Z ya no borra el diagrama; prueba `tests/test_ui4_deshacer_bloque.py` (falla en `main`, pasa aquí)
+- 2026-12-25 · B16 Lo escrito sobrevive al cambio de sección · PR #238 · rama `claude/keen-keller-9sos5i-ui-secciones` · el inspector de bloque guarda lo escrito como pendiente, sin tocar el modelo, hasta «Guardar»; prueba `tests/test_ui4_cambio_de_seccion.py` (falla en `main`, pasa aquí)
+- 2026-12-25 · B17 Preguntar antes de perder cambios · PR #239 · rama `claude/keen-keller-9sos5i-ui-cerrar` · cerrar la ventana o abrir otro archivo con cambios sin guardar ofrece Guardar / Descartar / Cancelar; prueba `tests/test_ui4_cerrar_sin_guardar.py` (falla en `main`, pasa aquí)
+- 2026-12-25 · B18 Campo de caudal en las corrientes · PR #240 · rama `claude/keen-keller-9sos5i-ui-caudal` · campo «Caudal másico» en Termodinámica, en la unidad activa; escribirlo fija el caudal y «auto» lo libera; prueba `tests/test_ui4_campo_caudal.py` (falla en `main`, pasa aquí)
+- 2026-12-27 · C3e (tolerancia absoluta por estado y motivo de falla en el gate del
+  adaptador) · PR #255 · rama `claude/zen-pasteur-83xy9y-c3e` · el atol 1e-4
+  del #217 tapaba que el núcleo de redes integraba sus seis libros de auditoría
+  (parten de 0) con el mismo atol escalar que los inventarios; en un estacionario
+  la tasa del libro de energía es ruido de redondeo y gobernaba el paso. Medido
+  en la red sintética del lienzo (20 celdas, 464 s) con atol 1e-9: BDF 126 832
+  evaluaciones, Radau `evaluation_budget_exceeded` a 200 001. Ahora cada libro
+  integra a max(atol, rtol × escala inicial), 100 veces más fino que lo que la
+  auditoría exige; el adaptador vuelve a atol 1e-9 sin supuesto extra: BDF 502,
+  Radau 1 434 evaluaciones; gate del adaptador 42 s → 9 s. Los 19 gates del
+  índice salen con código 0; 14 dan JSON idéntico a main y 5 cambian
+  (`network`, `network_components`, `network_multifluid`, `pilot_network`,
+  `pfd_network`): el mayor aumento es el error de pared de `pilot_network`
+  frente al tanque de referencia, 2,5e-6 → 1,5e-5 K (tolerancia 2e-4 K), porque
+  los libros finos ya no aprietan el paso de los inventarios. El gate
+  `gate_dynamic_pfd_network.py` guarda `solver` (status, stop_reason, tiempo
+  alcanzado, evaluaciones, diagnóstico) por corrida, una lista `failures` por
+  check y en el informe, y la imprime en stderr. El `error` de
+  `synthetic_two_fluid/closure` en el CI del #237 (run 51878384585) no se
+  reprodujo: ok con main y con esta rama, en Python 3.13/scipy 1.18.1 y en
+  Python 3.11/scipy 1.17.1/numpy 2.4.6 (las del CI); la causa sigue sin
+  confirmar, y si vuelve el gate dirá cuál fue.
+- 2026-12-25 · D13 Hornos a combustible, servicio factible e interenfriadores · PR #232 · rama `claude/zealous-johnson-qqt4r9-hornos-combustible` · todo horno de fuego directo paga fuel gas en vez de vapor (bypass, feed_effluent, haber_rec, hen, talara; talara 9,80 → 8,14 M USD/año de servicios), sin doble cobro en cement (ethane_pfr, ethylene_crk y glass: gana D11 #234, que quita su fila de `opex_extras`), y la torre CT-101 de `cooling` ya no paga su propia agua; goldens sin cambio; además el servicio se elige por factibilidad (vapor con T_sat sobre la salida, CW solo sobre su suministro; hno3 E-501 pasa a fuel gas, leche a 4 °C a refrigeración), un cruce con el servicio se avisa en vez de dimensionarse con ΔT_lm = 40 K, y los interenfriadores de compresores se cobran y costean (ISBL de 16 ejemplos en el golden, methanol 5,21 → 6,00 M USD) · pendiente (Karma): HI ×0,40 sobre el combustible, fila de combustible de cement, η de horno, costo de la torre sola, acercamientos mínimos, cobro partido CW/refrigeración, agua helada, T de interenfriamiento.
+- 2026-12-25 · B19 Editar alimentaciones y productos · PR #241 · rama `claude/keen-keller-9sos5i-ui-alimentaciones` · un extremo `<= 0` es frontera y no se valida como conexión, igual que en el solver; prueba `tests/test_ui4_alimentaciones.py` (falla en `main`, pasa aquí)
 - 2026-12-25 · B20 Guardar una corriente no cambia sus puertos · PR #242 · rama `claude/keen-keller-9sos5i-ui-puertos` · el combo muestra el puerto del modelo aunque no esté en la lista del equipo; antes guardaba el primero; prueba `tests/test_ui4_puertos_intactos.py` (falla en `main`, pasa aquí)
