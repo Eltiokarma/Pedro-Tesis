@@ -386,3 +386,8 @@ resultado · qué quedó pendiente.
   cuelgues de Qt · pendiente: la causa del fallo de `gate_dynamic_pfd_network`
   en el CI del #237 no es el plazo y sigue sin confirmar.
 - 2026-12-25 · B20 Guardar una corriente no cambia sus puertos · PR #242 · rama `claude/keen-keller-9sos5i-ui-puertos` · el combo muestra el puerto del modelo aunque no esté en la lista del equipo; antes guardaba el primero; prueba `tests/test_ui4_puertos_intactos.py` (falla en `main`, pasa aquí)
+- 2026-12-27 · D19.2 Todo calor externo se cobra o se avisa · PR #261 · siete
+  bloques declaran su servicio, seis columnas pagan su condensador y lo demás
+  avisa con `[W-CALOR]`; 11 ejemplos cambian, ningún veredicto; el signo de
+  T-101 en `gas_sweet` es correcto, falta el calor de absorción · pendiente:
+  D19.3, las fases que causan los avisos y ese calor de absorción con fuente.
