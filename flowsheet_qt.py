@@ -7020,9 +7020,12 @@ class FlowsheetMainWindow(QMainWindow):
         Con cambios sin guardar ofrece Guardar / Descartar / Cancelar.
         Guardar y después cancelar el selector de archivo cuenta como
         Cancelar: nunca se pierde el diagrama por un paso a medias."""
-        dock = getattr(self, "_inspector_dock", None)
-        pendiente = getattr(dock, "hay_cambios_pendientes", lambda: False)()
-        if not (self._sin_guardar or pendiente):
+        pendientes = [
+            d for d in (getattr(self, "_inspector_dock", None),
+                        getattr(self, "_stream_inspector_dock", None))
+            if d is not None and d.panel.fs is self.fs
+            and d.hay_cambios_pendientes()]
+        if not (self._sin_guardar or pendientes):
             return True
         ans = QMessageBox.question(
             self, "Cambios sin guardar",
@@ -7032,8 +7035,9 @@ class FlowsheetMainWindow(QMainWindow):
             QMessageBox.Save,
         )
         if ans == QMessageBox.Save:
-            if pendiente:
-                dock.panel._do_save()      # lo escrito y no aplicado
+            for dock in pendientes:        # lo escrito y no aplicado
+                if not dock.panel._do_save():
+                    return False
             return self.action_save()
         return ans == QMessageBox.Discard
 
@@ -8306,13 +8310,26 @@ class FlowsheetMainWindow(QMainWindow):
         el dialog modal viejo con el rediseño hi-fi.
 
         Importante: el panel muta el stream EN VIVO mientras el user
-        edita / cambia de sección.  Para que Cancelar funcione, tomamos
-        un snapshot ANTES de show_for y proveemos dos callbacks:
+        edita / cambia de sección.  El panel recuerda el valor previo de
+        lo que toca y lo devuelve si el user descarta; acá tomamos un
+        snapshot ANTES de show_for y proveemos dos callbacks:
 
           · on_save  = validar; si OK pushea undo cmd; si error revierte
-                        desde el snapshot
-          · on_cancel = revierte siempre desde el snapshot
+                        desde el snapshot y devuelve False
+          · on_cancel = refrescar el canvas (el panel ya revirtió)
         """
+        dock = getattr(self, "_stream_inspector_dock", None)
+        if (dock is not None and dock.panel.fs is self.fs
+                and dock.hay_cambios_pendientes()):
+            if stream is dock.panel.stream:
+                dock.raise_()          # ya está abierta: no pisar lo escrito
+                return
+            if not dock.panel.resolver_pendientes():
+                return
+            # guardar pudo revertir y reconstruir el diagrama
+            stream = self.fs.streams.get(stream.id)
+            if stream is None:
+                return
         if not hasattr(self, "_stream_inspector_dock") or \
                 self._stream_inspector_dock is None:
             from stream_inspector import StreamInspectorDock
@@ -8320,8 +8337,8 @@ class FlowsheetMainWindow(QMainWindow):
             self.addDockWidget(Qt.RightDockWidgetArea, self._stream_inspector_dock)
 
         # Snapshot PRE-edit: capturado antes de que el panel toque nada.
-        # Esto es lo que permite que Cancelar / validación-fallida
-        # revierta limpiamente a estado original.
+        # Es el «antes» del comando de deshacer y lo que permite que una
+        # validación fallida revierta limpiamente a estado original.
         before_snapshot = self.begin_action()
         conexion_antes = (stream.src, stream.dst,
                           stream.src_port, stream.dst_port)
@@ -8348,7 +8365,7 @@ class FlowsheetMainWindow(QMainWindow):
                 QMessageBox.critical(self, "Conexión inválida",
                     msg + "\n\nLa edición se revierte.")
                 self._apply_snapshot(before_snapshot)
-                return
+                return False
             if sev == "warn":
                 ans = QMessageBox.question(
                     self, "Conexión atípica",
@@ -8357,7 +8374,7 @@ class FlowsheetMainWindow(QMainWindow):
                 )
                 if ans != QMessageBox.Yes:
                     self._apply_snapshot(before_snapshot)
-                    return
+                    return False
             # OK: refrescar canvas + pushear undo cmd
             item = self.scene.stream_items.get(stream.id)
             if item is not None:
@@ -8371,11 +8388,8 @@ class FlowsheetMainWindow(QMainWindow):
             self.end_action(f"Editar {stream.name}", before_snapshot)
 
         def _on_cancel():
-            """Revierte cualquier edición in-memory hecha por el panel
-            (vía _stash_current_section en cada cambio de sección) sin
-            pushear un comando undo."""
-            self._apply_snapshot(before_snapshot)
-            # refrescar la tabla / canvas / burbujas con estado original
+            """El panel ya devolvió lo suyo (y solo lo suyo); refrescar
+            la tabla / canvas / burbujas con el estado original."""
             item = self.scene.stream_items.get(stream.id)
             if item is not None:
                 item.update_path()
