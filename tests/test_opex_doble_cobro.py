@@ -69,10 +69,11 @@ def test_extra_declarado_que_repite_un_servicio_se_omite_con_aviso(ethylene):
     f = _findings(fs)
     assert len(f) == 1 and f[0].severity == "warning"
     assert "omitido" in f[0].message and "F-101" in f[0].message
-    # la familia agrupa niveles: un extra «steam_MP» choca con el vapor HP
-    # que paga E-101
+    # la familia agrupa niveles: un extra «steam_MP» choca con el vapor LP
+    # que paga el rehervidor T-101 (desde D13, E-101 calienta sobre la T_sat
+    # de todo nivel de vapor y paga fuel_gas)
     fs.opex_extras = [_extra("Vapor", 10.0, 25.0, utility="steam_MP",
-                             consumidor=["E-101"])]
+                             consumidor=["T-101"])]
     assert _cut(fs) == pytest.approx(base)
 
 
