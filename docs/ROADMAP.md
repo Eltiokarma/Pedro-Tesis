@@ -452,6 +452,8 @@ Después de la tarea 0.1 (están en `docs/AUDITORIA_UI_3.md` de la rama
   (PR #239).
 - [x] ✅ 2026-12-25 B18 Campo de caudal en las corrientes: campo «Caudal másico» en Termodinámica, en la unidad activa; escribirlo fija el caudal y «auto» lo libera
   (PR #240).
+- [x] ✅ 2026-12-25 B19 Editar alimentaciones y productos: un extremo `<= 0` es frontera y no se valida como conexión, igual que en el solver
+  (PR #241).
 
 ## 5. Frente C — Solver transitorio (continuidad del trabajo de Codex)
 
