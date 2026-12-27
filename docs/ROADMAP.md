@@ -456,6 +456,8 @@ Después de la tarea 0.1 (están en `docs/AUDITORIA_UI_3.md` de la rama
   (PR #241).
 - [x] ✅ 2026-12-25 B20 Guardar una corriente no cambia sus puertos: el combo muestra el puerto del modelo aunque no esté en la lista del equipo; antes guardaba el primero
   (PR #242).
+- [x] ✅ 2026-12-27 B21 Dos huecos de los inspectores: el de bloque ya no guarda un tamaño negativo ni menos de una unidad en paralelo; el de corriente pregunta antes de perder lo no guardado, y «Cancelar» descarta solo lo de esa corriente
+  (PR #259).
 
 ## 5. Frente C — Solver transitorio (continuidad del trabajo de Codex)
 
