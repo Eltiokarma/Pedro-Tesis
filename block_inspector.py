@@ -3771,6 +3771,8 @@ class BlockInspectorPanel(QWidget):
         d = self._estado_seccion()
         if not d["S"] >= 0:      # atrapa también nan
             return "El tamaño S no puede ser negativo."
+        if d["n"] < 1:
+            return "Las unidades en paralelo tienen que ser 1 o más."
         return ""
 
     def _do_save(self) -> bool:

@@ -97,3 +97,13 @@ def test_guardar_al_cerrar_la_ventana_se_detiene(caso, avisos, monkeypatch):
     escribir(p._fields["S"], "-5")
     avisos.respuesta = QMessageBox.Save
     assert not w._confirmar_perder_cambios("cerrar") and abiertos == []
+
+
+@pytest.mark.parametrize("texto", ["-2", "0"])
+def test_unidades_en_paralelo_desde_uno(caso, avisos, texto):
+    w, p, ids = caso
+    n0 = w.fs.blocks[ids[0]].n
+    escribir(p._fields["n"], texto)
+    assert not p._do_save()
+    assert avisos == [("warning", "Dato no válido")]
+    assert w.fs.blocks[ids[0]].n == n0
