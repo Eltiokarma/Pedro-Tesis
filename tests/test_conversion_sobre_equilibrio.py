@@ -9,8 +9,10 @@ import reactions_db as rdb
 import reactor_calorics as rc
 
 
-def _solve(key):
+def _solve(key, conversiones=None):
     fs = reg.load_example(key)
+    for b in fs.blocks.values():
+        b.reactor_conversion = (conversiones or {}).get(b.name, b.reactor_conversion)
     res = solver.solve(fs)
     return res, {s.name: s for s in fs.streams.values()}
 
@@ -24,7 +26,7 @@ def test_reactor_de_equilibrio_avisa_si_su_k_no_se_corrige():
 
 # ── QUI-11: conversión declarada sobre el equilibrio ────────────────────
 def test_sulfuric_avisa_sin_cambiar_la_conversion():
-    res, s = _solve("sulfuric")
+    res, s = _solve("sulfuric", {"R-101": 0.95})   # la que declaraba antes de D18.1
     avisos = [w for w in res.awareness_warnings if "[W-XEQ]" in w]
     assert len(avisos) == 1 and "R-101" in avisos[0] and "R006" in avisos[0]
     assert "SO3" in avisos[0]                      # dice que su K va sin ΔCp
@@ -37,7 +39,7 @@ def test_sulfuric_avisa_sin_cambiar_la_conversion():
 def test_talara_avisa_en_reformador_y_wgs():
     """90 % y 98 % declarados; con las dos reacciones acopladas el CH4 tampoco
     pasa de 85 %, así que no es efecto de mirar R003 sola."""
-    res, _ = _solve("talara")
+    res, _ = _solve("talara", {"R-SMR": 0.90, "R-WGS": 0.98})
     avisos = [w for w in res.awareness_warnings if "[W-XEQ]" in w]
     assert [a.split()[1] for a in avisos] == ["R-SMR:", "R-WGS:"]
 

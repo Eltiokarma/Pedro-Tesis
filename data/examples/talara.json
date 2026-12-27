@@ -1967,7 +1967,7 @@
    "reactions": [
     "R003"
    ],
-   "reactor_conversion": 0.9,
+   "reactor_conversion": 0.854,
    "reactor_mode": "stoich",
    "reactor_volume_L": 0.0,
    "separator_active": false,
@@ -4871,7 +4871,7 @@
    "reactions": [
     "R002"
    ],
-   "reactor_conversion": 0.98,
+   "reactor_conversion": 0.884,
    "reactor_mode": "stoich",
    "reactor_volume_L": 0.0,
    "separator_active": false,
@@ -10126,7 +10126,7 @@
    "vapor_fraction": 0.6914,
    "waypoints": [],
    "component_vapor_fractions": {
-    "water": 0.0139,
+    "water": 0.0115,
     "methane": 1.0,
     "co": 1.0,
     "hydrogen": 1.0,
