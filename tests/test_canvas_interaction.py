@@ -36,6 +36,7 @@ def _dispose_test_editors():
     finally:
         for widget in _app.topLevelWidgets():
             if widget not in existing and isinstance(widget, fq.FlowsheetMainWindow):
+                widget._sin_guardar = False    # descartar: sin diálogo al cerrar
                 widget.close()
                 widget.deleteLater()
         QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)

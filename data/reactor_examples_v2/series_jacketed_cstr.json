@@ -1,0 +1,105 @@
+{
+  "schema_version": "dynamic-reactor/v2",
+  "case_id": "synthetic-series-jacketed-cstr",
+  "title": "Tanque agitado con reacciones en serie A→B→C y camisa dinámica",
+  "provenance": {
+    "classification": "analytical_limit",
+    "source": "Balances propios de materia y energía; referencias algebraicas y analíticas.",
+    "notes": "Parámetros sintéticos; no son datos de planta, fabricante ni literatura."
+  },
+  "reactor": {
+    "volume_m3": 0.1,
+    "density_kg_m3": 1000.0,
+    "cp_J_kg_K": 4000.0,
+    "ua_W_K": 2000.0
+  },
+  "species": [
+    {
+      "id": "A",
+      "elements": {
+        "C": 4,
+        "H": 8
+      }
+    },
+    {
+      "id": "B",
+      "elements": {
+        "C": 4,
+        "H": 8
+      }
+    },
+    {
+      "id": "C",
+      "elements": {
+        "C": 4,
+        "H": 8
+      }
+    }
+  ],
+  "reactions": [
+    {
+      "id": "r1",
+      "stoichiometry": {
+        "A": -1.0,
+        "B": 1.0
+      },
+      "orders": {
+        "A": 1.0
+      },
+      "pre_exponential_factor_SI": 1000000.0,
+      "activation_temperature_K": 6000.0,
+      "heat_of_reaction_J_mol": -50000.0
+    },
+    {
+      "id": "r2",
+      "stoichiometry": {
+        "B": -1.0,
+        "C": 1.0
+      },
+      "orders": {
+        "B": 1.0
+      },
+      "pre_exponential_factor_SI": 50000000.0,
+      "activation_temperature_K": 7500.0,
+      "heat_of_reaction_J_mol": -30000.0
+    }
+  ],
+  "jacket": {
+    "mode": "dynamic",
+    "mass_kg": 20.0,
+    "cp_J_kg_K": 4180.0
+  },
+  "initial": {
+    "concentrations_mol_m3": {
+      "A": 0.0,
+      "B": 0.0,
+      "C": 0.0
+    },
+    "temperature_K": 300.0,
+    "jacket_temperature_K": 300.0
+  },
+  "inputs": {
+    "flow_m3_s": 0.0001,
+    "feed_concentrations_mol_m3": {
+      "A": 1000.0,
+      "B": 0.0,
+      "C": 0.0
+    },
+    "feed_temperature_K": 300.0,
+    "external_heat_W": 0.0,
+    "coolant_flow_kg_s": 0.1,
+    "coolant_inlet_temperature_K": 295.0,
+    "coolant_heat_W": 0.0
+  },
+  "simulation": {
+    "duration_s": 3000.0,
+    "output_interval_s": 10.0,
+    "max_step_s": 10.0,
+    "rtol": 1e-08,
+    "atol": 1e-09,
+    "method": "BDF",
+    "min_temperature_K": 250.0,
+    "max_temperature_K": 450.0
+  },
+  "events": []
+}

@@ -8,7 +8,9 @@ Código en `eos.py` (sección «Entalpía residual»), `stream_enthalpy.py`
 `compressor_thermo.py` (`_real_gas_machine`), `cooling_tower.py`
 (residual del aire húmedo en el balance de la torre) y el aviso
 `[W-EOS-RESIDUAL]` de `flowsheet_solver._compute_awareness_warnings`.
-Pruebas en `tests/test_eos_residual.py` y `tests/test_d1_residual_enthalpy.py`;
+Pruebas en `tests/test_eos_residual.py`, `tests/test_d1_residual_enthalpy.py`,
+`tests/test_d1_3_caso_publicado.py` (D1.3, §4.1) y
+`tests/test_eos_residual_publicado.py` (§4.2);
 medición reproducible con `python tools/d1_impacto_residual.py`.
 
 ## 1. El problema
@@ -260,12 +262,169 @@ PR subestima la desviación del agua cerca de la saturación. Aun así, en
 los equipos que juntan vapor de agua pura (IF97) con mezclas (A2.4:
 `smr_eq` M-101, `talara` R-SMR) la diferencia entre ambos lados se achica.
 
-**Lo que no se pudo hacer.** NIST WebBook (Fluid Properties) no es
-accesible desde este entorno (el proxy devuelve 403 para
-`webbook.nist.gov`), y no hay en el entorno una copia de Smith, Van Ness y
-Abbott ni de Poling, Prausnitz y O'Connell para reproducir un ejemplo
-resuelto con su página. No se cita ninguno. La reproducción de un ejemplo
-publicado queda pendiente (D1.3).
+### 4.1 Caso publicado (D1.3, 2026-12-25)
+
+Pruebas en `tests/test_d1_3_caso_publicado.py`. Son dos preguntas
+distintas: si nuestra PR reproduce un H^R publicado que se calculó con PR
+(verificación de la implementación) y cuánto se aparta PR de una ecuación
+de referencia (error del modelo).
+
+**Fuentes.**
+
+| | Caso | Dónde se leyó | Alcance |
+|---|---|---|---|
+| A | Oxígeno con PR: Sandler y Furst, *Chemical, Biochemical, and Engineering Thermodynamics*, 6.ª ed., Table 6.4-4; ec. 6.4-29 (H) y 6.4-30 (S); Tc = 154,6 K, Pc = 5,046 MPa, ω = 0,021 (Table 6.6-1) | Repositorio de material del libro, mantenido por el autor: [emfurst/cbet6e](https://github.com/emfurst/cbet6e), commit `6fcde0a`, `code/ch6/PR_properties_table_O2_example.ipynb` y `code/ch6/output/Table_6.4-4.csv` | Publicación del autor en línea. No se abrió el libro impreso. |
+| B | n-Butano a 500 K y 50 bar: Smith, Van Ness y Abbott, Example 13.5 y Table 13.7; Tc = 425,1 K, Pc = 37,96 bar, ω = 0,200 | **Fuente secundaria:** transcripción en las pruebas de [RickyKimani/zfactor](https://github.com/RickyKimani/zfactor), commit `0d2360d`, `cubic/residual_test.go` y `substance/table.go` | No se abrió el libro; la transcripción no da página ni edición. |
+
+**Tolerancias.** Salen del redondeo de cada fuente. En A, medio dígito
+impreso (Z ± 0,00005; H ± 0,005 J/mol), y el doble al restar dos celdas.
+En B, el libro redondea Tr = 1,176, Pr = 1,317 y Z a cuatro cifras;
+propagar esos redondeos por la fórmula de PR da una cota de 0,14 % en Z,
+0,29 % en H^R y 0,31 % en S^R. La transcripción usa 0,1 % en su propia
+prueba, y ese dato se conocía al fijar la cota; nuestro resultado también
+cumple ese 0,1 %.
+
+**A. Oxígeno: reproducción publicada.** El cero de H es el gas ideal a
+25 °C, así que la columna de 25 °C es H^R sin ninguna otra contribución. En
+las demás temperaturas se compara H(T, p) − H(T, 1 bar), donde el Cp de gas
+ideal se cancela. Parte de la columna de 25 °C (H^R en J/mol):
+
+| p [bar] | Z libro | Z repo | H^R libro | H^R repo (R = 8,314) | Diferencia | H^R repo con la R del libro |
+|---|---|---|---|---|---|---|
+| 1 | 0,9991 | 0,9991 | −9,45 | −9,45 | 0,00 | −9,45 |
+| 10 | 0,9910 | 0,9910 | −93,96 | −93,95 | +0,01 | −93,96 |
+| 50 | 0,9603 | 0,9603 | −456,33 | −456,30 | +0,03 | −456,33 |
+| 100 | 0,9348 | 0,9348 | −869,48 | −869,43 | +0,05 | −869,48 |
+
+Los 143 estados de la tabla (13 presiones, 11 temperaturas) coinciden a
+5e-16 en Z y a 3e-12 J/mol en H contra el CSV de precisión completa, una vez
+aplicado el cociente de las R (8,31446…/8,314 = 1 + 5,6e-5). Sin ese
+cociente la diferencia máxima es 0,19 J/mol (−100 °C, 100 bar). La prueba
+guarda 39 de esos estados. Con las constantes del repo (Tc = 154,55 K,
+Pc = 50,40 bar, ω = 0,022) la diferencia no pasa del 0,2 %.
+
+**B. n-Butano: reproducción publicada, por fuente secundaria.**
+
+| Fila | Z | H^R [J/mol] | S^R [J/(mol·K)] |
+|---|---|---|---|
+| Table 13.7, PR | 0,6907 | −4988 | −7,426 |
+| Repo, constantes de la fuente | 0,6909 (+0,03 %) | −4984,7 (−0,07 %) | −7,421 (−0,07 %) |
+| Repo, además con Tr = 1,176 y Pr = 1,317 | 0,6907 (0,00 %) | −4987,5 (−0,01 %) | −7,425 (−0,01 %) |
+| Repo, constantes de `thermo_db` (425,15 K; 38,0 bar; 0,200) | 0,6911 (+0,05 %) | −4980,9 (−0,14 %) | −7,415 (−0,15 %) |
+
+La diferencia de 3,3 J/mol se explica casi toda por el redondeo de Tr y Pr
+en el libro. La tabla trae también van der Waals (−3937 J/mol), RK (−4505)
+y SRK (−4824). No se comparan con PR: la prueba resuelve cada una con su
+propia ecuación, fuera de `eos.py`, y las cuatro filas salen dentro de la
+misma cota. Eso hace improbable un error de copia, pero no sustituye abrir
+el libro.
+
+**Error del modelo.** PR frente a las ecuaciones de referencia de CoolProp
+8.1.0 (n-butano, Bücker y Wagner 2006; oxígeno, Schmidt y Wagner 1985 y
+Stewart et al. 1991, según las claves que informa CoolProp):
+
+| Estado | H^R PR [J/mol] | H^R referencia [J/mol] | PR frente a ref. |
+|---|---|---|---|
+| n-Butano 500 K, 50 bar | −4984,7 | −4827,7 | +3,3 % |
+| O₂ −100 °C, 50 bar | −1387,0 | −1322,9 | +4,8 % |
+| O₂ −100 °C, 100 bar | −3445,5 | −3559,5 | −3,2 % |
+| O₂ 25 °C, 50 bar | −456,3 | −391,2 | +16,6 % |
+| O₂ 25 °C, 100 bar | −869,4 | −764,2 | +13,8 % |
+| O₂ 150 °C, 100 bar | −412,7 | −342,4 | +20,5 % |
+
+A 25 °C o más, el O₂ se aparta lo mismo que los gases livianos de arriba
+(11 a 20 %); cerca de su temperatura crítica, menos. Es un límite de PR, no
+un fallo del código, y la comparación no es validación experimental.
+
+**Qué queda sin ver.** El impreso de las dos obras (en B, para confirmar
+los valores con página) y las tablas de n-butano de Goodwin, NBSIR 79-1621
+(https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nbsir79-1621.pdf), que darían
+la entalpía a 500 K y 50 bar desde una fuente independiente de CoolProp. El
+proxy bloquea `nvlpubs.nist.gov`.
+
+### 4.2 Comparación con datos publicados del NIST WebBook (D1.3, 2026-12-25)
+
+Es el complemento de §4.1: no cierra D1.3, mide cuánto se aparta PR de la
+ecuación de referencia de cada fluido. Prueba:
+`tests/test_eos_residual_publicado.py`.
+
+**Criterio, fijado antes de calcular** (commit propio, previo a las
+descargas de los demás fluidos y a cualquier evaluación de `eos.py` en
+estos estados). H^R publicado = h(T, p) − h(T, p → 0) de la isoterma del
+WebBook; H^R nuestro = `eos.residual_enthalpy_J_mol` con las constantes de
+`data/thermo_db.md`. Los umbrales son decisión de este trabajo, no de una
+norma:
+
+- **C1 (relativo):** \|PR − NIST\| ≤ 10 % de \|H^R NIST\|.
+- **C2 (absoluto):** \|PR − NIST\| ≤ 0,10·R·T.
+
+Estados: n-butano 500 K y 50 bar; propano 400 K y 40 bar; etileno 350 K y
+50 bar; amoníaco 500 K y 100 bar; metanol 550 K y 50 bar; metano 300 K y
+80 bar; CO₂ 400 K y 50 bar; N₂ 300 K y 80 bar; H₂ 500 K y 80 bar. No es
+una elección a ciegas en todos: la tabla de §4 ya anticipaba que CH₄, CO₂,
+N₂ y H₂ no cumplen C1 (11–62 %), y para el n-butano se conocía ya el
+valor de NIST y un resumen de búsqueda con el orden de magnitud de PR. Los
+otros cuatro no se habían mirado.
+
+**Resultado: C1 no se cumple en su conjunto (4 de 9 estados); C2 sí (9 de
+9).** Clasificación: **comparación con datos publicados**. No es una
+reproducción de Peng-Robinson (NIST usa una ecuación multiparámetro por
+fluido) ni validación experimental.
+
+| Especie | T [K], p [bar] | h(p → 0) NIST [kJ/mol] | h(p) NIST [kJ/mol] | H^R NIST [J/mol] | H^R nuestro [J/mol] | Desviación | \|Δ\|/RT | C1 | C2 | PR con Tc, pc, ω del WebBook |
+|---|---|---|---|---|---|---|---|---|---|---|
+| n-butano (`butane`) | 500, 50 | 61,789474 | 56,961803 | −4827,7 | −4980,9 | +3,2 % | 0,037 | sí | sí | +3,3 % |
+| propano | 400, 40 | 36,423280 | 32,891486 | −3531,8 | −3679,1 | +4,2 % | 0,044 | sí | sí | +3,8 % |
+| etileno | 350, 50 | 20,897482 | 19,048695 | −1848,8 | −2023,9 | +9,5 % | 0,060 | sí | sí | +8,5 % |
+| amoníaco | 500, 100 | 36,728301 | 34,127017 | −2601,3 | −2693,6 | +3,5 % | 0,022 | sí | sí | +2,9 % |
+| metanol | 550, 50 | 48,216813 | 44,988857 | −3228,0 | −3619,0 | +12,1 % | 0,086 | **no** | sí | +11,8 % |
+| metano | 300, 80 | 14,680180 | 13,395928 | −1284,3 | −1430,2 | +11,4 % | 0,059 | **no** | sí | +11,2 % |
+| CO₂ | 400, 50 | 26,307652 | 25,146019 | −1161,6 | −1305,3 | +12,4 % | 0,043 | **no** | sí | +12,4 % |
+| N₂ | 300, 80 | 8,7238826 | 8,2736489 | −450,2 | −528,2 | +17,3 % | 0,031 | **no** | sí | +16,9 % |
+| H₂ | 500, 80 | 13,807420 | 13,926920 | +119,5 | +46,0 | −61,5 % | 0,018 | **no** | sí | −61,7 % |
+
+La desviación es la de H^R (PR/NIST − 1). La última columna repite el
+cálculo con las constantes críticas y ω que publica el propio WebBook:
+cambia a lo sumo 1 punto porcentual, así que la diferencia viene de la
+**forma de la ecuación** y no de `data/thermo_db.md`. PR exagera \|H^R\| en
+los ocho estados con H^R negativo. No se encontró un defecto en `eos.py`:
+con esas constantes reproduce el PR de CoolProp dentro de 1,4e-4 en CH₄,
+CO₂, N₂ y H₂ (tabla de arriba).
+
+**Fuente.** NIST Chemistry WebBook, NIST Standard Reference Database 69,
+«Isothermal Properties», abierto con curl el 2026-12-25. URL (cambian ID, T
+y la presión final, que va en `PHigh` y en `PInc`):
+
+    https://webbook.nist.gov/cgi/fluid.cgi?Action=Data&Wide=on&ID=C106978&Type=IsoTherm&Digits=8&PLow=0&PHigh=50&PInc=50&T=500&RefState=DEF&TUnit=K&PUnit=bar&DUnit=mol%2Fl&HUnit=kJ%2Fmol&WUnit=m%2Fs&VisUnit=uPa*s&STUnit=N%2Fm
+
+La fila de 0 bar es el límite de gas ideal (volumen `infinite`); la
+referencia de h se cancela al restar. Con `Action=Load` la misma URL da las
+constantes y la ecuación de estado que el WebBook cita (no se abrieron los
+artículos; lo de abajo es la cita del WebBook):
+
+| Especie | ID | Tc [K], pc [bar], ω (WebBook) | Ecuación de estado citada |
+|---|---|---|---|
+| n-butano | C106978 | 425,125; 37,960; 0,201 | Bücker y Wagner, J. Phys. Chem. Ref. Data 35(2):929-1019 (2006) |
+| propano | C74986 | 369,89; 42,512; 0,1521 | Lemmon, McLinden y Wagner, J. Chem. Eng. Data 54(12):3141-3180 (2009) |
+| etileno | C74851 | 282,35; 50,418; 0,0866 | Smukala, Span y Wagner, J. Phys. Chem. Ref. Data 29(5):1053-1122 (2000) |
+| amoníaco | C7664417 | 405,56; 113,634; 0,256 | Gao, Wu, Bell y Lemmon, «to be submitted to J. Phys. Chem. Ref. Data, 2018» (así lo cita) |
+| metanol | C67561 | 512,6; 81,035; 0,5625 | de Reuck y Craven, International Thermodynamic Tables of the Fluid State-12, IUPAC/Blackwell (1993) |
+| metano | C74828 | 190,564; 45,992; 0,01142 | Setzmann y Wagner, J. Phys. Chem. Ref. Data 20(6):1061-1155 (1991) |
+| CO₂ | C124389 | 304,1282; 73,773; 0,22394 | Span y Wagner, J. Phys. Chem. Ref. Data 25(6):1509-1596 (1996) |
+| N₂ | C7727379 | 126,192; 33,958; 0,0372 | Span, Lemmon, Jacobsen, Wagner y Yokozeki, J. Phys. Chem. Ref. Data 29(6):1361-1433 (2000) |
+| H₂ | C1333740 | 33,145; 12,964; −0,219 | Leachman, Jacobsen, Penoncello y Lemmon, J. Phys. Chem. Ref. Data 38(3):721-748 (2009) |
+
+**Prueba.** `tests/test_eos_residual_publicado.py` exige signo, C2 en los
+nueve y que incumplan C1 exactamente los cinco declarados. Se comprobó que
+falla al cambiar en `eos.py` el signo de a_m o el de T·da_m/dT en H^R,
+0,37464 → 0,47464 solo en da/dT, y 0,45724 → 0,47724 o 0,45924 en a. Un
+error menor puede escapársele; para eso están las pruebas contra CoolProp
+(2e-4). No se añadió a `gate_eos.py` para no duplicar los datos.
+
+**Coherencia con §4.1.** El estado común es el n-butano a 500 K y 50 bar: el
+WebBook da −4827,7 J/mol y CoolProp, usado en §4.1, −4827,7. La desviación es
++3,3 % con las constantes de Smith, Van Ness y Abbott y +3,2 % con las de
+`data/thermo_db.md`.
 
 ## 5. Goldens movidos (33 de 65)
 

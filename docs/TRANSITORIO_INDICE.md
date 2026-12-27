@@ -34,6 +34,10 @@ validación experimental.
 | 17 | [Red de presiones con recipientes bifásicos](CAMBIO_DE_FASE.md#acople-a-la-red-de-presiones-c5c) (C5c) | #185 | `dynamic_phase_network.py` (`dynamic-pressure-network/v2`), `dynamic_phase_network_examples.py` | `gate_dynamic_phase_network.py` | `test_dynamic_phase_network*.py` |
 | 18 | [Revisión independiente, parte 1](REVISION_TRANSITORIO_C7.md#parte-1-c7a) (C7a) | #210 | arreglos en `dynamic_pfd_network.py` y `dynamic_pilot_network.py`; el resto, sin cambios | — (gates del lienzo y del piloto sin cambios) | `test_revision_transitorio_c7a.py` |
 | 19 | [Comparación contra OpenModelica ampliada](COMPARACION_OPENMODELICA.md#c6b-presiones-nodales-reactor-gravedad-y-recipiente-bifásico) (C6b) | #211 | `comparacion_simuladores/openmodelica/{Presion,Reactor,Gravedad,Recipiente}*.mo`, `tools/comparar_openmodelica_c6b.py` (sobre presiones v1, reactor, gravedad y recipiente sin cambios) | el propio script (omite sin `omc`; el recipiente necesita la MSL) | `test_comparacion_openmodelica_c6b.py` |
+| 20 | [Revisión independiente, parte 2](REVISION_TRANSITORIO_C7.md#parte-2-c7b-reactor-gravedad-presiones-cambio-de-fase-calibración-e-instrumentación) (C7b) | #213 | arreglos en `dynamic_pressure_network.py`, `dynamic_phase_network.py`, `dynamic_reactor.py` | — (gates de presiones, red bifásica y reactor sin cambios numéricos) | `test_revision_transitorio_c7b.py` |
+| 21 | [Reactor con red de reacciones y camisa dinámica](REACTOR_TRANSITORIO.md#red-de-reacciones-y-camisa-dinámica-dynamic-reactorv2) (C4b) | #214 | `dynamic_reactor_v2.py` (`dynamic-reactor/v2`, sobre `dynamic_reactor.py` sin cambios), `dynamic_reactor_v2_examples.py`, datos en `data/reactor_examples_v2/` | `gate_dynamic_reactor_v2.py` | `test_dynamic_reactor_v2.py` |
+| 22 | [Vapor compresible por válvulas](CAMBIO_DE_FASE.md#vapor-compresible-por-válvulas-c5d) (C5d) | #215 | `dynamic_phase_network.py` (campos opcionales de válvula en `dynamic-pressure-network/v2`), `dynamic_phase_network_examples.py` | `gate_dynamic_phase_network_compressible.py` | `test_dynamic_phase_network_compressible.py` |
+| 23 | [Lienzo PFD a red con intercambiador distribuido](PFD_A_RED_TRANSITORIA.md#intercambiador-distribuido-c3d) (C3d) | #217 | `dynamic_pfd_network.py`, `dynamic_pfd_network_examples.py` (sobre `dynamic_network_components.py` sin cambios) | `gate_dynamic_pfd_network.py` | `test_dynamic_pfd_network.py` |
 
 La auditoría física industrial (#151) corrigió balances del motor
 **estacionario**; no es parte del transitorio, pero es la base de la que este
@@ -47,7 +51,8 @@ d=$(mktemp -d)
 for g in pilot calibration instrumentation thermal_loop network heat_exchanger \
          network_components reactor gravity_network pilot_network \
          heat_exchanger_single_blow network_multifluid heat_exchanger_two_stream \
-         pressure_network pfd_network phase_vessel phase_network; do
+         pressure_network pfd_network phase_vessel phase_network reactor_v2 \
+         phase_network_compressible; do
   python gate_dynamic_$g.py --out "$d/$g.json" || echo "FALLA $g"
 done
 ```
@@ -59,10 +64,13 @@ Es lo mismo que corre CI en su primer paso.
 Actualizado el 2026-12-24, después de C5c (#185).
 
 - **Adaptador PFD estacionario → red transitoria:** desde C3 (#173) el editor
-  deduce inventarios y condiciones iniciales del lienzo y abre casos v3; el
-  intercambiador de dos corrientes se traduce todavía como modelo agrupado.
-- **Reactor:** hecho para una reacción en líquido con camisa de temperatura
-  prescrita (hito 8, C4). Multirreacción, fase gas y camisa dinámica quedan
+  deduce inventarios y condiciones iniciales del lienzo y abre casos v3; desde
+  C3d (#217) el intercambiador de dos corrientes es distribuido, pero el bloque
+  del lienzo no guarda disposición ni coeficientes de película (contracorriente
+  y h iguales quedan como supuestos).
+- **Reactor:** una reacción con camisa prescrita (hito 8, C4) y red de
+  reacciones con camisa dinámica (hito 18, C4b), ambos en líquido. Fase gas,
+  equilibrio químico y enumeración de estacionarios múltiples en v2 quedan
   fuera.
 - **Lazo de vapor transitorio** (A9). Desde el hito 15 (C5c) los recipientes
   bifásicos se acoplan a la red de presiones: válvulas, tuberías y bombas fijan
