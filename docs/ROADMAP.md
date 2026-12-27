@@ -506,6 +506,12 @@ que los propios documentos dejaron escritos:
     informado (+2,5 % con 20 celdas, primer orden en 1/N), escalón contra
     exponencial matricial ≤ 5,8e-6 K; agrupado como opción
     (`docs/PFD_A_RED_TRANSITORIA.md`) (PR #217).
+  - [ ] C3e Tolerancia absoluta por estado en el núcleo de redes: los seis
+    libros de auditoría integran a rtol × escala inicial, así que el adaptador
+    vuelve a atol = 1e-9 con intercambiadores distribuidos (BDF 126 832 → 502
+    evaluaciones, Radau de presupuesto agotado a 1 434). Además, el gate del
+    adaptador dice status, stop_reason y diagnóstico de cada corrida que falla
+    (PR #255).
 - [x] ✅ 2026-12-15 C4 Reactor con cinética y energía acopladas:
   `dynamic-reactor/v1` (`docs/REACTOR_TRANSITORIO.md`), 7/7 tras revisar tres
   criterios de la especificación original (registrados con `met: false`).

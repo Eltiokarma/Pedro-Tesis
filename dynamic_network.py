@@ -387,6 +387,15 @@ def _simulate_network_core(c, *, cancel=None):
     y = np.concatenate((initial, np.zeros(6)))
     total0 = initial.reshape((n, 3)).sum(axis=0)
     initial_scale = np.abs(initial.reshape((n, 3))).sum(axis=0)
+    # Tolerancia absoluta por estado. Los seis libros finales (integrales de
+    # frontera y de su valor absoluto) parten de 0 y solo sirven a la auditoría,
+    # que exige |residuo|/escala <= 100*rtol con escala >= initial_scale. En un
+    # estacionario su tasa es una diferencia de flujos grandes que vale ruido de
+    # redondeo, y con el atol escalar ese ruido gobernaba el paso. Se integran a
+    # rtol*initial_scale (100 veces más fino que lo que la auditoría pide); los
+    # estados físicos conservan el atol de la configuración.
+    ledger_atol = np.maximum(sim["atol"], sim["rtol"] * initial_scale)
+    atol = np.concatenate((np.full(3*n, sim["atol"]), ledger_atol, ledger_atol))
     names, units = ("mass", "energy", "tracer"), ("kg", "J", "kg")
     maximum_residual = np.zeros(3)
     maximum_relative = np.zeros(3)
@@ -478,7 +487,7 @@ def _simulate_network_core(c, *, cancel=None):
             break
         try:
             solution = solve_ivp(rhs, (time_now, integration_end), y, method=sim["method"],
-                                 rtol=sim["rtol"], atol=sim["atol"], max_step=sim["max_step_s"],
+                                 rtol=sim["rtol"], atol=atol, max_step=sim["max_step_s"],
                                  events=boundaries, dense_output=True, **solver_options)
             accepted_time = float(solution.t[-1])
             accepted_state = solution.y[:, -1]
