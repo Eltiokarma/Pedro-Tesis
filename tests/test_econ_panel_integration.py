@@ -46,11 +46,12 @@ def test_rich_view_is_the_only_ui():
 
 def test_seven_real_panes():
     """Sidebar de 7 ítems → 7 panes REALES (antes 4 de 7 ruteaban al
-    mismo tab)."""
+    mismo tab), más el pane «♨ Vapor» de A5.2 (índice 7)."""
     p = _panel()
     rv = p._rich
-    assert rv._tabs.count() == 7
-    for k in range(7):
+    assert rv._tabs.count() == 8
+    assert len(rv._side._labels) == 8
+    for k in range(8):
         rv._side._on_item(k)
         assert rv._tabs.currentIndex() == k
 
