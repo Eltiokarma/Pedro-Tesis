@@ -386,7 +386,7 @@ resultado · qué quedó pendiente.
   cuelgues de Qt · pendiente: la causa del fallo de `gate_dynamic_pfd_network`
   en el CI del #237 no es el plazo y sigue sin confirmar.
 - 2026-12-25 · B20 Guardar una corriente no cambia sus puertos · PR #242 · rama `claude/keen-keller-9sos5i-ui-puertos` · el combo muestra el puerto del modelo aunque no esté en la lista del equipo; antes guardaba el primero; prueba `tests/test_ui4_puertos_intactos.py` (falla en `main`, pasa aquí)
-- 2026-12-27 · C3e cerrado en el roadmap · PR pendiente · rama
+- 2026-12-27 · C3e cerrado en el roadmap · PR #260 · rama
   `claude/zen-pasteur-83xy9y-c3e-roadmap` · el #255 entró a main (f35ed1b) con CI
   verde; se marca C3e ✅. Sigue sin causa confirmada el `error` de
   `synthetic_two_fluid/closure` en el CI del #237.
