@@ -329,4 +329,11 @@ resultado · qué quedó pendiente.
   confirmar, y si vuelve el gate dirá cuál fue.
 - 2026-12-25 · D13 Hornos a combustible, servicio factible e interenfriadores · PR #232 · rama `claude/zealous-johnson-qqt4r9-hornos-combustible` · todo horno de fuego directo paga fuel gas en vez de vapor (bypass, feed_effluent, haber_rec, hen, talara; talara 9,80 → 8,14 M USD/año de servicios), sin doble cobro en cement (ethane_pfr, ethylene_crk y glass: gana D11 #234, que quita su fila de `opex_extras`), y la torre CT-101 de `cooling` ya no paga su propia agua; goldens sin cambio; además el servicio se elige por factibilidad (vapor con T_sat sobre la salida, CW solo sobre su suministro; hno3 E-501 pasa a fuel gas, leche a 4 °C a refrigeración), un cruce con el servicio se avisa en vez de dimensionarse con ΔT_lm = 40 K, y los interenfriadores de compresores se cobran y costean (ISBL de 16 ejemplos en el golden, methanol 5,21 → 6,00 M USD) · pendiente (Karma): HI ×0,40 sobre el combustible, fila de combustible de cement, η de horno, costo de la torre sola, acercamientos mínimos, cobro partido CW/refrigeración, agua helada, T de interenfriamiento.
 - 2026-12-25 · B19 Editar alimentaciones y productos · PR #241 · rama `claude/keen-keller-9sos5i-ui-alimentaciones` · un extremo `<= 0` es frontera y no se valida como conexión, igual que en el solver; prueba `tests/test_ui4_alimentaciones.py` (falla en `main`, pasa aquí)
+- 2026-12-27 · CI (sin tarea propia) · rama
+  `claude/keen-keller-9sos5i-ci-limite` · Plazo del job 40 → 60 min y de la
+  suite 25 → 40 min. En una máquina lenta el CI del #241 se cortó a los 40 min
+  sin ninguna prueba fallida (la suite llevaba 23 min); lo normal son 18 a 27.
+  Los plazos por prueba no cambian y el externo se conserva para atrapar
+  cuelgues de Qt · pendiente: la causa del fallo de `gate_dynamic_pfd_network`
+  en el CI del #237 no es el plazo y sigue sin confirmar.
 - 2026-12-25 · B20 Guardar una corriente no cambia sus puertos · PR #242 · rama `claude/keen-keller-9sos5i-ui-puertos` · el combo muestra el puerto del modelo aunque no esté en la lista del equipo; antes guardaba el primero; prueba `tests/test_ui4_puertos_intactos.py` (falla en `main`, pasa aquí)
