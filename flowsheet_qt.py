@@ -356,10 +356,12 @@ class SnapshotCommand(QUndoCommand):
         if self._first_push:
             self._first_push = False
             return                  # el state ya está aplicado
+        self.editor._marcar_sin_guardar()
         self.editor._apply_snapshot(self.after)
         self.editor._sincronizar_inspectores()
 
     def undo(self):
+        self.editor._marcar_sin_guardar()
         self.editor._apply_snapshot(self.before)
         self.editor._sincronizar_inspectores()
 
@@ -6055,6 +6057,8 @@ class FlowsheetMainWindow(QMainWindow):
         # undo/redo
         self.undo_stack = QUndoStack(self)
         self.undo_stack.setUndoLimit(100)
+        # ¿el documento tiene cambios que no están en ningún archivo?
+        self._sin_guardar = False
         # flag para suprimir snapshots durante apply_snapshot (evita recursión)
         self._suppress_snapshot = False
         # snapshot 'antes' del drag de bloques (se pushea al release)
@@ -6170,7 +6174,13 @@ class FlowsheetMainWindow(QMainWindow):
     def closeEvent(self, event):
         """Detiene el timer de animación al cerrar la ventana.
         Sin esto el QTimer seguía ticando aún después de close(),
-        manteniendo viva la ventana y consumiendo CPU."""
+        manteniendo viva la ventana y consumiendo CPU.
+
+        Antes pregunta si hay cambios sin guardar (solo con la ventana a la
+        vista: un cierre por código no debe quedar esperando un diálogo)."""
+        if self.isVisible() and not self._confirmar_perder_cambios("cerrar"):
+            event.ignore()
+            return
         try:
             self._anim_timer.stop()
         except Exception:
@@ -6570,6 +6580,7 @@ class FlowsheetMainWindow(QMainWindow):
             # resultado del diagrama anterior. Mismo patrón honesto que el
             # goal-seek: marcar dirty y volver el chip a "en espera".
             self._dirty_after_solve = True
+            self._marcar_sin_guardar()
             self.update_solver_chip("idle")
         return created
 
@@ -6994,9 +7005,37 @@ class FlowsheetMainWindow(QMainWindow):
             # chip del EditorTopbar
             if hasattr(self, "editor_topbar"):
                 self.editor_topbar.set_solver_state("stale")
+        self._marcar_sin_guardar()
+
+    def _marcar_sin_guardar(self):
+        """El documento difiere de lo último guardado o abierto."""
+        self._sin_guardar = True
         # estado de guardado real (1c) — cualquier edición lo marca
         if hasattr(self, "editor_topbar"):
             self.editor_topbar.set_saved_state("cambios sin guardar")
+
+    def _confirmar_perder_cambios(self, accion: str) -> bool:
+        """True si se puede seguir con `accion` (cerrar, abrir otro).
+
+        Con cambios sin guardar ofrece Guardar / Descartar / Cancelar.
+        Guardar y después cancelar el selector de archivo cuenta como
+        Cancelar: nunca se pierde el diagrama por un paso a medias."""
+        dock = getattr(self, "_inspector_dock", None)
+        pendiente = getattr(dock, "hay_cambios_pendientes", lambda: False)()
+        if not (self._sin_guardar or pendiente):
+            return True
+        ans = QMessageBox.question(
+            self, "Cambios sin guardar",
+            f"El diagrama tiene cambios sin guardar.\n"
+            f"¿Guardarlos antes de {accion}?",
+            QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel,
+            QMessageBox.Save,
+        )
+        if ans == QMessageBox.Save:
+            if pendiente:
+                dock.panel._do_save()      # lo escrito y no aplicado
+            return self.action_save()
+        return ans == QMessageBox.Discard
 
     # ---------------------------------------------------
     # ACCIONES — File
@@ -7012,6 +7051,7 @@ class FlowsheetMainWindow(QMainWindow):
                 return
         self.fs = Flowsheet()
         self.scene.clear_flowsheet()
+        self._sin_guardar = False
         self._dirty_after_solve = True
         self._last_overall_status = None
         self._update_status()
@@ -7028,6 +7068,8 @@ class FlowsheetMainWindow(QMainWindow):
             self._hx_bubble_manager.refresh_all()
 
     def action_open(self):
+        if not self._confirmar_perder_cambios("abrir otro"):
+            return
         path, _ = QFileDialog.getOpenFileName(
             self, "Abrir diagrama", "", "JSON (*.json)"
         )
@@ -7049,13 +7091,15 @@ class FlowsheetMainWindow(QMainWindow):
         self._update_status()
         if hasattr(self, "editor_topbar"):
             self.editor_topbar.set_project(os.path.basename(path), "abierto")
+        self._sin_guardar = False
 
-    def action_save(self):
+    def action_save(self) -> bool:
+        """Guarda en un archivo.  True solo si quedó escrito."""
         path, _ = QFileDialog.getSaveFileName(
             self, "Guardar diagrama", "", "JSON (*.json)"
         )
         if not path:
-            return
+            return False
         if not path.lower().endswith(".json"):
             path += ".json"
         try:
@@ -7064,7 +7108,8 @@ class FlowsheetMainWindow(QMainWindow):
         except Exception as e:
             QMessageBox.critical(self, "Error al guardar",
                                   f"{type(e).__name__}: {e}")
-            return
+            return False
+        self._sin_guardar = False
         QMessageBox.information(self, "Guardado", f"Diagrama guardado en:\n{path}")
         # estado de guardado real en el topbar (1c)
         if hasattr(self, "editor_topbar"):
@@ -7072,6 +7117,7 @@ class FlowsheetMainWindow(QMainWindow):
             self.editor_topbar.set_project(
                 os.path.basename(path),
                 f"guardado {_dt.now():%H:%M}")
+        return True
 
     # ---------------------------------------------------
     # ACCIONES — Examples (reusa builders del editor Tk)
@@ -7162,6 +7208,8 @@ class FlowsheetMainWindow(QMainWindow):
         self.update_solver_chip("idle")
         self._update_status()
         self.end_action(f"Cargar ejemplo: {key}", before)
+        # un ejemplo recién cargado no tiene trabajo del usuario que perder
+        self._sin_guardar = False
 
     # ---------------------------------------------------
     # ACCIONES — Otros
@@ -7596,6 +7644,7 @@ class FlowsheetMainWindow(QMainWindow):
             # El goal-seek mutó duties fuera de action_solve: el
             # semáforo y el chip quedaron desactualizados → honesto.
             self._dirty_after_solve = True
+            self._marcar_sin_guardar()
             self.update_solver_chip("idle")
             self._update_status()
             dlg.accept()
@@ -8704,6 +8753,7 @@ class FlowsheetMainWindow(QMainWindow):
             return        # no hubo cambios reales
         cmd = SnapshotCommand(text, self, before, after)
         self.undo_stack.push(cmd)
+        self._marcar_sin_guardar()
 
     def _render_block(self, b: Block):
         item = BlockItem(b, editor=self)
