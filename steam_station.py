@@ -127,6 +127,10 @@ def propagate_demand_upstream(fs, stream, value, max_steps=20) -> List[tuple]:
     tramo aguas arriba conservaría el caudal de una pasada anterior: la
     regla de masa del solver solo re-deriva salidas.  Se detiene en un
     caudal fijado por el usuario o en un bloque con más corrientes.
+    A5: cruza también el mismo lado de un equipo de 4 puertos
+    (``shell_out`` → ``shell_in``, ``tube_out`` → ``tube_in``), p. ej. las
+    placas que precalientan el makeup con la purga: los dos lados no se
+    mezclan, así que el caudal de un lado es el de su entrada.
     Devuelve lo que cambió."""
     from flowsheet_solver import _is_mass_locked
     changed = []
@@ -137,9 +141,15 @@ def propagate_demand_upstream(fs, stream, value, max_steps=20) -> List[tuple]:
             break
         ins = _mass_streams(fs, src, outgoing=False)
         outs = _mass_streams(fs, src, outgoing=True)
-        if len(ins) != 1 or len(outs) != 1:
-            break
-        up = ins[0]
+        if len(ins) == 1 and len(outs) == 1:
+            up = ins[0]
+        else:
+            p = (cur.src_port or "")
+            want = p[:-4] + "_in" if p.endswith("_out") else None
+            cands = [s for s in ins if want and (s.dst_port or "") == want]
+            if len(cands) != 1:
+                break
+            up = cands[0]
         if _is_mass_locked(up):
             break
         if abs(up.mass_flow - value) > 1e-9:

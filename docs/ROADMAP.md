@@ -359,6 +359,23 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   vapor del U.S. DOE (Steam Tip Sheets, Steam System Assessment Tool),
   manuales técnicos de fabricantes de equipos de vapor. Citar página.
   *Requiere: A4, A3.5, A3.6.*
+  - [x] ✅ 2026-12-25 (PR #218) A5.1 Indicadores y comparador (módulo e
+    informe de texto).
+    *Hecho:* `steam_savings.py` detecta el lazo por tipo y topología en
+    cualquier flowsheet. Da η de caldera (PCI, directa y por chimenea),
+    % de retorno, % de makeup y de purga, flash recuperado y venteado, y
+    costo del vapor con `econ_defaults.py`. Cada medida se aplica a una
+    copia del flowsheet que se vuelve a resolver, con alimentación, makeup
+    y humos cerrados; el aislamiento va por correlación (Churchill-Chu +
+    radiación, +2…+16 % sobre la tabla del DOE #2 citada de memoria).
+    Lácteo en `main` (con evaporadores): 15,35 USD/t, η 94,23 %,
+    retorno 75,2 %. Ahorro en % del combustible: flash 0,96, retorno al
+    95 % 2,2, trampa fallada de 1/16 in 0,99, economizador 4,2, purga
+    1,4, aislar 10 m por cabezal 3,3. `propagate_demand_upstream` cruza el mismo lado de un
+    intercambiador. Goldens sin cambio. Fuentes DOE de memoria, sin
+    página. Ver `docs/A5_AHORRO_VAPOR.md`.
+  - [ ] A5.2 Panel del comparador en la interfaz (estilo actual, capturas
+    `a5_`).
 - [ ] **A6 Seguridad del lazo** (los bloques PSV y mirilla ya existen
   desde A3.7 y A3.8; aquí se calcula y se vigila). *Requiere: A3.7, A4.*
   - [x] ✅ 2026-12-24 (PR #180) A6.1 Dimensionamiento del área de la PSV
@@ -384,6 +401,11 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
   vapor (MVR), economizadores de condensación, recuperadores de purga.
   Cada entrada con PDF del fabricante, página y estado de certeza. Sin PDF
   verificado no entra.
+  *Avance 2026-12-25:* 22 fichas cotejadas contra el PDF del fabricante y una
+  en reserva (`docs/A7_CANDIDATOS_VAPOR.md`, PR #243, une #200 y #202): 9 de
+  bombas, 6 de monitores, 3 de termocompresores, 3 de MVR y 1 de purga. Sin
+  candidato: economizador de condensación. Falta que Karma decida los tipos
+  de equipo que no existen (§7) y cargar el catálogo.
 - [ ] **A8 Aplicar a las demás plantas** (la láctea ya va en A4): dar su
   lazo de vapor real y un reporte de ahorro a `sugar` (el doc de auditoría
   dice que hoy no integra el vapor entre efectos), `beer` y `double_effect`.
@@ -416,6 +438,20 @@ Después de la tarea 0.1 (están en `docs/AUDITORIA_UI_3.md` de la rama
 - [x] ✅ 2026-12-15 B7 El chip de tipo dice TURBINE / COMPRESSOR, no «PUMP» (PR #164).
 - [x] ✅ 2026-12-15 B8 Combo comercial agrupado por marca con rótulos no
   elegibles (PR #164).
+- [x] ✅ 2026-12-25 (PR #245) B9 Auditoría UI 4 (documento):
+  `docs/AUDITORIA_UI_4.md`, une #204 y #207 en 46 hallazgos reproducidos (7
+  críticos, 11 altos, 17 medios, 11 bajos), con capturas. No corrige código;
+  los siete críticos tienen PR propio (#236 a #242).
+- [x] ✅ 2026-12-25 B14 Coma decimal en los inspectores: los dos `_parse_num` leen con `flowsheet_units.normalizar_numero`: «1,5» es 1,5 y no 15
+  (PR #236).
+- [x] ✅ 2026-12-25 B15 Deshacer la edición de un bloque: el estado previo se toma antes de escribir en el bloque; Ctrl+Z ya no borra el diagrama
+  (PR #237).
+- [x] ✅ 2026-12-25 B16 Lo escrito sobrevive al cambio de sección: el inspector de bloque guarda lo escrito como pendiente, sin tocar el modelo, hasta «Guardar»
+  (PR #238).
+- [x] ✅ 2026-12-25 B17 Preguntar antes de perder cambios: cerrar la ventana o abrir otro archivo con cambios sin guardar ofrece Guardar / Descartar / Cancelar
+  (PR #239).
+- [x] ✅ 2026-12-25 B18 Campo de caudal en las corrientes: campo «Caudal másico» en Termodinámica, en la unidad activa; escribirlo fija el caudal y «auto» lo libera
+  (PR #240).
 
 ## 5. Frente C — Solver transitorio (continuidad del trabajo de Codex)
 
@@ -427,7 +463,13 @@ que los propios documentos dejaron escritos:
   `utility_reservoir_temperature_K`), con verdad sintética por exponencial
   matricial independiente. Diseño del ensayo revisado tras ver resultados y
   documentado (regla σ prevista ≤ umbral/3; casos informativos 15 W/K y
-  arranque 0,7). Falta: el diálogo Qt sigue bloqueando v3.
+  arranque 0,7). El diálogo Qt que seguía bloqueando v3 se resolvió en C1b.
+  - [x] ✅ 2026-12-25 C1b El diálogo Qt de calibración y el piloto aceptan
+    `dynamic-tank/v3`: demostración v3, alcance del circuito en la vista del
+    estudio, etiquetas en español y rechazos propios de v3 explicados con el
+    detalle técnico original; ajuste real en el hilo del diálogo
+    (40,12 W/K; 0,9015) y caso v3 exportado. Gate de calibración idéntico.
+    Capturas `docs/capturas/C1b_*` (PR #209).
 - [ ] C2 Cerrar el hito del intercambiador: reproducir **un caso publicado
   completo** (mismas ecuaciones, propiedades, inicialización y
   perturbaciones), no una adaptación.
@@ -445,9 +487,8 @@ que los propios documentos dejaron escritos:
   comparar con sus valores tabulados.
 - [x] ✅ 2026-12-24 C3 Adaptador PFD estacionario → red transitoria: el editor
   deduce inventarios y condiciones iniciales del lienzo con supuestos
-  declarados (`docs/PFD_A_RED_TRANSITORIA.md`) (PR #173). Fuera de C3 queda
-  traducir el intercambiador de dos corrientes al componente distribuido (hoy
-  es agrupado: dos inventarios y un UA deducido).
+  declarados (`docs/PFD_A_RED_TRANSITORIA.md`) (PR #173). El intercambiador
+  de dos corrientes pasó de agrupado a distribuido en C3d.
   - [x] ✅ 2026-12-15 Adaptador explícito del piloto v1/v3 a
     `dynamic-network/v1` (`docs/PILOTO_EN_RED.md`).
   - [x] ✅ 2026-12-15 C3a Red con varios fluidos `dynamic-network/v3`
@@ -459,10 +500,34 @@ que los propios documentos dejaron escritos:
   - [x] ✅ 2026-12-24 C3c Editor Qt de redes con v3 (fluidos por circuito,
     contactos térmicos, ejemplos multifluido) e «Importar lienzo» con la
     pestaña Supuestos (PR #173).
+  - [x] ✅ 2026-12-25 C3d Intercambiador de dos corrientes del lienzo como
+    componente distribuido `dynamic-heat-exchanger/v1` en la red v3: UA
+    ajustado a N celdas (estacionario = PFD, dT/dt ≤ 2,2e-13 K/s), UA ε-NTU
+    informado (+2,5 % con 20 celdas, primer orden en 1/N), escalón contra
+    exponencial matricial ≤ 5,8e-6 K; agrupado como opción
+    (`docs/PFD_A_RED_TRANSITORIA.md`) (PR #217).
+  - [ ] C3e Tolerancia absoluta por estado en el núcleo de redes: los seis
+    libros de auditoría integran a rtol × escala inicial, así que el adaptador
+    vuelve a atol = 1e-9 con intercambiadores distribuidos (BDF 126 832 → 502
+    evaluaciones, Radau de presupuesto agotado a 1 434). Además, el gate del
+    adaptador dice status, stop_reason y diagnóstico de cada corrida que falla
+    (PR #255).
 - [x] ✅ 2026-12-15 C4 Reactor con cinética y energía acopladas:
   `dynamic-reactor/v1` (`docs/REACTOR_TRANSITORIO.md`), 7/7 tras revisar tres
   criterios de la especificación original (registrados con `met: false`).
   Multirreacción, gas y camisa dinámica quedan fuera.
+  - [x] ✅ 2026-12-25 C4b Red de reacciones y camisa dinámica:
+    `dynamic-reactor/v2` (`dynamic_reactor_v2.py`, `docs/REACTOR_TRANSITORIO.md`),
+    matriz estequiométrica con Arrhenius y ΔH por reacción, fórmulas por
+    especie (se rechaza una reacción que no conserve elementos) y camisa con
+    inventario, caudal y calor directo; v1 sin cambios (gate idéntico). Gate
+    8/8 (`gate_dynamic_reactor_v2.py`): v1 reproducido a 2,9e-10 K; camisa de
+    inventario despreciable → v1 con UA_eff, orden 1 (cocientes 2,00);
+    elementos ≤ 9e-15; Bateman y paralelas ≤ 2,3e-8; Van de Vusse de Klatt y
+    Engell (adaptación documentada; transcrito, cotejo pendiente) con el
+    nominal publicado dentro de su redondeo; expm (cociente 4,00); energía
+    5,7e-13 K; BDF/Radau 1,1e-7 K. Un criterio revisado con `met: false`.
+    Falta: CLI y lienzo para v2, gas, equilibrio químico y cotejo de la fuente. PR #214.
 - [x] ✅ 2026-12-24 C5 Presión dinámica, determinación de caudales y cambio de fase
   (prerrequisito de A9): caudales por nivel (`docs/REDES_POR_GRAVEDAD.md`,
   cuádruple tanque de Johansson, 2026-12-15),
@@ -494,6 +559,16 @@ que los propios documentos dejaron escritos:
     recipiente aislado de C5b (1,4e-10), estacionario algebraico de un domo
     con bomba (2e-14), tanque flash y BDF/Radau (PR #185). La v1 de la red y
     el recipiente no cambian. Sin flujo crítico ni flash en las líneas.
+  - [x] ✅ 2026-12-25 C5d Vapor compresible por válvulas en la red v2:
+    `compressible: true` con `xT` (y γ declarada opcional) usa la ley de
+    IEC 60534-2-1 / ISA-75.01 (Y = 1 − x/(3 F_γ x_T), flujo crítico en
+    x = F_γ x_T, F_P = 1) con γ = cp/cv de IF97 del donante
+    (`docs/CAMBIO_DE_FASE.md`); por omisión nada cambia (gate de C5c con el
+    mismo JSON). Gate 9/9: ejemplo de la norma (transcrito; cotejo pendiente,
+    K_v 62,700 frente a 62,7), x → 0 recupera la ley Kv, crítico
+    independiente de p₂, γ contra otra identidad (6e-9), venteo crítico de un
+    domo contra cuadratura (2,2e-9), válvulas en serie con unión, BDF/Radau
+    (PR #215). Prerrequisito de A9. Sin F_P, F_R ni Fanno en tuberías.
 - [x] ✅ 2026-12-24 C6 Comparación **ejecutada** contra otro simulador (OpenModelica o
   DWSIM instalados), no solo leer su código. OpenModelica 1.28.0-dev.beta.2
   (IDA y DASSL) contra nuestro BDF en cinco casos (`dynamic-network/v1` y
@@ -501,6 +576,30 @@ que los propios documentos dejaron escritos:
   3,7e-5 K nominal y 1,2e-7 K con tolerancias estrictas
   (`docs/COMPARACION_OPENMODELICA.md`). Falta: v2/v3, gravedad, reactor y el
   ejemplo MSL con componentes de biblioteca. PR #172.
+  - [x] ✅ 2026-12-25 C6b Comparación contra OpenModelica ampliada a la red de
+    presiones v1, el reactor, la red por gravedad y el recipiente bifásico
+    (IF97 de la MSL 4.1.0): nueve casos con IDA y DASSL, entre ellos una
+    planta con bomba, válvulas, gas cerrado y tres eventos, y un ciclo
+    límite (periodo igual a 6e-9 relativo); cinco criterios revisados tras
+    ver resultados, con el original en `met: false`; el recipiente queda en
+    un piso de propiedades de ~5e-6 K (`h_g` de la MSL difiere ~0,1 J/kg de
+    la tabla 15 de IF97). Falta: cambios de régimen del recipiente y la red
+    v2. PR #211.
+- [x] ✅ 2026-12-25 C7 Revisión independiente del código transitorio: errores de balance, signos,
+  unidades, propiedades del donante, eventos, validación y tests que no prueban lo
+  que dicen; cada hallazgo con un caso que lo reproduce (`docs/REVISION_TRANSITORIO_C7.md`).
+  - [x] ✅ 2026-12-25 C7a Parte 1: redes v1/v2/v3, intercambiador (y referencias de dos
+    corrientes y soplo único), piloto en red, adaptador del lienzo, tanque, lazo térmico e
+    hidráulica. 4 hallazgos reproducidos y arreglados con su test, todos en el adaptador del
+    lienzo (pérdidas al ambiente, opciones, balance por inventario) y en el piloto en red
+    (una lista informativa); núcleos sin hallazgos; 4 puntos no confirmados (PR #210).
+  - [x] ✅ 2026-12-25 C7b Parte 2 (reactor, gravedad, presiones v1/v2, cambio
+    de fase, calibración, instrumentación, mediciones, estudio y sus CLI):
+    cuatro hallazgos reproducidos y arreglados (bomba parada que el
+    diagnóstico contaba como unión, isla sin referencia con tuberías en
+    q = 0, signo de `energy_flow_W` bajo 273,15 K, entradas de
+    `steady_states` sin validar), dos no confirmados; gates sin cambios
+    numéricos (PR #213).
 
 ## 6. Frente D — Límites del motor estacionario
 
@@ -519,9 +618,15 @@ que los propios documentos dejaron escritos:
     Z = 1; en S-3 de `methanol` PR da 0,976).
   - [ ] D1.2 Parámetros binarios k_ij de PR con fuente para los pares de
     los lazos de H₂, CO₂ y NH₃. *Requiere: Karma.*
-  - [ ] D1.3 Reproducir un caso publicado de H^R (Smith-Van Ness-Abbott o
-    Poling-Prausnitz-O'Connell con página, o NIST WebBook si la red lo
-    permite).
+  - [x] ✅ 2026-12-25 (PR #235) D1.3 Reproducir un caso publicado de
+    H^R. Oxígeno con PR, Sandler y Furst, 6.ª ed., Table 6.4-4, leída en el
+    repositorio del autor: Z y H^R coinciden en los decimales impresos.
+    Además, n-butano de Smith-Van Ness-Abbott, Table 13.7, por fuente
+    secundaria (−4984,7 frente a −4988 J/mol, −0,07 %). Aparte, el error del
+    modelo frente a NIST WebBook en 9 fluidos: dentro del 10 % en 4 y de
+    0,10·RT en los 9. Falta cotejar la Table 13.7 con el libro y su página.
+    Une los PR #201 y #203. Detalle en `docs/D1_ENTALPIA_RESIDUAL.md` §4.1
+    y §4.2.
   - [ ] D1.4 Datos de ejemplos que PR delata: `hda` S-2/S-8 (líquidos
     rotulados vapor), `haber_rec` S-gases (NH₃ sobresaturado) y
     `reformer_whb` S-frio (bajo su rocío). *Requiere: Karma.*
@@ -622,6 +727,28 @@ que los propios documentos dejaron escritos:
     se marca «parcial» y dice cuál y qué fracción quedó fuera. S-slurry:
     M = 20,54 g/mol, Cp = 3,681 kJ/(kg·K) (el del solver); ρ y μ, parciales
     (sin dato para la caliza, 15 %). Ningún golden se mueve.
+- [x] ✅ 2026-12-25 (PR #244) **D5** Auditoría de los 66 ejemplos
+  (documento): balances, fases, T, P, servicios y costos. Une #206 y #208:
+  167 hallazgos reproducidos en `main` (49 altos, 87 medios, 31 bajos; 4 ya
+  corregidos) y 73 dudas. No corrige nada; qué hallazgos pasan a tareas lo
+  decide Karma. Ver `docs/auditoria_ejemplos_2026-12/README.md`.
+- [x] ✅ 2026-12-25 (PR #234) **D11** OPEX doble entre `opex_extras` y los
+  servicios que el solver calcula desde los duties (auditoría 3, hallazgo
+  5). Criterio: un servicio con su consumidor dibujado lo cobra el duty; un
+  extra que declara `"utility"` y su `"consumidor"` se omite con aviso
+  `opex_overlap` (warning) solo si el solver cobra ese servicio a ese
+  bloque; si no, o si solo se infiere del nombre, se cobra y se informa
+  (info); `"complementa_duties"` marca lo no dibujado. Ocho ejemplos
+  dejan de declarar el extra repetido, comprobado bloque por bloque
+  (`ethylene_crk` CUT 53 145 → 9 945 USD/año, `urea` 67 670 → 29 270,
+  `dist_eth_az` 78 850 → 25 458 por el agua del condensador E-102 y el
+  rehervidor, `ethane_pfr`, `glass`, `nuclear`, `rankine`, `hno3`); el
+  vapor del rehervidor de T-101 se queda porque el solver no cobra la
+  torre, ajustado a su duty: 884 t/año (decisión de Karma, 2026-12-27).
+  Ningún estado ni golden cambia. Detalle en `docs/D11_OPEX_DOBLE.md`.
+  - [ ] D11.1 Conciliar los extras que quedan como `info`: `talara`,
+    `leche_gloria`, `desal` y `cement`. *Requiere: Karma.* (El rehervidor
+    de `dist_eth_az` ya lo resolvió Karma el 2026-12-27: 884 t/año.)
 - [x] ✅ 2026-12-25 (PR #232) **D13** Servicios del motor: cada equipo paga el
   servicio que puede darle el calor. Detalle en `docs/A2_IF97_SOLVER.md`
   («Hornos de proceso: combustible», «Servicio factible»,
@@ -776,6 +903,19 @@ Siguen abiertas:
   talara)?, la torre de enfriamiento de `cooling` que paga su propia
   agua, y si la integración térmica (×0,40) debe rebajar el combustible
   de una caldera. Ver `docs/A2_IF97_SOLVER.md`, «Cobro de vapor».
+- OPEX doble (D11, 2026-12-25, PR #234): quedan extras que el nombre señala
+  como posible doble cobro y que cubren más de lo dibujado (tabla en
+  `docs/D11_OPEX_DOBLE.md`). `talara`: vapor de cogeneración 66 M USD/año
+  frente a 3,4 M que el solver cobra a sus consumidores dibujados; `desal`:
+  6 M frente a 7 274; `leche_gloria`: vapor 225 000 frente a 62 060 y
+  electricidad 72 000 frente a 764; `cement`: el horno paga gas natural
+  desde su duty y el extra, coque y biomasa. ¿Se reduce cada extra a lo no
+  dibujado, se quita, o se marca `complementa_duties`? En `cement`, ¿qué
+  combustible manda?
+  *Respondida en parte el 2026-12-27:* `dist_eth_az` declaraba 5 000 t/año
+  de vapor para el rehervidor de T-101, y sus 52,91 kW dan 884 t/año de
+  vapor MP. Karma decidió bajar el extra a 884 t/año (mismo precio y
+  nombre). Siguen abiertos `talara`, `desal`, `leche_gloria` y `cement`.
 - Hornos de proceso y torre de enfriamiento (2026-12-25, PR #232, sobre
   #194): todo
   equipo de fuego directo paga `fuel_gas` (talara F-101 deja de pagar
@@ -811,6 +951,18 @@ Siguen abiertas:
   estándar. ¿Hace falta dimensionar también PSV de gas, líquido o dos
   fases, o válvulas de fuelle balanceado (K_b del fabricante)? Hoy solo
   vapor de agua con K_b = 1.
+- Ahorro de vapor (A5.1, 2026-12-25, PR #218; `docs/A5_AHORRO_VAPOR.md`):
+  - **Fuentes.** Las Steam Tip Sheets del DOE (#1, #2, #3, #8, #10, #12),
+    el SSAT y los manuales de Spirax Sarco se citan de memoria: la red
+    rechaza energy.gov y spiraxsarco.com. ¿Se habilitan, o se consiguen
+    los PDF para poner página?
+  - **Supuestos de las medidas.** Agua de reposición tratada a 1 USD/t;
+    retorno objetivo 95 %; trampa fallada de 1/16 in en la línea
+    principal; 10 m desnudos por cabezal. ¿Hay valores de la planta o del
+    mercado que reemplacen alguno?
+  - **% de retorno.** Se define sobre el vapor generado (75,2 % en el
+    lácteo). ¿Sirve esa definición, o se prefiere sobre el condensado
+    recogido (80 %)?
 
 ## 9. Ritual diario sugerido para el agente
 

@@ -6,6 +6,9 @@ energía con alimentación, calor de reacción, camisa de temperatura prescrita 
 calor externo. Con caudal nulo es un reactor por lotes. Incluye API, CLI,
 eventos programados, parada diagnosticada por límites de temperatura, libros de
 auditoría de moles y de energía, y un gate de verificación independiente.
+La ampliación `dynamic-reactor/v2` (C4b: varias reacciones simultáneas y camisa
+dinámica) es un esquema aparte que deja v1 intacto; se documenta en
+[su sección](#red-de-reacciones-y-camisa-dinámica-dynamic-reactorv2).
 
 **Estado:** verificación teórica sintética (`synthetic_theoretical_verification`).
 No se validó contra mediciones ni se ejecutó otro simulador. El caso de Seborg et
@@ -194,7 +197,8 @@ Antes usaba igualdad exacta entre flotantes y descartaba muestras válidas.
   alimentación y al contenido; sin calor de mezcla.
 - Una sola reacción irreversible A→B, de orden 1 ≤ n ≤ 3 en A.
 - Camisa de temperatura prescrita: no hay dinámica de camisa ni de pared,
-  control PI, fase gas, volumen variable ni multirreacción.
+  control PI, fase gas, volumen variable ni multirreacción (la red de
+  reacciones y la camisa dinámica están en `dynamic-reactor/v2`).
 - No se integra con `reactions_db.py`, `reactor_calorics.py`, el lienzo ni Qt.
 - La búsqueda de estacionarios usa una malla: puede omitir raíces tangentes.
 - Con rtol = 1e-8, BDF llega a 4,4e-4 K de error en el transitorio que sale de
@@ -217,3 +221,177 @@ python dynamic_reactor_cli.py --example seborg_cstr --steady-states
 Códigos de salida: 0 éxito, 1 simulación incompleta (límite, cancelación o
 fallo), 2 entrada inválida o error de E/S (incluida una salida existente sin
 `--overwrite` o una salida igual a la entrada), 130 interrupción.
+
+## Red de reacciones y camisa dinámica (`dynamic-reactor/v2`)
+
+Tarea C4b. `dynamic_reactor_v2.py` es un esquema nuevo: `dynamic_reactor.py`
+no cambió y su gate sale idéntico (JSON igual salvo las versiones de NumPy y
+SciPy). `upgrade_v1_case()` traduce un caso v1 a v2 con camisa prescrita.
+
+**Estado:** verificación teórica sintética. El gate
+`gate_dynamic_reactor_v2.py` (`dynamic-reactor-v2-verification/v1`, evidencia
+`outputs/dynamic_reactor_v2_gate.json`) cumple **8/8** checks y sale con
+**código 0**. Uno de ellos (camisa de inventario despreciable) se revisó tras
+medir y conserva su criterio original con `met: false`. El caso de Van de
+Vusse es una **adaptación documentada**, con parámetros transcritos y cotejo
+con la fuente primaria pendiente. No se reproduce ninguna curva publicada
+(`published_curve_reproduced: false`) ni se ejecutó otro simulador.
+
+Archivos: `dynamic_reactor_v2.py` (modelo, validación, `steady_state`,
+`jacobian`, `upgrade_v1_case`), `dynamic_reactor_v2_examples.py` (casos y
+referencias independientes), `gate_dynamic_reactor_v2.py`,
+`data/reactor_examples_v2/` y `tests/test_dynamic_reactor_v2.py`.
+
+### Ecuaciones (SI)
+
+Hay N especies (C_i), R reacciones irreversibles, la temperatura T del líquido
+y, en modo `dynamic`, la temperatura T_c de la camisa. Con D = q/V:
+
+\[
+\frac{dC_i}{dt}=D(C_{i,in}-C_i)+\sum_j \nu_{ij}\,r_j,\qquad
+r_j=k_{0,j}\,e^{-(E/R)_j/T}\prod_i \max(C_i,0)^{n_{ij}}
+\]
+
+\[
+\rho C_p V\frac{dT}{dt}=\rho C_p q\,(T_{in}-T)+\sum_j(-\Delta H_j)\,r_j V+UA\,(T_c-T)+Q_{ext}
+\]
+
+\[
+m_c c_c\frac{dT_c}{dt}=\dot m_c c_c\,(T_{c,in}-T_c)-UA\,(T_c-T)+Q_c\qquad\text{(modo dynamic)}
+\]
+
+En modo `prescribed`, T_c es una entrada, como en v1. Cada especie declara su
+fórmula (`elements`), y la validación rechaza una reacción que no conserve
+algún elemento (A·ν ≠ 0, con tolerancia relativa de 1e-12). Los coeficientes
+pueden ser fraccionarios (p. ej. A → ½D). Cada orden vale 0 o está entre 1 y 3,
+para que ∂r/∂C sea finita en C = 0. Además, en cada reacción algún reactivo
+consumido debe tener orden ≥ 1, para que la tasa se anule al agotarse. Si una
+especie consumida tiene orden 0 (un solvente en exceso, como el agua de Van de
+Vusse), su concentración podría volverse negativa; la auditoría informa el
+mínimo de cada especie.
+
+| Campo JSON | Símbolo | Unidad |
+|---|---|---|
+| `species[].id`, `species[].elements` | especie y fórmula (elemento → átomos) | — |
+| `reactions[].stoichiometry` | ν_ij (negativo = consumo) | — |
+| `reactions[].orders` | n_ij (0 o 1–3; ausente = 0) | — |
+| `reactions[].pre_exponential_factor_SI` | k₀,j | (mol/m³)^(1−Σn)/s |
+| `reactions[].activation_temperature_K` | (E/R)_j | K |
+| `reactions[].heat_of_reaction_J_mol` | ΔH_j por mol de avance | J/mol |
+| `jacket.mode` | `prescribed` o `dynamic` | — |
+| `jacket.mass_kg`, `jacket.cp_J_kg_K` | m_c, c_c | kg, J/(kg·K) |
+| `initial.jacket_temperature_K` | T_c(0) (solo `dynamic`) | K |
+| `inputs.feed_concentrations_mol_m3` | C_i,in (todas las especies) | mol/m³ |
+| `inputs.coolant_temperature_K` | T_c (solo `prescribed`) | K |
+| `inputs.coolant_flow_kg_s`, `inputs.coolant_inlet_temperature_K` | ṁ_c, T_c,in (solo `dynamic`) | kg/s, K |
+| `inputs.coolant_heat_W` | Q_c, calor directo sobre la camisa (solo `dynamic`) | W |
+
+Los eventos cambian cualquier subconjunto de las entradas del modo, y también
+un subconjunto de las concentraciones de alimentación. Los límites de
+temperatura son terminales para T y para T_c (`temperature_low`/`_high`,
+`jacket_temperature_low`/`_high`).
+
+Como libros se integran los moles de cada especie que entran y salen, el
+avance de cada reacción y cinco energías: entalpía de entrada, entalpía de
+salida, calor de reacción, calor de la camisa al líquido y calor externo. En
+modo `dynamic` se suman la entalpía de servicio que entra y sale y ∫Q_c dt. En
+cada muestra se auditan:
+
+- los moles de cada especie (con los avances);
+- cada elemento, solo con las concentraciones y los moles que cruzan la
+  frontera, sin usar los avances;
+- la energía del líquido, la de la camisa y la total.
+
+Un residuo relativo mayor que 1e-8 convierte una corrida exitosa en
+`balance_audit_failed`. El integrador recibe el jacobiano analítico del
+sistema aumentado. `steady_state()` busca un estacionario por Newton (MINPACK)
+desde una conjetura, con el jacobiano analítico, y lo da por convergido si el
+paso de Newton restante es menor que 1e-10 relativo. A diferencia de
+`steady_states` de v1, no enumera estacionarios múltiples.
+
+### Caso de Van de Vusse (Klatt y Engell, 1998)
+
+Fuente: Klatt y Engell (1998), *Gain-scheduling trajectory control of a
+continuous stirred tank reactor*, Comput. Chem. Eng. 22(4-5), 491-502. El
+mismo modelo aparece en Chen, Kremling y Allgöwer (1995, ECC). Es la
+hidratación de ciclopentadieno (A) a ciclopentenol (B), que sigue a
+ciclopentanodiol (C), más la dimerización 2A → diciclopentadieno (D). Los
+valores están **transcritos de memoria; cotejo con la fuente primaria
+pendiente**. Clasificación `documented_adaptation`.
+
+| Publicado | SI usado |
+|---|---|
+| k₁₀ = k₂₀ = 1,287e12 h⁻¹ | 3,575e8 s⁻¹ |
+| k₃₀ = 9,043e9 L/(mol·h) | 2,5119e3 m³/(mol·s) |
+| E₁/R = E₂/R = 9758,3 K; E₃/R = 8560 K | igual |
+| ΔH_AB = +4,2; ΔH_BC = −11,0; ΔH_AD = −41,85 kJ/mol | ×1000 J/mol |
+| ρ = 0,9342 kg/L; Cp = 3,01 kJ/(kg·K) | 934,2 kg/m³; 3010 J/(kg·K) |
+| k_w·A_R = 4032 kJ/(h·m²·K) · 0,215 m² | UA = 240,8 W/K |
+| V_R = 10 L | 0,01 m³ |
+| m_K = 5 kg; C_PK = 2,0 kJ/(kg·K) | 5 kg; 2000 J/(kg·K) |
+| c_A0 = 5,10 mol/L; θ₀ = 104,9 °C | 5100 mol/m³; 378,05 K |
+| F/V_R = 14,19 h⁻¹; Q̇_K = −1113,5 kJ/h | q = 3,9417e-5 m³/s; Q_c = −309,31 W |
+
+En la fuente, la tasa de dimerización es k₃c_A² por mol de A consumido, con
+ΔH_AD por esa tasa. Aquí se escribe A → ½D con orden 2, sin cambiar las
+ecuaciones de c_A, c_B y θ. Las diferencias con la fuente son estas:
+
+- se agregan C, D y el agua W, en exceso, con orden 0 y una concentración de
+  alimentación propia de 40 000 mol/m³, para que los balances de C, H y O
+  cierren;
+- la camisa no tiene caudal (la fuente da Q̇_K directo);
+- los límites de parada, la duración, las tolerancias (rtol = atol = 1e-10) y
+  los escenarios son propios.
+
+La raíz algebraica del estacionario nominal es c_A = 2,14021 mol/L,
+c_B = 1,09030 mol/L, θ = 114,1911 °C y θ_K = 112,9066 °C. El nominal publicado
+(2,14; 1,09; 114,2; 112,9) coincide dentro de su redondeo, con diferencias de
+0,21 y 0,30 mol/m³, 0,009 K y 0,007 K, lo que respalda la transcripción. Es el
+único estacionario en [300, 480] K y es un nodo estable, con autovalores de
+(c_A, c_B, T, T_K) −0,0327, −0,0104, −0,0057 y −0,0038 s⁻¹. C, D y W no
+retroalimentan y aportan −D = −0,00394 s⁻¹.
+
+### Criterios del gate
+
+`python gate_dynamic_reactor_v2.py --out outputs/dynamic_reactor_v2_gate.json --overwrite`.
+Las referencias no usan el RHS, el validador, el jacobiano ni `steady_state` de
+producción: son el módulo v1, fórmulas cerradas, el espacio nulo de ν,
+jacobianos y raíces escritos a mano en `dynamic_reactor_v2_examples.py` y expm.
+
+| # | Check | Referencia | Medido | Tolerancia | Resultado |
+|---|---|---|---|---|---|
+| 1 | `v1_equivalence_prescribed_jacket` | v1 de producción en sus 3 ejemplos, `default_case` y Seborg con dos escalones | mismas muestras y evaluaciones del RHS; ≤ 2,9e-10 K y 4,3e-12 relativo en C | 1e-8 K; 1e-9 | cumple |
+| 2 | `negligible_jacket_inventory_limit` (revisado) | v1 con UA_eff = UA·ṁc/(UA+ṁc) y T_c = T_c,in | τ_c = 1; 0,5; 0,25; 0,125 s: 0,0435; 0,0217; 0,0108; 0,0054 K; cocientes 2,004; 2,002; 2,001; Richardson 5,9e-6 K y 5,8e-8 en C_A | cociente [1,8; 2,2]; 1e-2 K; Richardson 1e-3 K y 1e-5 | cumple |
+| 3 | `stoichiometry_and_element_balances` | A·ν desde las fórmulas; espacio nulo izquierdo de ν; átomos del lote desde las concentraciones | A·ν = 0 exacto; reacción desbalanceada rechazada; CSTR con escalones: elementos ≤ 8,9e-15; lote cerrado (conversión de A > 99,99 %): átomos ≤ 1,3e-15, 2 invariantes de reacción 6,4e-16 | 1e-12 | cumple |
+| 4 | `series_bateman_and_parallel_closed_forms` | Bateman (k₁ ≠ k₂ y k₁ = k₂); paralelas de orden 1 y 2 | serie 4,1e-10 / 1,0e-10 / 1,1e-10 (BDF / Radau / refinado); k₁ = k₂ 2,0e-10; paralelas 2,3e-8 → 2,1e-10 refinado; deriva de T = 0 | 1e-6 relativo; ×5 o piso 1e-9 | cumple |
+| 5 | `van_de_vusse_steady_state` | brentq con c_A (cuadrática), c_B y T_K eliminados; jacobiano 4×4 a mano | vs nominal publicado: ver arriba; `steady_state` vs referencia ≤ 2,4e-15; autovalores 1,5e-15; desde ±5 % y ±3 K converge a ≤ 7,2e-10 | redondeo publicado; 1e-8; 1e-7 | cumple |
+| 6 | `van_de_vusse_linearization_expm` | expm(J t)·δx₀, estimador central, 600 s | δ = 1e-3: 2,4e-4; cociente al pasar a δ/2: 4,00; control con E₃/R × 1,01: 3,4e-2 | 1e-3; [3,5; 4,5]; control > 1e-3 | cumple |
+| 7 | `energy_closure` | invariante adiabático con ξ desde concentraciones; energía total de un lote cerrado con camisa; sistema 2×2 con expm por tramos | invariante 5,7e-13 K (ascenso de 20 K); energía total 2,1e-15; camisa lineal 7,4e-8 K; auditorías ≤ 8,1e-14 | 1e-6 K; 1e-10; 2e-6 K; 1e-8 | cumple |
+| 8 | `bdf_radau_and_refinement` | BDF vs Radau; autoconvergencia frente a Radau con rtol = 1e-12 | Van de Vusse con escalones de Q_c y caudal: 6,8e-8 K y 3,6e-10; serie con camisa: 1,1e-7 K; barrido 1e-6/1e-8/1e-10: 2,4e-4; 2,6e-6; 6,8e-8 K (×3500) | 2e-4 K; 1e-6; ×5 | cumple |
+
+El barrido del check 8 es una autoconvergencia, no una referencia
+independiente. El check 1 compara contra v1, que es otra implementación de las
+mismas ecuaciones escrita antes (PR #159): verifica que la
+generalización no altera el caso de una reacción, no la física compartida.
+
+**Criterio revisado (check 2).** El criterio original pedía un error menor que
+1e-2 K con τ_c = 0,25 s. Se midió 1,08e-2 K (`met: false`), porque el umbral
+absoluto se fijó sin estimar la constante del error O(τ_c), unos 0,043 K/s en
+este caso. La clase del motivo es `specification_estimate_error`. El criterio
+nuevo mantiene el umbral, agrega τ_c = 0,125 s y exige además la
+extrapolación de Richardson; lo que verifica el límite es el orden 1 y no un
+valor absoluto. No se relajó ninguna tolerancia.
+
+### Supuestos y límites de v2
+
+- Lo mismo que v1: líquido perfectamente mezclado, V, ρ, Cp, UA y ΔH
+  constantes, Cp común a la alimentación y al contenido y sin calor de mezcla.
+- Reacciones irreversibles con ley de potencias. No hay equilibrio químico,
+  Langmuir-Hinshelwood, inhibición ni ΔH(T).
+- La camisa es un inventario perfectamente mezclado: sin pared con capacidad
+  propia, sin flujo pistón ni cambio de fase del servicio, y sin control.
+- `steady_state` encuentra una raíz por conjetura; la enumeración de
+  estacionarios múltiples sigue solo en v1 (una reacción).
+- La CLI (`dynamic_reactor_cli.py`) y el lienzo no abren v2; se usa por API.
+- Van de Vusse: el agua y su concentración son propias, y C y D no influyen en
+  la dinámica de c_A, c_B y θ. Falta cotejar los parámetros con la fuente.

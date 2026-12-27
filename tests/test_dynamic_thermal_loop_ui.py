@@ -61,8 +61,8 @@ def test_new_loop_is_explicit_and_has_computed_supply(pilot):
     assert "utility_supply_temperature_K" not in case["inputs"]
     assert pilot.fields[("inputs", "utility_supply_temperature_K")].isHidden()
     assert not pilot.utility_group.isHidden()
-    assert not pilot.calibration_button.isEnabled()
-    assert "teóricas" in pilot.calibration_button.toolTip()
+    assert pilot.calibration_button.isEnabled()
+    assert "eficiencia del calentador" in pilot.calibration_button.toolTip()
     assert "cerrado" in pilot.case_label.text()
     assert "sin contraste experimental" in pilot.provenance_label.text()
 
@@ -145,10 +145,24 @@ def test_new_case_keeps_previous_run_and_blocks_while_busy(pilot):
     assert "última corrida" in pilot.status_label.text()
 
 
-def test_calibration_has_explicit_v3_guard(pilot):
+def test_calibration_opens_for_v3_without_changing_case(pilot, monkeypatch):
+    import dynamic_calibration_dialog
+    opened = []
+
+    class FakeDialog:
+        def __init__(self, parent):
+            opened.append(parent)
+
+        def exec(self):
+            return 0
+
+    monkeypatch.setattr(dynamic_calibration_dialog, "DynamicCalibrationDialog", FakeDialog)
     pilot.set_case(default_thermal_loop_case())
-    pilot._open_calibration()
-    assert "referencias teóricas" in pilot.status_label.text()
+    before = pilot.case_from_form()
+    pilot.calibration_button.click()
+    assert opened == [pilot]
+    assert pilot.case_from_form() == before
+    assert "aún no" not in pilot.case_label.text()
     assert pilot._worker is None
 
 
