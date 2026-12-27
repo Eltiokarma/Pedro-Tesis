@@ -93,6 +93,22 @@ def _drift(result):
                                  / first["nodes"][n]["mass_kg"] for n in first["nodes"])}
 
 
+def _solver(result):
+    """Cómo terminó la corrida: sin esto un ``status`` distinto de ``ok`` no dice por qué."""
+    summary = result["summary"]
+    return {"status": summary["status"], "stop_reason": summary["stop_reason"],
+            "final_time_s": summary["final_time_s"], "requested_duration_s": summary["requested_duration_s"],
+            "rhs_evaluations": summary["rhs_evaluations"], "diagnostics": list(result.get("diagnostics", []))}
+
+
+def _why(run):
+    """Texto de una corrida que no terminó en ``ok``."""
+    solver = run["solver"]
+    text = (f"{solver['status']}/{solver['stop_reason']} en t = {solver['final_time_s']:.6g} de "
+            f"{solver['requested_duration_s']:.6g} s tras {solver['rhs_evaluations']} evaluaciones")
+    return text + (" · " + " | ".join(solver["diagnostics"]) if solver["diagnostics"] else "")
+
+
 def _residual(result):
     values = list(result["audit"]["max_relative_residual"].values())
     values += [v["max_relative_mass_residual"] for v in result["audit"].get("by_fluid", {}).values()]
@@ -106,21 +122,32 @@ def steady_state_check(cases):
         drift = _drift(result)
         runs.append({"case": name, "sha256": _sha(compiled["network"]), "steady_state_t0": compiled["steady_state"],
                      "drift_over_run": drift, "duration_s": compiled["network"]["simulation"]["duration_s"],
-                     "status": result["summary"]["status"], "max_relative_residual": _residual(result),
+                     "status": result["summary"]["status"], "solver": _solver(result),
+                     "max_relative_residual": _residual(result),
                      "fluids": sorted(compiled["network"]["fluids"]),
                      "exchangers": {k: {f: v[f] for f in ("model", "UA_W_K", "closure_W") if f in v}
                                     for k, v in compiled.get("exchangers", {}).items()}})
-    passed = all(r["status"] == "ok" and r["steady_state_t0"]["max_abs_dT_dt_K_s"] < TOL["steady_dT_dt_K_s"]
-                 and r["steady_state_t0"]["max_abs_dM_dt_kg_s"] == 0.0
-                 and r["drift_over_run"]["temperature_K"] < TOL["steady_drift_K"]
-                 and r["drift_over_run"]["relative_mass"] < TOL["relative_residual"]
-                 and r["max_relative_residual"] < TOL["relative_residual"] for r in runs)
+    failures = []
+    for r in runs:
+        reasons = [_why(r)] if r["status"] != "ok" else []
+        if r["steady_state_t0"]["max_abs_dT_dt_K_s"] >= TOL["steady_dT_dt_K_s"]:
+            reasons.append(f"|dT/dt| en t = 0 = {r['steady_state_t0']['max_abs_dT_dt_K_s']:.3g} K/s")
+        if r["steady_state_t0"]["max_abs_dM_dt_kg_s"] != 0.0:
+            reasons.append(f"|dM/dt| en t = 0 = {r['steady_state_t0']['max_abs_dM_dt_kg_s']:.3g} kg/s")
+        if r["drift_over_run"]["temperature_K"] >= TOL["steady_drift_K"]:
+            reasons.append(f"deriva de temperatura {r['drift_over_run']['temperature_K']:.3g} K")
+        if r["drift_over_run"]["relative_mass"] >= TOL["relative_residual"]:
+            reasons.append(f"deriva relativa de masa {r['drift_over_run']['relative_mass']:.3g}")
+        if not r["max_relative_residual"] < TOL["relative_residual"]:
+            reasons.append(f"residuo relativo {r['max_relative_residual']:.3g}")
+        failures += [f"{r['case']}: {reason}" for reason in reasons]
+    passed = not failures
     return {"name": "pfd_steady_state_is_network_steady_state", "passed": passed,
             "classification": "documented_adaptation",
             "reference": "Estacionario del PFD (examples_registry resuelto por flowsheet_solver; caso sintético con "
                          "intercambiador distribuido, agrupado, en cocorriente y con inventario de cierre).",
             "tolerances": {k: TOL[k] for k in ("steady_dT_dt_K_s", "steady_drift_K", "relative_residual")},
-            "runs": runs}
+            "failures": failures, "runs": runs}
 
 
 def step_check(cases):
@@ -145,20 +172,27 @@ def step_check(cases):
                     got = np.array([p["heat_exchangers"][hx][side + "_temperature_K"] for p in result["series"]])
                     cell_error = max(cell_error, float(np.max(np.abs(got - profiles[side]))))
             runs.append({"case": name, "method": method, "step_K": step, "source": source["id"],
-                         "event_time_s": t_event, "status": result["summary"]["status"],
+                         "event_time_s": t_event, "status": result["summary"]["status"], "solver": _solver(result),
                          "max_abs_error_K": max(error, cell_error), "max_abs_error_inventories_K": error,
                          "max_abs_error_exchanger_cells_K": cell_error,
                          "exchanger_cells": sum(hx["cells"] for hx in network["heat_exchangers"]),
                          "max_relative_residual": _residual(result),
                          "final_response_K": {i: float(sim[-1, k] - sim[0, k]) for k, i in enumerate(ref["ids"])}})
-    passed = all(r["status"] == "ok" and r["max_abs_error_K"] < TOL["expm_K"]
-                 and r["max_relative_residual"] < TOL["relative_residual"] for r in runs)
+    failures = []
+    for r in runs:
+        reasons = [_why(r)] if r["status"] != "ok" else []
+        if not r["max_abs_error_K"] < TOL["expm_K"]:
+            reasons.append(f"error frente a la exponencial matricial {r['max_abs_error_K']:.3g} K")
+        if not r["max_relative_residual"] < TOL["relative_residual"]:
+            reasons.append(f"residuo relativo {r['max_relative_residual']:.3g}")
+        failures += [f"{r['case']} ({r['method']}): {reason}" for reason in reasons]
+    passed = not failures
     return {"name": "feed_step_vs_matrix_exponential", "passed": passed, "classification": "analytical_limit",
             "reference": "Exponencial matricial armada desde el JSON público (dynamic_pfd_network_examples.linear_reference); "
                          "las celdas del intercambiador distribuido se arman desde su geometría con "
                          "dynamic_network_multifluid_examples._exchanger_terms, como en el gate de redes multifluido.",
             "tolerances": {"temperature_K": TOL["expm_K"], "relative_residual": TOL["relative_residual"]},
-            "runs": runs}
+            "failures": failures, "runs": runs}
 
 
 def _fed_exchanger(compiled, block="E-1"):
@@ -298,7 +332,10 @@ def run_checks():
     cases = _cases()
     checks = [steady_state_check(cases), step_check(cases), rejection_check(), provenance_check(cases),
               round_trip_check(cases), effectiveness_ntu_check()]
+    failures = [f"{c['name']}: " + (reason if isinstance(reason, str) else json.dumps(reason, ensure_ascii=False))
+                for c in checks if not c["passed"] for reason in (c.get("failures") or ["ver sus runs"])]
     return {"schema_version": "dynamic-pfd-network-verification/v1", "success": all(c["passed"] for c in checks),
+            "failures": failures,
             "data_kind": "synthetic_theoretical_verification", "comparison_with_external_simulator_executed": False,
             "checks": checks}
 
@@ -313,6 +350,8 @@ def main(argv=None):
         report = run_checks()
         if args.out: _write_json(args.out, report, overwrite=args.overwrite)
         print(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False))
+        for failure in report["failures"]:
+            print("FALLA " + failure, file=sys.stderr)
         return 0 if report["success"] else 1
     except (ValueError, OSError, ImportError) as exc:
         print(str(exc), file=sys.stderr); return 2

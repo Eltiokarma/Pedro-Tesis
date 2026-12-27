@@ -305,3 +305,25 @@ resultado · qué quedó pendiente.
 - 2026-12-25 · B16 Lo escrito sobrevive al cambio de sección · PR #238 · rama `claude/keen-keller-9sos5i-ui-secciones` · el inspector de bloque guarda lo escrito como pendiente, sin tocar el modelo, hasta «Guardar»; prueba `tests/test_ui4_cambio_de_seccion.py` (falla en `main`, pasa aquí)
 - 2026-12-25 · B17 Preguntar antes de perder cambios · PR #239 · rama `claude/keen-keller-9sos5i-ui-cerrar` · cerrar la ventana o abrir otro archivo con cambios sin guardar ofrece Guardar / Descartar / Cancelar; prueba `tests/test_ui4_cerrar_sin_guardar.py` (falla en `main`, pasa aquí)
 - 2026-12-25 · B18 Campo de caudal en las corrientes · PR #240 · rama `claude/keen-keller-9sos5i-ui-caudal` · campo «Caudal másico» en Termodinámica, en la unidad activa; escribirlo fija el caudal y «auto» lo libera; prueba `tests/test_ui4_campo_caudal.py` (falla en `main`, pasa aquí)
+- 2026-12-27 · C3e (tolerancia absoluta por estado y motivo de falla en el gate del
+  adaptador) · PR #255 · rama `claude/zen-pasteur-83xy9y-c3e` · el atol 1e-4
+  del #217 tapaba que el núcleo de redes integraba sus seis libros de auditoría
+  (parten de 0) con el mismo atol escalar que los inventarios; en un estacionario
+  la tasa del libro de energía es ruido de redondeo y gobernaba el paso. Medido
+  en la red sintética del lienzo (20 celdas, 464 s) con atol 1e-9: BDF 126 832
+  evaluaciones, Radau `evaluation_budget_exceeded` a 200 001. Ahora cada libro
+  integra a max(atol, rtol × escala inicial), 100 veces más fino que lo que la
+  auditoría exige; el adaptador vuelve a atol 1e-9 sin supuesto extra: BDF 502,
+  Radau 1 434 evaluaciones; gate del adaptador 42 s → 9 s. Los 19 gates del
+  índice salen con código 0; 14 dan JSON idéntico a main y 5 cambian
+  (`network`, `network_components`, `network_multifluid`, `pilot_network`,
+  `pfd_network`): el mayor aumento es el error de pared de `pilot_network`
+  frente al tanque de referencia, 2,5e-6 → 1,5e-5 K (tolerancia 2e-4 K), porque
+  los libros finos ya no aprietan el paso de los inventarios. El gate
+  `gate_dynamic_pfd_network.py` guarda `solver` (status, stop_reason, tiempo
+  alcanzado, evaluaciones, diagnóstico) por corrida, una lista `failures` por
+  check y en el informe, y la imprime en stderr. El `error` de
+  `synthetic_two_fluid/closure` en el CI del #237 (run 51878384585) no se
+  reprodujo: ok con main y con esta rama, en Python 3.13/scipy 1.18.1 y en
+  Python 3.11/scipy 1.17.1/numpy 2.4.6 (las del CI); la causa sigue sin
+  confirmar, y si vuelve el gate dirá cuál fue.
