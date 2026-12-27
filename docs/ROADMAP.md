@@ -740,8 +740,9 @@ el efecto de cada una y los PR que conviene esperar están en
   NC-19) y aviso `[W-XEQ]` si la conversión declarada pasa el equilibrio
   (QUI-11). Cambian cinco ejemplos, ningún veredicto. Detalle en
   `docs/D18_EQUILIBRIO_DCP.md`.
-  - [ ] D18.1 Conversiones declaradas de `sulfuric` y `talara`, que pasan el
-    equilibrio. *Requiere: Karma.*
+  - [x] ✅ 2026-12-27 (PR #253) D18.1 `sulfuric` y `talara` convierten hasta el
+    equilibrio: 90,4 %, 85,4 % y 88,4 %. Detalle en
+    `docs/D18_1_CONVERSIONES.md`.
   - [ ] D18.2 Cp del CO según NIST: mueve todos los ejemplos con CO.
     *Requiere: Karma.*
 - [ ] **D19** Todo calor externo se cobra o se avisa: dejar de saltarse

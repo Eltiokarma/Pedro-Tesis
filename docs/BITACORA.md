@@ -309,3 +309,7 @@ resultado · qué quedó pendiente.
   cambian, ningún veredicto; 99 pruebas, 91 fallan en `main` · pendiente:
   D18.1, D18.2, el Cp de SO₃, Cl₂ y HCl, y regenerar el ISBL de `industrial`
   al unir con D14.
+- 2026-12-27 · D18.1 Conversiones de `sulfuric` y `talara` · PR #253 · tres
+  reactores bajan al equilibrio, sin avisos `[W-XEQ]`; ningún veredicto cambia;
+  cinco pruebas · pendiente: el ácido de `sulfuric` queda en 97 % porque el agua
+  de absorción está fijada.
