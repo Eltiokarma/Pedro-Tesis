@@ -24,6 +24,7 @@ Reusa TOK + SpecField + _PrefsBus de block_inspector para que el tema
 
 from __future__ import annotations
 
+import copy
 from typing import Callable, Dict, List, Optional, Tuple
 
 from PySide6.QtCore import Qt, Signal, QSize
@@ -675,6 +676,14 @@ class StreamInspectorPanel(QWidget):
         self._fields: Dict[str, SpecField] = {}
         self._extras: Dict[str, object] = {}
         self._comp_rows: List[Tuple[str, QLineEdit]] = []
+        # Lo editado y todavía sin «Guardar».  Al cambiar de sección se
+        # aplica al stream; `_originales` recuerda el valor previo de cada
+        # atributo tocado (y `_geo_originales` el de los bloques alineados)
+        # para poder deshacer solo eso.
+        self._originales: Dict[str, object] = {}
+        self._geo_originales: List[Tuple[object, str, float]] = []
+        self._copia_seccion = None                  # stream al pintar
+        self._base_seccion: Optional[dict] = None   # lo que daría guardar
 
         # suscribirse a cambios de tema.  Solo RuntimeError es esperado
         # (QApplication aún no creada en algunos paths de import); el resto
@@ -766,7 +775,7 @@ class StreamInspectorPanel(QWidget):
             f"padding:6px 14px; }} "
             f"QPushButton:hover {{ background:{TOK['bg_mute']}; }}"
         )
-        self._cancel_btn.clicked.connect(self._on_close_requested)
+        self._cancel_btn.clicked.connect(self._on_cancelar)
         lay.addWidget(self._cancel_btn)
 
         self._save_btn = QPushButton("Guardar cambios")
@@ -790,13 +799,15 @@ class StreamInspectorPanel(QWidget):
         on_save:   se invoca tras pulsar Guardar — el callback hace
                    validación, push undo cmd, refresh canvas.
         on_cancel: se invoca cuando el user cierra sin guardar (X o
-                   Cancelar) — el callback debería revertir cualquier
-                   mutación que el panel hizo durante la sesión.
+                   Cancelar), con lo editado ya revertido por el panel:
+                   el callback solo refresca el canvas.
         """
         self.stream = stream
         self.fs = flowsheet
         self._on_save = on_save
         self._on_cancel = on_cancel
+        self._originales = {}
+        self._geo_originales = []
         self._fields.clear(); self._extras.clear(); self._comp_rows.clear()
 
         # Header
@@ -844,7 +855,8 @@ class StreamInspectorPanel(QWidget):
         self._build_section_content(key)
 
     def _stash_current_section(self):
-        """Aplica los valores del set actual al stream in-memory.
+        """Aplica al stream in-memory lo que el usuario cambió en el set
+        actual (solo eso: mirar una sección no escribe nada).
         Sin esto, los edits se pierden al cambiar de sección.
 
         Cualquier excepción se logguea pero NO se silencia — perder
@@ -852,12 +864,82 @@ class StreamInspectorPanel(QWidget):
         if self.stream is None:
             return
         try:
-            self._apply_to_stream(commit=False)
+            for attr, valor in self._ediciones_seccion().items():
+                self._originales.setdefault(attr, getattr(self.stream, attr))
+                setattr(self.stream, attr, valor)
+            self._base_seccion = None
         except Exception as _e:
             import traceback
             print(f"[stream_inspector] _stash_current_section failed: "
                   f"{type(_e).__name__}: {_e}")
             traceback.print_exc()
+
+    # ── Ediciones sin guardar ─────────────────────────
+    def _estado_seccion(self) -> dict:
+        """Atributos que quedarían si se guardara la sección a la vista.
+
+        Parte de la copia tomada al pintar, no del stream: así lo que el
+        solver recalculó mientras tanto no se confunde con una edición."""
+        v = copy.deepcopy(self._copia_seccion)
+        self._apply_to_stream(commit=False, destino=v)
+        d = dict(vars(v))
+        d.pop("name", None)      # el nombre vive en el header
+        return d
+
+    def _ediciones_seccion(self) -> dict:
+        """Lo escrito a la vista que todavía no llegó al stream."""
+        d = {}
+        base = self._base_seccion
+        if base is not None:
+            d = {a: v for a, v in self._estado_seccion().items()
+                 if v != base.get(a)}
+        tag = self._header.tag()
+        if tag and tag != self.stream.name:
+            d["name"] = tag
+        return d
+
+    def hay_cambios_pendientes(self) -> bool:
+        """¿Hay algo editado que «Guardar» todavía no confirmó?"""
+        s = self.stream
+        if s is None or self.fs is None or self.fs.streams.get(s.id) is not s:
+            return False         # la corriente ya no está en el diagrama
+        return bool(
+            self._ediciones_seccion()
+            or any(getattr(s, a) != v for a, v in self._originales.items())
+            or any(getattr(b, a) != v for b, a, v in self._geo_originales))
+
+    def _descartar(self):
+        """Devuelve a su valor previo lo editado en este panel, y nada más:
+        lo guardado mientras tanto en otros equipos se queda."""
+        for attr, valor in self._originales.items():
+            setattr(self.stream, attr, valor)
+        for bloque, attr, valor in self._geo_originales:
+            setattr(bloque, attr, valor)
+        self._originales = {}
+        self._geo_originales = []
+        cb, self._on_cancel = self._on_cancel, None    # one-shot
+        if cb is not None:
+            try:
+                cb()
+            except Exception as _e:
+                print(f"[stream_inspector] on_cancel raised: {_e}")
+
+    def resolver_pendientes(self) -> bool:
+        """Antes de cerrar o cargar otra: False si el usuario se queda."""
+        if not self.hay_cambios_pendientes():
+            return True
+        ans = QMessageBox.question(
+            self, "Cambios sin guardar",
+            f"Hay cambios sin guardar en {self.stream.name}.\n¿Guardarlos?",
+            QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel,
+            QMessageBox.Save,
+        )
+        if ans == QMessageBox.Save:
+            return self._do_save()
+        if ans == QMessageBox.Discard:
+            self._descartar()
+            return True
+        return False
 
     def _clear_content(self):
         while self._content_lay.count() > 1:
@@ -879,6 +961,8 @@ class StreamInspectorPanel(QWidget):
         if fn:
             sect = fn()
             self._content_lay.insertWidget(self._content_lay.count()-1, sect)
+        self._copia_seccion = copy.deepcopy(self.stream)
+        self._base_seccion = self._estado_seccion()
 
         # scroll to top
         from PySide6.QtCore import QTimer
@@ -1744,7 +1828,11 @@ class StreamInspectorPanel(QWidget):
         # Para auto: limpiar waypoints (el router calcula Z-step).
         # Para horz: forzar dst.y = src.y (alineación horizontal).
         # Para vert: forzar dst.x = src.x (alineación vertical).
-        from flowsheet_model import GRID_STEP
+        self._originales.setdefault("waypoints", s.waypoints)
+        eje = {"horz": "y", "vert": "x"}.get(key)
+        if eje and not any(b is b_dst and a == eje
+                           for b, a, _ in self._geo_originales):
+            self._geo_originales.append((b_dst, eje, getattr(b_dst, eje)))
         if key == "auto":
             s.waypoints = []
         elif key == "horz":
@@ -1798,44 +1886,47 @@ class StreamInspectorPanel(QWidget):
             self._stat_dof_unit.setText("libre")
 
     # ── Persistencia ─────────────────────────────────
-    def _do_save(self):
+    def _do_save(self) -> bool:
+        """True si lo escrito quedó guardado."""
         if self.stream is None:
-            return
+            return False
         try:
             self._apply_to_stream(commit=True)
         except Exception as e:
             QMessageBox.critical(self, "Error al guardar",
                 f"No se pudo aplicar los cambios:\n{e}")
-            return
+            return False
         # Saved: NO disparar on_cancel ya — limpiar para que un close
         # subsiguiente (X) no revierta el save recién hecho.
         self._on_cancel = None
-        if self._on_save:
-            self._on_save()
+        self._originales = {}
+        self._geo_originales = []
+        self._base_seccion = None
+        # on_save devuelve False si revirtió (conexión inválida)
+        ok = self._on_save() is not False if self._on_save else True
         self._update_footer()
         self._update_dof()
         self.saved.emit()
         # cerrar el dock después de un save exitoso
         self.closeRequested.emit()
+        return ok
 
     def _on_close_requested(self):
-        """Handler unificado para X / Cancelar.  Si hay un on_cancel
-        callback (ej. revertir desde un snapshot pre-edit), lo invoca
-        antes de emitir closeRequested para que el dock se oculte."""
-        cb = self._on_cancel
-        self._on_cancel = None    # one-shot — evita doble revert
-        if cb is not None:
-            try:
-                cb()
-            except Exception as _e:
-                print(f"[stream_inspector] on_cancel raised: {_e}")
+        """La X: pregunta si hay algo sin guardar."""
+        if self.resolver_pendientes():
+            self.closeRequested.emit()
+
+    def _on_cancelar(self):
+        """«Cancelar» ya dice que se descarta: no pregunta."""
+        self._descartar()
         self.closeRequested.emit()
 
-    def _apply_to_stream(self, commit: bool = True):
-        """Aplica los valores actuales del set renderizado al stream.
+    def _apply_to_stream(self, commit: bool = True, destino=None):
+        """Aplica los valores actuales del set renderizado al stream (o a
+        `destino`, una copia, para saber qué cambiaría sin tocarlo).
         Para los sets NO renderizados, los valores del stream quedan
         intactos."""
-        s = self.stream
+        s = self.stream if destino is None else destino
         if s is None:
             return
         # Tag (siempre presente)
@@ -1999,8 +2090,11 @@ class StreamInspectorPanel(QWidget):
         # 2) recordar sección activa
         active = self._sidebar.active() or "identidad"
         # 3) reload con las prefs nuevas + on_save y on_cancel preservados
+        originales, geo = self._originales, self._geo_originales
         self.load_stream(self.stream, self.fs,
                          on_save=self._on_save, on_cancel=self._on_cancel)
+        # cambiar de tema no es guardar: lo editado sigue pendiente
+        self._originales, self._geo_originales = originales, geo
         try:
             self._sidebar.set_active(active)
             self._switch_section(active)
@@ -2053,6 +2147,9 @@ class StreamInspectorDock(QDockWidget):
                 mw.resizeDocks([self], [dock_default_width(mw)], Qt.Horizontal)
         except Exception:
             pass
+
+    def hay_cambios_pendientes(self) -> bool:
+        return not self.isHidden() and self.panel.hay_cambios_pendientes()
 
     def refresh_calc(self):
         """FASE 3.5 — refresca la sección 'Propiedades [calculado]' tras un

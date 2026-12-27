@@ -391,3 +391,4 @@ resultado · qué quedó pendiente.
   avisa con `[W-CALOR]`; 11 ejemplos cambian, ningún veredicto; el signo de
   T-101 en `gas_sweet` es correcto, falta el calor de absorción · pendiente:
   D19.3, las fases que causan los avisos y ese calor de absorción con fuente.
+- 2026-12-27 · B21 Dos huecos de los inspectores · PR #259 · rama `claude/keen-keller-9sos5i-ui-huecos` · confirmado que el inspector de bloque guardaba un tamaño negativo (y 0 o -2 unidades en paralelo): ahora avisa y no guarda; el de corriente pregunta al abrir otra, cerrar con la X, cerrar la ventana o abrir otro archivo, y «Cancelar» ya no borra lo guardado en otros equipos; pruebas `tests/test_ui4_tamano_negativo.py` y `tests/test_ui4_corriente_sin_guardar.py` (fallan en `main`, pasan aquí); barrido de 800 corrientes de los 66 ejemplos sin avisos falsos · pendiente: la X del inspector de bloque cierra sin preguntar; una conexión inválida al guardar una corriente restaura todo el diagrama.
