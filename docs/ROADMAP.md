@@ -1106,14 +1106,26 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
   77,79 g/L a 100 °C), ya escrita en las notas de su entrada. De la aspirina
   solo hay un punto, 3 g/L a 20 °C: hay que buscar el resto.
   *Requiere: E1.*
-- [ ] **E3 Reacción de acetilación por conversión declarada.** Cargar
-  C7H6O3 + C4H6O3 → C9H8O4 + C2H4O2 con `dh_rxn_298 = −29,0 kJ/mol` (derivado
-  en E1) y resolverla en modo `stoich` con `reactor_conversion`. **No** en modo
-  lote: el motor exige cinética Arrhenius y no existe en todo el repo ninguna
-  cinética en fase líquida validada; tampoco se encontró una ley de velocidad
-  publicada para esta acetilación. El catalizador ácido queda como campo
-  informativo, que es lo que el solver hace hoy con todos.
-  *Requiere: E1.*
+- [x] ✅ 2026-12-31 **E3 Reacción de acetilación por conversión declarada.**
+  **R036** en `data/reactions_db.md`: C7H6O3(s) + C4H6O3(l) → C9H8O4(s) +
+  C2H4O2(l), ΔH_rxn = −29,0 kJ/mol, rango 298–373 K, marcada irreversible y sin
+  cinética, así que el motor la resuelve con la conversión declarada. Va marcada
+  **NO DERIVADA DE CAPA 3**, que es la verdad del motor: `ComponentThermo` no
+  guarda entalpía de formación de sólidos y dos de las cuatro especies lo son, así
+  que el ΔH se calculó por Hess al escribir la entrada (tres ΔHf° publicados del
+  NIST y uno derivado en E1) y el motor no lo puede recomprobar solo. La
+  irreversibilidad **no** se apoya en un Keq: falta S° de la aspirina y del
+  anhídrido, así que se apoya en la química, que un anhídrido acila un fenol y el
+  ácido acético no. La corrección de Kirchhoff sí opera, gracias al Cp sólido que
+  cargó E1: −29,0 kJ/mol a 298 K y −31,7 a 363 K. 18 pruebas. La entrada de R036
+  es su propia documentación; la derivación está en
+  `docs/E1_COMPONENTES_ASPIRINA.md`.
+  - [ ] E3.1 Entalpía de formación de sólidos en Capa 3. Hoy `ComponentThermo`
+    solo tiene gas y líquido, y `dH_f_solid_298K` del markdown no se parsea: por
+    eso R036 no es derivable al vuelo y la glucosa tampoco. No es solo del
+    Frente E.
+  - [ ] E3.2 Cinética de la acetilación, si aparece publicada: habilitaría el
+    modo lote de verdad, con perfil en el tiempo. *Requiere: Karma.*
 - [ ] **E4 Lavado de torta.** El puerto `agua_lavado` existe en
   `equipment_ports` desde siempre y ningún solver lo lee. Que `solve_separators`
   lo lea, con eficiencia de lavado y desplazamiento de licor madre. Es el
