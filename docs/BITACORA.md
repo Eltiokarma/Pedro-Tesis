@@ -464,8 +464,8 @@ resultado · qué quedó pendiente.
 - 2026-12-31 · E6 Ejemplo de la aspirina de punta a punta · rama
   `claude/e6-ejemplo-aspirina` · `aspirin` en `data/examples/`, seis bloques que
   encadenan E1 a E5: reactor en `stoich` con R036, temple, cristalizador leyendo
-  la curva, tanque de magma, filtro con lavado y secador. Con 1000 kg/h de
-  salicílico salen 1236,0 kg/h al 99,26 %, el 94,06 % de lo teórico; cero avisos
+  la curva, tanque de magma, filtro con lavado y secador. Con 1000 t/año de
+  salicílico salen 1236,0 t/año al 99,26 %, el 94,06 % de lo teórico; cero avisos
   del auditor salvo los `property_model` de E1, que tienen que estar, y `aspirin`
   entra en `CLEAN_EXAMPLES`. Dos cosas que conviene no olvidar: TK-101 está
   porque el bloque `Crystallizer` descarga cristales secos y licor por puertos
@@ -474,3 +474,38 @@ resultado · qué quedó pendiente.
   regenerado, `gate_examples.py` 67/67 con las 66 anteriores sin moverse; 20
   pruebas · pendiente: E7, que el cristalizador descargue torta (con las dos
   salidas y su costo en el roadmap), y E6.1, la recristalización en etanol-agua.
+- 2026-12-31 · E10 La entalpía de formación de la aspirina, medida · rama
+  `claude/e10-dh-r036-en-duda` · empezó como una sospecha y terminó en un número.
+  Reuniendo los datos de la acetanilida apareció el caso de control que faltaba:
+  el NIST da su acetilación **medida** en −100,9 ± 0,3 (Wadsö 1962) y por Hess con
+  las ΔfH° publicadas sale −98,90, así que el juego de entalpías es bueno; pero
+  tabula su hidrólisis en −42,0 ± 0,3 (Wadsö 1965) y por Hess sale **+42,73**,
+  misma magnitud y signo contrario. En esas entradas el signo tabulado es el de la
+  reacción inversa a como está escrita la ecuación. La ΔfH°(s) de la aspirina de
+  E1 se derivó justo de una entrada de ese tipo, así que primero se marcó como
+  dudosa, sin mover ningún número, porque una analogía dice que hay un problema,
+  no cuál es el valor. Después se consiguió leer el trabajo que la mide: Xu y
+  col., *J. Therm. Anal. Calorim.* **76** (2004) 481-489, DOI
+  `10.1023/B:JTAN.0000028027.37960.8A`, **ΔfH°(ASA, s) = −736,41 ± 1,30 kJ/mol**
+  por bomba calorimétrica. Lo que zanja el asunto es que midieron también el calor
+  de combustión, **−3945,26 ± 2,63**, y solo el valor medido lo reproduce
+  (−3948,50, contra −3922,34 del derivado y −3867,94 del derivado con el signo
+  invertido). **La hipótesis del signo invertido era falsa**, y queda escrita como
+  tal: el valor medido está del otro lado. **R036 pasó de −29,0 a −2,8 kJ/mol**,
+  casi termoneutra, lo que sorprende frente a los −100,9 medidos de la acetilación
+  de la anilina, pero son enlaces distintos, una amida contra un éster de fenol.
+  Sigue exotérmica, así que la marca de irreversible se sostiene; el rendimiento
+  del ejemplo `aspirin` no se movió, porque resuelve por conversión declarada, y
+  el duty de R-101 pasó de +2,04 a +7,75 kW. Único campo del golden que cambió, el
+  de `aspirin` (`sum_duty` y `max_energy_imbalance`); los otros 66 ejemplos,
+  idénticos. 42 pruebas en `tests/test_e10_dh_de_la_aspirina_medido.py`, que
+  vigilan el valor, su DOI en los cinco sitios y que el camino derivado quede
+  escrito para que no se recorra otra vez. En el mismo PR se corrigió una unidad
+  mal puesta en la documentación de E6, que venía de main: `mass_flow` del motor
+  es **t/año**, no kg/h, así que el ejemplo es de 1000 t/año (114 kg/h) de
+  salicílico y 1236,0 t/año (141 kg/h) de producto. Los números y los tamaños de
+  equipo no cambian, porque se sacaron de los caudales del motor; lo que estaba
+  mal era la etiqueta · pendiente: E11, el Cp sólido medido, que está en ese mismo
+  trabajo y del que solo se pudo leer el resumen; y por qué falla el camino
+  derivado (Nelander, el salicílico de Sabbah y Le, u otra cosa), que es una
+  inconsistencia real entre datos publicados.

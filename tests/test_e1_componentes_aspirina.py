@@ -221,27 +221,34 @@ def test_la_entalpia_derivada_de_la_aspirina_cierra_el_ciclo_de_hess():
     assert dh_agua_liq == pytest.approx(-285.83, abs=1e-9)
     assert derivada == pytest.approx(-762.59, abs=0.01)
 
-    # El valor que declara la base es el de este ciclo, redondeado.
-    declarado = -762.6
-    assert declarado == pytest.approx(derivada, abs=0.05)
+    # Y ese ciclo está MAL, cosa que se supo en E10: el valor medido por Xu y
+    # col. (2004) es -736,41 ± 1,30, o sea 26,2 kJ/mol por encima del derivado,
+    # muy fuera de las dos incertidumbres juntas.  La prueba deja el cálculo
+    # escrito para que no se vuelva a derivar por ese camino, y comprueba que lo
+    # que la base declara es el valor MEDIDO, no éste.
+    medido = -736.41
+    assert medido - derivada == pytest.approx(26.18, abs=0.05)
 
 
 def test_el_calor_de_acetilacion_sale_exotermico():
-    """Con las cuatro entalpías, la acetilación da unos -29 kJ/mol.
+    """Con las cuatro entalpías, la acetilación da unos -2,8 kJ/mol.
 
     C7H6O3(s) + C4H6O3(l) → C9H8O4(s) + C2H4O2(l)
 
-    Es el número que necesita el Frente E para el calor de reacción, y
-    coincide en signo con la restricción industrial de no pasar de 90 °C.
+    Es el número que carga R036.  Apenas exotérmico, que no es lo que se
+    esperaba: la acetilación análoga de la anilina está medida en -100,9
+    (Wadsö 1962).  Pero son enlaces distintos, una amida contra un éster de
+    fenol, y el ΔHf° de la aspirina que entra aquí está MEDIDO y se comprueba
+    con su propio calor de combustión (ver E10).
     """
-    dh_asa_sol = -762.59         # derivado, ver prueba anterior
+    dh_asa_sol = -736.41         # Xu y col. 2004, medido
     dh_acetico_liq = -483.52     # Steele y Chirico 1997
     dh_salicilico_sol = -592.1   # Sabbah y Le 1993
     dh_anhidrido_liq = td.get("acetic_anhydride").dh_f_liq_kJ_mol
 
     dh_rxn = (dh_asa_sol + dh_acetico_liq
               - dh_salicilico_sol - dh_anhidrido_liq)
-    assert dh_rxn == pytest.approx(-29.01, abs=0.05)
+    assert dh_rxn == pytest.approx(-2.83, abs=0.05)
     assert dh_rxn < 0
 
 

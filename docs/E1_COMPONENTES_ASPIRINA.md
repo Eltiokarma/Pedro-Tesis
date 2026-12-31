@@ -72,7 +72,9 @@ Publicados: MW 180,157 g/mol, Tm 135 °C, descomposición hacia 140 °C, densida
 de 103 de 110 valores
 (<https://webbook.nist.gov/cgi/cbook.cgi?ID=C50782&Mask=4>).
 
-**ΔfH°(sólido) = −762,6 kJ/mol es DERIVADO, no publicado.** El NIST publica el
+**ΔfH°(sólido) = −736,41 kJ/mol, MEDIDO** (Xu y col. 2004; ver el aviso de abajo).
+Hasta E10 aquí había un valor derivado, −762,6, y el camino que lo produjo se
+conserva escrito porque explica el error. El NIST publica el
 calor de hidrólisis medido por Nelander (Acta Chem. Scand. 18 (1964) 973-984),
 <https://webbook.nist.gov/cgi/cbook.cgi?ID=C50782&Mask=8>:
 
@@ -89,10 +91,37 @@ del agua líquida (−285,83, ya en la base):
 \Delta_f H^\circ(\mathrm{ASA,s}) = -483{,}52 + (-592{,}10) - (-285{,}83) - (-27{,}20) = -762{,}59\ \mathrm{kJ/mol}
 ```
 
-Incertidumbre combinada ±1,4 kJ/mol. Existe un valor medido publicado
-(«Low-temperature heat capacities and standard molar enthalpy of formation of
-aspirin») que no se pudo consultar. **Cuando se consiga, hay que reemplazar
-este valor derivado y rehacer la comprobación.**
+Incertidumbre combinada ±1,4 kJ/mol.
+
+> ⚠️ **Este valor derivado resultó estar mal, y E10 lo reemplazó por uno medido.**
+>
+> Xu, Sun, Tan, Liang, Di, Tian y Zhang, *J. Therm. Anal. Calorim.* **76** (2004)
+> 481-489, DOI `10.1023/B:JTAN.0000028027.37960.8A`, midieron por bomba
+> calorimétrica **ΔfH°(ASA, s) = −(736,41 ± 1,30) kJ/mol**, que está **26,2 kJ/mol
+> por encima** del derivado de arriba, muy fuera de las dos incertidumbres juntas.
+>
+> Lo que decide es que midieron también el calor de combustión,
+> **−(3945,26 ± 2,63) kJ/mol**, así que el par se comprueba solo:
+>
+> | ΔfH°(ASA, s) | De dónde sale | ΔcH° que implica | Contra el medido |
+> |---:|---|---:|---:|
+> | **−736,41** | **medido** | **−3948,50** | **3,2** |
+> | −762,6 | derivado, el de arriba | −3922,34 | 23 fuera |
+> | −817,0 | derivado con el signo de la hidrólisis invertido | −3867,94 | 77 fuera |
+>
+> El camino derivado se mantiene escrito aquí a propósito, para que nadie lo
+> vuelva a recorrer. Para cuadrar con el valor medido, la hidrólisis de Nelander
+> tendría que valer −53,4 kJ/mol; dónde falla (Nelander, el salicílico de Sabbah y
+> Le, u otra cosa) queda sin resolver.
+>
+> **R036 pasó de −29,0 a −2,8 kJ/mol.** Sigue exotérmica, así que la marca de
+> irreversible se sostiene, y el ejemplo `aspirin` resuelve por **conversión
+> declarada**, de modo que su rendimiento no cambió: lo que cambió es el duty del
+> reactor. Todo en `docs/E10_SIGNO_DE_LAS_HIDROLISIS_DEL_NIST.md`.
+
+Ese mismo trabajo mide el Cp sólido de 78 a 383 K. Desde el entorno de trabajo
+solo se pudo leer el resumen, no la tabla, así que **el Cp sólido sigue siendo el
+estimado**; es la tarea E11 del roadmap.
 
 Con las cuatro entalpías, el calor de la acetilación sale exotérmico, que es lo
 que necesita la tarea E3:

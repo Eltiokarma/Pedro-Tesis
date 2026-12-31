@@ -4393,7 +4393,7 @@ Declarado en data/caloric_condensed.json, 273,15–373,15 K.
 Cp(298,15 K) = 189,4 J/mol·K = 1,0515 kJ/kg·K.
 
 ### Capa 3 — Formación
-dH_f_solid_298K = -762.6 kJ/mol
+dH_f_solid_298K = -736.41 kJ/mol
 
 ### Notas
 Sólido cristalino. Funde a 135 °C y se descompone hacia 140 °C, así que no
@@ -4405,19 +4405,37 @@ la torta y el secado van en frío.
 50); el NIST promedia Tfus = 405 ± 10 K sobre 103 de 110 valores
 (https://webbook.nist.gov/cgi/cbook.cgi?ID=C50782&Mask=4).
 
-**dH_f_solid_298K NO es un dato publicado: es DERIVADO.** Sale del calor de
-hidrólisis medido por Nelander (Acta Chem. Scand. 18 (1964) 973-984), que el
-NIST publica como ΔrH° = -27,2 ± 0,3 kJ/mol para
-C9H8O4(s) + H2O(l) → C2H4O2(l) + C7H6O3(s)
-(https://webbook.nist.gov/cgi/cbook.cgi?ID=C50782&Mask=8), combinado con
-ΔfH° del ácido acético líquido (-483,52 ± 0,36 kJ/mol, Steele y Chirico 1997),
-del ácido salicílico sólido (-592,1 ± 1,3 kJ/mol, Sabbah y Le 1993) y del agua
-líquida (-285,83 kJ/mol, ya en esta base):
-  ΔfH°(ASA,s) = -483,52 + (-592,10) - (-285,83) - (-27,20) = -762,59 kJ/mol
-Incertidumbre combinada ± 1,4 kJ/mol. Existe un valor medido publicado
-(«Low-temperature heat capacities and standard molar enthalpy of formation of
-aspirin») que no se pudo consultar; cuando se consiga, reemplazar este valor
-derivado y rehacer la comprobación.
+**dH_f_solid_298K ES UN DATO MEDIDO** (desde E10; antes de E10 había aquí un
+valor derivado que estaba mal). Xu, Sun, Tan, Liang, Di, Tian y Zhang,
+«Low-temperature heat capacities and standard molar enthalpy of formation of
+aspirin», J. Therm. Anal. Calorim. 76 (2004) 481-489, doi
+10.1023/B:JTAN.0000028027.37960.8A: por bomba calorimétrica estática,
+  ΔfH°(ASA,s) = -736,41 ± 1,30 kJ/mol
+  ΔcH°(ASA,s) = -3945,26 ± 2,63 kJ/mol
+
+El par se comprueba solo, y por eso se le cree. Con C9H8O4 + 9 O2 -> 9 CO2 +
+4 H2O, y ΔfH° de -393,51 (CO2, g) y -285,83 (H2O, l):
+  desde ΔfH° = -736,41 sale ΔcH° = -3948,50   (midieron -3945,26: 3,2 de diferencia)
+La diferencia cabe en la elección de los valores de referencia del CO2 y del agua.
+
+LO QUE HABÍA ANTES Y POR QUÉ ESTABA MAL. E1 derivó -762,59 del calor de
+hidrólisis que el NIST tabula de Nelander 1964 (Acta Chem. Scand. 18 (1964)
+973-984), ΔrH° = -27,2 ± 0,3 para C9H8O4(s) + H2O(l) -> C2H4O2(l) + C7H6O3(s)
+(https://webbook.nist.gov/cgi/cbook.cgi?ID=C50782&Mask=8), con ΔfH° del ácido
+acético líquido (-483,52, Steele y Chirico 1997), del salicílico sólido (-592,1,
+Sabbah y Le 1993) y del agua. Ese valor queda **26,2 kJ/mol por debajo del
+medido**, muy fuera de las dos incertidumbres juntas (±1,4 y ±1,30). Y el calor
+de combustión lo descarta directamente: desde -762,59 saldría ΔcH° = -3922,34,
+que está 23 kJ/mol del medido.
+
+También se probó el signo contrario de la hidrólisis, porque en la entrada
+equivalente de la acetanilida el signo tabulado es el de la reacción inversa a
+como está escrita la ecuación (ver docs/E10_SIGNO_DE_LAS_HIDROLISIS_DEL_NIST.md).
+No es eso: con el signo invertido saldría -816,97 y ΔcH° = -3867,94, que está
+77 kJ/mol del medido. **Es peor, no mejor.** Para cuadrar con el valor medido, la
+hidrólisis tendría que valer -53,4 kJ/mol, ni +27,2 ni -27,2; dónde está el
+problema (en Nelander, en el salicílico de Sabbah y Le, o en otro sitio) queda
+sin resolver, pero no hace falta resolverlo para cargar el valor medido.
 
 El Cp sólido es ESTIMADO con la correlación de variable de similitud de
 Laštovka, Fulem, Becerra y Shaw (Fluid Phase Equilibria 268 (2008) 134-141,
