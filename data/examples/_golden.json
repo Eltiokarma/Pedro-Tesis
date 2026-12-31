@@ -79,6 +79,26 @@
   "sum_abs_vapor_fraction": 1.0,
   "sum_duty": 375.340874
  },
+ "aspirin": {
+  "ISBL": 2487282.84,
+  "energy_errors": 0,
+  "hash_composition": "36285d468b8a99b9",
+  "hash_mass_flow": "90efbc00066922cd",
+  "hash_pressure_bar": "fc8f1051a16c38d7",
+  "hash_temperature": "b90d17d690bd99ef",
+  "hash_vapor_fraction": "ba1a8ecefa134f93",
+  "mass_errors": 0,
+  "max_energy_imbalance": 6.324878,
+  "max_mass_imbalance": 0.0,
+  "n_blocks": 9,
+  "n_streams": 16,
+  "overall_status": "warning",
+  "sum_abs_mass_flow": 54900.59307,
+  "sum_abs_pressure_bar": 15.3945,
+  "sum_abs_temperature": 346.673172,
+  "sum_abs_vapor_fraction": 0.0,
+  "sum_duty": 6.724162
+ },
  "axial_compressor": {
   "ISBL": 3256988.69,
   "energy_errors": 0,

@@ -60,6 +60,8 @@ CLEAN_EXAMPLES = [
     'cdu',
     'potato_chips',
     'soap',
+    # Frente E
+    'aspirin',
 ]
 
 
