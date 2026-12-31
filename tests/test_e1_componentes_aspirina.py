@@ -267,18 +267,24 @@ def test_formula_resuelve_al_componente(formula, nombre):
 
 # ── los componentes de E1 solo los usa el ejemplo de la aspirina ─────
 
-def test_solo_el_ejemplo_de_la_aspirina_usa_estos_componentes():
+def test_solo_los_ejemplos_del_frente_e_usan_estos_componentes():
     """Cuando entró E1 ningún ejemplo nombraba estos componentes, así que el
-    barrido físico no podía cambiar.  E6 añadió `aspirin.json`, que sí los usa;
-    la prueba pasa a vigilar que ningún OTRO ejemplo los haya tomado, que es lo
-    que de verdad movería el barrido de los demás."""
+    barrido físico no podía cambiar.  E6 añadió `aspirin.json` y E15
+    `acetanilide.json`, que comparten el anhídrido acético; la prueba pasa a
+    vigilar que ningún OTRO ejemplo los haya tomado, que es lo que de verdad
+    movería el barrido de los demás.
+
+    Los dos específicos de la aspirina siguen siendo suyos y de nadie más."""
+    del_frente_e = {"aspirin.json", "acetanilide.json"}
     for ruta in sorted((ROOT / "data" / "examples").glob("*.json")):
-        if ruta.name == "aspirin.json":
-            continue
         texto = ruta.read_text(encoding="utf-8")
-        for name in ("salicylic_acid", "acetylsalicylic_acid",
-                     "acetic_anhydride"):
-            assert name not in texto, f"{ruta.name} usa {name}"
+        if ruta.name not in del_frente_e:
+            for name in ("salicylic_acid", "acetylsalicylic_acid",
+                         "acetic_anhydride"):
+                assert name not in texto, f"{ruta.name} usa {name}"
+        elif ruta.name != "aspirin.json":
+            for name in ("salicylic_acid", "acetylsalicylic_acid"):
+                assert name not in texto, f"{ruta.name} usa {name}"
 
 
 def test_el_acido_acetico_ya_traia_su_entalpia_de_liquido():

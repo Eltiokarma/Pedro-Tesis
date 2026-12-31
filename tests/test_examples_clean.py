@@ -62,6 +62,7 @@ CLEAN_EXAMPLES = [
     'soap',
     # Frente E
     'aspirin',
+    'acetanilide',
 ]
 
 
