@@ -4,7 +4,7 @@
 // propósito: el roadmap lo editan varios agentes a la vez.
 (function (root) {
   const ESTADO = { ' ': 'pendiente', '~': 'en curso', x: 'hecha', X: 'hecha' };
-  const ORDEN = ['0', 'A', 'B', 'C', 'D']; // ritual diario del roadmap
+  const ORDEN = ['0', 'A', 'B', 'C', 'D', 'E']; // ritual diario del roadmap
   // 0.3, A1, A3.7, C3a. El código va al inicio de la tarea.
   const CODIGO = /^([0-9]+\.[0-9]+|[A-Z][0-9]+[a-z]?(?:\.[0-9]+)?)(?![\w.]*\w)/;
   const CODIGOS = /\b([0-9]+\.[0-9]+|[A-Z][0-9]+[a-z]?(?:\.[0-9]+)?)\b/g;
