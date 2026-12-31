@@ -4773,7 +4773,37 @@ def solve_crystallizers(fs):
             mother[solute] = m_solute - m_xtal
             mother = {name: amount for name, amount in mother.items() if amount > 0}
             m_mother = sum(mother.values())
-            expected = [(xtal_out, m_xtal, {solute: m_xtal}, "solid"),
+
+            # E7: la torta que descarga el cristalizador.  Una planta real no
+            # saca cristales secos: descarga el magma, y es el filtro de aguas
+            # abajo el que escurre y lava.  Con `crystallizer_cake_moisture` en
+            # 0 (el default) esto no hace nada y la salida sigue siendo
+            # cristales puros, que es el comportamiento de siempre.
+            humedad = float(getattr(b, "crystallizer_cake_moisture", 0.0) or 0.0)
+            if not math.isfinite(humedad) or not 0 <= humedad < 1:
+                raise ValueError("crystallizer_cake_moisture must be finite and "
+                                 "in [0, 1)")
+            torta = {solute: m_xtal}
+            fase_torta = "solid"
+            if humedad > 0 and m_xtal > 0 and m_mother > 0:
+                # Licor que acompaña a los cristales para que la fracción
+                # líquida de la corriente de producto sea la declarada.
+                m_licor = min(m_mother, m_xtal * humedad / (1.0 - humedad))
+                reparto = m_licor / m_mother
+                for nombre, cantidad in mother.items():
+                    torta[nombre] = torta.get(nombre, 0.0) + cantidad * reparto
+                mother = {nombre: cantidad * (1.0 - reparto)
+                          for nombre, cantidad in mother.items()}
+                mother = {n: c for n, c in mother.items() if c > 0}
+                m_mother = sum(mother.values())
+                # Una torta húmeda lleva sólido y líquido juntos; el motor la
+                # transporta como `liquid`, igual que el filtro de banda.
+                fase_torta = "liquid"
+                basis += (f"; cake at {humedad:g} liquid fraction carries "
+                          f"{m_licor:.6g} of mother liquor")
+            m_torta = sum(torta.values())
+
+            expected = [(xtal_out, m_torta, torta, fase_torta),
                         (mother_out, m_mother, mother, "liquid")]
             # Contradictory outlet locks are errors, not silent overrides of SLE.
             for stream, total, species, phase in expected:
@@ -4791,7 +4821,8 @@ def solve_crystallizers(fs):
                 stream.phase = phase
                 if temperature is not None:
                     stream.temperature = temperature
-            msgs.append(f"✓ Crystallizer {b.name}: crystals={m_xtal:.6g}, mother={m_mother:.6g}; {basis}")
+            msgs.append(f"✓ Crystallizer {b.name}: crystals={m_xtal:.6g}, "
+                        f"cake={m_torta:.6g}, mother={m_mother:.6g}; {basis}")
         except (TypeError, ValueError, AttributeError) as exc:
             msgs.append(f"❌ Crystallizer {b.name}: {exc}")
     return msgs

@@ -67,6 +67,9 @@ def test_roundtrip_ejemplo_real_solo_agrega_claves_nuevas():
                  # actúa si hay una corriente conectada al puerto de lavado →
                  # comportamiento previo para todo diagrama ya guardado)
                  "wash_efficiency",
+                 # E7: humedad de la torta que descarga el cristalizador
+                 # (default 0,0 = cristales secos → comportamiento previo)
+                 "crystallizer_cake_moisture",
                  # A3.4: estación reductora (default 0 = no declarado →
                  # comportamiento previo)
                  "prv_set_pressure_bar", "dsh_target_T_C",
