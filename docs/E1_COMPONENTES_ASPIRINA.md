@@ -72,7 +72,9 @@ Publicados: MW 180,157 g/mol, Tm 135 °C, descomposición hacia 140 °C, densida
 de 103 de 110 valores
 (<https://webbook.nist.gov/cgi/cbook.cgi?ID=C50782&Mask=4>).
 
-**ΔfH°(sólido) = −762,6 kJ/mol es DERIVADO, no publicado.** El NIST publica el
+**ΔfH°(sólido) = −736,41 kJ/mol, MEDIDO** (Xu y col. 2004; ver el aviso de abajo).
+Hasta E10 aquí había un valor derivado, −762,6, y el camino que lo produjo se
+conserva escrito porque explica el error. El NIST publica el
 calor de hidrólisis medido por Nelander (Acta Chem. Scand. 18 (1964) 973-984),
 <https://webbook.nist.gov/cgi/cbook.cgi?ID=C50782&Mask=8>:
 
@@ -91,40 +93,35 @@ del agua líquida (−285,83, ya en la base):
 
 Incertidumbre combinada ±1,4 kJ/mol.
 
-> ⚠️ **El signo de esa entrada de hidrólisis está en duda, y con él este valor.**
+> ⚠️ **Este valor derivado resultó estar mal, y E10 lo reemplazó por uno medido.**
 >
-> En una entrada del mismo tipo y del mismo autor, el signo que el NIST tabula es
-> el de la reacción **inversa** a como está escrita la ecuación. Para la
-> acetanilida, el NIST da
-> `acetanilida(s) + H₂O(l) → anilina(l) + AcOH(l)` en **−42,0 ± 0,3** kJ/mol
-> (Wadsö 1965), y por Hess con las ΔfH° publicadas de las cuatro especies sale
-> **+42,73**: misma magnitud, signo contrario. Ahí sí hay árbitro, porque el NIST
-> da también la acetilación **medida por calorimetría**, −100,9 ± 0,3 (Wadsö
-> 1962), que coincide con el ciclo de Hess (−98,9). O sea: el juego de ΔfH° es
-> bueno y la entrada de hidrólisis es la que lleva el signo cambiado.
+> Xu, Sun, Tan, Liang, Di, Tian y Zhang, *J. Therm. Anal. Calorim.* **76** (2004)
+> 481-489, DOI `10.1023/B:JTAN.0000028027.37960.8A`, midieron por bomba
+> calorimétrica **ΔfH°(ASA, s) = −(736,41 ± 1,30) kJ/mol**, que está **26,2 kJ/mol
+> por encima** del derivado de arriba, muy fuera de las dos incertidumbres juntas.
 >
-> Para la aspirina **no hay medición independiente que arbitre**, así que quedan
-> abiertas las dos lecturas:
+> Lo que decide es que midieron también el calor de combustión,
+> **−(3945,26 ± 2,63) kJ/mol**, así que el par se comprueba solo:
 >
-> | Lectura | ΔfH°(ASA, s) | ΔH_rxn de R036 |
-> |---|---:|---:|
-> | El signo tal cual, que es lo que está cargado | −762,6 kJ/mol | **−29,0 kJ/mol** |
-> | El signo invertido, como en la acetanilida | −817,0 kJ/mol | **−83,4 kJ/mol** |
+> | ΔfH°(ASA, s) | De dónde sale | ΔcH° que implica | Contra el medido |
+> |---:|---|---:|---:|
+> | **−736,41** | **medido** | **−3948,50** | **3,2** |
+> | −762,6 | derivado, el de arriba | −3922,34 | 23 fuera |
+> | −817,0 | derivado con el signo de la hidrólisis invertido | −3867,94 | 77 fuera |
 >
-> Los −83,4 son los que se parecen a los −100,9 medidos de la acetanilida, que es
-> la misma química, y −29,0 es anormalmente chico para una acilación con
-> anhídrido. Pero una analogía no fija un valor: **el número no se movió.**
+> El camino derivado se mantiene escrito aquí a propósito, para que nadie lo
+> vuelva a recorrer. Para cuadrar con el valor medido, la hidrólisis de Nelander
+> tendría que valer −53,4 kJ/mol; dónde falla (Nelander, el salicílico de Sabbah y
+> Le, u otra cosa) queda sin resolver.
 >
-> La reacción es exotérmica en las dos lecturas, y el ejemplo `aspirin` resuelve
-> por conversión declarada, así que esto **no toca su rendimiento**: solo el
-> balance de energía y el duty del reactor.
+> **R036 pasó de −29,0 a −2,8 kJ/mol.** Sigue exotérmica, así que la marca de
+> irreversible se sostiene, y el ejemplo `aspirin` resuelve por **conversión
+> declarada**, de modo que su rendimiento no cambió: lo que cambió es el duty del
+> reactor. Todo en `docs/E10_SIGNO_DE_LAS_HIDROLISIS_DEL_NIST.md`.
 
-Existe un valor medido publicado («Low-temperature heat capacities and standard
-molar enthalpy of formation of aspirin», *J. Therm. Anal. Calorim.*, DOI
-10.1023/B:JTAN.0000028027.37960.8A) que no se pudo consultar. **Cuando se
-consiga, hay que reemplazar este valor derivado, rehacer la comprobación y
-cerrar la tarea E10.** Ese mismo trabajo mide el Cp sólido, que aquí está
-estimado, así que cerraría las dos cosas de una vez.
+Ese mismo trabajo mide el Cp sólido de 78 a 383 K. Desde el entorno de trabajo
+solo se pudo leer el resumen, no la tabla, así que **el Cp sólido sigue siendo el
+estimado**; es la tarea E11 del roadmap.
 
 Con las cuatro entalpías, el calor de la acetilación sale exotérmico, que es lo
 que necesita la tarea E3:

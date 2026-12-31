@@ -1,6 +1,6 @@
 """E3 — R036, la acetilación del ácido salicílico, por conversión declarada.
 
-C7H6O3(s) + C4H6O3(l) → C9H8O4(s) + C2H4O2(l),  ΔH_rxn = -29,0 kJ/mol
+C7H6O3(s) + C4H6O3(l) → C9H8O4(s) + C2H4O2(l),  ΔH_rxn = -2,8 kJ/mol
 
 El ΔH no se deriva de Capa 3 al vuelo: `ComponentThermo` no guarda entalpía de
 formación de sólidos y dos de las cuatro especies lo son. Se calculó por Hess al
@@ -84,14 +84,14 @@ def test_dh_declarada_es_la_del_ciclo_de_hess():
     dh_salicilico_sol = -592.1    # Sabbah y Le 1993, vía NIST
     dh_acetico_liq = -483.52      # Steele y Chirico 1997, vía NIST
     dh_anhidrido_liq = tdb.get("acetic_anhydride").dh_f_liq_kJ_mol
-    dh_asa_sol = -762.59          # derivado en E1 del calor de hidrólisis
+    dh_asa_sol = -736.41          # Xu y col. 2004, medido (ver E10)
 
     assert dh_anhidrido_liq == pytest.approx(-625.0, abs=1e-9)
     hess = (dh_asa_sol + dh_acetico_liq) - (dh_salicilico_sol + dh_anhidrido_liq)
-    assert hess == pytest.approx(-29.01, abs=0.05)
+    assert hess == pytest.approx(-2.83, abs=0.05)
 
     declarada = rdb.get("R036").dh_rxn_298_kJ_mol
-    assert declarada == pytest.approx(-29.0, abs=0.01)
+    assert declarada == pytest.approx(-2.8, abs=0.01)
     assert declarada == pytest.approx(hess, abs=0.05)
 
 
@@ -105,10 +105,10 @@ def test_la_reaccion_es_exotermica_en_todo_su_rango():
 
 def test_la_correccion_de_kirchhoff_opera():
     """Con el Cp sólido que cargó E1, ΔH(T) se aparta de ΔH(298): si los
-    sólidos no tuvieran Cp condensado, devolvería siempre -29,0."""
+    sólidos no tuvieran Cp condensado, devolvería siempre -2,8."""
     dh298 = rdb.dh_rxn_kJ_mol("R036", 298.15)
     dh363 = rdb.dh_rxn_kJ_mol("R036", 363.15)
-    assert dh298 == pytest.approx(-29.0, abs=0.05)
+    assert dh298 == pytest.approx(-2.8, abs=0.05)
     assert not math.isclose(dh363, dh298, abs_tol=0.5)
     assert dh363 < 0
 

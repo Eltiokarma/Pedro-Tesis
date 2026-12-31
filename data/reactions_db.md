@@ -1947,56 +1947,51 @@ motor no lo puede recomprobar solo. La cadena completa, con sus fuentes, está e
 
 | Cantidad | Valor | Lit reportado | Δ |
 |---|---:|---:|---:|
-| ΔH_rxn [kJ/mol] | -29.0 | — | — |
+| ΔH_rxn [kJ/mol] | -2.8 | — | — |
 
-De los cuatro ΔHf° que entran, tres son publicados y uno es derivado:
+Los cuatro ΔHf° que entran son publicados y medidos:
 
 | Especie | ΔHf° [kJ/mol] | Fuente |
 |---|---:|---|
 | C7H6O3 (s) | -592,1 ± 1,3 | Sabbah y Le 1993, vía NIST SRD69 |
 | C4H6O3 (l) | -625,0 ± 3,4 | Guthrie 1974, vía NIST SRD69 |
 | C2H4O2 (l) | -483,52 ± 0,36 | Steele y Chirico 1997, vía NIST SRD69 |
-| C9H8O4 (s) | -762,6 ± 1,4 | **derivado** del calor de hidrólisis de Nelander 1964 |
+| C9H8O4 (s) | -736,41 ± 1,30 | Xu y col. 2004, medido por bomba calorimétrica |
 
 Incertidumbre del ΔH_rxn: del orden de ±4 kJ/mol, dominada por el anhídrido.
-El signo, que es lo que importa para el diseño, es firme.
+El signo, que es lo que importa para el diseño, es firme; la magnitud, con el
+valor ya cerca de cero, queda dentro de esa misma incertidumbre.
 
-> ⚠️ **LA MAGNITUD DE ESTE ΔH ESTÁ EN DUDA. No citarla sin leer esto.**
+> 📌 **Este ΔH cambió en E10, de −29,0 a −2,8 kJ/mol.** El ΔHf° de la aspirina que
+> usaba E1 era **derivado** del calor de hidrólisis que el NIST tabula de Nelander
+> 1964, y estaba 26,2 kJ/mol fuera del **medido** por Xu y col. (2004) con bomba
+> calorimétrica, −736,41 ± 1,30 (J. Therm. Anal. Calorim. 76 (2004) 481-489, DOI
+> `10.1023/B:JTAN.0000028027.37960.8A`). Lo que zanja el asunto es que esos autores
+> midieron también el calor de combustión, −3945,26 ± 2,63, y solo el valor medido
+> lo reproduce:
 >
-> El ΔHf° de la aspirina se derivó del calor de hidrólisis que NIST tabula para
-> `aspirina + agua = ácido acético + salicílico`, −27,2 kJ/mol (Nelander 1964).
-> **En una entrada del mismo tipo, y del mismo autor, ese signo es el de la
-> reacción inversa a como está escrita la ecuación.** Para la acetanilida, NIST
-> tabula `acetanilida + agua = anilina + ácido acético` en −42,0 ± 0,3 (Wadsö
-> 1965), y por Hess con las ΔHf° publicadas de las cuatro especies sale **+42,73**:
-> misma magnitud, signo contrario. Y ahí hay un árbitro: NIST da también la
-> acetilación medida por calorimetría, −100,9 ± 0,3 (Wadsö 1962), que coincide
-> con el ciclo de Hess (−98,9). O sea que el juego de ΔHf° es bueno y la entrada
-> de hidrólisis es la que lleva el signo cambiado.
+> | ΔHf°(C9H8O4, s) | de dónde sale | ΔHc° que implica | ΔH_rxn de R036 |
+> |---:|---|---:|---:|
+> | **−736,41** | **medido, Xu y col. 2004** | **−3948,50** (midieron −3945,26 ± 2,63) | **−2,8** |
+> | −762,6 | derivado, Nelander tal cual | −3922,34 (23 fuera) | −29,0 |
+> | −817,0 | derivado, Nelander con el signo invertido | −3867,94 (77 fuera) | −83,4 |
 >
-> Para la aspirina **no hay medición independiente que arbitre**, así que las dos
-> lecturas siguen abiertas:
+> **La reacción queda casi termoneutra**, y eso sorprende: la acetilación análoga
+> de la anilina está medida en −100,9 kJ/mol (Wadsö 1962). Pero son enlaces
+> distintos, una amida contra un éster de fenol, y la amida es bastante más
+> estable, así que una diferencia grande no es absurda. Lo que no se puede hacer
+> es preferir el número que «suena» a la medición que se comprueba sola.
 >
-> | Lectura | ΔHf°(C9H8O4, s) | ΔH_rxn de R036 |
-> |---|---:|---:|
-> | El signo tal cual, que es lo que hay cargado hoy | −762,6 kJ/mol | **−29,0 kJ/mol** |
-> | El signo invertido, como en el caso de la acetanilida | −817,0 kJ/mol | **−83,4 kJ/mol** |
+> **Qué significa para el diseño.** Sigue siendo exotérmica, así que la marca de
+> irreversible se sostiene, pero el duty del reactor es mucho menor que antes: la
+> exotermia ya no cubre el calentamiento de la carga. El ejemplo `aspirin` resuelve
+> por **conversión declarada**, así que su rendimiento no cambió; lo que cambió es
+> cuánto calor hay que meter. El criterio industrial de no pasar de 90 °C se apoya
+> ahora en la práctica y en la descomposición del producto, no en esta exotermia.
 >
-> Los −83,4 son los que se parecen a los −100,9 medidos de la acetanilida, que es
-> la misma química (un anhídrido acilando un nucleófilo), y −29,0 es anormalmente
-> chico para eso. Pero una analogía no fija un valor: **el número no se movió**.
->
-> **Qué NO cambia con esto.** La reacción es exotérmica en las dos lecturas, así
-> que la marca de irreversible se sostiene, y el ejemplo `aspirin` corre igual:
-> resuelve por **conversión declarada**, de modo que el ΔH no toca el rendimiento,
-> solo el balance de energía y el duty del reactor. Lo que está en duda es cuánto
-> calor hay que sacar, no cuánta aspirina sale.
->
-> **Cómo se zanja.** Con un ΔHf° o un calor de combustión medidos de la aspirina.
-> Existe: «Low-temperature heat capacities and standard molar enthalpy of
-> formation of aspirin», *J. Therm. Anal. Calorim.*, DOI
-> 10.1023/B:JTAN.0000028027.37960.8A, que además mediría el Cp sólido que hoy está
-> estimado. Es la tarea E10 del roadmap.
+> El detalle está en `docs/E10_SIGNO_DE_LAS_HIDROLISIS_DEL_NIST.md`. Qué falla en
+> el camino derivado (Nelander, el salicílico de Sabbah y Le, u otra cosa) queda
+> sin resolver y no hace falta resolverlo para cargar el valor medido.
 
 > 🔒 **Marcado irreversible.** No por un Keq calculado: la Capa 3 no tiene S° de
 > la aspirina ni del anhídrido, así que no se pudo obtener ΔG ni Keq. La marca

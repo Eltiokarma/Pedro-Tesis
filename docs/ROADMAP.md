@@ -1183,8 +1183,8 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
   (el repo exige que todo feed líquido entre por un impulsor; el salicílico es
   sólido y va exento): R-101 en `stoich` con R036, MX-101 del temple,
   CR-101 leyendo la curva de E2, TK-101 (tanque de magma), FL-101 con el lavado
-  de E4 y DR-101 con el tope de E5. Con 1000 kg/h de salicílico y anhídrido
-  2,05:1 salen **1236,0 kg/h al 99,26 %, el 94,06 % de lo teórico** (95 % de
+  de E4 y DR-101 con el tope de E5. Con 1000 t/año de salicílico y anhídrido
+  2,05:1 salen **1236,0 t/año al 99,26 %, el 94,06 % de lo teórico** (95 % de
   conversión por 99,01 % de cristalización). Cero avisos del auditor salvo los
   `property_model` de E1, que tienen que estar. `solids_recovery` del filtro
   **se derivó de la curva** (0,9901227119 = 1 − 12,239237/1239,129336): el motor
@@ -1216,19 +1216,38 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
     que el cristalizador no descargue torta.
   La primera parece la buena, pero toca ejemplos congelados: es decisión de
   Karma. *Requiere: Karma.*
-- [ ] **E10 El valor medido de la entalpía de formación de la aspirina.** La que
-  está cargada es **derivada** de una entrada de «heat of hydrolysis» del NIST
-  (Nelander 1964), y **el signo de ese tipo de entrada está en duda**: en la de la
-  acetanilida, el signo tabulado es el de la reacción inversa a como está escrita
-  la ecuación, y ahí hay una medición que lo demuestra. Las dos lecturas abiertas
-  son ΔfH°(ASA, s) = −762,6 con R036 en −29,0 kJ/mol, o −817,0 con R036 en −83,4.
-  **El número no se movió**: una analogía dice que hay un problema de signo, no
-  cuál es el valor. Se zanja con «Low-temperature heat capacities and standard
-  molar enthalpy of formation of aspirin», *J. Therm. Anal. Calorim.*, DOI
-  10.1023/B:JTAN.0000028027.37960.8A, que mide también el Cp sólido que hoy está
-  estimado, así que cierra las dos cosas. No se pudo leer desde el entorno de
-  trabajo. El hallazgo, y la regla que deja para el futuro, están en
-  `docs/E10_SIGNO_DE_LAS_HIDROLISIS_DEL_NIST.md`. Mientras tanto queda marcado en
-  R036, en `thermo_db.md` y en los documentos de E1 y E6. **Nada de esto toca el
-  rendimiento del ejemplo `aspirin`**, que resuelve por conversión declarada: el
-  ΔH solo entra en el duty del reactor. *Requiere: Karma.*
+- [x] **E10 El valor medido de la entalpía de formación de la aspirina.** Hecho.
+  La que E1 cargó era **derivada** de una entrada de «heat of hydrolysis» del NIST
+  (Nelander 1964) y estaba **26,2 kJ/mol fuera**. Xu y col., «Low-temperature heat
+  capacities and standard molar enthalpy of formation of aspirin», *J. Therm.
+  Anal. Calorim.* **76** (2004) 481-489, DOI `10.1023/B:JTAN.0000028027.37960.8A`,
+  la midieron con bomba calorimétrica: **ΔfH°(ASA, s) = −736,41 ± 1,30 kJ/mol**.
+  Lo que zanja el asunto es que midieron también el calor de combustión,
+  **−3945,26 ± 2,63**, y solo el valor medido lo reproduce (−3948,50, contra
+  −3922,34 del derivado y −3867,94 del derivado con el signo de la hidrólisis
+  invertido). **La hipótesis del signo invertido era falsa**: el valor medido está
+  del otro lado, no del que señalaba la analogía con la acetanilida, que sí sirvió
+  para desconfiar del número. **R036 pasó de −29,0 a −2,8 kJ/mol**, casi
+  termoneutra; sigue exotérmica, así que la marca de irreversible se sostiene. No
+  se tocó el rendimiento del ejemplo `aspirin`, que resuelve por conversión
+  declarada: lo que cambió es el duty de R-101, de +2,04 a +7,75 kW. Único campo
+  del golden que se movió, el de `aspirin`. El hallazgo del signo, la cuenta que
+  decide y la regla que queda están en
+  `docs/E10_SIGNO_DE_LAS_HIDROLISIS_DEL_NIST.md`. 42 pruebas en
+  `tests/test_e10_dh_de_la_aspirina_medido.py`. En el mismo PR se corrigió la
+  unidad de los caudales del ejemplo en la documentación de E6: `mass_flow` del
+  motor es **t/año**, no kg/h, así que son 1000 t/año (114 kg/h) de salicílico y
+  1236,0 t/año (141 kg/h) de producto. Los números y los tamaños de equipo no
+  cambian, porque se sacaron de los caudales del motor; lo que estaba mal era la
+  etiqueta.
+
+- [ ] **E11 El Cp sólido medido de la aspirina.** El que está cargado es
+  **estimado** con la correlación de Laštovka-Fulem-Becerra-Shaw, y E1 ya avisa de
+  que queda del orden de un 10 % bajo. El mismo trabajo de E10 lo mide de 78 a
+  383 K. Desde el entorno de trabajo solo se pudo leer el resumen, no la tabla ni
+  los coeficientes del ajuste; evaluando el polinomio que cita el resumen salen
+  del orden de 218 J/(mol·K) a 298,15 K frente a los 189,4 estimados, pero **ese
+  número no se cargó**, porque es una cuenta sobre un resumen y no el valor que
+  reporta el trabajo. Hay que conseguir el texto completo. Mueve el Cp de la
+  aspirina en `caloric_condensed.json` y con él la corrección de Kirchhoff de
+  R036 y el duty de los equipos del ejemplo. *Requiere: Karma.*

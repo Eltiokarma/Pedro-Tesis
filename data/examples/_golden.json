@@ -88,7 +88,7 @@
   "hash_temperature": "b90d17d690bd99ef",
   "hash_vapor_fraction": "ba1a8ecefa134f93",
   "mass_errors": 0,
-  "max_energy_imbalance": 6.324878,
+  "max_energy_imbalance": 0.610678,
   "max_mass_imbalance": 0.0,
   "n_blocks": 9,
   "n_streams": 16,
@@ -97,7 +97,7 @@
   "sum_abs_pressure_bar": 15.3945,
   "sum_abs_temperature": 346.673172,
   "sum_abs_vapor_fraction": 0.0,
-  "sum_duty": 6.724162
+  "sum_duty": 12.438362
  },
  "axial_compressor": {
   "ISBL": 3256988.69,
