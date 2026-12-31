@@ -71,9 +71,14 @@ FORMULA_TO_THERMO = {
     'C3H6':            'propylene',
     'CH3OCH3':         'dme',
     'CH3COOH':         'acetic_acid',
+    'C2H4O2':          'acetic_acid',   # alias por fórmula molecular
     'CH3CHO':          'acetaldehyde',
     'C2H4O':           'acetaldehyde',
     'CH3COOC2H5':      'ethyl_acetate',
+    # Química fina de laboratorio (Frente E — síntesis de aspirina)
+    'C4H6O3':          'acetic_anhydride',
+    'C7H6O3':          'salicylic_acid',
+    'C9H8O4':          'acetylsalicylic_acid',
     'C6H6':            'benzene',
     'C7H8':            'toluene',        # R035 HDA (hidrodealquilación)
     'C8H10':           'ethylbenzene',

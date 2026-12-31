@@ -1064,3 +1064,61 @@ Siguen abiertas:
    luego Frente A, y después B, C y D, salvo que Karma indique otra.
 3. Rama nueva desde `main`, cambio chico, pruebas, PR hacia `main`.
 4. Actualizar este roadmap y la bitácora en el mismo PR.
+
+## 10. Frente E — Química fina de laboratorio (procesos de universidad)
+
+Frente nuevo, abierto por Karma el 2026-12-31: llevar al simulador los
+procesos experimentales de los laboratorios de química orgánica, empezando por
+la síntesis de aspirina, que son escalables y valen la pena de estudiar. Va al
+final del archivo para no renumerar las secciones 7, 8 y 9, a las que el propio
+roadmap hace referencia; en prioridad va después de los frentes A a D.
+
+El diseño está en el documento de la tarea. Lo que encontró, en corto: el motor
+ya resuelve cristalizador, filtro, secador, centrífuga y ciclón, y el reactor
+por lotes existe como modo del autoclave. Lo que faltaba no eran equipos, eran
+datos. Por eso el frente empieza por la base de componentes y no por bloques.
+
+- [x] ✅ 2026-12-31 (PR #265) **E1 Componentes de la aspirina con fuente.** Ácido
+  salicílico y ácido acetilsalicílico en `data/thermo_db.md` y su Cp sólido en
+  `data/caloric_condensed.json`; entalpía de formación del líquido del
+  anhídrido acético, que estaba en N/A; las fórmulas `C7H6O3`, `C9H8O4`,
+  `C4H6O3` y el alias `C2H4O2` en `FORMULA_TO_THERMO`. El salicílico va entero
+  con fuente NIST. De la aspirina, ΔfH°(s) = −762,6 kJ/mol es **derivado** del
+  calor de hidrólisis de Nelander 1964 y el Cp sólido es **estimado** con la
+  correlación de Laštovka, igual que el oleato de D3.3; los dos van marcados y
+  la auditoría avisa. Con las cuatro entalpías el calor de acetilación sale
+  −29,0 kJ/mol, exotérmico, que concuerda con el límite industrial de 90 °C.
+  Ningún ejemplo usa todavía estos componentes, así que el barrido no cambia.
+  Detalle y lo que queda abierto en `docs/E1_COMPONENTES_ASPIRINA.md`.
+- [ ] **E2 Solubilidad como curva de temperatura.** Hoy el cristalizador toma
+  `crystallizer_solubility_kg_per_kg_solvent`, un escalar a una sola
+  temperatura; para enfriar de 90 a 0 °C hace falta la curva. Declararla como
+  propiedad del componente y que `solve_crystallizers` la lea. El ácido
+  salicílico sirve de patrón: tiene curva publicada (1,24 g/L a 0 °C hasta
+  77,79 g/L a 100 °C), ya escrita en las notas de su entrada. De la aspirina
+  solo hay un punto, 3 g/L a 20 °C: hay que buscar el resto.
+  *Requiere: E1.*
+- [ ] **E3 Reacción de acetilación por conversión declarada.** Cargar
+  C7H6O3 + C4H6O3 → C9H8O4 + C2H4O2 con `dh_rxn_298 = −29,0 kJ/mol` (derivado
+  en E1) y resolverla en modo `stoich` con `reactor_conversion`. **No** en modo
+  lote: el motor exige cinética Arrhenius y no existe en todo el repo ninguna
+  cinética en fase líquida validada; tampoco se encontró una ley de velocidad
+  publicada para esta acetilación. El catalizador ácido queda como campo
+  informativo, que es lo que el solver hace hoy con todos.
+  *Requiere: E1.*
+- [ ] **E4 Lavado de torta.** El puerto `agua_lavado` existe en
+  `equipment_ports` desde siempre y ningún solver lo lee. Que `solve_separators`
+  lo lea, con eficiencia de lavado y desplazamiento de licor madre. Es el
+  cambio más barato del frente y el de más valor para enseñar: es justo el paso
+  que en el laboratorio no se entiende.
+- [ ] **E5 Tope de temperatura del secador.** El secador ya resuelve a humedad
+  final; que avise cuando la temperatura de operación se acerque al punto de
+  fusión del producto. Para la aspirina son 135 °C y se descompone hacia 140.
+  *Requiere: E1.*
+- [ ] **E6 Ejemplo de la aspirina de punta a punta.** Seis bloques, de los que
+  cinco ya existen: reactor en `stoich`, mezclador del agua de temple,
+  cristalizador con la curva, filtro con recuperación, humedad de torta y
+  lavado, y secador a humedad final. Con su documento, que diga qué está
+  estimado y qué es aproximación: la mezcla etanol-agua de la recristalización
+  entra como solubilidad efectiva, porque el cristalizador declara un solo
+  componente disolvente. *Requiere: E2, E3, E4, E5.*

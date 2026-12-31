@@ -4281,9 +4281,18 @@ C5 = 0
 
 ### Capa 3 — Formación
 dH_f_gas_298K = -572.5 kJ/mol
-dH_f_liq_298K = N/A
+dH_f_liq_298K = -625.0 kJ/mol
 
-<!-- Fuente: Perry 2-141/2-153/2-179, Cmpd 4 -->
+<!-- Fuente: Perry 2-141/2-153/2-179, Cmpd 4 (gas, Cp y críticas).
+     ΔfH°(l) = -625,0 ± 3,4 kJ/mol, Guthrie 1974 (J. Am. Chem. Soc. 96, 3608),
+     compilado por el NIST SRD69
+     (https://webbook.nist.gov/cgi/cbook.cgi?ID=C108247&Mask=2); Pedley y
+     Naylor 1986 lo reanalizan como -628,4 ± 3,3.
+     AVISO: el valor del gas es de Perry y el del líquido del NIST, así que su
+     diferencia (514 kJ/kg) NO debe leerse como calor de vaporización; el NIST
+     mide ΔvapH = 43,3 kJ/mol (424 kJ/kg) a 364 K (Ambrose y Ghiassee 1987).
+     En el caso de la aspirina el anhídrido no se vaporiza, así que ese camino
+     no se ejercita; un PR que lo vaporice tiene que arreglar antes el par. -->
 
 ---
 
@@ -4365,6 +4374,60 @@ dH_f_gas_298K = 228.2 kJ/mol
 dH_f_liq_298K = N/A
 
 <!-- Fuente: Perry 2-141/2-153/2-179, Cmpd 7 -->
+
+---
+
+## Acetylsalicylic acid (C9H8O4)
+
+### IDs
+- CAS: 50-78-2
+- Formula: C9H8O4
+- MW: 180.157 g/mol
+- Tm: 135 °C
+
+### Capa 1 — Antoine [NV]
+N/A — Decomposes near its melting point; treat as non-volatile (P_sat≈0).
+
+### Capa 2c — Cp sólido (potencias de T) [estimado: Laštovka et al. 2008]
+Declarado en data/caloric_condensed.json, 273,15–373,15 K.
+Cp(298,15 K) = 189,4 J/mol·K = 1,0515 kJ/kg·K.
+
+### Capa 3 — Formación
+dH_f_solid_298K = -762.6 kJ/mol
+
+### Notas
+Sólido cristalino. Funde a 135 °C y se descompone hacia 140 °C, así que no
+tiene punto de ebullición normal. Densidad 1,40 g/cm3. pKa 3,49. Se hidroliza
+en agua caliente a ácido salicílico y ácido acético, por lo que el lavado de
+la torta y el secado van en frío.
+
+ΔH_fus = 29,17 kJ/mol a 409,2 K (DSC, Xu y Sun 2004, Wuji Huaxue Xuebao 20(1)
+50); el NIST promedia Tfus = 405 ± 10 K sobre 103 de 110 valores
+(https://webbook.nist.gov/cgi/cbook.cgi?ID=C50782&Mask=4).
+
+**dH_f_solid_298K NO es un dato publicado: es DERIVADO.** Sale del calor de
+hidrólisis medido por Nelander (Acta Chem. Scand. 18 (1964) 973-984), que el
+NIST publica como ΔrH° = -27,2 ± 0,3 kJ/mol para
+C9H8O4(s) + H2O(l) → C2H4O2(l) + C7H6O3(s)
+(https://webbook.nist.gov/cgi/cbook.cgi?ID=C50782&Mask=8), combinado con
+ΔfH° del ácido acético líquido (-483,52 ± 0,36 kJ/mol, Steele y Chirico 1997),
+del ácido salicílico sólido (-592,1 ± 1,3 kJ/mol, Sabbah y Le 1993) y del agua
+líquida (-285,83 kJ/mol, ya en esta base):
+  ΔfH°(ASA,s) = -483,52 + (-592,10) - (-285,83) - (-27,20) = -762,59 kJ/mol
+Incertidumbre combinada ± 1,4 kJ/mol. Existe un valor medido publicado
+(«Low-temperature heat capacities and standard molar enthalpy of formation of
+aspirin») que no se pudo consultar; cuando se consiga, reemplazar este valor
+derivado y rehacer la comprobación.
+
+El Cp sólido es ESTIMADO con la correlación de variable de similitud de
+Laštovka, Fulem, Becerra y Shaw (Fluid Phase Equilibria 268 (2008) 134-141,
+doi:10.1016/j.fluid.2008.03.018), con alpha = 21/180,157 mol/g. Sobre el ácido
+salicílico, que sí tiene Cp medido, el mismo método sin anclar queda 10,2 %
+bajo (144,5 frente a 160,9 J/mol·K a 298,15 K), así que el valor real de la
+aspirina es probablemente ~10 % mayor que el declarado. La entrada va marcada
+"data_quality": "estimated", así que la auditoría de consistencia siempre avisa
+(property_model). Fuera del rango el Cp se mantiene en el límite, sin
+extrapolar, y el auditor avisa (property_range).
 
 ---
 
@@ -9708,6 +9771,49 @@ dH_f_gas_298K = -421.5 kJ/mol
 dH_f_liq_298K = N/A
 
 <!-- Fuente: Perry 2-141/2-153/2-179, Cmpd 309 -->
+
+---
+
+## Salicylic acid (C7H6O3)
+
+### IDs
+- CAS: 69-72-7
+- Formula: C7H6O3
+- MW: 138.122 g/mol
+- Tm: 158.6 °C
+
+### Capa 1 — Antoine [NV]
+N/A — Sublima y se descompone antes de hervir; tratar como no volátil
+(P_sat≈0). El NIST da 211 °C solo a 20 mmHg.
+
+### Capa 2c — Cp sólido (potencias de T) [Laštovka anclado en Rabinovich 1986]
+Declarado en data/caloric_condensed.json, 273,15–373,15 K.
+Cp(298,15 K) = 160,9 J/mol·K = 1,1650 kJ/kg·K (dato medido).
+
+### Capa 3 — Formación
+dH_f_solid_298K = -592.1 kJ/mol
+
+### Notas
+Sólido cristalino. Sublima a 76 °C y se degrada a fenol y CO2 entre 200 y
+230 °C, así que no tiene punto de ebullición a 1 atm. Densidad 1,443 g/cm3 a
+20 °C. pKa 2,97.
+
+Datos del NIST (https://webbook.nist.gov/cgi/cbook.cgi?ID=C69727&Mask=2 y
+&Mask=4): ΔfH°(s) = -592,1 ± 1,3 kJ/mol (Sabbah y Le 1993; Colomina y Jiménez
+1980 dan -589,7 ± 1,1), S°(s) = 172,4 J/mol·K y Cp(s) = 160,9 J/mol·K a
+298,15 K (ambos de Rabinovich, Sheiman y col. 1986), ΔfusH = 24,6 kJ/mol a
+431,8 K, Tfus = 432 ± 1 K y ΔsubH° = 94 ± 10 kJ/mol.
+
+Solubilidad en agua, g/L (Wikipedia, de la que sale la curva de la tarea E2):
+1,24 a 0 °C; 2,48 a 25 °C; 4,14 a 40 °C; 17,41 a 75 °C; 77,79 a 100 °C.
+
+El Cp declarado tiene un punto medido y una forma estimada: la curva es la
+correlación de Laštovka et al. (2008) multiplicada por 1,113643 para pasar
+exactamente por los 160,9 J/mol·K medidos a 298,15 K. Sin anclar, la
+correlación da 144,5 J/mol·K, un 10,2 % menos. La dependencia con T no está
+verificada (la correlación sube un 37 % entre 273 y 373 K), por eso la entrada
+va marcada "data_quality": "estimated" y la auditoría avisa (property_model).
+Fuera del rango el Cp se mantiene en el límite, sin extrapolar.
 
 ---
 
