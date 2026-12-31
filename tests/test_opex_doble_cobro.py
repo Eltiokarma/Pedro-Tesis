@@ -185,11 +185,11 @@ PENDIENTES = {
 }
 
 
-def test_barrido_de_los_66_ejemplos():
+def test_barrido_de_todos_los_ejemplos():
     """Ningún ejemplo declara un extra que se omita, y los que el nombre
     señala son exactamente los pendientes conocidos."""
     items = reg.list_examples()
-    assert len(items) == 66
+    assert len(items) == 67   # E6 añadió `aspirin`
     found = set()
     for item in items:
         fs = reg.load_example(item["clave"])

@@ -258,15 +258,20 @@ def test_formula_resuelve_al_componente(formula, nombre):
     assert td.get(nombre) is not None
 
 
-# ── E1 no toca ningún ejemplo existente ──────────────────────────────
+# ── los componentes de E1 solo los usa el ejemplo de la aspirina ─────
 
-def test_ningun_ejemplo_usa_todavia_estos_componentes():
-    """E1 solo añade datos: los tres componentes no aparecen en ningún
-    ejemplo, así que el barrido físico no puede cambiar."""
-    textos = [p.read_text(encoding="utf-8")
-              for p in (ROOT / "data" / "examples").glob("*.json")]
-    for name in ("salicylic_acid", "acetylsalicylic_acid", "acetic_anhydride"):
-        assert not [t for t in textos if name in t], name
+def test_solo_el_ejemplo_de_la_aspirina_usa_estos_componentes():
+    """Cuando entró E1 ningún ejemplo nombraba estos componentes, así que el
+    barrido físico no podía cambiar.  E6 añadió `aspirin.json`, que sí los usa;
+    la prueba pasa a vigilar que ningún OTRO ejemplo los haya tomado, que es lo
+    que de verdad movería el barrido de los demás."""
+    for ruta in sorted((ROOT / "data" / "examples").glob("*.json")):
+        if ruta.name == "aspirin.json":
+            continue
+        texto = ruta.read_text(encoding="utf-8")
+        for name in ("salicylic_acid", "acetylsalicylic_acid",
+                     "acetic_anhydride"):
+            assert name not in texto, f"{ruta.name} usa {name}"
 
 
 def test_el_acido_acetico_ya_traia_su_entalpia_de_liquido():

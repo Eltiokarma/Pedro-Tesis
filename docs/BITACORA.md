@@ -461,3 +461,16 @@ resultado · qué quedó pendiente.
   cuenta como producto; con varios sólidos manda el que funde antes; 20 pruebas
   · pendiente: E5.1, el centinela 0.0 de `tm_c` coincide con el Tm real del
   agua.
+- 2026-12-31 · E6 Ejemplo de la aspirina de punta a punta · rama
+  `claude/e6-ejemplo-aspirina` · `aspirin` en `data/examples/`, seis bloques que
+  encadenan E1 a E5: reactor en `stoich` con R036, temple, cristalizador leyendo
+  la curva, tanque de magma, filtro con lavado y secador. Con 1000 kg/h de
+  salicílico salen 1236,0 kg/h al 99,26 %, el 94,06 % de lo teórico; cero avisos
+  del auditor salvo los `property_model` de E1, que tienen que estar, y `aspirin`
+  entra en `CLEAN_EXAMPLES`. Dos cosas que conviene no olvidar: TK-101 está
+  porque el bloque `Crystallizer` descarga cristales secos y licor por puertos
+  distintos, y `solids_recovery` del filtro se derivó de la curva porque el motor
+  trata como sólido todo lo listado en `solid_components`, disuelto o no. Golden
+  regenerado, `gate_examples.py` 67/67 con las 66 anteriores sin moverse; 20
+  pruebas · pendiente: E7, que el cristalizador descargue torta (con las dos
+  salidas y su costo en el roadmap), y E6.1, la recristalización en etanol-agua.

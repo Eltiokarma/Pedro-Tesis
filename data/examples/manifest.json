@@ -661,6 +661,16 @@
    "codigo_pfd": "PFD-K-001",
    "builder": "",
    "archivo": "axial_compressor.json"
+  },
+  {
+   "clave": "aspirin",
+   "label": "Síntesis de aspirina (acetilación del ácido salicílico)",
+   "categoria": "Química",
+   "nombre": "Síntesis de aspirina (laboratorio escalado)",
+   "capa": "100 — Reacción / Cristalización",
+   "codigo_pfd": "PFD-ASA-001",
+   "builder": "",
+   "archivo": "aspirin.json"
   }
  ]
 }
