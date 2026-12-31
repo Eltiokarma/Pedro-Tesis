@@ -374,8 +374,16 @@ sus elementos de seguridad, puestos donde tienen que entrar en el proceso.
     1,4, aislar 10 m por cabezal 3,3. `propagate_demand_upstream` cruza el mismo lado de un
     intercambiador. Goldens sin cambio. Fuentes DOE de memoria, sin
     página. Ver `docs/A5_AHORRO_VAPOR.md`.
-  - [ ] A5.2 Panel del comparador en la interfaz (estilo actual, capturas
-    `a5_`).
+  - [x] ✅ 2026-12-27 (PR #262) A5.2 Panel del comparador en la interfaz
+    (estilo actual, capturas `a5_2_`).
+    *Hecho:* pane «♨ Vapor» del panel económico (`steam_savings_pane.py`,
+    8.º ítem del sidebar), con el estilo de los demás panes. Muestra los
+    indicadores de `steam_savings` (η, retorno sobre el vapor generado,
+    makeup, purga, flash, USD/t), las seis medidas en USD/año y % del
+    combustible (aislamiento «no re-resuelto») y los supuestos, o un
+    mensaje si no hay lazo. Botón «Calcular»: el comparador corre en un
+    `QThread` sobre una copia. Miles con espacio, sin coma. Prueba
+    `tests/test_a5_2_panel_ahorro.py`.
 - [ ] **A6 Seguridad del lazo** (los bloques PSV y mirilla ya existen
   desde A3.7 y A3.8; aquí se calcula y se vigila). *Requiere: A3.7, A4.*
   - [x] ✅ 2026-12-24 (PR #180) A6.1 Dimensionamiento del área de la PSV

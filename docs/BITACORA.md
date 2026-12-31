@@ -416,6 +416,7 @@ resultado · qué quedó pendiente.
   ΔfH° de la aspirina (artículo no accesible), un Cp medido suyo, el par
   gas/líquido del anhídrido antes de vaporizarlo, y unificar las dos entradas
   de ácido acético de `thermo_db.md`.
+- 2026-12-27 · A5.2 Panel del comparador de ahorro de vapor · PR #262 · rama `claude/a5-2-panel-ahorro` · pane «♨ Vapor» del panel económico con los indicadores, las seis medidas (USD/año y % del combustible; aislamiento «no re-resuelto») y los supuestos de `steam_savings`; «Calcular» en un `QThread` sobre una copia; mensaje sin lazo; capturas `docs/capturas/a5_2_*.png` claro y oscuro; prueba `tests/test_a5_2_panel_ahorro.py` · pendiente: Karma decide el rótulo «Vapor» (no cabe «Ahorro de vapor») y el punto decimal de la UI frente a la coma de los informes
 - 2026-12-31 · E3 Reacción de acetilación (R036) · PR #267 · rama
   `claude/e3-reaccion-acetilacion` · la acetilación del ácido salicílico entra
   como R036, irreversible y sin cinética, resuelta por conversión declarada en
