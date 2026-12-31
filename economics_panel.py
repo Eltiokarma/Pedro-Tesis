@@ -339,10 +339,17 @@ class EconomicsPanel(QDialog):
             warn = (f"  <span style='color:{TOK['amber']}'>(solver con "
                     "warnings — revisar balances)</span>")
         irr = econ.get("IRR_pct")
+        # Un caso sin precio de producto declarado no se juzga con un veredicto
+        # a secas: el aviso va pegado a la palabra, donde no se puede saltear.
+        aviso_v = econ.get("veredicto_aviso")
+        linea_aviso = ""
+        if aviso_v:
+            linea_aviso = (f"<br><span style='color:{TOK['amber']}'>"
+                           f"{aviso_v}</span>")
         self.lbl_status.setText(
             f"<b>Veredicto:</b> {econ.get('veredicto', '—')}"
             f"   ·   TIR {fmt_pct(irr) if irr is not None else '—'}"
-            f"   ·   status: {status}{warn}")
+            f"   ·   status: {status}{warn}{linea_aviso}")
 
         from econ_evidence import econ_metrics
         m = econ_metrics(econ, out.get("costing"))
