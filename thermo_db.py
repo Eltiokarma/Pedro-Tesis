@@ -737,6 +737,77 @@ def condensed_density(name: str, T_C: float) -> Tuple[Optional[float], Optional[
     return None, None
 
 
+_SOLUBILITY_PATH = Path(__file__).parent / "data" / "solubility_aqueous.json"
+_SOLUBILITY: Optional[Dict[str, dict]] = None
+
+
+def _solubility_table() -> Dict[str, dict]:
+    global _SOLUBILITY
+    if _SOLUBILITY is None:
+        try:
+            raw = json.loads(_SOLUBILITY_PATH.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            raw = {}
+        _SOLUBILITY = {k: v for k, v in raw.items()
+                       if not k.startswith("_") and isinstance(v, dict)}
+    return _SOLUBILITY
+
+
+def solubility_curve(solute: str, solvent: str = "water") -> Optional[dict]:
+    """El registro declarado de solubilidad de `solute` en `solvent`, o None.
+
+    Resuelve los dos nombres por el catálogo, igual que condensed_density,
+    para que un alias o una grafía legacy encuentren su curva."""
+    tbl = _solubility_table()
+    def _claves(name):
+        co = get(name)
+        leg = _legacy_component(name)
+        vistos = []
+        for key in (name, getattr(co, "name", None), getattr(leg, "name", None),
+                    str(name).lower().replace("-", "_").replace(" ", "_")):
+            if key and key not in vistos:
+                vistos.append(key)
+        return vistos
+    for clave in _claves(solute):
+        por_disolvente = tbl.get(clave)
+        if isinstance(por_disolvente, dict):
+            for disolvente in _claves(solvent):
+                entry = por_disolvente.get(disolvente)
+                if isinstance(entry, dict):
+                    return entry
+    return None
+
+
+def aqueous_solubility(solute: str, T_C: float, solvent: str = "water"
+                       ) -> Tuple[Optional[float], Optional[dict], bool]:
+    """(S en kg soluto/kg disolvente a T, su registro, si T quedó fuera de rango).
+
+    La curva es van't Hoff, ln(S) = A - B/T con T en K.  Fuera de `range_K` el
+    valor se mantiene en el del límite, sin extrapolar, y el tercer elemento
+    sale True para que el llamador avise: extrapolar una solubilidad hacia
+    arriba inventaría cristales que no existen.
+    (None, None, False) si el par soluto/disolvente no tiene curva declarada;
+    NO registra el hueco, lo decide el llamador."""
+    entry = solubility_curve(solute, solvent)
+    if entry is None:
+        return None, None, False
+    try:
+        A = float(entry["A"])
+        B = float(entry["B"])
+        lo, hi = (float(x) for x in entry["range_K"])
+    except (KeyError, TypeError, ValueError):
+        return None, None, False
+    T_K = float(T_C) + 273.15
+    fuera = not (lo <= T_K <= hi)
+    T_usada = min(max(T_K, lo), hi)
+    if T_usada <= 0:
+        return None, None, False
+    S = math.exp(A - B / T_usada)
+    if not math.isfinite(S) or S < 0:
+        return None, None, False
+    return S, entry, fuera
+
+
 def report_property_gap(prop: str, name: str, context: str = "") -> None:
     """Anota que a `name` le falta la propiedad `prop` (p.ej. "M", "ρ")."""
     _PROPERTY_GAPS.setdefault((prop, str(name)), context)
