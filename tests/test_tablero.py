@@ -40,7 +40,7 @@ def real():
 
 
 def test_roadmap_real_tiene_todos_los_frentes(real):
-    assert [f["clave"] for f in real["frentes"]] == ["0", "A", "B", "C", "D"]
+    assert [f["clave"] for f in real["frentes"]] == ["0", "A", "B", "C", "D", "E"]
     for f in real["frentes"]:
         assert f["total"] > 0, f["nombre"]
         assert 0 <= f["porcentaje"] <= 100

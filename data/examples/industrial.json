@@ -3260,7 +3260,7 @@
    "pipe_roughness_m": 4.5e-05,
    "pressure_bar": 1.5,
    "pressure_locked": true,
-   "price_usd_per_tm": 1100.0,
+   "price_usd_per_tm": 355.0,
    "reaction_warnings": [],
    "residence_time_s": null,
    "role": "product",

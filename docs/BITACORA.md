@@ -396,5 +396,24 @@ resultado · qué quedó pendiente.
   `claude/zen-pasteur-83xy9y-c3e-roadmap` · el #255 entró a main (f35ed1b) con CI
   verde; se marca C3e ✅. Sigue sin causa confirmada el `error` de
   `synthetic_two_fluid/closure` en el CI del #237.
+- 2026-12-31 · D26.1 Metanol a 355 USD/t · PR #264 · `methanol` e `industrial`
+  venden al precio medio realizado por Methanex en 2024 y pasan a INVIABLE; las
+  cifras se leyeron en extractos de un buscador: abrir el documento original
+  antes de citarlas en la tesis · pendiente: el resto de D26 y D19.4 (calor de
+  absorción y desorción de la amina en `gas_sweet`).
 - 2026-12-31 · B22 Guardar una corriente no borra lo guardado en otros equipos · PR #263 · rama `claude/keen-keller-9sos5i-ui-huecos2` · el inspector de corriente usaba una foto del diagrama tomada al abrirse: una conexión inválida, o Ctrl+Z tras guardar, borraba lo guardado mientras tanto en otros equipos; ahora el «antes» se toma al guardar y una conexión rechazada deja el inspector abierto con lo escrito; la X del inspector de bloque pregunta; prueba `tests/test_ui4_guardar_y_cerrar.py` (7 de 9 fallan en `main`, las otras 2 cuidan que no pregunte de más).
+- 2026-12-31 · E1 Componentes de la aspirina (frente nuevo) · PR #265 · rama
+  `claude/e1-componentes-aspirina` · Ácido salicílico y ácido acetilsalicílico
+  en la base, con Cp sólido en `caloric_condensed.json`, más la entalpía del
+  anhídrido acético líquido que estaba en N/A y cuatro fórmulas en
+  `FORMULA_TO_THERMO`. El salicílico va entero con fuente NIST; de la aspirina
+  la ΔfH°(s) es derivada del calor de hidrólisis de Nelander 1964 (−762,6
+  kJ/mol, ±1,4) y el Cp es estimado con Laštovka, los dos marcados y con aviso
+  del auditor. La correlación sin anclar queda 10,2 % baja sobre el salicílico
+  medido, y ese es el error que se le atribuye a la aspirina. Calor de
+  acetilación derivado: −29,0 kJ/mol. Ningún ejemplo usa estos componentes, así
+  que el barrido no cambia; 35 pruebas nuevas · pendiente: el valor medido de
+  ΔfH° de la aspirina (artículo no accesible), un Cp medido suyo, el par
+  gas/líquido del anhídrido antes de vaporizarlo, y unificar las dos entradas
+  de ácido acético de `thermo_db.md`.
 - 2026-12-27 · A5.2 Panel del comparador de ahorro de vapor · PR #262 · rama `claude/a5-2-panel-ahorro` · pane «♨ Vapor» del panel económico con los indicadores, las seis medidas (USD/año y % del combustible; aislamiento «no re-resuelto») y los supuestos de `steam_savings`; «Calcular» en un `QThread` sobre una copia; mensaje sin lazo; capturas `docs/capturas/a5_2_*.png` claro y oscuro; prueba `tests/test_a5_2_panel_ahorro.py` · pendiente: Karma decide el rótulo «Vapor» (no cabe «Ahorro de vapor») y el punto decimal de la UI frente a la coma de los informes
