@@ -458,6 +458,8 @@ Después de la tarea 0.1 (están en `docs/AUDITORIA_UI_3.md` de la rama
   (PR #242).
 - [x] ✅ 2026-12-27 B21 Dos huecos de los inspectores: el de bloque ya no guarda un tamaño negativo ni menos de una unidad en paralelo; el de corriente pregunta antes de perder lo no guardado, y «Cancelar» descarta solo lo de esa corriente
   (PR #259).
+- [x] ✅ 2026-12-31 B22 Guardar una corriente no borra lo guardado en otros equipos: el «antes» se toma al guardar y no al abrir, así que ni una conexión inválida ni Ctrl+Z arrastran lo demás; la X del inspector de bloque pregunta si hay algo sin guardar
+  (PR #263).
 
 ## 5. Frente C — Solver transitorio (continuidad del trabajo de Codex)
 

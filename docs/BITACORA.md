@@ -401,3 +401,4 @@ resultado · qué quedó pendiente.
   cifras se leyeron en extractos de un buscador: abrir el documento original
   antes de citarlas en la tesis · pendiente: el resto de D26 y D19.4 (calor de
   absorción y desorción de la amina en `gas_sweet`).
+- 2026-12-31 · B22 Guardar una corriente no borra lo guardado en otros equipos · PR #263 · rama `claude/keen-keller-9sos5i-ui-huecos2` · el inspector de corriente usaba una foto del diagrama tomada al abrirse: una conexión inválida, o Ctrl+Z tras guardar, borraba lo guardado mientras tanto en otros equipos; ahora el «antes» se toma al guardar y una conexión rechazada deja el inspector abierto con lo escrito; la X del inspector de bloque pregunta; prueba `tests/test_ui4_guardar_y_cerrar.py` (7 de 9 fallan en `main`, las otras 2 cuidan que no pregunte de más).

@@ -1058,7 +1058,7 @@ class BlockInspectorPanel(QWidget):
         outer.setContentsMargins(0, 0, 0, 0); outer.setSpacing(0)
 
         self._header = _InspectorHeader(self)
-        self._header.closeRequested.connect(self.closeRequested.emit)
+        self._header.closeRequested.connect(self._on_close_requested)
         outer.addWidget(self._header)
 
         self._streams = _StreamsStrip(self)
@@ -1336,6 +1336,9 @@ class BlockInspectorPanel(QWidget):
         """¿Hay algo escrito en el panel que «Guardar» todavía no aplicó?"""
         if self.block is None:
             return False
+        if (self.fs is not None
+                and self.fs.blocks.get(self.block.id) is not self.block):
+            return False         # el bloque ya no está en el diagrama
         tag = self._header.tag()
         if self._pendientes or (tag and tag != self.block.name):
             return True
@@ -1344,6 +1347,25 @@ class BlockInspectorPanel(QWidget):
             return True
         return (self._base_seccion is not None
                 and self._estado_seccion() != self._base_seccion)
+
+    def resolver_pendientes(self) -> bool:
+        """Antes de cerrar o cargar otro: False si el usuario se queda."""
+        if not self.hay_cambios_pendientes():
+            return True
+        ans = QMessageBox.question(
+            self, "Cambios sin guardar",
+            f"Hay cambios sin guardar en {self.block.name}.\n¿Guardarlos?",
+            QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel,
+            QMessageBox.Save,
+        )
+        if ans == QMessageBox.Save:
+            return self._do_save()
+        return ans == QMessageBox.Discard
+
+    def _on_close_requested(self):
+        """La X: pregunta si hay algo sin guardar («Cancelar» no)."""
+        if self.resolver_pendientes():
+            self.closeRequested.emit()
 
     # ─── Construcción de secciones ───────────────────────
     def _switch_section(self, key: str):
@@ -4121,25 +4143,12 @@ class BlockInspectorDock(QDockWidget):
     def hay_cambios_pendientes(self) -> bool:
         return not self.isHidden() and self.panel.hay_cambios_pendientes()
 
-    def _resolver_pendientes(self) -> bool:
-        """Antes de cargar otro bloque: False si el usuario se queda."""
-        nombre = self.panel.block.name
-        ans = QMessageBox.question(
-            self, "Cambios sin guardar",
-            f"Hay cambios sin guardar en {nombre}.\n¿Guardarlos?",
-            QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel,
-            QMessageBox.Save,
-        )
-        if ans == QMessageBox.Save:
-            return self.panel._do_save()
-        return ans == QMessageBox.Discard
-
     def show_for(self, block, flowsheet, on_save=None, on_before_save=None):
         if self.hay_cambios_pendientes():
             if block is self.panel.block:
                 self.raise_()          # ya está abierto: no pisar lo escrito
                 return
-            if not self._resolver_pendientes():
+            if not self.panel.resolver_pendientes():
                 return
         self.panel.load_block(block, flowsheet, on_save=on_save,
                               on_before_save=on_before_save)
