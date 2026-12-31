@@ -31,10 +31,12 @@ import simulate_engine as se
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Los nueve sin ningún ingreso ni ahorro: el veredicto no juzga nada.
+# Los que siguen sin ningún ingreso ni ahorro: el veredicto no juzga nada.
+# `salt_crystal` salió de la lista al ponerle precio con fuente (USGS, E9);
+# `acetanilide` entró con E15, y tampoco declara precios.
 SIN_JUICIO = {
-    "agitated_blend", "aspirin", "axial_compressor", "cw_natural",
-    "gas_expander", "lazo_vapor_lacteo", "nuclear", "rankine", "salt_crystal",
+    "acetanilide", "agitated_blend", "aspirin", "axial_compressor",
+    "cw_natural", "gas_expander", "lazo_vapor_lacteo", "nuclear", "rankine",
 }
 # Los dos que viven de un ahorro de utilidades.
 DE_AHORRO = {"reformer_whb", "steam_turbine"}
@@ -89,7 +91,8 @@ def test_el_aviso_no_sale_en_los_que_si_declaran_precios():
     assert len(con_aviso) == 11
 
 
-@pytest.mark.parametrize("clave", ["methanol", "gas_sweet", "sugar"])
+@pytest.mark.parametrize("clave", ["methanol", "gas_sweet", "sugar",
+                                   "salt_crystal"])
 def test_los_que_declaran_precio_siguen_igual(clave):
     e = _econ(clave)
     assert e["opex_usd_yr"]["revenue"] > 0
