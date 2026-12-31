@@ -150,9 +150,10 @@ def test_complementa_duties_se_cobra_sin_hallazgo(ethylene):
 def test_servicio_que_el_solver_no_calcula_no_se_toca(ethylene):
     fs = copy.deepcopy(ethylene)
     base = _cut(fs)
-    # refrigeración: ningún bloque de ethylene_crk la paga desde su duty
-    fs.opex_extras = [_extra("Refrigerante", 10.0, 8.0,
-                             utility="refrigeration"),
+    # ningún bloque de ethylene_crk genera electricidad (refrigeración ya no
+    # sirve de muestra: la paga el condensador de T-101, D19.2)
+    fs.opex_extras = [_extra("Generación", 10.0, 8.0,
+                             utility="electricity_generated"),
                       _extra("Catalizador", 1.0, 1000.0,
                              stream="Consumables", utility="fuel_gas")]
     assert _cut(fs) == pytest.approx(base + 80.0)

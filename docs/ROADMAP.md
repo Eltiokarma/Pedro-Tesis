@@ -514,7 +514,7 @@ que los propios documentos dejaron escritos:
     informado (+2,5 % con 20 celdas, primer orden en 1/N), escalón contra
     exponencial matricial ≤ 5,8e-6 K; agrupado como opción
     (`docs/PFD_A_RED_TRANSITORIA.md`) (PR #217).
-  - [ ] C3e Tolerancia absoluta por estado en el núcleo de redes: los seis
+  - [x] ✅ 2026-12-27 C3e Tolerancia absoluta por estado en el núcleo de redes: los seis
     libros de auditoría integran a rtol × escala inicial, así que el adaptador
     vuelve a atol = 1e-9 con intercambiadores distribuidos (BDF 126 832 → 502
     evaluaciones, Radau de presupuesto agotado a 1 434). Además, el gate del
@@ -817,6 +817,11 @@ el efecto de cada una y los PR que conviene esperar están en
   - [x] ✅ 2026-12-27 (PR #258) D19.1 El regenerador de `gas_sweet` paga su
     vapor (CAL-01): VPN de +2,69 a −7,36 M USD, INVIABLE. Detalle en
     `docs/D19_1_VAPOR_GAS_SWEET.md`.
+  - [x] ✅ 2026-12-27 (PR #261) D19.2 Siete bloques y seis condensadores de
+    columna pagan su calor; el resto avisa con `[W-CALOR]`. Cambian 11
+    ejemplos, ningún veredicto. Detalle en `docs/D19_2_CALOR_EXTERNO.md`.
+  - [ ] D19.3 Mezcladores estáticos que pagan un calor que no deberían
+    (CAL-20) y costo de los intercambiadores que faltan.
 - [ ] **D20** Aeroenfriadores y torres sin agua comprada: el aeroenfriador
   paga electricidad de ventilador, no agua; no puede generar vapor. Falta una
   fuente para esa electricidad (CAL-04 y 5 más).
