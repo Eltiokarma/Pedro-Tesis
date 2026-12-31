@@ -428,3 +428,15 @@ resultado · qué quedó pendiente.
   idéntica a `main`, cero regresiones; 24 pruebas nuevas · pendiente: E2.1
   mezcla etanol-agua, E2.2 densidad del agua bajo 10 °C, y una serie medida de
   la aspirina corregida por hidrólisis.
+- 2026-12-31 · E3 Reacción de acetilación (R036) · PR #267 · rama
+  `claude/e3-reaccion-acetilacion` · la acetilación del ácido salicílico entra
+  como R036, irreversible y sin cinética, resuelta por conversión declarada en
+  modo `stoich`; marcada NO DERIVADA DE CAPA 3 porque el motor no guarda
+  entalpía de formación de sólidos y dos de las cuatro especies lo son. ΔH
+  −29,0 kJ/mol por Hess (tres ΔHf° del NIST y uno derivado en E1), exotérmica en
+  todo el rango, y la corrección de Kirchhoff opera gracias al Cp sólido de E1
+  (−31,7 kJ/mol a 363 K). La irreversibilidad se apoya en la química, no en un
+  Keq: falta S° de la aspirina y del anhídrido. Reactor sintético con la receta
+  2,05:1 del manual: masa conservada, duty exotérmico, conversión aplicada al
+  limitante; 18 pruebas · pendiente: E3.1 entalpía de formación de sólidos en
+  Capa 3, E3.2 cinética si aparece publicada.
