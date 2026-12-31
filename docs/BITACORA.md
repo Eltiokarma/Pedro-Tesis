@@ -417,3 +417,14 @@ resultado · qué quedó pendiente.
   gas/líquido del anhídrido antes de vaporizarlo, y unificar las dos entradas
   de ácido acético de `thermo_db.md`.
 - 2026-12-27 · A5.2 Panel del comparador de ahorro de vapor · PR #262 · rama `claude/a5-2-panel-ahorro` · pane «♨ Vapor» del panel económico con los indicadores, las seis medidas (USD/año y % del combustible; aislamiento «no re-resuelto») y los supuestos de `steam_savings`; «Calcular» en un `QThread` sobre una copia; mensaje sin lazo; capturas `docs/capturas/a5_2_*.png` claro y oscuro; prueba `tests/test_a5_2_panel_ahorro.py` · pendiente: Karma decide el rótulo «Vapor» (no cabe «Ahorro de vapor») y el punto decimal de la UI frente a la coma de los informes
+- 2026-12-31 · E2 Solubilidad como curva · PR #266 · rama `claude/e2-solubilidad-curva` ·
+  el cristalizador lee la curva S(T) del par soluto/disolvente cuando el bloque
+  no declara el escalar; precedencia escalar, curva, modelo empírico; una curva
+  inferida nunca convierte en error un diagrama que funcionaba, y fuera de rango
+  se mantiene en el límite. Salicílico 0 a 40 °C con ajuste propio al 6,6 %
+  (cortado ahí porque con los cinco puntos publicados el mismo ajuste llega a
+  43 %); aspirina con entalpía publicada anclada en un punto medido, +13 % de
+  cotejo. Barrido local de los 145 módulos que corren sin scipy: lista de fallos
+  idéntica a `main`, cero regresiones; 24 pruebas nuevas · pendiente: E2.1
+  mezcla etanol-agua, E2.2 densidad del agua bajo 10 °C, y una serie medida de
+  la aspirina corregida por hidrólisis.

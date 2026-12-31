@@ -1,0 +1,38 @@
+{
+  "_formato": "clave = soluto; dentro, clave = disolvente. Cada curva da la solubilidad de saturacion en kg de soluto por kg de disolvente, con ln(S) = A - B/T[K] (van't Hoff). Fuera de range_K el valor se mantiene en el limite, sin extrapolar, y la auditoria avisa (property_range). data_quality: '' dato medido, 'fitted' ajuste propio sobre puntos publicados, 'estimated' sin dato propio del compuesto. Tarea E2 del Frente E.",
+  "salicylic_acid": {
+    "water": {
+      "equation": "ln(S[kg soluto/kg disolvente]) = A - B/T[K]",
+      "A": 2.568407496344109,
+      "B": 2535.608699434842,
+      "range_K": [273.15, 313.15],
+      "dh_sol_kJ_mol": 21.08,
+      "method": "ajuste propio de van't Hoff por minimos cuadrados sobre tres puntos publicados de 0 a 40 C",
+      "data_quality": "fitted",
+      "data_quality_warning": "Solubilidad ajustada, no leida de una correlacion publicada: van't Hoff de dos parametros sobre tres puntos (1,24 g/L a 0 C; 2,48 a 25; 4,14 a 40), con 6,6 % de error en el peor punto. El rango se corto en 40 C a proposito: con los cinco puntos publicados (hasta 77,79 g/L a 100 C) el mismo ajuste de dos parametros llega a 43 % de error, porque la entalpia de disolucion no es constante en 100 K.",
+      "fit_points_g_per_L": [[273.15, 1.24], [298.15, 2.48], [313.15, 4.14]],
+      "published_points_outside_range_g_per_L": [[348.15, 17.41], [373.15, 77.79]],
+      "worst_fit_error_pct": 6.55,
+      "unit_conversion": "los puntos vienen en g por litro de disolucion y se tomaron como g por kg de agua (1 L de disolucion diluida ~ 1 kg de agua). A 40 C el efecto de la densidad del agua es +2,6 %, dentro del error del ajuste; a 100 C seria +19 %, otra razon para cortar el rango.",
+      "out_of_range": "S se mantiene en el valor del limite; la auditoria avisa (property_range)",
+      "source": "puntos de https://en.wikipedia.org/wiki/Salicylic_acid (compilacion); ajuste propio. La entalpia de disolucion que sale del ajuste, 21,1 kJ/mol, no se contrasto con una medida calorimetrica."
+    }
+  },
+  "acetylsalicylic_acid": {
+    "water": {
+      "equation": "ln(S[kg soluto/kg disolvente]) = A - B/T[K]",
+      "A": 3.707116518170414,
+      "B": 2754.2369304784265,
+      "range_K": [273.15, 313.15],
+      "dh_sol_kJ_mol": 22.9,
+      "method": "entalpia de van't Hoff publicada, anclada en un unico punto medido a 298,15 K",
+      "data_quality": "estimated",
+      "data_quality_warning": "Solubilidad con un solo punto medido y pendiente publicada: el ancla es 2,20e-2 +- 0,28e-2 mol/dm3 a 298,15 K (3,96 g/L) y la pendiente es la entalpia aparente de van't Hoff de 22,9 kJ/mol. Aviso importante: la solubilidad acuosa de la aspirina esta mal establecida en la literatura, de 3 a 4,6 g/L cerca de 25 C, porque se hidroliza a acido salicilico mientras se mide (la monografia FIP lo da como la causa probable de la discrepancia). Tratar esta curva como un orden de magnitud, no como un dato fino.",
+      "anchor_point": {"T_K": 298.15, "S_g_per_L": 3.963454, "uncertainty_pct": 13},
+      "cross_check": "a 20 C la curva da 3,39 g/L frente a los 3,0 g/L que citan Sigma-Aldrich y la monografia FIP: +13 %, dentro de la incertidumbre del ancla.",
+      "unit_conversion": "el ancla viene en mol/dm3 de disolucion y se tomo como kg por kg de agua (disolucion diluida, 4 g/L).",
+      "out_of_range": "S se mantiene en el valor del limite; la auditoria avisa (property_range)",
+      "source": "ancla y entalpia de van't Hoff: https://pmc.ncbi.nlm.nih.gov/articles/PMC9569790/ (que atribuye los 22,9 kJ/mol a Apelblat y colaboradores). Cotejo y causa de la dispersion: monografia Biowaiver de la FIP, https://www.fip.org/files/fip/BPS/BCS/Monographs/AcetylsalicylicAcid.pdf"
+    }
+  }
+}
