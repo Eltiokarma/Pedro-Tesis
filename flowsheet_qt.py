@@ -8311,11 +8311,14 @@ class FlowsheetMainWindow(QMainWindow):
 
         Importante: el panel muta el stream EN VIVO mientras el user
         edita / cambia de sección.  El panel recuerda el valor previo de
-        lo que toca y lo devuelve si el user descarta; acá tomamos un
-        snapshot ANTES de show_for y proveemos dos callbacks:
+        lo que toca y lo devuelve si el user descarta; acá proveemos
+        tres callbacks:
 
-          · on_save  = validar; si OK pushea undo cmd; si error revierte
-                        desde el snapshot y devuelve False
+          · on_before_save = tomar el «antes» para deshacer, al guardar y
+                        no al abrir: así no arrastra lo que se guardó
+                        mientras tanto en otros equipos
+          · on_save  = validar; si OK pushea undo cmd; si no, devuelve
+                        False y el panel no guarda nada
           · on_cancel = refrescar el canvas (el panel ya revirtió)
         """
         dock = getattr(self, "_stream_inspector_dock", None)
@@ -8326,25 +8329,20 @@ class FlowsheetMainWindow(QMainWindow):
                 return
             if not dock.panel.resolver_pendientes():
                 return
-            # guardar pudo revertir y reconstruir el diagrama
-            stream = self.fs.streams.get(stream.id)
-            if stream is None:
-                return
         if not hasattr(self, "_stream_inspector_dock") or \
                 self._stream_inspector_dock is None:
             from stream_inspector import StreamInspectorDock
             self._stream_inspector_dock = StreamInspectorDock(self)
             self.addDockWidget(Qt.RightDockWidgetArea, self._stream_inspector_dock)
 
-        # Snapshot PRE-edit: capturado antes de que el panel toque nada.
-        # Es el «antes» del comando de deshacer y lo que permite que una
-        # validación fallida revierta limpiamente a estado original.
-        before_snapshot = self.begin_action()
+        previo = {"snapshot": None}
         conexion_antes = (stream.src, stream.dst,
                           stream.src_port, stream.dst_port)
 
+        def _on_before_save():
+            previo["snapshot"] = self.begin_action()
+
         def _on_save():
-            self._mark_dirty()
             # extremo sin bloque: 0 = frontera de planta (alimentación,
             # producto), -1 = flotante.  Misma convención `<= 0` que el
             # solver; no hay conexión entre equipos que validar.
@@ -8363,8 +8361,7 @@ class FlowsheetMainWindow(QMainWindow):
                 sev, msg = "ok", None
             if sev == "error":
                 QMessageBox.critical(self, "Conexión inválida",
-                    msg + "\n\nLa edición se revierte.")
-                self._apply_snapshot(before_snapshot)
+                    msg + "\n\nNo se guardó nada.")
                 return False
             if sev == "warn":
                 ans = QMessageBox.question(
@@ -8373,9 +8370,9 @@ class FlowsheetMainWindow(QMainWindow):
                     QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
                 )
                 if ans != QMessageBox.Yes:
-                    self._apply_snapshot(before_snapshot)
                     return False
             # OK: refrescar canvas + pushear undo cmd
+            self._mark_dirty()
             item = self.scene.stream_items.get(stream.id)
             if item is not None:
                 item.update_path()
@@ -8385,7 +8382,7 @@ class FlowsheetMainWindow(QMainWindow):
                 self._bubble_manager.refresh_all()
             if self._hx_bubble_manager is not None:
                 self._hx_bubble_manager.refresh_all()
-            self.end_action(f"Editar {stream.name}", before_snapshot)
+            self.end_action(f"Editar {stream.name}", previo["snapshot"])
 
         def _on_cancel():
             """El panel ya devolvió lo suyo (y solo lo suyo); refrescar
@@ -8404,6 +8401,7 @@ class FlowsheetMainWindow(QMainWindow):
         self._stream_inspector_dock.show_for(
             stream, self.fs,
             on_save=_on_save, on_cancel=_on_cancel,
+            on_before_save=_on_before_save,
         )
 
     def is_connecting(self) -> bool:
