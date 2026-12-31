@@ -113,5 +113,88 @@
     "uncertainty": "Na is outside the training set (C,H,N,O,S). Against CRC Handbook solid Cp at 298.15 K the same method gives -7% (sodium acetate) and -10% to -24% (C12-C18 fatty acids): treat as likely low by 10-25%",
     "out_of_range": "Cp held at the range limit; the consistency audit warns (property_range)",
     "source": "Lastovka V., Fulem M., Becerra M., Shaw J.M., Fluid Phase Equilibria 268 (2008) 134-141, doi:10.1016/j.fluid.2008.03.018 (coefficients); Part I: Lastovka V., Sallamie N., Shaw J.M., Fluid Phase Equilibria 268 (2008) 51-60"
+  },
+  "salicylic_acid": {
+    "equation": "Cp[kJ/kg/K]=sum(coefficient*T[K]^exponent); Lastovka-Shaw solid Cp = 3(A1+A2a)aR*E(theta/T)+(C1+C2a)aT+(D1+D2a)aT^2 with the Einstein function E(x)=x^2 e^x/(e^x-1)^2 expanded as 1-x^2/12+x^4/240-x^6/6048 (relative truncation < 1e-6 above 250 K); a=16 atoms/138.122 g/mol; all terms scaled by 1.1136429414915057 so Cp(298.15 K) equals the measured 160.9 J/mol/K",
+    "phase": "crystalline salicylic acid (C7H6O3)",
+    "powers": [
+      [
+        0,
+        0.13537654792453854
+      ],
+      [
+        -2,
+        -260.19076438355484
+      ],
+      [
+        -4,
+        300048.57521511946
+      ],
+      [
+        -6,
+        -274612761.6225497
+      ],
+      [
+        1,
+        0.0030492318983313172
+      ],
+      [
+        2,
+        1.387015489093891e-06
+      ]
+    ],
+    "range_K": [
+      273.15,
+      373.15
+    ],
+    "method": "measured anchor + estimated shape: Lastovka-Fulem-Becerra-Shaw (2008) similarity-variable correlation for organic solids, rescaled to the measured Cp at 298.15 K",
+    "data_quality": "estimated",
+    "data_quality_warning": "Cp con un punto medido y forma estimada: la curva es la correlacion de Lastovka et al. (2008) multiplicada por 1,113643 para pasar por los 160,9 J/mol/K que midio Rabinovich 1986 a 298,15 K. Sin anclar la correlacion queda 10,2 % baja. La dependencia con T no esta verificada: la correlacion sube 37 % entre 273 y 373 K.",
+    "similarity_variable_mol_g": 0.11583962004604624,
+    "measured_anchor_J_mol_K": 160.9,
+    "uncertainty": "The 298.15 K value is measured (Rabinovich, Sheiman et al. 1986, via NIST SRD69). The temperature dependence is the unverified correlation shape.",
+    "out_of_range": "Cp held at the range limit; the consistency audit warns (property_range)",
+    "source": "Cp(298.15 K) = 160.9 J/mol/K, Rabinovich, Sheiman et al. 1986, compiled by NIST SRD69, https://webbook.nist.gov/cgi/cbook.cgi?ID=C69727&Mask=2 (shape) Lastovka V., Fulem M., Becerra M., Shaw J.M., Fluid Phase Equilibria 268 (2008) 134-141, doi:10.1016/j.fluid.2008.03.018"
+  },
+  "acetylsalicylic_acid": {
+    "equation": "Cp[kJ/kg/K]=sum(coefficient*T[K]^exponent); Lastovka-Shaw solid Cp = 3(A1+A2a)aR*E(theta/T)+(C1+C2a)aT+(D1+D2a)aT^2 with the Einstein function E(x)=x^2 e^x/(e^x-1)^2 expanded as 1-x^2/12+x^4/240-x^6/6048 (relative truncation < 1e-6 above 250 K); a=21 atoms/180.157 g/mol",
+    "phase": "crystalline acetylsalicylic acid (C9H8O4); melts at 135 C",
+    "powers": [
+      [
+        0,
+        0.12284906170538214
+      ],
+      [
+        -2,
+        -236.11320985037466
+      ],
+      [
+        -4,
+        272282.6552776412
+      ],
+      [
+        -6,
+        -249200623.1127939
+      ],
+      [
+        1,
+        0.0027531061974815953
+      ],
+      [
+        2,
+        1.2428749097061656e-06
+      ]
+    ],
+    "range_K": [
+      273.15,
+      373.15
+    ],
+    "method": "estimated: Lastovka-Fulem-Becerra-Shaw (2008) similarity-variable correlation for organic solids; no measured Cp found",
+    "data_quality": "estimated",
+    "data_quality_warning": "Cp estimado, sin dato medido: correlacion de Lastovka et al. (2008), por contribucion de los atomos de la molecula (variable de similitud). Sobre el acido salicilico, que si tiene Cp medido, el mismo metodo queda 10,2 % bajo, asi que el valor real es probablemente ~10 % mayor.",
+    "similarity_variable_mol_g": 0.11656499608674656,
+    "uncertainty": "Against the measured Cp of salicylic acid (160.9 J/mol/K at 298.15 K, Rabinovich 1986) the same correlation reads 10.2% low (144.5 J/mol/K): treat aspirin's value as likely low by about 10%.",
+    "out_of_range": "Cp held at the range limit; the consistency audit warns (property_range)",
+    "source": "Lastovka V., Fulem M., Becerra M., Shaw J.M., Fluid Phase Equilibria 268 (2008) 134-141, doi:10.1016/j.fluid.2008.03.018 (coefficients); Part I: Lastovka V., Sallamie N., Shaw J.M., Fluid Phase Equilibria 268 (2008) 51-60. Upper limit kept below the 135 C melting point (https://www.sciencemadness.org/smwiki/index.php/Acetylsalicylic_acid)"
   }
 }
