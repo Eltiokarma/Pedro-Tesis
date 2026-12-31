@@ -3504,8 +3504,27 @@ C4 = 0
 C5 = 0
 
 ### Capa 3 — Formación
-dH_f_gas_298K = 87.0 kJ/mol
-dH_f_liq_298K = 31.0 kJ/mol
+dH_f_gas_298K = 87.03 kJ/mol
+dH_f_liq_298K = 31.3 kJ/mol
+
+### Notas
+**Las dos entalpías de formación son MEDIDAS y salen del mismo trabajo**, que es
+lo que las hace consistentes entre sí: Hatton, Hildenbrand y col. (1962), por
+combustión en bomba, dan ΔfH°(l) = 31,3 ± 0,84 y ΔfH°(g) = 87,03 ± 0,88 kJ/mol
+(NIST WebBook, https://webbook.nist.gov/cgi/cbook.cgi?ID=C62533). Antes de E12
+esta entrada declaraba 31,0 y 87,0 **sin citar fuente**; se dejan en los valores
+publicados, con ella.
+
+Se comprueba sola de dos maneras. Los mismos autores midieron el calor de
+combustión del líquido, −3393,1 ± 1,0 kJ/mol: con C6H7N + 7,75 O2 → 6 CO2 +
+3,5 H2O + 0,5 N2 y las ΔfH° de referencia del CO₂ (g, −393,51) y del agua (l,
+−285,83), desde 31,3 salen −3392,8, que es el valor medido dentro de su
+incertidumbre. Y la diferencia entre gas y líquido, 55,7 kJ/mol, es la entalpía
+de vaporización a 298 K, del orden de lo tabulado.
+
+Las otras determinaciones del NIST (Vriens y Hill 1952, Cole y Gilbert 1951,
+Lemoult 1907) están entre 30 y 33 para el líquido, pero son más viejas y
+ninguna trae la comprobación por combustión del mismo trabajo.
 
 ---
 
@@ -4447,7 +4466,65 @@ aspirina es probablemente ~10 % mayor que el declarado. La entrada va marcada
 (property_model). Fuera del rango el Cp se mantiene en el límite, sin
 extrapolar, y el auditor avisa (property_range).
 
+
 ---
+
+## Acetanilide (C8H9NO)
+
+### IDs
+- CAS: 103-84-4
+- Formula: C8H9NO
+- MW: 135.16 g/mol
+- Tm: 114.85 °C
+- Tb (1 atm): 304.0 °C
+
+### Capa 1 — Antoine [NV]
+N/A — Sólido a temperatura ambiente, con un punto de ebullición muy alto
+(304 °C); en los diagramas de laboratorio no vaporiza. Tratar como no volátil
+(P_sat≈0).
+
+### Capa 2c — Cp sólido (potencias de T) [estimado y ANCLADO a un dato medido]
+Declarado en data/caloric_condensed.json, 273,15–373,15 K.
+Cp(298,15 K) = 179,3 J/mol·K = 1,3266 kJ/kg·K, que es el valor **medido**.
+
+### Capa 3 — Formación
+dH_f_solid_298K = -209.4 kJ/mol
+
+### Notas
+Sólido cristalino, de los que mejor documentados están. Funde a 114,85 °C
+(388 ± 2 K, promedio NIST de nueve valores; la OCDE da 113,7 °C por el método
+TG 102 y el CRC 71ª ed. da 114,3 °C). Entalpía de fusión 21,4 kJ/mol a 386,9 K
+(Chen, Tang y col., 2005, por DSC) y 21,67 a 387,5 K (Domalski y Hearing, 1996);
+Vecchio, Catalani y col. (2004) dan 18,3 a 387,2 K, que queda aparte.
+
+**La entalpía de formación es MEDIDA y tiene dos determinaciones independientes
+que concuerdan**, lo que en este repo es raro y conviene aprovechar:
+  −209,4 ± 1,0 kJ/mol  (Johnson, 1975, por combustión en bomba)
+  −209,5 ± 1,5 kJ/mol  (Sato-Toshima, Kamagughi y col., 1983, por combustión
+                        en bomba rotatoria)
+Se carga la primera. Las dos están en el NIST WebBook
+(https://webbook.nist.gov/cgi/cbook.cgi?ID=C103844&Mask=2). Que dos métodos
+distintos caigan a 0,1 kJ/mol uno del otro deja el valor fuera de discusión.
+
+**El Cp sólido está estimado, pero anclado a un dato medido y comprobado contra
+otro.** La correlación de Laštovka, Fulem, Becerra y Shaw (2008) da 165,8
+J/mol·K a 298,15 K, un 8,1 % por debajo de los 179,3 medidos por Nilsson y Wadsö
+(1986). Se multiplica toda la curva por 1,081433 para que pase por ese punto. La
+comprobación independiente es que la curva anclada promedia 193,8 J/mol·K entre
+0 y 100 °C, frente a los 191,6 que Satoh y Sogabe (1941) midieron como valor
+medio en ese mismo intervalo: 1,1 % de diferencia sobre un rango que el anclaje
+no vio. El 8,1 % que queda baja la correlación es del mismo orden que el 10,2 %
+que E1 encontró sobre el ácido salicílico, así que el sesgo del método para
+aromáticos sólidos aparece ya en tres compuestos.
+
+La entrada de `caloric_condensed.json` lleva `"data_quality": "estimated"`, así
+que la auditoría de consistencia siempre avisa (property_model), aunque el
+anclaje la haga bastante mejor que una estimación pura. Fuera del rango el Cp se
+mantiene en el límite, sin extrapolar, y el auditor avisa (property_range).
+
+Solubilidad en agua: **no hay curva medida cargada**, y es lo que falta para
+montar una cristalización. Lo que hay son puntos sueltos que no concuerdan entre
+sí; está anotado en el documento de E12.
 
 ## Acrolein (C3H4O)
 

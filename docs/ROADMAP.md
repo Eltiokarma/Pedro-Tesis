@@ -1259,3 +1259,41 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
   reporta el trabajo. Hay que conseguir el texto completo. Mueve el Cp de la
   aspirina en `caloric_condensed.json` y con él la corrección de Kirchhoff de
   R036 y el duty de los equipos del ejemplo. *Requiere: Karma.*
+
+- [x] ✅ 2026-12-31 **E12 Componentes de la acetilación de la anilina.** Entra la
+  **acetanilida** a `thermo_db.md` y a `caloric_condensed.json`, y la **anilina**
+  deja de tener su Capa 3 sin fuente. Es el primer paso del segundo laboratorio
+  de orgánica, y el contrario del de la aspirina: aquí los números están medidos
+  y concuerdan. ΔfH°(s) = **−209,4 ± 1,0** (Johnson 1975, combustión en bomba),
+  con una segunda determinación de −209,5 ± 1,5 (Sato-Toshima y col. 1983) que
+  cae a 0,1 kJ/mol. Cp sólido **estimado pero anclado**: la correlación de
+  Laštovka queda 8,1 % baja frente a los 179,3 J/mol·K medidos a 298,15 K
+  (Nilsson y Wadsö 1986), así que se multiplica por 1,081433; y la curva anclada
+  promedia 193,8 entre 0 y 100 °C contra los 191,6 que midieron Satoh y Sogabe
+  (1941), **1,1 % sobre un rango que el anclaje no vio**. La anilina pasa a 31,3
+  y 87,03 kJ/mol (Hatton, Hildenbrand y col. 1962), que se comprueban con el
+  calor de combustión del mismo trabajo; antes declaraba 31,0 y 87,0 sin citar a
+  nadie. No mueve nada: `gate_examples.py` 67/67, porque ningún ejemplo ni
+  reacción usa todavía estos componentes. 18 pruebas en
+  `tests/test_e12_componentes_acetanilida.py`. Detalle en
+  `docs/E12_COMPONENTES_ACETANILIDA.md`.
+
+- [ ] **E13 La reacción de acetilación de la anilina.** Anilina + anhídrido
+  acético → acetanilida + ácido acético. Tiene algo que R036 no tenía: el calor
+  de reacción está **medido directamente**, −100,9 ± 0,3 kJ/mol (Wadsö 1962, vía
+  NIST), no derivado. Por Hess con las entalpías que ya están cargadas salen
+  −99,2, o sea 1,7 de diferencia: se carga el medido y se escribe la cuenta al
+  lado. Falta decidir la conversión declarada y mirar si el catálogo quiere
+  cinética. *Requiere: E12.*
+
+- [ ] **E14 La curva de solubilidad de la acetanilida en agua.** Es lo que falta
+  para poder montar la cristalización, porque el laboratorio recristaliza en agua
+  caliente. Los puntos que se consiguieron no concuerdan entre sí: por tramos, la
+  van't Hoff da ΔH de disolución de +11,05 kJ/mol de 16 a 25 °C y +36,85 de 25 a
+  30 °C, un factor tres, con tres investigadores distintos de tres décadas
+  distintas (Greenish y Smith 1903, Holleman y Antusch 1894, Seidell 1907,
+  compilados en Seidell 1919). Hay una medición moderna de 288,15 a 313,15 K
+  (Pawar y Kale) que **no se pudo leer** desde el entorno de trabajo: ni
+  academia.edu, ni Semantic Scholar, ni el PDF de la revista respondieron. La
+  tabla de lo que hay está en `docs/E12_COMPONENTES_ACETANILIDA.md`.
+  *Requiere: Karma.*
