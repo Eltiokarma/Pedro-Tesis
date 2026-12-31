@@ -1136,7 +1136,7 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
   publicada para esta acetilación. El catalizador ácido queda como campo
   informativo, que es lo que el solver hace hoy con todos.
   *Requiere: E1.*
-- [x] ✅ 2026-12-31 **E4 Lavado de torta.** `solve_separators` lee ahora el
+- [x] ✅ 2026-12-31 (PR #268) **E4 Lavado de torta.** `solve_separators` lee ahora el
   puerto de lavado (`util_in` en el filtro de banda, `agua_lavado` en la
   centrífuga) y modela el desplazamiento del licor madre retenido entre los
   cristales: la humedad de la torta no cambia, cambia de qué es ese líquido.

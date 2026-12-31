@@ -428,7 +428,7 @@ resultado · qué quedó pendiente.
   idéntica a `main`, cero regresiones; 24 pruebas nuevas · pendiente: E2.1
   mezcla etanol-agua, E2.2 densidad del agua bajo 10 °C, y una serie medida de
   la aspirina corregida por hidrólisis.
-- 2026-12-31 · E4 Lavado de torta · rama `claude/e4-lavado-de-torta` ·
+- 2026-12-31 · E4 Lavado de torta · PR #268 · rama `claude/e4-lavado-de-torta` ·
   `solve_separators` lee el puerto de lavado que llevaba ahí desde siempre sin
   que nadie lo leyera (`util_in` en el filtro, `agua_lavado` en la centrífuga) y
   modela el desplazamiento del licor madre: con η = 0,9 la impureza retenida en
