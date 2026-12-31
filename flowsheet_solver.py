@@ -4629,6 +4629,25 @@ def solve_crystallizers(fs):
             m_solute = comp_in.get(solute, 0.0)
             solubility = getattr(b, "crystallizer_solubility_kg_per_kg_solvent", None)
             temperature = None
+            curva = None
+            if solubility is None and math.isfinite(b.T_op_K) and b.T_op_K > 0:
+                # E2: sin escalar declarado, buscar la curva S(T) del par
+                # soluto/disolvente.  Es una inferencia, no una declaración del
+                # usuario, así que si no se cumplen sus condiciones se vuelve
+                # al modelo de rendimiento total en vez de dar error.
+                import thermo_db as _td
+                try:
+                    _solvente = _canonical(b.crystallizer_solvent_component,
+                                           require_known=True)
+                except (TypeError, ValueError):
+                    _solvente = None
+                if _solvente is not None and _solvente != solute and (
+                        mass <= 0 or comp_in.get(_solvente, 0.0) > 0):
+                    _s, _registro, _fuera = _td.aqueous_solubility(
+                        solute, b.T_op_K - 273.15, _solvente)
+                    if _s is not None:
+                        solubility = _s
+                        curva = (_registro, _fuera)
             if solubility is None:
                 available = m_solute
                 basis = "declared total-solute yield; no solubility prediction"
@@ -4646,7 +4665,18 @@ def solve_crystallizers(fs):
                     if stream.temperature_locked and abs(stream.temperature - temperature) > 1e-6:
                         raise ValueError("locked outlet temperature differs from solubility temperature T_op_K")
                 available = max(0.0, m_solute - solubility * comp_in.get(solvent, 0.0))
-                basis = f"yield of available supersaturation; solubility={solubility:g} kg/kg at {temperature:g} C"
+                if curva is None:
+                    basis = f"yield of available supersaturation; solubility={solubility:g} kg/kg at {temperature:g} C"
+                else:
+                    registro, fuera = curva
+                    calidad = registro.get("data_quality") or "measured"
+                    basis = (f"yield of available supersaturation; solubility="
+                             f"{solubility:g} kg/kg from the declared {calidad} "
+                             f"S(T) curve of {solute} in {solvent} at {temperature:g} C")
+                    if fuera:
+                        lo, hi = (float(x) - 273.15 for x in registro["range_K"])
+                        basis += (f" [held at the range limit {lo:g} to {hi:g} C, "
+                                  f"not extrapolated]")
             m_xtal = available * yield_
             mother = dict(comp_in)
             mother[solute] = m_solute - m_xtal

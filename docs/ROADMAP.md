@@ -1106,14 +1106,28 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
   −29,0 kJ/mol, exotérmico, que concuerda con el límite industrial de 90 °C.
   Ningún ejemplo usa todavía estos componentes, así que el barrido no cambia.
   Detalle y lo que queda abierto en `docs/E1_COMPONENTES_ASPIRINA.md`.
-- [ ] **E2 Solubilidad como curva de temperatura.** Hoy el cristalizador toma
-  `crystallizer_solubility_kg_per_kg_solvent`, un escalar a una sola
-  temperatura; para enfriar de 90 a 0 °C hace falta la curva. Declararla como
-  propiedad del componente y que `solve_crystallizers` la lea. El ácido
-  salicílico sirve de patrón: tiene curva publicada (1,24 g/L a 0 °C hasta
-  77,79 g/L a 100 °C), ya escrita en las notas de su entrada. De la aspirina
-  solo hay un punto, 3 g/L a 20 °C: hay que buscar el resto.
-  *Requiere: E1.*
+- [x] ✅ 2026-12-31 (PR #266) **E2 Solubilidad como curva de temperatura.** Si el bloque
+  no declara el escalar, `solve_crystallizers` busca ahora la curva S(T) del par
+  soluto/disolvente en `data/solubility_aqueous.json` y la evalúa a `T_op_K`.
+  Precedencia: escalar declarado, luego curva, luego el modelo empírico de
+  antes. Una curva es una inferencia, no una declaración: si falta `T_op_K` o el
+  disolvente no está en la alimentación se ignora **sin dar error**, para no
+  romper un diagrama que funcionaba; un escalar declarado sí da error ahí. Fuera
+  de rango se mantiene en el límite y el mensaje lo dice. Dos curvas en van't
+  Hoff: salicílico de 0 a 40 °C, ajuste propio sobre tres puntos con 6,6 % en el
+  peor (con los cinco puntos publicados el mismo ajuste llega a 43 %, por eso el
+  corte); aspirina de 0 a 40 °C, entalpía publicada de 22,9 kJ/mol anclada en un
+  punto medido, con +13 % de cotejo independiente. **Su solubilidad acuosa está
+  mal establecida en la literatura, de 3 a 4,6 g/L cerca de 25 °C, porque se
+  hidroliza mientras se mide**: sirve para el orden de magnitud, no para afinar.
+  Ningún ejemplo cambia; 24 pruebas. Detalle en `docs/E2_SOLUBILIDAD_CURVA.md`.
+  - [ ] E2.1 Solubilidad en la mezcla etanol-agua de la recristalización. El
+    cristalizador declara un solo componente disolvente, así que E6 entra una
+    solubilidad efectiva y lo dice. *Requiere: E6.*
+  - [ ] E2.2 Densidad del agua por Spencer-Danner-Rackett a baja temperatura:
+    da 1017 kg/m3 a 0 °C frente a los 999,8 reales, porque la correlación no
+    captura el máximo de densidad a 4 °C. Hallazgo lateral de E2, no es del
+    Frente E.
 - [x] ✅ 2026-12-31 (PR #267) **E3 Reacción de acetilación por conversión declarada.**
   **R036** en `data/reactions_db.md`: C7H6O3(s) + C4H6O3(l) → C9H8O4(s) +
   C2H4O2(l), ΔH_rxn = −29,0 kJ/mol, rango 298–373 K, marcada irreversible y sin
