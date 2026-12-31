@@ -464,6 +464,8 @@ Después de la tarea 0.1 (están en `docs/AUDITORIA_UI_3.md` de la rama
   (PR #241).
 - [x] ✅ 2026-12-25 B20 Guardar una corriente no cambia sus puertos: el combo muestra el puerto del modelo aunque no esté en la lista del equipo; antes guardaba el primero
   (PR #242).
+- [x] ✅ 2026-12-27 B21 Dos huecos de los inspectores: el de bloque ya no guarda un tamaño negativo ni menos de una unidad en paralelo; el de corriente pregunta antes de perder lo no guardado, y «Cancelar» descarta solo lo de esa corriente
+  (PR #259).
 
 ## 5. Frente C — Solver transitorio (continuidad del trabajo de Codex)
 
@@ -518,7 +520,7 @@ que los propios documentos dejaron escritos:
     informado (+2,5 % con 20 celdas, primer orden en 1/N), escalón contra
     exponencial matricial ≤ 5,8e-6 K; agrupado como opción
     (`docs/PFD_A_RED_TRANSITORIA.md`) (PR #217).
-  - [ ] C3e Tolerancia absoluta por estado en el núcleo de redes: los seis
+  - [x] ✅ 2026-12-27 C3e Tolerancia absoluta por estado en el núcleo de redes: los seis
     libros de auditoría integran a rtol × escala inicial, así que el adaptador
     vuelve a atol = 1e-9 con intercambiadores distribuidos (BDF 126 832 → 502
     evaluaciones, Radau de presupuesto agotado a 1 434). Además, el gate del
