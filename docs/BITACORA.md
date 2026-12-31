@@ -416,3 +416,13 @@ resultado · qué quedó pendiente.
   ΔfH° de la aspirina (artículo no accesible), un Cp medido suyo, el par
   gas/líquido del anhídrido antes de vaporizarlo, y unificar las dos entradas
   de ácido acético de `thermo_db.md`.
+- 2026-12-31 · E5 Tope de temperatura del secador · rama
+  `claude/e5-tope-secador` · `solve_dryers` avisa si opera en el punto de fusión
+  del producto o a menos de 10 K de él. Hizo falta primero hacer legible el
+  punto de fusión: `Tm:` llevaba escrito en el markdown de cinco componentes sin
+  que el parser lo leyera, y ahora está en `ComponentThermo.tm_c`. Inerte para
+  el catálogo: el único ejemplo con secador, `sugar`, no declara `T_op_K`, y la
+  sacarosa funde a 186 °C. El aviso no toca el balance y el agua de humedad no
+  cuenta como producto; con varios sólidos manda el que funde antes; 20 pruebas
+  · pendiente: E5.1, el centinela 0.0 de `tm_c` coincide con el Tm real del
+  agua.
