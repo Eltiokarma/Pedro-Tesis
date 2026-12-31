@@ -29,7 +29,7 @@ Ocho hallazgos de la auditoría de los ejemplos (D5). Se corrige el dato; el mot
 | `nuclear` | ninguno | −9,33 | −9,33 | INVIABLE |
 
 **El VIABLE de `industrial` no es confiable.** Depende de vender el metanol a 1 100 USD/t (PRE-02, tarea D26). Con 500 USD/t el NPV es
-−12,5 M USD, y con 355, −50,8. Además, su reactor supera la conversión de equilibrio (NC-19, tarea D18).
+−12,5 M USD, y con 355, −50,8. Además, su reactor supera la conversión de equilibrio (NC-19, tarea D18). **Corregido en D26.1:** el metanol pasó a 355 USD/t.
 
 Solo se mueve un valor de referencia: el ISBL de `industrial` en `_golden.json`.
 
