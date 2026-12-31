@@ -1264,7 +1264,9 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
   número no se cargó**, porque es una cuenta sobre un resumen y no el valor que
   reporta el trabajo. Hay que conseguir el texto completo. Mueve el Cp de la
   aspirina en `caloric_condensed.json` y con él la corrección de Kirchhoff de
-  R036 y el duty de los equipos del ejemplo. *Requiere: Karma.*
+  R036 y el duty de los equipos del ejemplo. Está en la lista de
+  `docs/TRABAJOS_SIN_ACCESO.md`, con los otros que harían falta bajar de una
+  sentada. *Requiere: Karma.*
 
 - [x] ✅ 2026-12-31 **E12 Componentes de la acetilación de la anilina.** Entra la
   **acetanilida** a `thermo_db.md` y a `caloric_condensed.json`, y la **anilina**
@@ -1311,8 +1313,8 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
   compilados en Seidell 1919). Hay una medición moderna de 288,15 a 313,15 K
   (Pawar y Kale) que **no se pudo leer** desde el entorno de trabajo: ni
   academia.edu, ni Semantic Scholar, ni el PDF de la revista respondieron. La
-  tabla de lo que hay está en `docs/E12_COMPONENTES_ACETANILIDA.md`.
-  *Requiere: Karma.*
+  tabla de lo que hay está en `docs/E12_COMPONENTES_ACETANILIDA.md`, y el trabajo
+  que falta, en `docs/TRABAJOS_SIN_ACCESO.md`. *Requiere: Karma.*
 
 - [x] ✅ 2026-12-31 **E15 El laboratorio de la acetanilida, de punta a punta.**
   Ejemplo nuevo `acetanilide`: ocho bloques, quince corrientes, acetilación de la
