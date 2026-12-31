@@ -526,6 +526,25 @@ resultado · qué quedó pendiente.
   trabajo y del que solo se pudo leer el resumen; y por qué falla el camino
   derivado (Nelander, el salicílico de Sabbah y Le, u otra cosa), que es una
   inconsistencia real entre datos publicados.
+- 2026-12-31 · E9 (primer paso) Aviso cuando un ejemplo no declara precios ·
+  rama `claude/e9-aviso-sin-precios` · once de los 67 ejemplos no declaran precio
+  de producto, así que su VPN es capex más gastos con signo menos, y el motor
+  devolvía igual un VIABLE o un INVIABLE a secas. La misma palabra significaba
+  cosas distintas según el ejemplo. Este paso **no les pone precio**, que es lo
+  caro y va uno a uno: avisa. Campo nuevo `veredicto_aviso` en el resultado
+  económico, y el aviso pegado al veredicto en el panel, en ámbar, para que no se
+  pueda leer la palabra sin la salvedad. Son **dos casos distintos**: nueve
+  ejemplos sin ingresos ni ahorro pierden el veredicto y pasan a `SIN JUICIO`;
+  dos que viven de una utilidad de costo **negativo** lo conservan y lo explican
+  como ahorro. El que mejor muestra el problema es `reformer_whb`, que daba
+  **VIABLE con VPN +18,8 M USD y cero ingresos declarados**: el número sale de
+  11,3 M USD/año de vapor exportado, o sea un retrofit y no un proyecto que se
+  paga solo. En los 56 que sí declaran precios el aviso es `None` y no cambia
+  nada, probado recorriendo el catálogo entero, porque un aviso que sale siempre
+  deja de leerse. Ningún número se mueve: `profitability_indicators` sigue
+  devolviendo VIABLE/INVIABLE y el aviso se arma en `simulate_engine`, que es
+  donde se conoce el desglose de opex; `gate_examples.py` 67/67. 21 pruebas ·
+  pendiente: el resto de E9, ponerle precio con fuente a los once, uno a uno.
 - 2026-12-31 · E12 Componentes de la acetilación de la anilina · rama
   `claude/e12-componentes-acetanilida` · arranca el segundo laboratorio de
   orgánica. Entra la **acetanilida** y la **anilina** deja de tener la Capa 3 sin

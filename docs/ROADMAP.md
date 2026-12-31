@@ -1220,34 +1220,25 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
   en un bloque que hoy es puro reparto declarado, y habría que decidir qué pasa
   con los filtros que no tienen curva para su soluto. *Requiere: Karma.*
 - [ ] **E9 Precios con fuente para los ejemplos que no los tienen.** Once de los
-  67 ejemplos no declaran precio de producto, entre ellos `aspirin` y
-  `salt_crystal`, así que su VPN es capex más utilidades con signo menos y su
-  veredicto no juzga el proceso. Hallazgo lateral de E7, y conviene cerrarlo
-  antes de citar cualquier cifra económica de esos diagramas.
-- [x] **E10 El valor medido de la entalpía de formación de la aspirina.** Hecho.
-  La que E1 cargó era **derivada** de una entrada de «heat of hydrolysis» del NIST
-  (Nelander 1964) y estaba **26,2 kJ/mol fuera**. Xu y col., «Low-temperature heat
-  capacities and standard molar enthalpy of formation of aspirin», *J. Therm.
-  Anal. Calorim.* **76** (2004) 481-489, DOI `10.1023/B:JTAN.0000028027.37960.8A`,
-  la midieron con bomba calorimétrica: **ΔfH°(ASA, s) = −736,41 ± 1,30 kJ/mol**.
-  Lo que zanja el asunto es que midieron también el calor de combustión,
-  **−3945,26 ± 2,63**, y solo el valor medido lo reproduce (−3948,50, contra
-  −3922,34 del derivado y −3867,94 del derivado con el signo de la hidrólisis
-  invertido). **La hipótesis del signo invertido era falsa**: el valor medido está
-  del otro lado, no del que señalaba la analogía con la acetanilida, que sí sirvió
-  para desconfiar del número. **R036 pasó de −29,0 a −2,8 kJ/mol**, casi
-  termoneutra; sigue exotérmica, así que la marca de irreversible se sostiene. No
-  se tocó el rendimiento del ejemplo `aspirin`, que resuelve por conversión
-  declarada: lo que cambió es el duty de R-101, de +2,04 a +7,75 kW. Único campo
-  del golden que se movió, el de `aspirin`. El hallazgo del signo, la cuenta que
-  decide y la regla que queda están en
-  `docs/E10_SIGNO_DE_LAS_HIDROLISIS_DEL_NIST.md`. 42 pruebas en
-  `tests/test_e10_dh_de_la_aspirina_medido.py`. En el mismo PR se corrigió la
-  unidad de los caudales del ejemplo en la documentación de E6: `mass_flow` del
-  motor es **t/año**, no kg/h, así que son 1000 t/año (114 kg/h) de salicílico y
-  1236,0 t/año (141 kg/h) de producto. Los números y los tamaños de equipo no
-  cambian, porque se sacaron de los caudales del motor; lo que estaba mal era la
-  etiqueta.
+  67 no declaran precio de producto, así que su VPN es capex más gastos con signo
+  menos y el veredicto no juzga el proceso.
+  - [x] ✅ 2026-12-31 **Primer paso: que el motor lo avise.** Campo nuevo
+    `veredicto_aviso` en el resultado económico, y el aviso pegado al veredicto
+    en el panel. Dos casos distintos: nueve ejemplos sin ingresos **ni ahorro**
+    pierden el veredicto y pasan a `SIN JUICIO` (`agitated_blend`, `aspirin`,
+    `axial_compressor`, `cw_natural`, `gas_expander`, `lazo_vapor_lacteo`,
+    `nuclear`, `rankine`, `salt_crystal`); dos que viven de una utilidad de costo
+    **negativo** lo conservan y lo explican como ahorro (`reformer_whb`,
+    `steam_turbine`). El que mejor muestra el problema es `reformer_whb`, que
+    daba **VIABLE con VPN +18,8 M USD y cero ingresos**: el número sale de 11,3 M
+    USD/año de vapor exportado, o sea un retrofit, no un proyecto que se paga
+    solo. En los 56 que sí declaran precios no cambia nada, y eso está probado
+    recorriendo el catálogo. Ningún número se mueve; `gate_examples.py` 67/67.
+    21 pruebas en `tests/test_e9_aviso_sin_precios.py`. Detalle en
+    `docs/E9_AVISO_SIN_PRECIOS.md`.
+  - [ ] **Lo que falta: el precio de cada uno, con fuente.** Trabajo de datos, no
+    de código, uno a uno, como los 355 USD/t del metanol de D26.1.
+    *Requiere: Karma.*
 
 - [ ] **E11 El Cp sólido medido de la aspirina.** El que está cargado es
   **estimado** con la correlación de Laštovka-Fulem-Becerra-Shaw, y E1 ya avisa de

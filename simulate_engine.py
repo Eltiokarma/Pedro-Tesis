@@ -275,6 +275,8 @@ def _economics(fs, econ_inputs):
         rampup_schedule=rampup_schedule, royalties_pct=royalties_pct,
         tax_lag=tax_lag, variable_opex_usd_yr=_var_cash,
     )
+    veredicto, aviso = _veredicto_con_aviso(prof.get("Veredicto"), opex)
+
     return _jsonsafe({
         "inputs": {"tax_rate": tax, "discount_rate": disc,
                    "project_life": years, "useful_life": useful,
@@ -306,7 +308,8 @@ def _economics(fs, econ_inputs):
         "cash_flow_usd_yr": prof.get("Cash flow"),
         "gross_profit_usd_yr": prof.get("Gross profit"),
         "net_profit_usd_yr": prof.get("Net profit"),
-        "veredicto": prof.get("Veredicto"),
+        "veredicto": veredicto,
+        "veredicto_aviso": aviso,
         "depreciation": {
             "method": prof.get("dep_method"),
             "macrs_class": prof.get("macrs_class"),
@@ -314,6 +317,55 @@ def _economics(fs, econ_inputs):
         },
         "cash_flow_schedule_usd_yr": prof.get("Cash flow schedule"),
     })
+
+
+SIN_JUICIO = "SIN JUICIO — el caso no declara precio de producto"
+
+
+def _veredicto_con_aviso(veredicto, opex):
+    """Un VPN sin ingresos declarados no juzga el proceso: es capex más gastos
+    con signo menos.  Decir VIABLE o INVIABLE ahí hace que la misma palabra
+    signifique cosas distintas según el ejemplo, que es peor que no decir nada.
+
+    Hay dos casos sin ingresos, y no son iguales:
+
+    · **Sin ningún ingreso ni ahorro.**  El veredicto no juzga nada y se
+      reemplaza por SIN JUICIO.
+    · **Con ahorro.**  Alguna utilidad entra con costo NEGATIVO (vapor
+      exportado, por ejemplo), así que hay un flujo de valor real, solo que
+      contabilizado como ahorro y no como venta.  El veredicto se mantiene,
+      porque juzga ese ahorro, pero el aviso dice de qué se trata.
+
+    Devuelve (veredicto, aviso); aviso es None cuando el caso declara
+    ingresos."""
+    try:
+        revenue = float(opex.get("revenue") or 0.0)
+    except (TypeError, ValueError):
+        return veredicto, None
+    if abs(revenue) > 1e-9:
+        return veredicto, None
+
+    ahorro = 0.0
+    for clave, valor in (opex or {}).items():
+        if clave == "revenue":
+            continue
+        try:
+            v = float(valor)
+        except (TypeError, ValueError):
+            continue
+        if v < 0:
+            ahorro += v
+
+    if ahorro < -1.0:
+        return veredicto, (
+            "El caso no declara precio de producto. Lo que juzga este veredicto "
+            f"es un ahorro de utilidades de {abs(ahorro):,.0f} USD/año, no la "
+            "venta de un producto: léelo como un retrofit, no como un proyecto "
+            "que se sostiene solo.")
+    return SIN_JUICIO, (
+        "El caso no declara precio de producto ni ahorro de utilidades, así que "
+        "el VPN es capex más gastos con signo menos y el veredicto no juzga el "
+        "proceso. Para juzgarlo hay que ponerle precio con fuente a su producto.")
 
 
 def _jsonsafe(obj):
