@@ -1141,7 +1141,7 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
   lo lea, con eficiencia de lavado y desplazamiento de licor madre. Es el
   cambio más barato del frente y el de más valor para enseñar: es justo el paso
   que en el laboratorio no se entiende.
-- [x] ✅ 2026-12-31 **E5 Tope de temperatura del secador.** `solve_dryers` avisa
+- [x] ✅ 2026-12-31 (PR #269) **E5 Tope de temperatura del secador.** `solve_dryers` avisa
   cuando la T de operación iguala o pasa el punto de fusión del producto, y
   también cuando queda a menos de 10 K (margen declarado, no publicado: un
   sólido orgánico se apelmaza o se descompone unos grados antes de fundir, y la

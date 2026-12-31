@@ -428,7 +428,7 @@ resultado · qué quedó pendiente.
   idéntica a `main`, cero regresiones; 24 pruebas nuevas · pendiente: E2.1
   mezcla etanol-agua, E2.2 densidad del agua bajo 10 °C, y una serie medida de
   la aspirina corregida por hidrólisis.
-- 2026-12-31 · E5 Tope de temperatura del secador · rama
+- 2026-12-31 · E5 Tope de temperatura del secador · PR #269 · rama
   `claude/e5-tope-secador` · `solve_dryers` avisa si opera en el punto de fusión
   del producto o a menos de 10 K de él. Hizo falta primero hacer legible el
   punto de fusión: `Tm:` llevaba escrito en el markdown de cinco componentes sin
