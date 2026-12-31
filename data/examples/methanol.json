@@ -345,7 +345,7 @@
    "flash_T_K": 298.15,
    "flash_active": false,
    "heat_of_reaction": 0.0,
-   "heat_source": "",
+   "heat_source": "steam_LP",
    "heat_source_locked": false,
    "id": 5,
    "mech_sep_active": true,

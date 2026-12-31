@@ -466,6 +466,8 @@ Después de la tarea 0.1 (están en `docs/AUDITORIA_UI_3.md` de la rama
   (PR #242).
 - [x] ✅ 2026-12-27 B21 Dos huecos de los inspectores: el de bloque ya no guarda un tamaño negativo ni menos de una unidad en paralelo; el de corriente pregunta antes de perder lo no guardado, y «Cancelar» descarta solo lo de esa corriente
   (PR #259).
+- [x] ✅ 2026-12-31 B22 Guardar una corriente no borra lo guardado en otros equipos: el «antes» se toma al guardar y no al abrir, así que ni una conexión inválida ni Ctrl+Z arrastran lo demás; la X del inspector de bloque pregunta si hay algo sin guardar
+  (PR #263).
 
 ## 5. Frente C — Solver transitorio (continuidad del trabajo de Codex)
 
@@ -823,6 +825,11 @@ el efecto de cada una y los PR que conviene esperar están en
   - [x] ✅ 2026-12-27 (PR #258) D19.1 El regenerador de `gas_sweet` paga su
     vapor (CAL-01): VPN de +2,69 a −7,36 M USD, INVIABLE. Detalle en
     `docs/D19_1_VAPOR_GAS_SWEET.md`.
+  - [x] ✅ 2026-12-27 (PR #261) D19.2 Siete bloques y seis condensadores de
+    columna pagan su calor; el resto avisa con `[W-CALOR]`. Cambian 11
+    ejemplos, ningún veredicto. Detalle en `docs/D19_2_CALOR_EXTERNO.md`.
+  - [ ] D19.3 Mezcladores estáticos que pagan un calor que no deberían
+    (CAL-20) y costo de los intercambiadores que faltan.
 - [ ] **D20** Aeroenfriadores y torres sin agua comprada: el aeroenfriador
   paga electricidad de ventilador, no agua; no puede generar vapor. Falta una
   fuente para esa electricidad (CAL-04 y 5 más).

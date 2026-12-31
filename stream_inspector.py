@@ -673,6 +673,7 @@ class StreamInspectorPanel(QWidget):
         self.fs = None
         self._on_save: Optional[Callable] = None
         self._on_cancel: Optional[Callable] = None
+        self._on_before_save: Optional[Callable] = None
         self._fields: Dict[str, SpecField] = {}
         self._extras: Dict[str, object] = {}
         self._comp_rows: List[Tuple[str, QLineEdit]] = []
@@ -793,11 +794,16 @@ class StreamInspectorPanel(QWidget):
     # ── API pública ─────────────────────────────────────
     def load_stream(self, stream, flowsheet,
                     on_save: Optional[Callable] = None,
-                    on_cancel: Optional[Callable] = None):
+                    on_cancel: Optional[Callable] = None,
+                    on_before_save: Optional[Callable] = None):
         """Carga un stream para edición.
 
-        on_save:   se invoca tras pulsar Guardar — el callback hace
-                   validación, push undo cmd, refresh canvas.
+        on_before_save: se invoca al pulsar Guardar, con el stream todavía
+                   como estaba antes de editarlo: es el momento de tomar
+                   el «antes» para deshacer.
+        on_save:   se invoca con lo editado ya puesto — el callback hace
+                   validación, push undo cmd, refresh canvas.  Si devuelve
+                   False no se guarda nada y el panel sigue abierto.
         on_cancel: se invoca cuando el user cierra sin guardar (X o
                    Cancelar), con lo editado ya revertido por el panel:
                    el callback solo refresca el canvas.
@@ -806,6 +812,7 @@ class StreamInspectorPanel(QWidget):
         self.fs = flowsheet
         self._on_save = on_save
         self._on_cancel = on_cancel
+        self._on_before_save = on_before_save
         self._originales = {}
         self._geo_originales = []
         self._fields.clear(); self._extras.clear(); self._comp_rows.clear()
@@ -1890,11 +1897,34 @@ class StreamInspectorPanel(QWidget):
         """True si lo escrito quedó guardado."""
         if self.stream is None:
             return False
+        s = self.stream
+        editado = dict(vars(s))
+        geo_editada = [(b, a, getattr(b, a))
+                       for b, a, _ in self._geo_originales]
+
+        def poner(attrs, geo):
+            for attr, valor in attrs.items():
+                setattr(s, attr, valor)
+            for bloque, attr, valor in geo:
+                setattr(bloque, attr, valor)
+
+        if self._on_before_save:
+            poner(self._originales, self._geo_originales)
+            try:
+                self._on_before_save()
+            finally:
+                poner(editado, geo_editada)
         try:
             self._apply_to_stream(commit=True)
         except Exception as e:
+            poner(editado, geo_editada)
             QMessageBox.critical(self, "Error al guardar",
                 f"No se pudo aplicar los cambios:\n{e}")
+            return False
+        if self._on_save and self._on_save() is False:
+            # rechazado (conexión inválida): todo como antes de «Guardar»,
+            # con lo escrito a la vista para corregirlo
+            poner(editado, geo_editada)
             return False
         # Saved: NO disparar on_cancel ya — limpiar para que un close
         # subsiguiente (X) no revierta el save recién hecho.
@@ -1902,14 +1932,12 @@ class StreamInspectorPanel(QWidget):
         self._originales = {}
         self._geo_originales = []
         self._base_seccion = None
-        # on_save devuelve False si revirtió (conexión inválida)
-        ok = self._on_save() is not False if self._on_save else True
         self._update_footer()
         self._update_dof()
         self.saved.emit()
         # cerrar el dock después de un save exitoso
         self.closeRequested.emit()
-        return ok
+        return True
 
     def _on_close_requested(self):
         """La X: pregunta si hay algo sin guardar."""
@@ -2092,7 +2120,8 @@ class StreamInspectorPanel(QWidget):
         # 3) reload con las prefs nuevas + on_save y on_cancel preservados
         originales, geo = self._originales, self._geo_originales
         self.load_stream(self.stream, self.fs,
-                         on_save=self._on_save, on_cancel=self._on_cancel)
+                         on_save=self._on_save, on_cancel=self._on_cancel,
+                         on_before_save=self._on_before_save)
         # cambiar de tema no es guardar: lo editado sigue pendiente
         self._originales, self._geo_originales = originales, geo
         try:
@@ -2135,9 +2164,11 @@ class StreamInspectorDock(QDockWidget):
 
     def show_for(self, stream, flowsheet,
                  on_save: Optional[Callable] = None,
-                 on_cancel: Optional[Callable] = None):
+                 on_cancel: Optional[Callable] = None,
+                 on_before_save: Optional[Callable] = None):
         self.panel.load_stream(stream, flowsheet,
-                               on_save=on_save, on_cancel=on_cancel)
+                               on_save=on_save, on_cancel=on_cancel,
+                               on_before_save=on_before_save)
         self.show()
         self.raise_()
         # Ancho por defecto = PANEL_W en pantallas grandes, acotado en chicas.

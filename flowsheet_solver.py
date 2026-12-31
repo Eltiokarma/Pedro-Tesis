@@ -25,6 +25,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from component_recovery import solve_component_recoveries as _recover_components
 from pseudocomponent_yields import solve_lumped_yields
 from cooling_tower import solve_cooling_towers
+from heat_charging import heat_warnings
 from valve_energy import is_valve, valve_warnings
 
 
@@ -6754,6 +6755,7 @@ def solve(fs, max_iter=MAX_ITER):
             f"[W-AWARE-ERR] auditoría de conciencia falló: "
             f"{type(e).__name__}: {e}"]
     result.awareness_warnings.extend(valve_warnings(fs))
+    result.awareness_warnings.extend(heat_warnings(fs))
     result.awareness_warnings.extend(_property_gap_warnings(_td_gaps))
 
     result.success = (
