@@ -1114,11 +1114,22 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
   publicada para esta acetilación. El catalizador ácido queda como campo
   informativo, que es lo que el solver hace hoy con todos.
   *Requiere: E1.*
-- [ ] **E4 Lavado de torta.** El puerto `agua_lavado` existe en
-  `equipment_ports` desde siempre y ningún solver lo lee. Que `solve_separators`
-  lo lea, con eficiencia de lavado y desplazamiento de licor madre. Es el
-  cambio más barato del frente y el de más valor para enseñar: es justo el paso
-  que en el laboratorio no se entiende.
+- [x] ✅ 2026-12-31 **E4 Lavado de torta.** `solve_separators` lee ahora el
+  puerto de lavado (`util_in` en el filtro de banda, `agua_lavado` en la
+  centrífuga) y modela el desplazamiento del licor madre retenido entre los
+  cristales: la humedad de la torta no cambia, cambia de qué es ese líquido.
+  Con η = 0,9 la impureza retenida baja diez veces. Si no hay corriente de lavado
+  conectada, el separador se comporta exactamente como antes. El balance de masa
+  cierra en los cuatro casos, y si el agua no alcanza para desplazar lo que η
+  pide, el lavado queda a medias y el mensaje lo avisa en vez de fingir que
+  limpió. **De paso arregla un fallo latente:** `_pick_feed` no saltaba los
+  puertos de lavado, así que el agua podía tomarse como alimentación del filtro.
+  19 pruebas.
+  - [ ] E4.1 El lavado desplaza licor pero **no disuelve producto**: la pérdida
+    real de sólido en el agua de lavado no está modelada, así que el rendimiento
+    que sale es optimista. Necesita la curva de E2. *Requiere: E2.*
+  - [ ] E4.2 El inspector no expone todavía `wash_efficiency`: hoy se declara en
+    el JSON del diagrama, que es lo que hace E6. Persiste bien en el guardado.
 - [ ] **E5 Tope de temperatura del secador.** El secador ya resuelve a humedad
   final; que avise cuando la temperatura de operación se acerque al punto de
   fusión del producto. Para la aspirina son 135 °C y se descompone hacia 140.
