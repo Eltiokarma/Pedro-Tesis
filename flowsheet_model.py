@@ -324,6 +324,15 @@ class Block:
     # None retains the explicitly declared-yield model (no SLE prediction).
     crystallizer_solubility_kg_per_kg_solvent: Optional[float] = None
     crystallizer_solvent_component: str = "water"
+    # Humedad de la torta que descarga el cristalizador (E7): fracción másica
+    # de licor madre que sale CON los cristales, por el puerto de producto.
+    # Una planta real descarga el magma, no cristales secos: el cristalizador
+    # entrega una torta húmeda y es el filtro aguas abajo el que la lava y la
+    # escurre.  0,0 (el default) deja el comportamiento de siempre, cristales
+    # puros y secos, para no mover ningún diagrama ya guardado.  Con un valor
+    # > 0 la corriente de producto sale en fase líquida, que es como el motor
+    # lleva una torta húmeda (misma convención que el filtro de banda).
+    crystallizer_cake_moisture: float = 0.0
 
     # ---- EVAPORADOR (Evaporator — vertical) ----
     # Si evaporator_active=True y eq_type es Evaporator — vertical, el

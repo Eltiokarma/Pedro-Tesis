@@ -1178,13 +1178,11 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
   - [ ] E5.1 El centinela de «sin dato» de `tm_c` es 0.0, que es también el Tm
     real del agua. No molesta porque el agua es el componente de humedad, pero
     conviene un `Optional[float]` si algún día se seca hielo.
-- [x] ✅ 2026-12-31 **E6 Ejemplo de la aspirina de punta a punta.** `aspirin` en
-  `data/examples/`, seis bloques de proceso más tres bombas de alimentación
+- [x] ✅ 2026-12-31 (PR #270) **E6 Ejemplo de la aspirina de punta a punta.** `aspirin` en
+  `data/examples/`, cinco bloques de proceso más tres bombas de alimentación
+  (al cerrarse eran seis: E7 quitó el tanque de magma)
   (el repo exige que todo feed líquido entre por un impulsor; el salicílico es
   sólido y va exento): R-101 en `stoich` con R036, MX-101 del temple,
-  CR-101 leyendo la curva de E2, TK-101 (tanque de magma), FL-101 con el lavado
-  de E4 y DR-101 con el tope de E5. Con 1000 t/año de salicílico y anhídrido
-  2,05:1 salen **1236,0 t/año al 99,26 %, el 94,06 % de lo teórico** (95 % de
   conversión por 99,01 % de cristalización). Cero avisos del auditor salvo los
   `property_model` de E1, que tienen que estar. `solids_recovery` del filtro
   **se derivó de la curva** (0,9901227119 = 1 − 12,239237/1239,129336): el motor
@@ -1196,26 +1194,36 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
   sin moverse. Detalle en `docs/E6_EJEMPLO_ASPIRINA.md`.
   - [ ] E6.1 La recristalización en etanol-agua no está en el diagrama; entra
     por E2.1, como solubilidad efectiva. *Requiere: E2.1.*
-- [ ] **E7 Que el cristalizador pueda descargar una torta.** Hoy
-  `solve_crystallizers` escribe `{soluto: m_xtal}` en el puerto `producto`, fase
-  sólida: cristales puros y secos, con el licor madre aparte. Una planta real
-  descarga el magma entero al filtro, y por eso E6 necesita un tanque que los
-  vuelva a juntar. Peor: el filtro vuelve a decidir el reparto que el
-  cristalizador ya había calculado, y en E6 eso se tapa derivando
-  `solids_recovery` de la curva, que es un parche que depende del punto de
-  operación. Dos salidas:
-  - **Que el cristalizador descargue torta.** Usar su `cake_moisture` (el campo
-    ya existe en todos los bloques) para que `producto` lleve licor madre, y que
-    el filtro lave esa torta. Es la salida correcta y deja E6 sin TK-101 y sin
-    recuperación derivada. **Cuesta**: cambia el golden de `salt_crystal` y de
-    cualquier ejemplo futuro con cristalizador, y hay que decidir qué pasa con un
-    `cake_moisture` que hoy esos bloques traen en 0,3 por defecto y nadie lee.
-  - **Que el filtro sepa qué venía disuelto.** Que `solve_separators` lea la
-    curva y no cuente como sólido lo que está en disolución. **Cuesta**: mete
-    termodinámica en un bloque que hoy es puro reparto declarado, y no arregla
-    que el cristalizador no descargue torta.
-  La primera parece la buena, pero toca ejemplos congelados: es decisión de
-  Karma. *Requiere: Karma.*
+- [x] ✅ 2026-12-31 **E7 Que el cristalizador descargue una torta.** Campo nuevo
+  `crystallizer_cake_moisture` en `Block`: la fracción de licor madre que sale
+  con los cristales por el puerto de producto. Con más de 0, `solve_crystallizers`
+  reparte el licor entre los dos puertos y la descarga viaja como `liquid`, la
+  convención del filtro de banda. **El default es 0,0 y deja el comportamiento de
+  siempre**: `gate_examples.py` da 67/67 con el motor cambiado y sin tocar ningún
+  ejemplo. Ojo con la semántica: es la fracción de LICOR, no de «lo que no es el
+  soluto», porque el licor lleva soluto disuelto; para leerla de una corriente
+  resuelta hay que usar el agua como trazador. El ejemplo de la aspirina quedó
+  con ocho bloques en vez de nueve: fuera el tanque de magma, el licor madre va
+  directo a residuo, `solids_recovery` del filtro vuelve a 1 porque ya no inventa
+  ninguna pérdida, y el rendimiento pasa de 94,06 a 94,15 %. **La única entrada
+  del golden que se mueve es `aspirin`**, y por su diagrama, no por el motor; su
+  VPN va de −37,560 a −37,344 M USD (los 0,216 M del tanque que desaparece) y el
+  veredicto no cambia. Los otros diez ejemplos con sólidos dan veredicto y VPN
+  idénticos al céntimo. 18 pruebas. Detalle en
+  `docs/E7_TORTA_DEL_CRISTALIZADOR.md`.
+- [ ] **E8 Que el filtro sepa qué venía disuelto.** Lo que E7 dejó sin arreglar:
+  `solve_separators` cuenta como sólido todo lo listado en `solid_components`,
+  esté disuelto o no, así que el filtrado del ejemplo de la aspirina sale sin
+  aspirina. Uno saturado de verdad se llevaría ~1,3 kg/h, un 0,1 % del producto,
+  o sea que el rendimiento queda esa décima por encima. Arreglarlo es que
+  `solve_separators` lea la curva de solubilidad. **Cuesta**: mete termodinámica
+  en un bloque que hoy es puro reparto declarado, y habría que decidir qué pasa
+  con los filtros que no tienen curva para su soluto. *Requiere: Karma.*
+- [ ] **E9 Precios con fuente para los ejemplos que no los tienen.** Once de los
+  67 ejemplos no declaran precio de producto, entre ellos `aspirin` y
+  `salt_crystal`, así que su VPN es capex más utilidades con signo menos y su
+  veredicto no juzga el proceso. Hallazgo lateral de E7, y conviene cerrarlo
+  antes de citar cualquier cifra económica de esos diagramas.
 - [x] **E10 El valor medido de la entalpía de formación de la aspirina.** Hecho.
   La que E1 cargó era **derivada** de una entrada de «heat of hydrolysis» del NIST
   (Nelander 1964) y estaba **26,2 kJ/mol fuera**. Xu y col., «Low-temperature heat

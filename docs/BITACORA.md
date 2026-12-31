@@ -474,6 +474,23 @@ resultado · qué quedó pendiente.
   regenerado, `gate_examples.py` 67/67 con las 66 anteriores sin moverse; 20
   pruebas · pendiente: E7, que el cristalizador descargue torta (con las dos
   salidas y su costo en el roadmap), y E6.1, la recristalización en etanol-agua.
+- 2026-12-31 · E7 El cristalizador descarga una torta · rama
+  `claude/e7-cristalizador-torta` · campo nuevo `crystallizer_cake_moisture`: la
+  fracción de licor madre que sale con los cristales. Con más de 0 el solver
+  reparte el licor entre los dos puertos y la descarga viaja como `liquid`;
+  **el default es 0,0 y no mueve nada**, `gate_examples.py` da 67/67 con el motor
+  cambiado antes de tocar ningún ejemplo. Arregla el hueco que E6 tapó con un
+  tanque de magma: el ejemplo de la aspirina bajó a ocho bloques, el licor madre
+  va directo a residuo, `solids_recovery` del filtro vuelve a 1 porque ya no
+  inventa ninguna pérdida, y toda la pérdida de producto la explica la curva de
+  solubilidad (rendimiento de 94,06 a 94,15 %). La única entrada del golden que
+  se mueve es `aspirin`, y por su diagrama, no por el motor: VPN de −37,560 a
+  −37,344 M USD (los 0,216 M del tanque que desaparece), veredicto sin cambio, y
+  los otros diez ejemplos con sólidos idénticos al céntimo. Cuidado con la semántica: la humedad es la fracción de LICOR, no de
+  «lo que no es el soluto»; para leerla de una corriente hay que usar el agua
+  como trazador. 18 pruebas nuevas y 24 de E6 adaptadas · pendiente: E8, que el
+  filtro sepa qué venía disuelto (hoy el filtrado sale sin aspirina, un 0,1 % del
+  producto), y E9, precios con fuente para los once ejemplos que no los declaran.
 - 2026-12-31 · E10 La entalpía de formación de la aspirina, medida · rama
   `claude/e10-dh-r036-en-duda` · empezó como una sospecha y terminó en un número.
   Reuniendo los datos de la acetanilida apareció el caso de control que faltaba:

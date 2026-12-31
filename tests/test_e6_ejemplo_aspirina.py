@@ -61,15 +61,28 @@ def test_el_ejemplo_esta_en_el_manifest():
 
 
 def test_tiene_el_tren_entero():
-    """Seis bloques de proceso mas tres bombas de alimentacion.  Las bombas no
+    """Cinco bloques de proceso mas tres bombas de alimentacion.  Las bombas no
     son decoracion: el repo exige que todo feed liquido entre por un impulsor
     (`tests/test_examples_start.py`).  El acido salicilico es solido y va
-    exento, por eso son tres y no cuatro."""
+    exento, por eso son tres y no cuatro.  El tanque de magma que hacia falta
+    antes de E7 ya no esta: el cristalizador descarga la torta directamente."""
     fs = reg.load_example(CLAVE)
-    assert len(fs.blocks) == 9
+    assert len(fs.blocks) == 8
     nombres = sorted(b.name for b in fs.blocks.values())
     assert nombres == ["CR-101", "DR-101", "FL-101", "MX-101", "P-101",
-                       "P-102", "P-103", "R-101", "TK-101"]
+                       "P-102", "P-103", "R-101"]
+
+
+def test_ya_no_hace_falta_el_tanque_de_magma():
+    """E7: el cristalizador descarga torta, asi que el filtro recibe el magma
+    directo y no hay que volver a juntar nada."""
+    fs = reg.load_example(CLAVE)
+    cr = _bloque(fs, "CR-101")
+    assert cr.crystallizer_cake_moisture > 0
+    salida = [s for s in fs.streams.values()
+              if s.src == cr.id and s.src_port == "producto"]
+    assert len(salida) == 1
+    assert salida[0].dst == _bloque(fs, "FL-101").id
 
 
 def test_todo_feed_liquido_entra_por_su_bomba():
@@ -142,8 +155,11 @@ def test_la_curva_evaluada_a_la_t_del_cristalizador_esta_en_rango(resuelto):
     assert registro["data_quality"] == "estimated"
 
 
-def test_el_licor_madre_lleva_lo_que_dice_la_curva(resuelto):
-    """Aspirina disuelta = S(T) por los kg de agua de la alimentación."""
+def test_lo_disuelto_es_lo_que_dice_la_curva(resuelto):
+    """Aspirina disuelta = S(T) por los kg de agua de la alimentación.
+
+    Parte de ese licor sale con la torta (E7), así que hay que sumar las dos
+    corrientes para recuperar el total que calculó la curva."""
     fs, _ = resuelto
     st = _por_nombre(fs)
     cr = _bloque(fs, "CR-101")
@@ -151,35 +167,45 @@ def test_el_licor_madre_lleva_lo_que_dice_la_curva(resuelto):
         "acetylsalicylic_acid", cr.T_op_K - 273.15, "water")
     alimentacion = st["S-templado"]
     agua = alimentacion.mass_flow * alimentacion.composition["water"]
-    licor = st["S-licor-madre"]
-    disuelta = licor.mass_flow * licor.composition["acetylsalicylic_acid"]
-    assert disuelta == pytest.approx(s * agua, rel=1e-6)
+    assert _aspirina_disuelta_total(st) == pytest.approx(s * agua, rel=1e-6)
 
 
-def test_el_filtro_pierde_exactamente_lo_que_la_curva_dejo_disuelto(resuelto):
+def test_toda_la_perdida_de_producto_la_explica_la_curva(resuelto):
     """Ésta es la prueba que protege el ejemplo.
 
-    `solids_recovery` no es un número redondo: se derivó de la curva para que el
-    filtro reproduzca el reparto del cristalizador.  Si alguien lo cambia a 0,98
-    o a 1,0, esta igualdad se rompe y el rendimiento deja de significar lo que
-    dice el documento."""
+    Lo que se forma en el reactor tiene que salir, o por el producto o disuelto
+    en el licor madre, sin ningún tercer sumidero.  Si alguien baja la
+    recuperación del filtro por debajo de 1, aparece una pérdida declarada que
+    el documento no explica y esta igualdad se rompe."""
     fs, _ = resuelto
     st = _por_nombre(fs)
-    en_filtrado = (st["S-filtrado"].mass_flow
-                   * st["S-filtrado"].composition["acetylsalicylic_acid"])
+    formada = (st["S-templado"].mass_flow
+               * st["S-templado"].composition["acetylsalicylic_acid"])
     disuelta = (st["S-licor-madre"].mass_flow
                 * st["S-licor-madre"].composition["acetylsalicylic_acid"])
-    assert en_filtrado == pytest.approx(disuelta, rel=1e-6)
-
-
-def test_el_producto_lleva_los_cristales_que_conto_el_cristalizador(resuelto):
-    fs, _ = resuelto
-    st = _por_nombre(fs)
-    cristales = (st["S-cristales"].mass_flow
-                 * st["S-cristales"].composition["acetylsalicylic_acid"])
     producto = (st["S-aspirina"].mass_flow
                 * st["S-aspirina"].composition["acetylsalicylic_acid"])
-    assert producto == pytest.approx(cristales, rel=1e-6)
+    assert disuelta + producto == pytest.approx(formada, rel=1e-9)
+
+
+def test_el_filtrado_sale_sin_aspirina(resuelto):
+    """Límite conocido, y por eso está escrito: el motor trata como sólido todo
+    lo listado en `solid_components`, así que el licor que se escurre de la
+    torta sale limpio.  Uno saturado de verdad se llevaría ~1,3 kg/h, un 0,1 %
+    del producto, así que el rendimiento queda esa décima por encima."""
+    fs, _ = resuelto
+    st = _por_nombre(fs)
+    assert "acetylsalicylic_acid" not in st["S-filtrado"].composition
+
+
+def test_el_producto_lleva_la_aspirina_que_venia_en_la_torta(resuelto):
+    fs, _ = resuelto
+    st = _por_nombre(fs)
+    en_torta = (st["S-torta-humeda"].mass_flow
+                * st["S-torta-humeda"].composition["acetylsalicylic_acid"])
+    producto = (st["S-aspirina"].mass_flow
+                * st["S-aspirina"].composition["acetylsalicylic_acid"])
+    assert producto == pytest.approx(en_torta, rel=1e-6)
 
 
 # ── 2. el lavado de torta de E4 hace algo ────────────────────────────
@@ -235,15 +261,53 @@ def test_el_secador_trabaja_lejos_del_punto_de_fusion(resuelto):
     assert not [w for w in res.awareness_warnings if "funde" in w]
 
 
-# ── el tanque de magma ───────────────────────────────────────────────
+# ── la torta que descarga el cristalizador (E7) ──────────────────────
 
-def test_el_tanque_de_magma_conserva_la_masa(resuelto):
-    """TK-101 vuelve a juntar cristales y licor madre porque el bloque
-    Crystallizer los descarga por puertos distintos."""
+def _fraccion_de_licor_en_la_torta(st):
+    """Qué parte de la torta, en masa, es licor madre.
+
+    No se puede leer como «todo lo que no es aspirina», porque el licor lleva
+    aspirina disuelta y la composición la suma con la de los cristales.  El agua
+    sí es trazador limpio: toda la que hay en la torta vino con el licor, y el
+    licor de la torta tiene la misma composición que el que sale por el otro
+    puerto, así que el cociente de sus fracciones de agua da la fracción de licor
+    de la torta."""
+    return (st["S-torta-humeda"].composition["water"]
+            / st["S-licor-madre"].composition["water"])
+
+
+def _aspirina_disuelta_total(st):
+    """La aspirina que la curva dejó disuelta, juntando los dos destinos.
+
+    El licor se reparte entre la torta y el licor madre, y como el reparto es
+    proporcional, la aspirina disuelta sigue la misma proporción.  Se reconstruye
+    desde el licor madre, con las MASAS de licor, no con las fracciones."""
+    licor_en_torta = (_fraccion_de_licor_en_la_torta(st)
+                      * st["S-torta-humeda"].mass_flow)
+    licor_total = licor_en_torta + st["S-licor-madre"].mass_flow
+    en_el_licor_madre = (st["S-licor-madre"].mass_flow
+                         * st["S-licor-madre"].composition["acetylsalicylic_acid"])
+    return en_el_licor_madre * licor_total / st["S-licor-madre"].mass_flow
+
+
+def test_la_torta_sale_con_la_humedad_que_declara_el_cristalizador(resuelto):
     fs, _ = resuelto
     st = _por_nombre(fs)
-    entra = st["S-cristales"].mass_flow + st["S-licor-madre"].mass_flow
-    assert st["S-magma"].mass_flow == pytest.approx(entra, rel=1e-9)
+    cr = _bloque(fs, "CR-101")
+    assert _fraccion_de_licor_en_la_torta(st) == pytest.approx(
+        cr.crystallizer_cake_moisture, rel=1e-6)
+    assert st["S-torta-humeda"].phase == "liquid", \
+        "una torta humeda no es un solido seco"
+
+
+def test_el_licor_madre_no_pasa_por_el_filtro(resuelto):
+    """Con E7 el licor madre va directo a residuo: la perdida de producto la
+    calcula el cristalizador con la curva, no una recuperacion declarada."""
+    fs, _ = resuelto
+    st = _por_nombre(fs)
+    assert st["S-licor-madre"].role == "waste"
+    assert st["S-licor-madre"].dst == 0
+    assert _bloque(fs, "FL-101").solids_recovery == 1.0
 
 
 # ── la reacción de E3 ────────────────────────────────────────────────
@@ -269,7 +333,7 @@ def test_el_anhidrido_entra_en_exceso_como_manda_la_receta(resuelto):
 
 
 def test_el_rendimiento_global_es_el_producto_de_los_dos_pasos(resuelto):
-    """94,06 % de lo teórico = 95 % de conversión por 99,01 % de cristalización.
+    """94,15 % de lo teórico = 95 % de conversión por 99,10 % de cristalización.
     Es optimista frente al laboratorio real (60 a 75 %): el lavado desplaza licor
     pero no disuelve producto, y no se modela la hidrólisis de la aspirina."""
     fs, _ = resuelto
@@ -277,4 +341,4 @@ def test_el_rendimiento_global_es_el_producto_de_los_dos_pasos(resuelto):
     teorico = st["S-salicilico"].mass_flow / 138.122 * 180.157
     producto = (st["S-aspirina"].mass_flow
                 * st["S-aspirina"].composition["acetylsalicylic_acid"])
-    assert producto / teorico == pytest.approx(0.9406, abs=5e-4)
+    assert producto / teorico == pytest.approx(0.9415, abs=5e-4)
