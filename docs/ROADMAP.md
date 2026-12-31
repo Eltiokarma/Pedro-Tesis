@@ -1076,7 +1076,7 @@ ya resuelve cristalizador, filtro, secador, centrífuga y ciclón, y el reactor
 por lotes existe como modo del autoclave. Lo que faltaba no eran equipos, eran
 datos. Por eso el frente empieza por la base de componentes y no por bloques.
 
-- [x] ✅ 2026-12-31 **E1 Componentes de la aspirina con fuente.** Ácido
+- [x] ✅ 2026-12-31 (PR #265) **E1 Componentes de la aspirina con fuente.** Ácido
   salicílico y ácido acetilsalicílico en `data/thermo_db.md` y su Cp sólido en
   `data/caloric_condensed.json`; entalpía de formación del líquido del
   anhídrido acético, que estaba en N/A; las fórmulas `C7H6O3`, `C9H8O4`,

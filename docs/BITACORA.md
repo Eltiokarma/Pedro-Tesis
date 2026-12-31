@@ -396,7 +396,7 @@ resultado · qué quedó pendiente.
   `claude/zen-pasteur-83xy9y-c3e-roadmap` · el #255 entró a main (f35ed1b) con CI
   verde; se marca C3e ✅. Sigue sin causa confirmada el `error` de
   `synthetic_two_fluid/closure` en el CI del #237.
-- 2026-12-31 · E1 Componentes de la aspirina (frente nuevo) · rama
+- 2026-12-31 · E1 Componentes de la aspirina (frente nuevo) · PR #265 · rama
   `claude/e1-componentes-aspirina` · Ácido salicílico y ácido acetilsalicílico
   en la base, con Cp sólido en `caloric_condensed.json`, más la entalpía del
   anhídrido acético líquido que estaba en N/A y cuatro fórmulas en
