@@ -50,6 +50,10 @@ class ComponentThermo:
     formula: str = ""
     mw:      float = 0.0           # g/mol
     tb_c:    float = 0.0           # ebullición a 1 atm (°C)
+    # Punto de fusión (°C).  Solo lo declaran los sólidos del catálogo
+    # (glucosa, sacarosa, maltosa, salicílico, aspirina).  0.0 = sin dato.
+    # E5 lo usa como techo del secador: por encima el producto funde.
+    tm_c:  float = 0.0
     tc_c:    Optional[float] = None
     pc_bar:  Optional[float] = None
     omega:   Optional[float] = None
@@ -378,6 +382,8 @@ def _parse_db() -> Dict[str, ComponentThermo]:
         if m: comp.mw = float(m.group(1))
         m = re.search(r"Tb \(1 atm\):\s*([\-\d.]+)", body)
         if m: comp.tb_c = float(m.group(1))
+        m = re.search(r"^-\s*Tm:\s*([\-\d.]+)", body, re.MULTILINE)
+        if m: comp.tm_c = float(m.group(1))
         m = re.search(r"Tc:\s*([\-\d.]+)", body)
         if m: comp.tc_c = float(m.group(1))
         m = re.search(r"Pc:\s*([\d.]+)", body)

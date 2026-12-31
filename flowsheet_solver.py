@@ -4564,6 +4564,47 @@ def solve_separators(fs):
     return msgs
 
 
+# Margen de seguridad del secador, en K por debajo del punto de fusión del
+# producto.  Es una convención declarada, no un número publicado: avisa antes
+# de llegar al punto de fusión porque un sólido orgánico suele ablandarse,
+# apelmazarse o descomponerse unos grados antes de fundir (la aspirina funde a
+# 135 °C y se descompone hacia 140).
+_DRYER_MELTING_MARGIN_K = 10.0
+
+
+def _dryer_melting_warning(b, dry_masses, moist_c):
+    """Aviso si la T de operación del secador toca el punto de fusión del
+    producto.  Devuelve None cuando no hay nada que avisar: sin `T_op_K`
+    declarada, o sin ningún componente seco que declare su Tm."""
+    try:
+        T_op_K = float(getattr(b, "T_op_K", 0.0) or 0.0)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(T_op_K) or T_op_K <= 0:
+        return None
+    T_op_C = T_op_K - 273.15
+    import thermo_db as _td
+    fusibles = []
+    for c, m in dry_masses.items():
+        if c == moist_c or m <= 0:
+            continue
+        co = _td.get(c)
+        tm = float(getattr(co, "tm_c", 0.0) or 0.0) if co is not None else 0.0
+        if tm > 0:
+            fusibles.append((tm, c))
+    if not fusibles:
+        return None
+    tm, comp = min(fusibles)
+    if T_op_C >= tm:
+        return (f"⚠ Dryer {b.name}: opera a {T_op_C:.0f} °C, igual o por encima "
+                f"del punto de fusión de {comp} ({tm:g} °C): el producto funde")
+    if T_op_C >= tm - _DRYER_MELTING_MARGIN_K:
+        return (f"⚠ Dryer {b.name}: opera a {T_op_C:.0f} °C, a menos de "
+                f"{_DRYER_MELTING_MARGIN_K:g} K del punto de fusión de {comp} "
+                f"({tm:g} °C)")
+    return None
+
+
 def solve_dryers(fs):
     """Secadores con dryer_active=True (Dryer — drum).
 
@@ -4629,6 +4670,13 @@ def solve_dryers(fs):
             f"✓ Dryer {b.name}: dry={m_dry_out:.0f} ({target_frac*100:.1f}% "
             f"{moist_c}), vapor={m_vapor:.0f}"
         )
+        # E5 — techo de temperatura: por encima del punto de fusión el
+        # producto deja de existir, así que secar más caliente no es
+        # «más eficiente», es destruirlo.  Solo avisa si el bloque declara
+        # T_op_K y si algún componente seco declara su Tm.
+        aviso = _dryer_melting_warning(b, dry_masses, moist_c)
+        if aviso:
+            msgs.append(aviso)
     return msgs
 
 

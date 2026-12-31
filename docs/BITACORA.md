@@ -451,3 +451,13 @@ resultado · qué quedó pendiente.
   masa exacto en los cuatro casos probados; 19 pruebas · pendiente: E4.1 el
   lavado no disuelve producto, así que el rendimiento es optimista (necesita la
   curva de E2), y E4.2 el inspector no expone todavía la eficiencia.
+- 2026-12-31 · E5 Tope de temperatura del secador · PR #269 · rama
+  `claude/e5-tope-secador` · `solve_dryers` avisa si opera en el punto de fusión
+  del producto o a menos de 10 K de él. Hizo falta primero hacer legible el
+  punto de fusión: `Tm:` llevaba escrito en el markdown de cinco componentes sin
+  que el parser lo leyera, y ahora está en `ComponentThermo.tm_c`. Inerte para
+  el catálogo: el único ejemplo con secador, `sugar`, no declara `T_op_K`, y la
+  sacarosa funde a 186 °C. El aviso no toca el balance y el agua de humedad no
+  cuenta como producto; con varios sólidos manda el que funde antes; 20 pruebas
+  · pendiente: E5.1, el centinela 0.0 de `tm_c` coincide con el Tm real del
+  agua.

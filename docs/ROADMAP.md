@@ -1164,10 +1164,20 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
     que sale es optimista. Necesita la curva de E2. *Requiere: E2.*
   - [ ] E4.2 El inspector no expone todavía `wash_efficiency`: hoy se declara en
     el JSON del diagrama, que es lo que hace E6. Persiste bien en el guardado.
-- [ ] **E5 Tope de temperatura del secador.** El secador ya resuelve a humedad
-  final; que avise cuando la temperatura de operación se acerque al punto de
-  fusión del producto. Para la aspirina son 135 °C y se descompone hacia 140.
-  *Requiere: E1.*
+- [x] ✅ 2026-12-31 (PR #269) **E5 Tope de temperatura del secador.** `solve_dryers` avisa
+  cuando la T de operación iguala o pasa el punto de fusión del producto, y
+  también cuando queda a menos de 10 K (margen declarado, no publicado: un
+  sólido orgánico se apelmaza o se descompone unos grados antes de fundir, y la
+  aspirina funde a 135 °C y se descompone hacia 140). Para que el motor lo
+  pudiera ver hubo que hacer legible el punto de fusión: `Tm:` ya estaba escrito
+  en el markdown de cinco componentes (glucosa, sacarosa, maltosa y los dos
+  ácidos de E1) y el parser no lo leía. Ahora `ComponentThermo.tm_c` lo expone.
+  El aviso no toca el balance, el agua de humedad no cuenta como producto, con
+  varios sólidos manda el que funde antes, y sin `T_op_K` o sin Tm no avisa
+  nada: el único ejemplo con secador, `sugar`, tiene `T_op_K = 0`. 20 pruebas.
+  - [ ] E5.1 El centinela de «sin dato» de `tm_c` es 0.0, que es también el Tm
+    real del agua. No molesta porque el agua es el componente de humedad, pero
+    conviene un `Optional[float]` si algún día se seca hielo.
 - [ ] **E6 Ejemplo de la aspirina de punta a punta.** Seis bloques, de los que
   cinco ya existen: reactor en `stoich`, mezclador del agua de temple,
   cristalizador con la curva, filtro con recuperación, humedad de torta y
