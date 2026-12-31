@@ -1106,7 +1106,7 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
   77,79 g/L a 100 °C), ya escrita en las notas de su entrada. De la aspirina
   solo hay un punto, 3 g/L a 20 °C: hay que buscar el resto.
   *Requiere: E1.*
-- [x] ✅ 2026-12-31 **E3 Reacción de acetilación por conversión declarada.**
+- [x] ✅ 2026-12-31 (PR #267) **E3 Reacción de acetilación por conversión declarada.**
   **R036** en `data/reactions_db.md`: C7H6O3(s) + C4H6O3(l) → C9H8O4(s) +
   C2H4O2(l), ΔH_rxn = −29,0 kJ/mol, rango 298–373 K, marcada irreversible y sin
   cinética, así que el motor la resuelve con la conversión declarada. Va marcada

@@ -416,7 +416,7 @@ resultado · qué quedó pendiente.
   ΔfH° de la aspirina (artículo no accesible), un Cp medido suyo, el par
   gas/líquido del anhídrido antes de vaporizarlo, y unificar las dos entradas
   de ácido acético de `thermo_db.md`.
-- 2026-12-31 · E3 Reacción de acetilación (R036) · rama
+- 2026-12-31 · E3 Reacción de acetilación (R036) · PR #267 · rama
   `claude/e3-reaccion-acetilacion` · la acetilación del ácido salicílico entra
   como R036, irreversible y sin cinética, resuelta por conversión declarada en
   modo `stoich`; marcada NO DERIVADA DE CAPA 3 porque el motor no guarda
