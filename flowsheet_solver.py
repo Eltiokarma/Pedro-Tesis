@@ -4428,6 +4428,12 @@ def _sep_liquid_liquid(fs, b, feed, eff):
             f"(η={eff:.2f}, ρ_avg={rho_avg:.0f})")
 
 
+# Puertos por los que entra el agua de lavado de un separador: `util_in` en
+# el filtro de banda (SOLIDS_PORTS) y `agua_lavado` en la centrífuga
+# (CENTRIFUGE_PORTS).  No son alimentación.
+_WASH_PORTS = ("agua_lavado", "util_in")
+
+
 def solve_separators(fs):
     """Filtros y centrífugas con separator_active=True.
 
@@ -4451,9 +4457,15 @@ def solve_separators(fs):
             continue   # el modelo nuevo (solve_mechanical_separators) tiene prioridad
         if not getattr(b, "separator_active", False):
             continue
-        feed = _pick_feed(fs, b)
+        # El agua de lavado entra por un puerto propio y NO es alimentación:
+        # sin este skip, _pick_feed podía tomarla como feed del filtro.
+        feed = _pick_feed(fs, b, skip_ports=_WASH_PORTS)
         if feed is None:
             continue
+        wash = next((s for s in fs.streams.values()
+                     if s.dst == b.id and (s.dst_port or "") in _WASH_PORTS
+                     and getattr(s, "stream_kind", "mass") == "mass"
+                     and s.mass_flow > 0 and (s.composition or {})), None)
         # Identificar puertos según eq_type
         if "centrifuge" in (b.eq_type or "").lower():
             cake_out, mother_out = _pick_outs_by_port(
@@ -4477,8 +4489,12 @@ def solve_separators(fs):
             # Sin sólidos en el feed → pass-through al primer output
             # (preserva balance global; emite warning explicativo).
             _passthrough_to(feed, cake_out, mother_out, phase="liquid")
-            msgs.append(f"⚠ Separator {b.name}: feed no tiene sólidos "
-                         f"(solid_components={list(solids)}) → pass-through")
+            aviso = (f"⚠ Separator {b.name}: feed no tiene sólidos "
+                     f"(solid_components={list(solids)}) → pass-through")
+            if wash is not None:
+                aviso += (f"; el agua de lavado de {wash.name} NO entra en el "
+                          f"balance de este camino")
+            msgs.append(aviso)
             continue
 
         rec = max(min(b.solids_recovery, 1.0), 0.0)
@@ -4494,7 +4510,23 @@ def solve_separators(fs):
         m_liquid_cake = max(0.0, m_cake_total - m_solid_cake)
         if m_liquid_cake > m_liquid_total:
             m_liquid_cake = m_liquid_total      # no inventes líquido
-        m_liquid_mother = m_liquid_total - m_liquid_cake
+        # Lavado de torta (E4): el agua de lavado desplaza parte del licor
+        # madre retenido entre los cristales.  La humedad de la torta no
+        # cambia; cambia de QUÉ es ese líquido retenido.  Sin corriente de
+        # lavado conectada, m_wash_in_cake = 0 y todo queda como antes.
+        m_wash_total = 0.0
+        wash_comp = {}
+        m_wash_in_cake = 0.0
+        eff = 0.0
+        if wash is not None:
+            wash_comp = _comp_masses(wash)
+            m_wash_total = sum(wash_comp.values())
+            eff = max(min(float(getattr(b, "wash_efficiency", 0.90)), 1.0), 0.0)
+            # No se puede desplazar con más agua de la que entra.
+            m_wash_in_cake = min(eff * m_liquid_cake, m_wash_total)
+        m_mother_in_cake = max(0.0, m_liquid_cake - m_wash_in_cake)
+        m_wash_to_mother = m_wash_total - m_wash_in_cake
+        m_liquid_mother = m_liquid_total - m_mother_in_cake
 
         # Composición por componente en cada salida
         cake_masses = {}
@@ -4507,17 +4539,28 @@ def solve_separators(fs):
             else:
                 if m_liquid_total > 0:
                     frac = m / m_liquid_total
-                    cake_masses[c]   = m_liquid_cake   * frac
-                    mother_masses[c] = m_liquid_mother * frac
+                    cake_masses[c]   = m_mother_in_cake * frac
+                    mother_masses[c] = m_liquid_mother  * frac
+        for c, m in wash_comp.items():
+            if m_wash_total > 0:
+                frac = m / m_wash_total
+                cake_masses[c]   = cake_masses.get(c, 0.0)   + m_wash_in_cake   * frac
+                mother_masses[c] = mother_masses.get(c, 0.0) + m_wash_to_mother * frac
         m_cake_final   = sum(cake_masses.values())
         m_mother_final = sum(mother_masses.values())
         _write_output(cake_out,   m_cake_final,   cake_masses,   phase="liquid")
         _write_output(mother_out, m_mother_final, mother_masses, phase="liquid")
-        msgs.append(
-            f"✓ Separator {b.name}: cake={m_cake_final:.0f}, "
-            f"mother={m_mother_final:.0f}, recov={rec:.2f}, "
-            f"moist_cake={moist:.2f}"
-        )
+        resumen = (f"✓ Separator {b.name}: cake={m_cake_final:.0f}, "
+                   f"mother={m_mother_final:.0f}, recov={rec:.2f}, "
+                   f"moist_cake={moist:.2f}")
+        if wash is not None:
+            razon = (m_wash_total / m_liquid_cake) if m_liquid_cake > 0 else 0.0
+            resumen += (f"; wash={m_wash_total:.0f} (ratio={razon:.2f}), "
+                        f"eff={eff:.2f}, licor madre desplazado="
+                        f"{m_wash_in_cake:.3g} de {m_liquid_cake:.3g}")
+            if m_wash_total < eff * m_liquid_cake:
+                resumen += " [limitado por el agua de lavado disponible]"
+        msgs.append(resumen)
     return msgs
 
 

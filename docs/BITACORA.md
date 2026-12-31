@@ -440,6 +440,17 @@ resultado · qué quedó pendiente.
   2,05:1 del manual: masa conservada, duty exotérmico, conversión aplicada al
   limitante; 18 pruebas · pendiente: E3.1 entalpía de formación de sólidos en
   Capa 3, E3.2 cinética si aparece publicada.
+- 2026-12-31 · E4 Lavado de torta · PR #268 · rama `claude/e4-lavado-de-torta` ·
+  `solve_separators` lee el puerto de lavado que llevaba ahí desde siempre sin
+  que nadie lo leyera (`util_in` en el filtro, `agua_lavado` en la centrífuga) y
+  modela el desplazamiento del licor madre: con η = 0,9 la impureza retenida en
+  la torta baja diez veces, sin cambiar ni la masa de la torta ni su contenido
+  de producto. Sin agua de lavado conectada, todo igual que antes; con poca
+  agua, el lavado queda a medias y el mensaje lo dice. Arregla de paso que
+  `_pick_feed` pudiera tomar el agua de lavado como alimentación. Balance de
+  masa exacto en los cuatro casos probados; 19 pruebas · pendiente: E4.1 el
+  lavado no disuelve producto, así que el rendimiento es optimista (necesita la
+  curva de E2), y E4.2 el inspector no expone todavía la eficiencia.
 - 2026-12-31 · E5 Tope de temperatura del secador · PR #269 · rama
   `claude/e5-tope-secador` · `solve_dryers` avisa si opera en el punto de fusión
   del producto o a menos de 10 K de él. Hizo falta primero hacer legible el

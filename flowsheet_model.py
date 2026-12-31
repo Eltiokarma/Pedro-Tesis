@@ -258,6 +258,15 @@ class Block:
     solids_recovery:    float      = 0.95
     cake_moisture:      float      = 0.30
     solid_components:   List[str]  = field(default_factory=list)
+    # Lavado de torta (E4).  Solo actúa si hay una corriente conectada al
+    # puerto de lavado (`util_in` en el filtro, `agua_lavado` en la
+    # centrífuga); sin ella el separador se comporta como siempre.
+    #   wash_efficiency: fracción del licor madre retenido en la torta que
+    #                    el lavado desplaza.  Es un valor DECLARADO, como
+    #                    solids_recovery y cake_moisture: no predice nada.
+    # El lavado desplaza licor, no disuelve producto: la pérdida real de
+    # sólido en el agua de lavado no está modelada (ver E4.1).
+    wash_efficiency:    float      = 0.90
 
     # ---- SEPARADOR MECÁNICO UNIFICADO (η declarada) ----
     # Modelo phase-based que unifica filtro/centrífuga/ciclón/decanter.
