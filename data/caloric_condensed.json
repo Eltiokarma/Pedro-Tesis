@@ -196,5 +196,46 @@
     "uncertainty": "Against the measured Cp of salicylic acid (160.9 J/mol/K at 298.15 K, Rabinovich 1986) the same correlation reads 10.2% low (144.5 J/mol/K): treat aspirin's value as likely low by about 10%.",
     "out_of_range": "Cp held at the range limit; the consistency audit warns (property_range)",
     "source": "Lastovka V., Fulem M., Becerra M., Shaw J.M., Fluid Phase Equilibria 268 (2008) 134-141, doi:10.1016/j.fluid.2008.03.018 (coefficients); Part I: Lastovka V., Sallamie N., Shaw J.M., Fluid Phase Equilibria 268 (2008) 51-60. Upper limit kept below the 135 C melting point (https://www.sciencemadness.org/smwiki/index.php/Acetylsalicylic_acid)"
+  },
+  "acetanilide": {
+    "equation": "Cp[kJ/kg/K]=sum(coefficient*T[K]^exponent); Lastovka-Shaw solid Cp = 3(A1+A2a)aR*E(theta/T)+(C1+C2a)aT+(D1+D2a)aT^2 with the Einstein function E(x)=x^2 e^x/(e^x-1)^2 expanded as 1-x^2/12+x^4/240-x^6/6048 (relative truncation < 1e-6 above 250 K); a=19 atoms/135.16 g/mol; the whole curve is then scaled by 1.0814325562941 to pass through the measured Cp at 298.15 K",
+    "phase": "crystalline acetanilide (C8H9NO); melts at 388 K",
+    "powers": [
+      [
+        0,
+        0.18292087029438392
+      ],
+      [
+        -2,
+        -351.5699121692098
+      ],
+      [
+        -4,
+        405425.80934722594
+      ],
+      [
+        -6,
+        -371056923.22677255
+      ],
+      [
+        1,
+        0.003499503261408835
+      ],
+      [
+        2,
+        1.1719913153201993e-06
+      ]
+    ],
+    "range_K": [
+      273.15,
+      373.15
+    ],
+    "method": "Lastovka-Fulem-Becerra-Shaw (2008) similarity-variable correlation for organic solids, anchored to the measured Cp at 298.15 K",
+    "data_quality": "estimated",
+    "data_quality_warning": "Curva estimada, pero anclada a un dato medido: la correlacion de Lastovka et al. (2008) queda 8,1 % baja frente al Cp medido de 179,3 J/mol/K a 298,15 K (Nilsson y Wadso 1986), asi que se multiplica por 1,08143 para pasar por ese punto. La forma de la curva sigue siendo de la correlacion.",
+    "similarity_variable_mol_g": 0.1405741343592779,
+    "uncertainty": "Anchored at 298.15 K to 179.3 J/mol/K (Nilsson and Wadso 1986, NIST WebBook). Independent check over the whole range: the anchored curve averages 193.8 J/mol/K between 0 and 100 C, against the 191.6 J/mol/K mean measured over that same interval by Satoh and Sogabe (1941), a 1.1 % difference.",
+    "out_of_range": "Cp held at the range limit; the consistency audit warns (property_range)",
+    "source": "Lastovka V., Fulem M., Becerra M., Shaw J.M., Fluid Phase Equilibria 268 (2008) 134-141, doi:10.1016/j.fluid.2008.03.018 (coefficients); Part I: Lastovka V., Sallamie N., Shaw J.M., Fluid Phase Equilibria 268 (2008) 51-60. Anchor and check: NIST WebBook, Nilsson and Wadso (1986) and Satoh and Sogabe (1941). Upper limit kept well below the 388 K melting point."
   }
 }

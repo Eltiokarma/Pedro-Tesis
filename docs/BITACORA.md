@@ -509,3 +509,27 @@ resultado · qué quedó pendiente.
   trabajo y del que solo se pudo leer el resumen; y por qué falla el camino
   derivado (Nelander, el salicílico de Sabbah y Le, u otra cosa), que es una
   inconsistencia real entre datos publicados.
+- 2026-12-31 · E12 Componentes de la acetilación de la anilina · rama
+  `claude/e12-componentes-acetanilida` · arranca el segundo laboratorio de
+  orgánica. Entra la **acetanilida** y la **anilina** deja de tener la Capa 3 sin
+  fuente. Es el caso contrario al de la aspirina: ΔfH°(s) = −209,4 ± 1,0
+  (Johnson 1975) con una segunda determinación independiente de −209,5 ± 1,5
+  (Sato-Toshima y col. 1983) que cae a **0,1 kJ/mol**; eso es lo que a la
+  aspirina le faltaba. El Cp sólido sigue siendo de la correlación de Laštovka,
+  pero **anclada**: queda 8,1 % baja frente a los 179,3 J/mol·K medidos a
+  298,15 K (Nilsson y Wadsö 1986), así que se multiplica por 1,081433. La
+  comprobación que vale es otra: la curva anclada promedia 193,8 entre 0 y 100 °C
+  contra los 191,6 que Satoh y Sogabe (1941) midieron como valor medio en ese
+  mismo intervalo, **1,1 % sobre un rango que el anclaje no vio**. Con el 10,2 %
+  que E1 vio sobre el salicílico, el sesgo del método para aromáticos sólidos ya
+  aparece en tres compuestos. La anilina pasa de 31,0 y 87,0 **sin fuente** a
+  31,3 ± 0,84 y 87,03 ± 0,88 (Hatton, Hildenbrand y col. 1962), que cuadran con
+  el calor de combustión del mismo trabajo (−3393,1 medido, −3392,8 calculado) y
+  dejan una vaporización creíble de 55,7 kJ/mol. No mueve nada:
+  `gate_examples.py` 67/67, porque ningún ejemplo usa todavía estos componentes.
+  18 pruebas · pendiente: E13, la reacción (su calor **está medido**, −100,9 ±
+  0,3, Wadsö 1962, frente a −99,2 por Hess), y E14, la curva de solubilidad en
+  agua, que es lo único que bloquea la cristalización: los tres puntos
+  compilados en Seidell 1919 dan ΔH de disolución de +11,05 y +36,85 kJ/mol en
+  tramos contiguos, un factor tres, y la medición moderna de Pawar y Kale no se
+  pudo leer desde el entorno de trabajo.
