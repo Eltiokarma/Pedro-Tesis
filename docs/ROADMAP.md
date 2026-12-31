@@ -1220,25 +1220,40 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
   en un bloque que hoy es puro reparto declarado, y habría que decidir qué pasa
   con los filtros que no tienen curva para su soluto. *Requiere: Karma.*
 - [ ] **E9 Precios con fuente para los ejemplos que no los tienen.** Once de los
-  67 no declaran precio de producto, así que su VPN es capex más gastos con signo
+  68 no declaraban precio de producto, así que su VPN es capex más gastos con signo
   menos y el veredicto no juzga el proceso.
   - [x] ✅ 2026-12-31 **Primer paso: que el motor lo avise.** Campo nuevo
     `veredicto_aviso` en el resultado económico, y el aviso pegado al veredicto
     en el panel. Dos casos distintos: nueve ejemplos sin ingresos **ni ahorro**
     pierden el veredicto y pasan a `SIN JUICIO` (`agitated_blend`, `aspirin`,
     `axial_compressor`, `cw_natural`, `gas_expander`, `lazo_vapor_lacteo`,
-    `nuclear`, `rankine`, `salt_crystal`); dos que viven de una utilidad de costo
+    `nuclear`, `rankine`; con E15 se sumó `acetanilide` y con el precio del USGS
+    salió `salt_crystal`); dos que viven de una utilidad de costo
     **negativo** lo conservan y lo explican como ahorro (`reformer_whb`,
     `steam_turbine`). El que mejor muestra el problema es `reformer_whb`, que
     daba **VIABLE con VPN +18,8 M USD y cero ingresos**: el número sale de 11,3 M
     USD/año de vapor exportado, o sea un retrofit, no un proyecto que se paga
-    solo. En los 56 que sí declaran precios no cambia nada, y eso está probado
+    solo. En los 57 que sí declaran precios no cambia nada, y eso está probado
     recorriendo el catálogo. Ningún número se mueve; `gate_examples.py` 67/67.
     21 pruebas en `tests/test_e9_aviso_sin_precios.py`. Detalle en
     `docs/E9_AVISO_SIN_PRECIOS.md`.
-  - [ ] **Lo que falta: el precio de cada uno, con fuente.** Trabajo de datos, no
-    de código, uno a uno, como los 355 USD/t del metanol de D26.1.
-    *Requiere: Karma.*
+  - [x] ✅ 2026-12-31 **`salt_crystal`, el primer precio con fuente.** USGS,
+    *Mineral Commodity Summaries*, capítulo Salt, febrero de 2026: valor unitario
+    medio f.o.b. planta para 2025, **260 USD/t** de sal de evaporación al vacío y
+    de paila abierta, y **11 USD/t** de sal en salmuera. El diagrama evapora
+    salmuera y cristaliza, así que su producto es de esa categoría y no de la
+    solar (150) ni de la de roca (54); hay una prueba que lo vigila. Con el precio
+    bueno el veredicto dice algo: 52 062 USD/año de ingresos contra 110 000 de
+    salmuera, o sea que **no paga ni su materia prima**, y no por el precio sino
+    porque es un diagrama de un solo paso que tira el licor madre con el 26,4 % de
+    sal y recupera el 7,7 % del cloruro. Ningún número físico se movió. 10 pruebas
+    en `tests/test_e9_precio_salt_crystal.py`.
+  - [ ] **Los otros diez.** Dos no necesitan precio de producto (`reformer_whb` y
+    `steam_turbine` viven de un ahorro, y el aviso ya lo dice). De los ocho que
+    quedan, cinco son equipos de servicio y lo que les falta es un precio de
+    electricidad o de agua de enfriamiento (`axial_compressor`, `gas_expander`,
+    `cw_natural`, `rankine`, `nuclear`); con producto de mercado quedan `aspirin`
+    y `agitated_blend`. *Requiere: Karma.*
 
 - [ ] **E11 El Cp sólido medido de la aspirina.** El que está cargado es
   **estimado** con la correlación de Laštovka-Fulem-Becerra-Shaw, y E1 ya avisa de

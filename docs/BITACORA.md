@@ -588,6 +588,26 @@ resultado · qué quedó pendiente.
   corrección de Kirchhoff no operaba. `gate_examples.py` 67/67, no mueve nada. 15
   pruebas · pendiente: E14, la curva de solubilidad en agua, que sigue siendo lo
   único que bloquea el diagrama.
+- 2026-12-31 · E9 Primer precio con fuente: `salt_crystal` · rama
+  `claude/e9-precio-salt-crystal` · el primero de los once, porque tenía la fuente
+  más limpia: la sal es un mineral que el USGS publica todos los años, gratis y
+  con método. *Mineral Commodity Summaries*, capítulo Salt, febrero de 2026, valor
+  unitario medio f.o.b. planta para 2025: **260 USD/t** de sal de evaporación al
+  vacío y de paila abierta, **11 USD/t** de sal en salmuera. El diagrama evapora
+  salmuera y cristaliza, así que su producto es de esa categoría; usar los 150 de
+  la solar o los 54 de la de roca sería barato y estaría mal, y hay una prueba que
+  lo vigila. **Con el precio bueno el veredicto dice algo**: 52 062 USD/año de
+  ingresos contra 110 000 de salmuera, o sea que no paga ni su materia prima,
+  antes de contar utilidades ni mano de obra. Y no es el precio de la sal: es que
+  el diagrama es de un solo paso, tira el licor madre con el 26,4 % de sal y
+  recupera el 7,7 % del cloruro que entra; una planta real lo recircula. El
+  veredicto ahora señala el diseño, que es para lo que sirve. Ningún número físico
+  se movió, el golden no cambia y `gate_examples.py` da 67/67. Sale de la lista de
+  los que avisan: quedan diez. 10 pruebas · pendiente: de los diez, dos no
+  necesitan precio de producto (`reformer_whb` y `steam_turbine` viven de un
+  ahorro) y cinco son equipos de servicio, a los que les falta un precio de
+  electricidad o de agua de enfriamiento; con producto de mercado quedan `aspirin`
+  y `agitated_blend`.
 - 2026-12-31 · E15 El laboratorio de la acetanilida, de punta a punta · rama
   `claude/e15-ejemplo-acetanilida` · ejemplo nuevo `acetanilide`, ocho bloques y
   quince corrientes, acetilación de la anilina por Lumière-Barbier a 1000 t/año de

@@ -1,6 +1,6 @@
 # E9 (primer paso) — un veredicto sin precios no se lee como un juicio
 
-Once de los 67 ejemplos del catálogo **no declaran precio de producto**. Su VPN
+Once de los 68 ejemplos del catálogo **no declaraban precio de producto**. Su VPN
 es capex más gastos con signo menos, y aun así el motor devolvía un `VIABLE` o
 un `INVIABLE` a secas, igual que en un caso con ingresos de verdad.
 
@@ -34,8 +34,8 @@ aviso:
 > es capex más gastos con signo menos y el veredicto no juzga el proceso. Para
 > juzgarlo hay que ponerle precio con fuente a su producto.
 
-Son `agitated_blend`, `aspirin`, `axial_compressor`, `cw_natural`,
-`gas_expander`, `lazo_vapor_lacteo`, `nuclear`, `rankine` y `salt_crystal`.
+Son `acetanilide`, `agitated_blend`, `aspirin`, `axial_compressor`,
+`cw_natural`, `gas_expander`, `lazo_vapor_lacteo`, `nuclear` y `rankine`.
 
 **Sin ingresos pero con ahorro** (dos ejemplos). Alguna utilidad entra con costo
 negativo, así que el veredicto **sí** juzga algo y se mantiene. Lo que no puede
@@ -47,7 +47,7 @@ quedar implícito es qué juzga:
 
 Son `reformer_whb` y `steam_turbine`.
 
-En los 56 ejemplos que sí declaran precios, `veredicto_aviso` es `None` y no
+En los 57 ejemplos que sí declaran precios, `veredicto_aviso` es `None` y no
 cambia nada. Eso importa: un aviso que sale siempre deja de leerse.
 
 ## Dónde se ve
@@ -67,12 +67,46 @@ cambia nada. Eso importa: un aviso que sale siempre deja de leerse.
   opex y se puede distinguir el ahorro.
 - El golden no guarda el veredicto, así que `gate_examples.py` da 67/67.
 
-## Lo que falta
+## Los precios, uno a uno
 
-**Ponerle precio con fuente a los once**, uno a uno. Eso es el resto de E9, y es
-trabajo de datos, no de código: cada precio necesita una fuente citable, como
-los 355 USD/t del metanol que cargó D26.1. Hasta entonces el aviso dice la verdad
-y el veredicto no miente.
+El resto de E9 es trabajo de datos: cada precio necesita una fuente citable, como
+los 355 USD/t del metanol que cargó D26.1.
+
+### `salt_crystal` — hecho
+
+El primero, porque tenía la fuente más limpia. La sal es un mineral que el USGS
+publica todos los años, gratis y con método:
+
+> U.S. Geological Survey, *Mineral Commodity Summaries*, capítulo «Salt»,
+> febrero de 2026. Valor unitario medio f.o.b. planta, 2025 (estimado):
+> **sal de evaporación al vacío y de paila abierta, 260 USD/t**; sal solar,
+> 150; sal de roca, 54; **sal en salmuera, 11 USD/t**.
+
+Este diagrama evapora salmuera y cristaliza, o sea que su producto es
+inequívocamente **sal de evaporación al vacío**: 260 USD/t. Y su alimentación es
+salmuera: 11 USD/t. Usar los 150 de la sal solar o los 54 de la de roca sería
+barato y estaría mal, porque son otros procesos; hay una prueba que lo vigila.
+
+**Y con el precio bueno el veredicto dice algo que vale la pena saber.** Los
+ingresos son 52 062 USD/año y la salmuera cuesta 110 000: **el diagrama no paga
+ni su propia materia prima**, antes de contar utilidades ni mano de obra. No es
+el precio de la sal: es que el diagrama es de **un solo paso** y tira el licor
+madre con el 26,4 % de sal, así que recupera el 7,7 % del cloruro que entra. Una
+planta real recircula ese licor. El veredicto ahora señala el diseño, que es
+justo para lo que sirve un veredicto.
+
+Ningún número físico se movió: un precio no es una magnitud, y el golden no
+cambia.
+
+### Lo que sigue
+
+Quedan diez. Dos de ellos, `reformer_whb` y `steam_turbine`, **no necesitan
+precio de producto**: viven de un ahorro de utilidades y el aviso ya lo explica.
+De los otros ocho, varios no son plantas de producto sino equipos de servicio
+(`axial_compressor`, `gas_expander`, `cw_natural`, `rankine`, `nuclear`), así que
+lo que habría que ponerles es un precio de electricidad o de agua de
+enfriamiento, no de producto. Los que sí tienen producto de mercado son
+`aspirin` y `agitated_blend`.
 
 ## Cómo está sujeto
 
@@ -82,7 +116,7 @@ y el veredicto no miente.
 - Los dos de ahorro lo conservan y lo explican.
 - `reformer_whb` sigue dando VIABLE con cero ingresos, que es el caso que hay que
   no perder de vista.
-- **El aviso no sale en los 56 que declaran precios**, comprobado recorriendo el
+- **El aviso no sale en los que declaran precios**, comprobado recorriendo el
   catálogo entero.
 - La función sola: sin ingresos, con ahorro, con ingresos, un ahorro de redondeo
   que no cuenta, y valores que no son números.
