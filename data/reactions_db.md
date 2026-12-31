@@ -1961,6 +1961,43 @@ De los cuatro ΔHf° que entran, tres son publicados y uno es derivado:
 Incertidumbre del ΔH_rxn: del orden de ±4 kJ/mol, dominada por el anhídrido.
 El signo, que es lo que importa para el diseño, es firme.
 
+> ⚠️ **LA MAGNITUD DE ESTE ΔH ESTÁ EN DUDA. No citarla sin leer esto.**
+>
+> El ΔHf° de la aspirina se derivó del calor de hidrólisis que NIST tabula para
+> `aspirina + agua = ácido acético + salicílico`, −27,2 kJ/mol (Nelander 1964).
+> **En una entrada del mismo tipo, y del mismo autor, ese signo es el de la
+> reacción inversa a como está escrita la ecuación.** Para la acetanilida, NIST
+> tabula `acetanilida + agua = anilina + ácido acético` en −42,0 ± 0,3 (Wadsö
+> 1965), y por Hess con las ΔHf° publicadas de las cuatro especies sale **+42,73**:
+> misma magnitud, signo contrario. Y ahí hay un árbitro: NIST da también la
+> acetilación medida por calorimetría, −100,9 ± 0,3 (Wadsö 1962), que coincide
+> con el ciclo de Hess (−98,9). O sea que el juego de ΔHf° es bueno y la entrada
+> de hidrólisis es la que lleva el signo cambiado.
+>
+> Para la aspirina **no hay medición independiente que arbitre**, así que las dos
+> lecturas siguen abiertas:
+>
+> | Lectura | ΔHf°(C9H8O4, s) | ΔH_rxn de R036 |
+> |---|---:|---:|
+> | El signo tal cual, que es lo que hay cargado hoy | −762,6 kJ/mol | **−29,0 kJ/mol** |
+> | El signo invertido, como en el caso de la acetanilida | −817,0 kJ/mol | **−83,4 kJ/mol** |
+>
+> Los −83,4 son los que se parecen a los −100,9 medidos de la acetanilida, que es
+> la misma química (un anhídrido acilando un nucleófilo), y −29,0 es anormalmente
+> chico para eso. Pero una analogía no fija un valor: **el número no se movió**.
+>
+> **Qué NO cambia con esto.** La reacción es exotérmica en las dos lecturas, así
+> que la marca de irreversible se sostiene, y el ejemplo `aspirin` corre igual:
+> resuelve por **conversión declarada**, de modo que el ΔH no toca el rendimiento,
+> solo el balance de energía y el duty del reactor. Lo que está en duda es cuánto
+> calor hay que sacar, no cuánta aspirina sale.
+>
+> **Cómo se zanja.** Con un ΔHf° o un calor de combustión medidos de la aspirina.
+> Existe: «Low-temperature heat capacities and standard molar enthalpy of
+> formation of aspirin», *J. Therm. Anal. Calorim.*, DOI
+> 10.1023/B:JTAN.0000028027.37960.8A, que además mediría el Cp sólido que hoy está
+> estimado. Es la tarea E10 del roadmap.
+
 > 🔒 **Marcado irreversible.** No por un Keq calculado: la Capa 3 no tiene S° de
 > la aspirina ni del anhídrido, así que no se pudo obtener ΔG ni Keq. La marca
 > se apoya en la química y en la práctica industrial, no en un número — ver

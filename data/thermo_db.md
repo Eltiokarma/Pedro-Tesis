@@ -4414,10 +4414,31 @@ C9H8O4(s) + H2O(l) → C2H4O2(l) + C7H6O3(s)
 del ácido salicílico sólido (-592,1 ± 1,3 kJ/mol, Sabbah y Le 1993) y del agua
 líquida (-285,83 kJ/mol, ya en esta base):
   ΔfH°(ASA,s) = -483,52 + (-592,10) - (-285,83) - (-27,20) = -762,59 kJ/mol
-Incertidumbre combinada ± 1,4 kJ/mol. Existe un valor medido publicado
-(«Low-temperature heat capacities and standard molar enthalpy of formation of
-aspirin») que no se pudo consultar; cuando se consiga, reemplazar este valor
-derivado y rehacer la comprobación.
+Incertidumbre combinada ± 1,4 kJ/mol.
+
+⚠️ EL SIGNO DE ESA ENTRADA DE HIDRÓLISIS ESTÁ EN DUDA, así que este valor
+derivado también. En una entrada del mismo tipo y del mismo autor, el signo que
+el NIST tabula es el de la reacción inversa a como está escrita la ecuación: para
+la acetanilida, el NIST da acetanilida(s) + H2O(l) → anilina(l) + AcOH(l) en
+-42,0 ± 0,3 kJ/mol (Wadsö 1965) y por Hess con las ΔfH° publicadas de las cuatro
+especies sale +42,73. Ahí hay árbitro, porque el NIST da además la acetilación
+medida por calorimetría, -100,9 ± 0,3 (Wadsö 1962), que coincide con el ciclo
+(-98,9): el juego de ΔfH° es bueno y la entrada de hidrólisis lleva el signo
+cambiado. Para la aspirina no hay medición independiente que arbitre, así que
+quedan abiertas las dos lecturas:
+  signo tal cual   (lo que está cargado): ΔfH°(ASA,s) = -762,6 → R036 = -29,0
+  signo invertido  (como la acetanilida): ΔfH°(ASA,s) = -817,0 → R036 = -83,4
+Los -83,4 se parecen a los -100,9 medidos de la acetanilida, que es la misma
+química, pero una analogía no fija un valor: NO SE MOVIÓ EL NÚMERO. Tarea E10
+del roadmap. La reacción es exotérmica en las dos lecturas, y el ejemplo
+`aspirin` resuelve por conversión declarada, así que esto no toca su rendimiento,
+solo el duty del reactor.
+
+Existe un valor medido publicado («Low-temperature heat capacities and standard
+molar enthalpy of formation of aspirin», J. Therm. Anal. Calorim., doi
+10.1023/B:JTAN.0000028027.37960.8A) que no se pudo consultar; cuando se consiga,
+reemplazar este valor derivado, rehacer la comprobación y cerrar E10. Ese mismo
+trabajo mide el Cp sólido, que aquí está estimado.
 
 El Cp sólido es ESTIMADO con la correlación de variable de similitud de
 Laštovka, Fulem, Becerra y Shaw (Fluid Phase Equilibria 268 (2008) 134-141,

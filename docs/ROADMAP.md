@@ -1216,3 +1216,19 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
     que el cristalizador no descargue torta.
   La primera parece la buena, pero toca ejemplos congelados: es decisión de
   Karma. *Requiere: Karma.*
+- [ ] **E10 El valor medido de la entalpía de formación de la aspirina.** La que
+  está cargada es **derivada** de una entrada de «heat of hydrolysis» del NIST
+  (Nelander 1964), y **el signo de ese tipo de entrada está en duda**: en la de la
+  acetanilida, el signo tabulado es el de la reacción inversa a como está escrita
+  la ecuación, y ahí hay una medición que lo demuestra. Las dos lecturas abiertas
+  son ΔfH°(ASA, s) = −762,6 con R036 en −29,0 kJ/mol, o −817,0 con R036 en −83,4.
+  **El número no se movió**: una analogía dice que hay un problema de signo, no
+  cuál es el valor. Se zanja con «Low-temperature heat capacities and standard
+  molar enthalpy of formation of aspirin», *J. Therm. Anal. Calorim.*, DOI
+  10.1023/B:JTAN.0000028027.37960.8A, que mide también el Cp sólido que hoy está
+  estimado, así que cierra las dos cosas. No se pudo leer desde el entorno de
+  trabajo. El hallazgo, y la regla que deja para el futuro, están en
+  `docs/E10_SIGNO_DE_LAS_HIDROLISIS_DEL_NIST.md`. Mientras tanto queda marcado en
+  R036, en `thermo_db.md` y en los documentos de E1 y E6. **Nada de esto toca el
+  rendimiento del ejemplo `aspirin`**, que resuelve por conversión declarada: el
+  ΔH solo entra en el duty del reactor. *Requiere: Karma.*

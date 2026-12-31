@@ -79,10 +79,23 @@ molar, la receta del manual escalada):
 Esto es lo que el ejemplo **no** puede afirmar, y conviene leerlo antes de usar
 sus números para nada serio.
 
-1. **La entalpía de formación de la aspirina es derivada, no publicada.** Sale
-   del calor de hidrólisis de Nelander (1964) por un ciclo de Hess, con ±1,4
-   kJ/mol. De ahí viene el ΔH de −29,0 kJ/mol de R036. La derivación está en
-   `docs/E1_COMPONENTES_ASPIRINA.md`.
+1. **La entalpía de formación de la aspirina es derivada, no publicada, y su
+   magnitud está en duda.** Sale del calor de hidrólisis de Nelander (1964) por un
+   ciclo de Hess, y **el signo de esa entrada del NIST está en cuestión**: en una
+   entrada del mismo tipo y autor, la de la acetanilida, el signo tabulado es el
+   de la reacción inversa a como está escrita la ecuación, y ahí hay una medición
+   que lo demuestra. Las dos lecturas abiertas:
+
+   | Lectura | ΔfH°(ASA, s) | ΔH_rxn de R036 |
+   |---|---:|---:|
+   | El signo tal cual, que es lo que está cargado | −762,6 kJ/mol | **−29,0 kJ/mol** |
+   | El signo invertido, como en la acetanilida | −817,0 kJ/mol | **−83,4 kJ/mol** |
+
+   **Esto no toca el rendimiento de este ejemplo.** La reacción es exotérmica en
+   las dos lecturas y R-101 resuelve por conversión declarada, así que lo que
+   cambiaría es el duty del reactor, no cuánta aspirina sale. El detalle y cómo
+   se zanja están en `docs/E1_COMPONENTES_ASPIRINA.md` y en la entrada R036; es
+   la tarea E10 del roadmap.
 2. **El Cp sólido de la aspirina es estimado**, por la correlación de Laštovka et
    al. (2008). Sobre el ácido salicílico, que sí tiene Cp medido, el mismo método
    queda 10,2 % bajo, así que el valor real es probablemente ~10 % mayor. Los

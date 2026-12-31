@@ -89,10 +89,42 @@ del agua líquida (−285,83, ya en la base):
 \Delta_f H^\circ(\mathrm{ASA,s}) = -483{,}52 + (-592{,}10) - (-285{,}83) - (-27{,}20) = -762{,}59\ \mathrm{kJ/mol}
 ```
 
-Incertidumbre combinada ±1,4 kJ/mol. Existe un valor medido publicado
-(«Low-temperature heat capacities and standard molar enthalpy of formation of
-aspirin») que no se pudo consultar. **Cuando se consiga, hay que reemplazar
-este valor derivado y rehacer la comprobación.**
+Incertidumbre combinada ±1,4 kJ/mol.
+
+> ⚠️ **El signo de esa entrada de hidrólisis está en duda, y con él este valor.**
+>
+> En una entrada del mismo tipo y del mismo autor, el signo que el NIST tabula es
+> el de la reacción **inversa** a como está escrita la ecuación. Para la
+> acetanilida, el NIST da
+> `acetanilida(s) + H₂O(l) → anilina(l) + AcOH(l)` en **−42,0 ± 0,3** kJ/mol
+> (Wadsö 1965), y por Hess con las ΔfH° publicadas de las cuatro especies sale
+> **+42,73**: misma magnitud, signo contrario. Ahí sí hay árbitro, porque el NIST
+> da también la acetilación **medida por calorimetría**, −100,9 ± 0,3 (Wadsö
+> 1962), que coincide con el ciclo de Hess (−98,9). O sea: el juego de ΔfH° es
+> bueno y la entrada de hidrólisis es la que lleva el signo cambiado.
+>
+> Para la aspirina **no hay medición independiente que arbitre**, así que quedan
+> abiertas las dos lecturas:
+>
+> | Lectura | ΔfH°(ASA, s) | ΔH_rxn de R036 |
+> |---|---:|---:|
+> | El signo tal cual, que es lo que está cargado | −762,6 kJ/mol | **−29,0 kJ/mol** |
+> | El signo invertido, como en la acetanilida | −817,0 kJ/mol | **−83,4 kJ/mol** |
+>
+> Los −83,4 son los que se parecen a los −100,9 medidos de la acetanilida, que es
+> la misma química, y −29,0 es anormalmente chico para una acilación con
+> anhídrido. Pero una analogía no fija un valor: **el número no se movió.**
+>
+> La reacción es exotérmica en las dos lecturas, y el ejemplo `aspirin` resuelve
+> por conversión declarada, así que esto **no toca su rendimiento**: solo el
+> balance de energía y el duty del reactor.
+
+Existe un valor medido publicado («Low-temperature heat capacities and standard
+molar enthalpy of formation of aspirin», *J. Therm. Anal. Calorim.*, DOI
+10.1023/B:JTAN.0000028027.37960.8A) que no se pudo consultar. **Cuando se
+consiga, hay que reemplazar este valor derivado, rehacer la comprobación y
+cerrar la tarea E10.** Ese mismo trabajo mide el Cp sólido, que aquí está
+estimado, así que cerraría las dos cosas de una vez.
 
 Con las cuatro entalpías, el calor de la acetilación sale exotérmico, que es lo
 que necesita la tarea E3:

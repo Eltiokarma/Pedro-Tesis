@@ -474,3 +474,24 @@ resultado · qué quedó pendiente.
   regenerado, `gate_examples.py` 67/67 con las 66 anteriores sin moverse; 20
   pruebas · pendiente: E7, que el cristalizador descargue torta (con las dos
   salidas y su costo en el roadmap), y E6.1, la recristalización en etanol-agua.
+- 2026-12-31 · E10 El ΔH de R036 marcado como dudoso · rama
+  `claude/e10-dh-r036-en-duda` · reuniendo los datos de la acetanilida apareció
+  el caso de control que faltaba: el NIST da su acetilación **medida** en
+  −100,9 ± 0,3 (Wadsö 1962) y por Hess con las ΔfH° publicadas sale −98,90, así
+  que el juego de entalpías es bueno; pero el NIST tabula su hidrólisis en
+  −42,0 ± 0,3 (Wadsö 1965) y por Hess sale **+42,73**, misma magnitud y signo
+  contrario. En esas entradas el signo tabulado es el de la reacción inversa a
+  como está escrita la ecuación. La ΔfH°(s) de la aspirina de E1 se derivó justo
+  de una entrada de ese tipo y **no hay medición que arbitre**: quedan abiertas
+  −762,6 con R036 en −29,0 kJ/mol, o −817,0 con R036 en −83,4. **No se movió
+  ningún número**: una analogía dice que hay un problema de signo, no cuál es el
+  valor. Lo que se hizo fue dejarlo marcado en R036, en `thermo_db.md` y en los
+  documentos de E1 y E6, con las dos lecturas juntas y con lo que **no** está en
+  duda: la reacción es exotérmica en las dos, y el ejemplo `aspirin` resuelve por
+  conversión declarada, así que el ΔH solo toca el duty del reactor, no el
+  rendimiento. El hallazgo y la regla que deja («ninguna entrada de heat of
+  hydrolysis del NIST se usa sin árbitro») están en
+  `docs/E10_SIGNO_DE_LAS_HIDROLISIS_DEL_NIST.md`. 29 pruebas que vigilan que el
+  aviso no se borre en una limpieza · pendiente: E10, conseguir el valor medido
+  (*J. Therm. Anal. Calorim.*, DOI 10.1023/B:JTAN.0000028027.37960.8A), que mide
+  también el Cp sólido que hoy está estimado y cerraría las dos cosas.
