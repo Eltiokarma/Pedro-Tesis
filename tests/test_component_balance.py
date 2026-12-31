@@ -63,6 +63,10 @@ def test_roundtrip_ejemplo_real_solo_agrega_claves_nuevas():
                  "cooling_tower_active", "cooling_tower_blowdown_fraction",
                  "crystallizer_solubility_kg_per_kg_solvent", "crystallizer_solvent_component",
                  "mech_sep_cake_moisture",
+                 # E4: eficiencia del lavado de torta (default 0,90, y solo
+                 # actúa si hay una corriente conectada al puerto de lavado →
+                 # comportamiento previo para todo diagrama ya guardado)
+                 "wash_efficiency",
                  # A3.4: estación reductora (default 0 = no declarado →
                  # comportamiento previo)
                  "prv_set_pressure_bar", "dsh_target_T_C",
