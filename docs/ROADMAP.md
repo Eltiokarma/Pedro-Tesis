@@ -842,7 +842,7 @@ el efecto de cada una y los PR que conviene esperar están en
   supercríticos y corrientes con la fase vacía (QUI-10 y 2 más).
 - [ ] **D26** Precios con fuente y fecha: un precio por producto, con fuente,
   año y base (seca o solución) (PRE-01 y 9 más). *Requiere: Karma.*
-  - [x] ✅ 2026-12-31 (PR #NNN) D26.1 Metanol a 355 USD/t en `methanol` e
+  - [x] ✅ 2026-12-31 (PR #264) D26.1 Metanol a 355 USD/t en `methanol` e
     `industrial` (PRE-02): los dos pasan a INVIABLE. Cifras leídas en
     extractos; abrir el original antes de citarlas. Detalle en
     `docs/D26_1_PRECIO_METANOL.md`.
