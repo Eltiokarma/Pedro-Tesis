@@ -1098,7 +1098,7 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
   −29,0 kJ/mol, exotérmico, que concuerda con el límite industrial de 90 °C.
   Ningún ejemplo usa todavía estos componentes, así que el barrido no cambia.
   Detalle y lo que queda abierto en `docs/E1_COMPONENTES_ASPIRINA.md`.
-- [x] ✅ 2026-12-31 **E2 Solubilidad como curva de temperatura.** Si el bloque
+- [x] ✅ 2026-12-31 (PR #266) **E2 Solubilidad como curva de temperatura.** Si el bloque
   no declara el escalar, `solve_crystallizers` busca ahora la curva S(T) del par
   soluto/disolvente en `data/solubility_aqueous.json` y la evalúa a `T_op_K`.
   Precedencia: escalar declarado, luego curva, luego el modelo empírico de

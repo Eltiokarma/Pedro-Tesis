@@ -416,7 +416,7 @@ resultado · qué quedó pendiente.
   ΔfH° de la aspirina (artículo no accesible), un Cp medido suyo, el par
   gas/líquido del anhídrido antes de vaporizarlo, y unificar las dos entradas
   de ácido acético de `thermo_db.md`.
-- 2026-12-31 · E2 Solubilidad como curva · rama `claude/e2-solubilidad-curva` ·
+- 2026-12-31 · E2 Solubilidad como curva · PR #266 · rama `claude/e2-solubilidad-curva` ·
   el cristalizador lee la curva S(T) del par soluto/disolvente cuando el bloque
   no declara el escalar; precedencia escalar, curva, modelo empírico; una curva
   inferida nunca convierte en error un diagrama que funcionaba, y fuera de rango
