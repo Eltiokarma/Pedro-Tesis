@@ -1918,6 +1918,92 @@ planta específica.
 ---
 
 
+## R036 — Acetilación del ácido salicílico con anhídrido acético (aspirina)
+
+**Categoría:** acilación  
+
+### Estequiometría
+
+```
+1 C7H6O3(s) + 1 C4H6O3(l)  →  1 C9H8O4(s) + 1 C2H4O2(l)
+```
+
+| Especie | Fase | ν |
+|---|---|---:|
+| C7H6O3 | s | -1 |
+| C4H6O3 | l | -1 |
+| C9H8O4 | s | +1 |
+| C2H4O2 | l | +1 |
+
+**Δν =** +0  **Fase global:** líquido  **Rango T válido:** 298–373 K
+
+### Termodinámica @ 298.15 K
+
+**NO DERIVADA DE CAPA 3** al vuelo. `ComponentThermo` solo guarda entalpía de
+formación de gas y de líquido, no de sólido, y aquí dos de las cuatro especies
+son sólidas. El ΔH de abajo se calculó al escribir esta entrada, por Hess, y el
+motor no lo puede recomprobar solo. La cadena completa, con sus fuentes, está en
+`docs/E1_COMPONENTES_ASPIRINA.md`.
+
+| Cantidad | Valor | Lit reportado | Δ |
+|---|---:|---:|---:|
+| ΔH_rxn [kJ/mol] | -29.0 | — | — |
+
+De los cuatro ΔHf° que entran, tres son publicados y uno es derivado:
+
+| Especie | ΔHf° [kJ/mol] | Fuente |
+|---|---:|---|
+| C7H6O3 (s) | -592,1 ± 1,3 | Sabbah y Le 1993, vía NIST SRD69 |
+| C4H6O3 (l) | -625,0 ± 3,4 | Guthrie 1974, vía NIST SRD69 |
+| C2H4O2 (l) | -483,52 ± 0,36 | Steele y Chirico 1997, vía NIST SRD69 |
+| C9H8O4 (s) | -762,6 ± 1,4 | **derivado** del calor de hidrólisis de Nelander 1964 |
+
+Incertidumbre del ΔH_rxn: del orden de ±4 kJ/mol, dominada por el anhídrido.
+El signo, que es lo que importa para el diseño, es firme.
+
+> 🔒 **Marcado irreversible.** No por un Keq calculado: la Capa 3 no tiene S° de
+> la aspirina ni del anhídrido, así que no se pudo obtener ΔG ni Keq. La marca
+> se apoya en la química y en la práctica industrial, no en un número — ver
+> Comentarios. Usar conversión declarada, no resolver equilibrio.
+
+### Comentarios técnicos
+
+Por qué se usa anhídrido y no ácido acético, que es la clave de la reacción: el
+–OH del ácido salicílico es fenólico y mal nucleófilo. Con ácido acético sería
+una esterificación de Fischer (R008), limitada por equilibrio y con agua como
+subproducto; sobre un fenol además apenas avanza. El anhídrido es mucho más
+electrófilo y libera ácido acético en vez de agua, así que la reacción corre
+hasta agotar el reactivo limitante. **Esa misma asimetría es la razón de la
+marca de irreversible:** la reacción inversa sería acetilar un fenol con ácido
+acético, que es justo lo que no funciona.
+
+El catalizador ácido (H3PO4 o H2SO4 concentrado, unas gotas) protona el
+carbonilo del anhídrido. Como en todas las reacciones de esta base, el campo de
+catalizador es informativo y el solver no lo usa.
+
+**Sin cinética.** No se encontró una ley de velocidad publicada para esta
+acetilación, y en todo el repositorio no hay ninguna cinética de Arrhenius en
+fase líquida validada. Por eso esta reacción se resuelve en modo `stoich` con
+conversión declarada y **no** en modo `batch`, que exige cinética. Las recetas
+de laboratorio dan 15 min en baño de agua hirviendo; la industria, 2 a 3 h por
+debajo de 90 °C en ácido acético como disolvente, con el límite puesto por la
+exotermia y no por el equilibrio.
+
+El rango de T se cortó en 373 K porque la aspirina funde a 135 °C y se
+descompone hacia 140, y porque se hidroliza de vuelta a ácido salicílico en agua
+caliente. Operar por encima no es un problema de validez del ΔH sino de que el
+producto deja de existir.
+
+### Referencias
+
+- NIST Chemistry WebBook SRD69: ΔHf° de las tres especies publicadas y el calor
+  de hidrólisis de la aspirina (Nelander, Acta Chem. Scand. 18 (1964) 973-984)
+- `docs/E1_COMPONENTES_ASPIRINA.md` — la derivación del ΔHf° de la aspirina
+- Condiciones industriales: CEE Lectures on Industrial Chemistry, ejemplo de
+  producción de aspirina (reactor por lotes, < 90 °C, 2-3 h, ~35.000 t/a)
+
+---
+
 ## Roadmap futuro (v1.1+)
 
 1. **Capa 5 (Equilibrio físico):** EOS cúbica (SRK/PR) para fugacidades; NRTL/UNIQUAC para actividad en líquido. Resuelve limitaciones #1 y #4.
