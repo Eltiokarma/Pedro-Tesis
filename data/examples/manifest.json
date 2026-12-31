@@ -671,6 +671,16 @@
    "codigo_pfd": "PFD-ASA-001",
    "builder": "",
    "archivo": "aspirin.json"
+  },
+  {
+   "clave": "acetanilide",
+   "label": "Síntesis de acetanilida (acetilación de la anilina)",
+   "categoria": "Química",
+   "nombre": "Síntesis de acetanilida (laboratorio escalado)",
+   "capa": "100 — Reacción / Cristalización",
+   "codigo_pfd": "PFD-ACE-001",
+   "builder": "",
+   "archivo": "acetanilide.json"
   }
  ]
 }

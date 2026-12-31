@@ -189,7 +189,7 @@ def test_barrido_de_todos_los_ejemplos():
     """Ningún ejemplo declara un extra que se omita, y los que el nombre
     señala son exactamente los pendientes conocidos."""
     items = reg.list_examples()
-    assert len(items) == 67   # E6 añadió `aspirin`
+    assert len(items) == 68   # E6 añadió `aspirin`; E15, `acetanilide`
     found = set()
     for item in items:
         fs = reg.load_example(item["clave"])

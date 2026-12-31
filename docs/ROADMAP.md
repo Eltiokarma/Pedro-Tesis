@@ -1298,3 +1298,24 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
   academia.edu, ni Semantic Scholar, ni el PDF de la revista respondieron. La
   tabla de lo que hay está en `docs/E12_COMPONENTES_ACETANILIDA.md`.
   *Requiere: Karma.*
+
+- [x] ✅ 2026-12-31 **E15 El laboratorio de la acetanilida, de punta a punta.**
+  Ejemplo nuevo `acetanilide`: ocho bloques, quince corrientes, acetilación de la
+  anilina por el método de Lumière-Barbier a 1000 t/año de anilina (114 kg/h).
+  Encadena E12, E13, E7, E4 y E5. **No esperó a E14**, y eso es lo que hay que
+  entender: la acetanilida apenas se disuelve en agua (0,005429 kg/kg a 25 °C) y
+  la reacción fabrica unas cien veces más de la que el medio sostiene, así que la
+  sobresaturación la crea la reacción y no el enfriamiento. El bloque declara la
+  solubilidad como **escalar** a su temperatura de operación y el ejemplo no
+  necesita S(T). El escalar sale de 0,54 g por 100 g de **disolución** saturada
+  (Holleman y Antusch 1894, vía Seidell 1919), o sea 0,54/(100 − 0,54), con dos
+  confirmaciones independientes (HSDB 5,4 g/L; Rytting 2005, 5,38 g/L). Sale
+  **1379,5 t/año al 99,18 %, el 94,28 % de lo teórico** sobre la anilina. Al
+  reactor **hay que enfriarlo**, −17,13 kW, que es la diferencia de diseño con la
+  aspirina: R037 libera 100,9 kJ/mol y R036, 2,8. Cero avisos del auditor más allá
+  del `property_model` honesto, así que entra en `CLEAN_EXAMPLES`; el golden solo
+  lo añade a él y los otros 67 no se mueven. 19 pruebas en
+  `tests/test_e15_ejemplo_acetanilida.py`. Lo que no modela, escrito en el
+  documento: el exceso de anhídrido sale sin hidrolizar, faltan el acetato de
+  sodio y el clorhídrico, y la recristalización en agua caliente es justo la parte
+  que sí necesita E14. Detalle en `docs/E15_EJEMPLO_ACETANILIDA.md`.

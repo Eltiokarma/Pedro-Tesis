@@ -588,3 +588,24 @@ resultado · qué quedó pendiente.
   corrección de Kirchhoff no operaba. `gate_examples.py` 67/67, no mueve nada. 15
   pruebas · pendiente: E14, la curva de solubilidad en agua, que sigue siendo lo
   único que bloquea el diagrama.
+- 2026-12-31 · E15 El laboratorio de la acetanilida, de punta a punta · rama
+  `claude/e15-ejemplo-acetanilida` · ejemplo nuevo `acetanilide`, ocho bloques y
+  quince corrientes, acetilación de la anilina por Lumière-Barbier a 1000 t/año de
+  anilina (114 kg/h), encadenando E12, E13, E7, E4 y E5. **No esperó a E14**: la
+  acetanilida apenas se disuelve en agua (0,005429 kg/kg a 25 °C) y la reacción
+  fabrica unas cien veces más de la que el medio sostiene, así que la
+  sobresaturación la crea la reacción y no el enfriamiento; el bloque declara la
+  solubilidad como escalar y el ejemplo no necesita la curva. El escalar sale de
+  0,54 g por 100 g de **disolución** saturada (Holleman y Antusch 1894, vía
+  Seidell 1919), o sea 0,54/(100 − 0,54) y no 0,0054, con dos confirmaciones
+  independientes (HSDB 5,4 g/L; Rytting 2005, 5,38 g/L). Salen **1379,5 t/año al
+  99,18 %, el 94,28 % de lo teórico** sobre la anilina, y la pérdida son 10,5
+  t/año disueltas en el licor madre, que es justo lo que el escalar dice que cabe.
+  Al reactor **hay que enfriarlo**, −17,13 kW: R037 libera 100,9 kJ/mol y R036,
+  2,8, así que donde el de aspirina pide calefacción éste pide refrigeración. El
+  lavado de E4 se ve trabajando, el acético cae de 6,53 % en la torta húmeda a
+  0,22 % en la lavada. Cero avisos del auditor más allá del `property_model`
+  honesto, entra en `CLEAN_EXAMPLES`, y el golden solo lo añade a él. 19 pruebas ·
+  pendiente: E14 sigue abierta para la recristalización en agua caliente, que es
+  la única parte que necesita la curva; y modelar la hidrólisis del exceso de
+  anhídrido, que hoy sale como anhídrido sin reaccionar.
