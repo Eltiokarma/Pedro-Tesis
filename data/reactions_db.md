@@ -2036,6 +2036,93 @@ producto deja de existir.
 
 ---
 
+## R037 — Acetilación de la anilina con anhídrido acético (acetanilida)
+
+**Categoría:** acilación  
+
+### Estequiometría
+
+```
+1 C6H7N(l) + 1 C4H6O3(l)  →  1 C8H9NO(s) + 1 C2H4O2(l)
+```
+
+| Especie | Fase | ν |
+|---|---|---:|
+| C6H7N | l | -1 |
+| C4H6O3 | l | -1 |
+| C8H9NO | s | +1 |
+| C2H4O2 | l | +1 |
+
+**Δν =** +0  **Fase global:** líquido  **Rango T válido:** 298–373 K
+
+### Termodinámica @ 298.15 K
+
+**ESTE ΔH ESTÁ MEDIDO DIRECTAMENTE**, que es lo que lo distingue de R036.
+Wadsö (1962), por calorimetría de reacción, vía NIST SRD69
+(https://webbook.nist.gov/cgi/cbook.cgi?ID=C103844&Mask=8):
+
+| Cantidad | Valor | Lit reportado | Δ |
+|---|---:|---:|---:|
+| ΔH_rxn [kJ/mol] | -100.9 | -100,9 ± 0,3 | 0 |
+
+Por Hess con las cuatro entalpías de formación que carga la base salen **−99,2**,
+o sea 1,7 kJ/mol de diferencia, que cabe de sobra en las incertidumbres sumadas
+(el anhídrido solo ya pone ±3,4):
+
+| Especie | ΔHf° [kJ/mol] | Fuente |
+|---|---:|---|
+| C6H7N (l) | 31,3 ± 0,84 | Hatton, Hildenbrand y col. 1962, vía NIST SRD69 |
+| C4H6O3 (l) | -625,0 ± 3,4 | Guthrie 1974, vía NIST SRD69 |
+| C2H4O2 (l) | -483,52 ± 0,36 | Steele y Chirico 1997, vía NIST SRD69 |
+| C8H9NO (s) | -209,4 ± 1,0 | Johnson 1975, vía NIST SRD69 |
+
+**Se carga el valor medido, no el de Hess.** Una medición directa de la reacción
+es mejor dato que una resta de cuatro entalpías de formación, y la concordancia
+a 1,7 kJ/mol es la que dice que las cuatro están bien.
+
+> 📌 **Sobre la fase del valor medido.** El NIST etiqueta esta entrada como
+> «liquid phase», que se refiere al medio en que se hizo la calorimetría, no a la
+> fase del producto. Lo que lo demuestra es la propia concordancia: si el valor
+> correspondiera a acetanilida líquida, estaría separado del Hess con el sólido
+> por una entalpía de fusión entera (21,4 kJ/mol), y la diferencia es de 1,7. Es
+> una lectura, no una etiqueta, y por eso queda escrita.
+
+> 🔒 **Marcado irreversible.** No por un Keq calculado: la Capa 3 no tiene S° de
+> la acetanilida ni del anhídrido, así que no se pudo obtener ΔG ni Keq. La marca
+> se apoya en la química: la inversa sería acilar un ácido carboxílico con una
+> amida, que no ocurre en estas condiciones. Usar conversión declarada, no
+> resolver equilibrio.
+
+### Comentarios técnicos
+
+**Es la reacción que arbitra el catálogo.** Esta entrada es la única acilación
+del repo cuyo calor está medido de frente. Sirvió para comprobar que el juego de
+entalpías de formación del NIST es consistente, y de paso para destapar que el
+signo de las entradas de «heat of hydrolysis» de ese mismo compuesto está
+invertido respecto a la ecuación escrita (ver
+`docs/E10_SIGNO_DE_LAS_HIDROLISIS_DEL_NIST.md`).
+
+**Mucho más exotérmica que R036**, −100,9 contra −2,8 kJ/mol, y la diferencia es
+química, no un error: la anilina forma una **amida**, y la amida es bastante más
+estable que el **éster de fenol** que forma el salicílico. Para el diseño eso
+cambia el problema: donde el reactor de aspirina hay que calentarlo, este hay que
+enfriarlo.
+
+**Condiciones del laboratorio.** En el laboratorio de orgánica se hace en agua
+con acetato de sodio (método de Lumière-Barbier), o en el propio anhídrido en
+exceso; la acetanilida cristaliza al enfriar. La recristalización es en agua
+caliente. Nada de eso está todavía en un diagrama: hace falta la curva de
+solubilidad, que es la tarea E14.
+
+### Referencias
+
+- NIST Chemistry WebBook SRD69: el ΔH de reacción medido (Wadsö, 1962) y los
+  cuatro ΔHf° de las especies
+- `docs/E12_COMPONENTES_ACETANILIDA.md` — los componentes y sus fuentes
+- `docs/E13_REACCION_ACETANILIDA.md` — esta entrada, con las cuentas
+
+---
+
 ## Roadmap futuro (v1.1+)
 
 1. **Capa 5 (Equilibrio físico):** EOS cúbica (SRK/PR) para fugacidades; NRTL/UNIQUAC para actividad en líquido. Resuelve limitaciones #1 y #4.

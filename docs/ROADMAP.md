@@ -1278,13 +1278,23 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
   `tests/test_e12_componentes_acetanilida.py`. Detalle en
   `docs/E12_COMPONENTES_ACETANILIDA.md`.
 
-- [ ] **E13 La reacción de acetilación de la anilina.** Anilina + anhídrido
-  acético → acetanilida + ácido acético. Tiene algo que R036 no tenía: el calor
-  de reacción está **medido directamente**, −100,9 ± 0,3 kJ/mol (Wadsö 1962, vía
-  NIST), no derivado. Por Hess con las entalpías que ya están cargadas salen
-  −99,2, o sea 1,7 de diferencia: se carga el medido y se escribe la cuenta al
-  lado. Falta decidir la conversión declarada y mirar si el catálogo quiere
-  cinética. *Requiere: E12.*
+- [x] ✅ 2026-12-31 **E13 La reacción de acetilación de la anilina.** Entra
+  **R037**: C6H7N(l) + C4H6O3(l) → C8H9NO(s) + C2H4O2(l). Tiene lo que R036 no
+  tenía: el calor de reacción está **medido de frente**, −100,9 ± 0,3 kJ/mol
+  (Wadsö 1962, vía NIST SRD69), no derivado. Se carga el medido. Por Hess con las
+  cuatro entalpías de la base salen −99,2, o sea **1,7 de diferencia**, cuando el
+  anhídrido solo ya pone ±3,4: la concordancia confirma el valor medido y de paso
+  que las cuatro entalpías de formación son consistentes. Sobre la etiqueta
+  «liquid phase» del NIST, que podría leerse como producto líquido: no lo es, y
+  lo demuestra que la diferencia con el Hess del sólido es 1,7 y no una entalpía
+  de fusión entera (21,4); queda escrito como lectura, no como dato, porque es el
+  tipo de detalle que en E10 costó caro. Es **mucho más exotérmica que R036**,
+  −100,9 contra −2,8, y la diferencia es química: amida contra éster de fenol. Se
+  añadieron los alias de fórmula `C6H7N` y `C8H9NO` para que la corrección de
+  Kirchhoff opere (va de −100,90 a 298,15 K a −103,68 a 373,15 K). Marcada
+  irreversible, con conversión declarada. No mueve nada: `gate_examples.py`
+  67/67. 15 pruebas en `tests/test_e13_reaccion_acetanilida.py`. Detalle en
+  `docs/E13_REACCION_ACETANILIDA.md`.
 
 - [ ] **E14 La curva de solubilidad de la acetanilida en agua.** Es lo que falta
   para poder montar la cristalización, porque el laboratorio recristaliza en agua
