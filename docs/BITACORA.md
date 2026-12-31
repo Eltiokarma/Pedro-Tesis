@@ -550,3 +550,22 @@ resultado · qué quedó pendiente.
   compilados en Seidell 1919 dan ΔH de disolución de +11,05 y +36,85 kJ/mol en
   tramos contiguos, un factor tres, y la medición moderna de Pawar y Kale no se
   pudo leer desde el entorno de trabajo.
+- 2026-12-31 · E13 La acetilación de la anilina (R037) · rama
+  `claude/e13-reaccion-acetanilida` · segunda mitad del laboratorio de la
+  acetanilida. Lo que hace distinta a esta entrada es que su calor de reacción
+  está **medido**, −100,9 ± 0,3 kJ/mol (Wadsö 1962, vía NIST), y no derivado como
+  el de R036. Se carga el medido. Por Hess con las cuatro entalpías de la base
+  salen −99,2: **1,7 de diferencia**, cuando el anhídrido solo ya pone ±3,4. La
+  concordancia sirve en las dos direcciones, confirma el valor medido y confirma
+  que las cuatro entalpías de formación son consistentes entre sí. Sobre la
+  etiqueta «liquid phase» del NIST: no quiere decir producto líquido, y lo
+  demuestra que la diferencia con el Hess del sólido es 1,7 y no una entalpía de
+  fusión entera (21,4); queda escrita como lectura y no como dato, porque es
+  justo el tipo de etiqueta que en E10 costó caro. R037 es **mucho más
+  exotérmica que R036**, −100,9 contra −2,8, y la diferencia es química, amida
+  contra éster de fenol: el reactor de aspirina hay que calentarlo y éste hay que
+  enfriarlo. Hubo que añadir los alias de fórmula `C6H7N` y `C8H9NO` a
+  `reactions_db.py`, porque sin ellos las especies no encuentran su Cp y la
+  corrección de Kirchhoff no operaba. `gate_examples.py` 67/67, no mueve nada. 15
+  pruebas · pendiente: E14, la curva de solubilidad en agua, que sigue siendo lo
+  único que bloquea el diagrama.

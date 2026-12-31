@@ -79,6 +79,9 @@ FORMULA_TO_THERMO = {
     'C4H6O3':          'acetic_anhydride',
     'C7H6O3':          'salicylic_acid',
     'C9H8O4':          'acetylsalicylic_acid',
+    # Frente E — acetilación de la anilina (acetanilida)
+    'C6H7N':           'aniline',
+    'C8H9NO':          'acetanilide',
     'C6H6':            'benzene',
     'C7H8':            'toluene',        # R035 HDA (hidrodealquilación)
     'C8H10':           'ethylbenzene',
