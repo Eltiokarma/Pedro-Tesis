@@ -822,6 +822,10 @@ el efecto de cada una y los PR que conviene esperar están en
     ejemplos, ningún veredicto. Detalle en `docs/D19_2_CALOR_EXTERNO.md`.
   - [ ] D19.3 Mezcladores estáticos que pagan un calor que no deberían
     (CAL-20) y costo de los intercambiadores que faltan.
+  - [ ] D19.4 Calor de absorción y desorción del CO₂ y del H₂S en la amina: el
+    motor no lo calcula, así que el vapor de T-102 en `gas_sweet` sigue corto,
+    en unos 2 MW o más. Falta un valor con fuente verificada. Detalle en
+    `docs/D19_2_CALOR_EXTERNO.md`.
 - [ ] **D20** Aeroenfriadores y torres sin agua comprada: el aeroenfriador
   paga electricidad de ventilador, no agua; no puede generar vapor. Falta una
   fuente para esa electricidad (CAL-04 y 5 más).
@@ -840,6 +844,10 @@ el efecto de cada una y los PR que conviene esperar están en
   supercríticos y corrientes con la fase vacía (QUI-10 y 2 más).
 - [ ] **D26** Precios con fuente y fecha: un precio por producto, con fuente,
   año y base (seca o solución) (PRE-01 y 9 más). *Requiere: Karma.*
+  - [x] ✅ 2026-12-31 (PR #264) D26.1 Metanol a 355 USD/t en `methanol` e
+    `industrial` (PRE-02): los dos pasan a INVIABLE. Cifras leídas en
+    extractos; abrir el original antes de citarlas. Detalle en
+    `docs/D26_1_PRECIO_METANOL.md`.
 - [ ] **D27** Factor de integración 0,40: aplicarlo solo donde el ejemplo
   declare que hay calor que integrar (COB-01 y 2 más). *Requiere: Karma.*
 - [ ] **D28** Tamaños fijados a mano: liberar el tamaño para que lo calcule el

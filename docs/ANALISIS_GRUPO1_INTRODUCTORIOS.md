@@ -61,6 +61,9 @@ de cada ejemplo: precios, escala, topología.
 
 ### methanol — VIABLE (la referencia de cómo debe cerrar)
 
+> **Desactualizado desde D26.1:** era VIABLE con el metanol a 1100 USD/t. Con
+> 355 USD/t es INVIABLE (`docs/D26_1_PRECIO_METANOL.md`).
+
 Syngas a 150 $/tm → MeOH a 1 100 $/tm. Margen de materiales 6.6 M/yr que
 absorbe con holgura el overhead γ, el labor y el 18 % del FCI (9.4 M).
 Payback 3.0 años, ROI 28 %. Es la prueba de que el motor económico premia
