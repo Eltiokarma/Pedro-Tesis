@@ -11,9 +11,10 @@
     │  Footer  nota · [Exportar Excel] [Re-correr análisis]   │
     └─────────────────────────────────────────────────────────┘
 
-El sidebar es LA navegación: 7 ítems → 7 panes (la segmented-tab bar
-duplicada del diseño anterior murió, junto con su lógica de
-sincronización). Los KPIs viven UNA vez en el hero; el footer es solo de
+El sidebar es LA navegación: 7 ítems → 7 panes; 8 con el pane huésped
+«♨ Vapor», el ahorro de vapor de steam_savings_pane (A5.2), al final. (La
+segmented-tab bar duplicada del diseño anterior murió, junto con su lógica de
+sincronización.) Los KPIs viven UNA vez en el hero; el footer es solo de
 acciones. Acepta m=None (estado vacío pre-cálculo: placeholders y
 sidebar arrancando en Parámetros).
 
@@ -222,14 +223,17 @@ class _Sidebar(QFrame):
              ("Cash flow", "⌃"), ("Monte Carlo", "∿"),
              ("Contabilidad", "≡"), ("Parámetros", "⚙")]
 
-    def __init__(self, verdict, parent=None):
+    VAPOR_ITEM = ("Vapor", "♨")   # «Ahorro de vapor» no cabe en 168 px
+
+    def __init__(self, verdict, vapor=False, parent=None):
         super().__init__(parent)
+        self.items = list(self.ITEMS) + ([self.VAPOR_ITEM] if vapor else [])
         self.setFixedWidth(168)   # FONT_UI (12pt) necesita +18px vs los 150 de 9pt
         self._verdict = verdict
         self._active = 0
         v = QVBoxLayout(self); v.setContentsMargins(8, 10, 8, 10); v.setSpacing(2)
         self._labels = []
-        for i, (name, ico) in enumerate(self.ITEMS):
+        for i, (name, ico) in enumerate(self.items):
             item = QPushButton(f"  {ico}   {name}")
             item.setCursor(Qt.PointingHandCursor)
             item.setFont(qfont(FONT_UI))
@@ -354,20 +358,23 @@ def _evidence_card(title, badges, body_widget):
 class EconRichView(QWidget):
     """La UI del panel económico (1e). Recibe el dict de econ_metrics(econ)
     — o None para el estado vacío pre-cálculo — más los widgets huésped:
-    el formulario de parámetros (pane 6) y el pane Monte Carlo embebido
-    (pane 4). Señales closeClicked/rerun/exportExcel para el caller."""
+    el formulario de parámetros (pane 6), el pane Monte Carlo embebido
+    (pane 4) y, si se pasa, el pane de ahorro de vapor (pane 7, A5.2).
+    Señales closeClicked/rerun/exportExcel para el caller."""
+    PANE_VAPOR = 7
     closeClicked = Signal()
     rerun = Signal()
     exportExcel = Signal()
 
     def __init__(self, m, project="", params_widget=None, mc_widget=None,
-                 show_export=False, parent=None):
+                 show_export=False, vapor_widget=None, parent=None):
         super().__init__(parent)
         self._empty = m is None
         m = m if m is not None else _empty_metrics()
         self._m = m
         self._params_widget = params_widget
         self._mc_widget = mc_widget
+        self._vapor_widget = vapor_widget
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0); root.setSpacing(0)
 
@@ -379,7 +386,7 @@ class EconRichView(QWidget):
         root.addWidget(_HeroStrip(m))
         # cuerpo: sidebar (LA navegación) + stack de 7 panes reales
         body = QHBoxLayout(); body.setContentsMargins(0, 0, 0, 0); body.setSpacing(0)
-        self._side = _Sidebar(m["verdict"])
+        self._side = _Sidebar(m["verdict"], vapor=vapor_widget is not None)
         self._side.itemClicked.connect(self._on_side)
         body.addWidget(self._side)
         self._main = self._build_main(m)
@@ -400,7 +407,8 @@ class EconRichView(QWidget):
         self._tabs.setCurrentIndex(k)
 
     def set_pane(self, k):
-        """Activa el pane k (0 Resumen … 6 Parámetros) desde afuera."""
+        """Activa el pane k (0 Resumen … 6 Parámetros, 7 Ahorro de vapor)
+        desde afuera."""
         if 0 <= k < self._tabs.count():
             self._side.set_active(k)
             self._tabs.setCurrentIndex(k)
@@ -409,7 +417,8 @@ class EconRichView(QWidget):
         """Desengancha los widgets huésped (parámetros y Monte Carlo)
         para poder reconstruir la vista sin destruirlos."""
         for sa in (getattr(self, "_params_scroll", None),
-                   getattr(self, "_mc_scroll", None)):
+                   getattr(self, "_mc_scroll", None),
+                   getattr(self, "_vapor_scroll", None)):
             if sa is not None and sa.widget() is not None:
                 w = sa.takeWidget()
                 w.setParent(None)
@@ -445,6 +454,10 @@ class EconRichView(QWidget):
         else:
             self._tabs.addWidget(self._scroll(_placeholder(
                 "Sin formulario de parámetros en este contexto.")))
+        # 7 — Ahorro de vapor (widget huésped, solo si se pasa)
+        if self._vapor_widget is not None:
+            self._vapor_scroll = self._scroll(self._vapor_widget)
+            self._tabs.addWidget(self._vapor_scroll)
         return main
 
     @staticmethod
