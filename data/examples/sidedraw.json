@@ -86,7 +86,7 @@
    "x": 0.0,
    "y": 0.0,
    "duty": 2600.0,
-   "heat_source": "",
+   "heat_source": "steam_LP",
    "heat_source_locked": false,
    "heat_of_reaction": 0.0,
    "duty_locked": true,

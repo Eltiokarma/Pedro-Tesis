@@ -655,6 +655,7 @@ def compute_utilities_from_duties(fs):
     except ImportError:
         is_cross_exchange = lambda fs, b: False
 
+    from heat_charging import column_condenser, separa_sin_servicio
     from valve_energy import is_valve
     for b in fs.blocks.values():
         if b.duty == 0:
@@ -665,27 +666,11 @@ def compute_utilities_from_duties(fs):
             # heat integration: el calor lo entrega otra corriente del
             # proceso, no una utility.  Reporte informativo, sin costo.
             continue
-        # Skip splitters y flashes estructurales: el solver les puede
-        # asignar duty por diferencias de T entre input/output, pero
-        # estos bloques NO consumen utility real (son separación física
-        # adiabática; cualquier transferencia de calor se hace en HX
-        # explícitos upstream o downstream, no acá).
-        if getattr(b, "splitter_active", False):
-            continue
-        if getattr(b, "flash_active", False):
-            # Flash adiabático: duty viene de la entalpía del feed mismo.
-            # Si el user quiere modelar enfriamiento PRE-flash, debe
-            # poner un HX explícito (E-XXX) antes del flash.
-            continue
-        # Skip vessels puros sin servicio térmico explícito (V-XX como
-        # decantadores, knock-out drums sin chaqueta).  Solo si su duty
-        # fue auto-asignado.  Si user puso duty_locked, se respeta.  También
-        # si declaró su servicio (heat_source): dice que ese calor viene de
-        # fuera (gas_sweet T-102, vapor LP del rehervidor; D19).
-        if (("Vessel" in b.eq_type or "Tower" in b.eq_type)
-                and not getattr(b, "duty_locked", False)
-                and not getattr(b, "heat_source", "")
-                and not getattr(b, "column_active", False)):
+        # Divisores, flashes, recipientes y torres sin columna: su duty sale
+        # de las T y fases declaradas y puede no ser un servicio.  Se cobra
+        # si el usuario declaró el servicio o fijó el duty; si no, el solver
+        # lo avisa con [W-CALOR] (heat_charging, D19).
+        if separa_sin_servicio(b):
             continue
         # Skip si el bloque YA tiene un stream de utility entrando
         # explícitamente (BFW boiler que da steam, CW del cooler, etc.):
@@ -766,6 +751,20 @@ def compute_utilities_from_duties(fs):
         cost = consumption * util["price"]
         summary.append((f"{b.name} (interenfriadores ×{ic['n']})", util_key,
                         util["units"], consumption, cost))
+        c0, k0 = agg.get(util_key, (0.0, 0.0))
+        agg[util_key] = (c0 + consumption, k0 + cost)
+
+    # Condensador de las columnas activas: b.duty es solo el rehervidor.
+    for b in fs.blocks.values():
+        cond = column_condenser(fs, b)
+        if cond is None:
+            continue
+        util_key = cond["utility"]
+        util = ep.UTILITIES[util_key]
+        consumption = ep.utility_consumption(util_key, cond["Q_kW"])
+        cost = consumption * util["price"]
+        summary.append((f"{b.name} (condensador)", util_key, util["units"],
+                        consumption, cost))
         c0, k0 = agg.get(util_key, (0.0, 0.0))
         agg[util_key] = (c0 + consumption, k0 + cost)
 
@@ -1022,6 +1021,12 @@ def aggregate_utility_demand(fs):
         ic = _es.intercooler_units(fs, b)
         if ic is not None:
             agg[ic["utility"]] = agg.get(ic["utility"], 0.0) + ic["Q_kW"]
+    # y el de los condensadores de columna
+    from heat_charging import column_condenser
+    for b in fs.blocks.values():
+        cond = column_condenser(fs, b)
+        if cond is not None:
+            agg[cond["utility"]] = agg.get(cond["utility"], 0.0) + cond["Q_kW"]
     return agg
 
 
