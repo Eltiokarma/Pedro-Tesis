@@ -396,3 +396,17 @@ resultado · qué quedó pendiente.
   `claude/zen-pasteur-83xy9y-c3e-roadmap` · el #255 entró a main (f35ed1b) con CI
   verde; se marca C3e ✅. Sigue sin causa confirmada el `error` de
   `synthetic_two_fluid/closure` en el CI del #237.
+- 2026-12-31 · E1 Componentes de la aspirina (frente nuevo) · rama
+  `claude/e1-componentes-aspirina` · Ácido salicílico y ácido acetilsalicílico
+  en la base, con Cp sólido en `caloric_condensed.json`, más la entalpía del
+  anhídrido acético líquido que estaba en N/A y cuatro fórmulas en
+  `FORMULA_TO_THERMO`. El salicílico va entero con fuente NIST; de la aspirina
+  la ΔfH°(s) es derivada del calor de hidrólisis de Nelander 1964 (−762,6
+  kJ/mol, ±1,4) y el Cp es estimado con Laštovka, los dos marcados y con aviso
+  del auditor. La correlación sin anclar queda 10,2 % baja sobre el salicílico
+  medido, y ese es el error que se le atribuye a la aspirina. Calor de
+  acetilación derivado: −29,0 kJ/mol. Ningún ejemplo usa estos componentes, así
+  que el barrido no cambia; 35 pruebas nuevas · pendiente: el valor medido de
+  ΔfH° de la aspirina (artículo no accesible), un Cp medido suyo, el par
+  gas/líquido del anhídrido antes de vaporizarlo, y unificar las dos entradas
+  de ácido acético de `thermo_db.md`.
