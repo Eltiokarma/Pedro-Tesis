@@ -644,6 +644,40 @@ resultado · qué quedó pendiente.
   la única parte que necesita la curva; y modelar la hidrólisis del exceso de
   anhídrido, que hoy sale como anhídrido sin reaccionar.
 
+- 2026-12-31 · E9 Corrección del precio de la sal: la columna de 2024 · rama
+  `claude/e9-sal-valor-2024` · al volver a la misma ficha del USGS para confirmar
+  el año base salieron dos errores míos, uno de número y uno de cita. El de
+  número: la ficha da cinco columnas, 2021 a 2025, y **solo la de 2025 lleva la
+  «e» de estimada**. Había tomado esa. La de 2024 es medida y es además el año
+  base con el que el motor escala los costos de capital, así que precio e
+  inversión ahora quedan en el mismo año: **259,69 USD/t** de sal de evaporación
+  al vacío y de paila abierta en vez de 260, y **10,56 USD/t** de sal en salmuera
+  en vez de 11. El de cita: escribí «f.o.b. planta» y la tabla dice **f.o.b. mina
+  y planta**, a granel, en perdigones y envasada. El VPN pasa de −13 218 293 a
+  −13 185 420 USD y **mejora aunque el precio del producto baje**, porque la
+  salmuera que entra pesa mucho más que la sal que sale: 10 000 t/año contra
+  200,24, así que los 44 céntimos menos por tonelada de salmuera ahorran más de
+  lo que cuestan los 31 céntimos menos por tonelada de sal.
+  **Y un tercer error, el peor, que salió al revisar la base del precio de la
+  salmuera.** El *Minerals Yearbook* dice que «los datos de producción y consumo
+  de salmuera representan sólo el contenido de sal anhidra y no el peso del
+  agua», y la comprobación cuadra: en 2019, 135 millones de dólares entre 17,9
+  millones de toneladas dan 7,54 USD/t contra los 7,56 de su tabla. O sea que los
+  10,56 son por tonelada de **sal contenida**, y esta corriente es salmuera al
+  26 %, así que le toca 10,56 × 0,26 = **2,7456 USD/t**. Cobrarle 10,56 cobraba
+  también el agua: 105 600 USD/año en vez de 27 456. Con eso **cae la afirmación
+  principal del PR #278**, que yo había escrito: dije que el diagrama no podía
+  pagar ni su propia materia prima, y es falso. Sí la paga, casi dos veces: 52 000
+  USD/año de ingresos contra 27 456 de salmuera. Lo que lo hunde es la **mano de
+  obra**, 700 000 USD/año, catorce veces sus ingresos, con una inversión de
+  400 719. El diagnóstico de fondo no cambia, sigue siendo el diseño de un solo
+  paso que recupera el 7,7 % del cloruro, pero ahora se ve por dónde: es demasiado
+  chico para el personal que necesita. El VPN va de −13 218 293 a −13 185 420 al
+  pasar a 2024, y de ahí a **−12 594 822** al cobrar sólo la sal contenida. El
+  veredicto no se mueve en ninguno de los dos, sigue INVIABLE, y el golden
+  tampoco: un precio no es una magnitud. 12 pruebas, dos de ellas nuevas: una
+  guardia para que nadie ponga los 10,56 en crudo, y la que dice qué lo hunde de
+  verdad.
 - 2026-12-31 · El CEPCI de 2024 y 2025 sí está publicado, tras suscripción · rama
   `claude/cepci-anos-publicados` · el comentario de `cepci.py` decía «2024+: NO hay
   valor anual oficial publicado al momento», y estaba mal, no sólo viejo: lo

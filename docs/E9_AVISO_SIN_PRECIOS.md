@@ -78,25 +78,69 @@ El primero, porque tenía la fuente más limpia. La sal es un mineral que el USG
 publica todos los años, gratis y con método:
 
 > U.S. Geological Survey, *Mineral Commodity Summaries*, capítulo «Salt»,
-> febrero de 2026. Valor unitario medio f.o.b. planta, 2025 (estimado):
-> **sal de evaporación al vacío y de paila abierta, 260 USD/t**; sal solar,
-> 150; sal de roca, 54; **sal en salmuera, 11 USD/t**.
+> febrero de 2026. Valor unitario medio f.o.b. **mina y planta**, a granel, en
+> perdigones y envasada, columna de **2024**: **sal de evaporación al vacío y de
+> paila abierta, 259,69 USD/t**; sal solar, 152,87; sal de roca, 52,95;
+> **sal en salmuera, 10,56 USD/t**.
+
+Se toma 2024 y no 2025 por dos razones. La ficha marca 2025 con una «e» de
+estimado y deja 2024 sin marcar, o sea medido. Y 2024 es además el año base con
+el que el motor escala los costos de capital, así que precio e inversión quedan
+en el mismo año.
 
 Este diagrama evapora salmuera y cristaliza, o sea que su producto es
-inequívocamente **sal de evaporación al vacío**: 260 USD/t. Y su alimentación es
-salmuera: 11 USD/t. Usar los 150 de la sal solar o los 54 de la de roca sería
-barato y estaría mal, porque son otros procesos; hay una prueba que lo vigila.
+inequívocamente **sal de evaporación al vacío**: 259,69 USD/t. Usar los 152,87 de
+la sal solar o los 52,95 de la de roca sería barato y estaría mal, porque son
+otros procesos; hay una prueba que lo vigila.
 
-**Y con el precio bueno el veredicto dice algo que vale la pena saber.** Los
-ingresos son 52 062 USD/año y la salmuera cuesta 110 000: **el diagrama no paga
-ni su propia materia prima**, antes de contar utilidades ni mano de obra. No es
-el precio de la sal: es que el diagrama es de **un solo paso** y tira el licor
-madre con el 26,4 % de sal, así que recupera el 7,7 % del cloruro que entra. Una
-planta real recircula ese licor. El veredicto ahora señala el diseño, que es
-justo para lo que sirve un veredicto.
+#### La base de la salmuera, que casi se me pasa
+
+Los 10,56 USD/t de la salmuera **no son por tonelada de salmuera**. El
+*Minerals Yearbook* del USGS lo dice así:
+
+> «Data for brine production and consumption represent anhydrous salt content
+> only and not the weight of the water.»
+
+Y la comprobación cuadra: en 2019 el propio capítulo da 135 millones de dólares
+entre 17,9 millones de toneladas, o sea 7,54 USD/t, contra los 7,56 de su tabla
+de valor unitario. Misma base.
+
+Así que el precio es por tonelada de **sal contenida**. Esta corriente lleva
+salmuera al 26 % de NaCl, así que lo que corresponde cargarle por tonelada de
+salmuera es 10,56 × 0,26 = **2,7456 USD/t**. Ponerle 10,56 cobraría también el
+agua, que son casi tres cuartas partes de la corriente: 105 600 USD/año en vez de
+27 456. Hay una prueba que vigila que nadie lo «corrija» de vuelta.
+
+#### Y el veredicto dice algo distinto de lo que dije primero
+
+Con el agua cobrada de más yo había afirmado que el diagrama no podía pagar ni su
+propia materia prima. **Era falso, y era mi error.** Con la base buena:
+
+| | USD/año |
+|---|---|
+| Ingresos, 200,24 t de sal | 52 000 |
+| Salmuera, 2 600 t de sal contenida | 27 456 |
+| Utilidades | 61 573 |
+| **Mano de obra** | **700 000** |
+
+O sea que **sí paga su materia prima**, y casi la paga dos veces. Lo que lo
+hunde es la mano de obra: un diagrama que vende 52 000 USD/año de sal paga
+700 000 de operadores, catorce veces sus ingresos, con una inversión de apenas
+400 719 USD.
+
+El problema de fondo sigue siendo el mismo, y es de diseño, sólo que ahora se ve
+por dónde: el diagrama es de **un solo paso** y tira el licor madre con el 26,4 %
+de sal, así que recupera el 7,7 % del cloruro que entra. Es demasiado chico para
+el personal que necesita. Una planta real recircula ese licor, y con eso sube los
+ingresos sin subir la mano de obra. El veredicto señala el diseño, que es justo
+para lo que sirve un veredicto.
 
 Ningún número físico se movió: un precio no es una magnitud, y el golden no
-cambia.
+cambia. El VPN sí, en dos pasos: de −13 218 293 a −13 185 420 USD al pasar a la
+columna de 2024, y de ahí a **−12 594 822** al cobrar sólo la sal contenida.
+Los dos lo mejoran, y el primero lo hace aunque el precio del producto baje,
+porque la salmuera que entra pesa mucho más que la sal que sale. El veredicto no
+se mueve en ninguno de los dos: sigue INVIABLE, por la mano de obra.
 
 ### Lo que sigue
 
