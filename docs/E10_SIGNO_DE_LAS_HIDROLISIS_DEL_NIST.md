@@ -105,8 +105,24 @@ que «suena» mejor a la medición que se comprueba sola.
 
 ### Qué NO cambió
 
-- **El signo.** Sigue exotérmica en todo el rango, así que la marca de
-  irreversible de R036 se sostiene.
+- **La marca de irreversible.** Se sostiene, pero conviene decir en qué se apoya,
+  porque aquí antes decía «el signo sigue exotérmico en todo el rango» y eso no se
+  puede afirmar: con −2,8 ± 3,9 kJ/mol el cero cae dentro de una sigma, así que
+  **el signo de R036 no está establecido**. La marca nunca se apoyó en el signo —
+  la propia entrada dice que se apoya en la química y en la práctica industrial, no
+  en un número, porque la Capa 3 no tiene S° de la aspirina ni del anhídrido y no
+  hay Keq que calcular.
+- **La conclusión de diseño, que no depende del signo.** El duty del reactor se
+  mueve 0,2181 kW por kJ/mol (la extensión de reacción del ejemplo). En todo el
+  intervalo de la incertidumbre la reacción aporta entre 1,5 kW cedidos y 0,2
+  absorbidos, contra los +7,75 kW que hace falta meter: **hay que calentar el
+  reactor en los dos extremos**.
+- **La corrección de Kirchhoff, en cambio, está sesgada.** Los −5,97 kJ/mol a
+  373 K de arriba salen de un ΔCp con los dos sólidos tratados distinto: el Cp del
+  salicílico está anclado a su valor medido y el de la aspirina no. Con la
+  aspirina anclada, ΔH(373) quedaría entre −4,19 y −3,59 en vez de −5,97. Es el
+  hueco de la tarea E11, y lo que E11 no decía es que el sesgo no se cancela entre
+  reactivo y producto. La tabla está en la entrada R036 de `data/reactions_db.md`.
 - **El rendimiento del ejemplo `aspirin`.** R-101 resuelve por **conversión
   declarada**: el ΔH entra en el balance de energía y en el duty del reactor, no
   en cuánta aspirina sale. Lo que cambió es cuánto calor hay que meter, y ahora

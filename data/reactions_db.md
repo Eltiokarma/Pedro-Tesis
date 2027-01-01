@@ -1958,9 +1958,42 @@ Los cuatro ΔHf° que entran son publicados y medidos:
 | C2H4O2 (l) | -483,52 ± 0,36 | Steele y Chirico 1997, vía NIST SRD69 |
 | C9H8O4 (s) | -736,41 ± 1,30 | Xu y col. 2004, medido por bomba calorimétrica |
 
-Incertidumbre del ΔH_rxn: del orden de ±4 kJ/mol, dominada por el anhídrido.
-El signo, que es lo que importa para el diseño, es firme; la magnitud, con el
-valor ya cerca de cero, queda dentro de esa misma incertidumbre.
+Incertidumbre del ΔH_rxn: **±3,9 kJ/mol** sumando en cuadratura las cuatro de
+arriba (±6,4 si se suman de frente), dominada por el anhídrido. O sea
+**−2,8 ± 3,9**, y eso quiere decir que el cero está dentro de una sigma: con
+estos cuatro datos **el signo de esta reacción no está establecido**. No se puede
+decir que sea firme. Antes decía aquí que sí lo era, que se contradecía con el
+±4 de esta misma línea.
+
+Lo que sí es firme es **la conclusión de diseño, y no depende del signo**. La
+extensión de reacción del ejemplo `aspirin` es 0,218099 mol/s, así que el duty del
+reactor se mueve 0,2181 kW por cada kJ/mol de ΔH. En todo el intervalo, de −6,7 a
++1,1 kJ/mol, la reacción aporta entre 1,5 kW cedidos y 0,2 kW absorbidos, contra
+los +7,75 kW que el reactor necesita para llevar la carga de 25 a 90 °C: **hay que
+calentarlo en los dos extremos**. Lo que se perdió con E10 no fue el signo, fue la
+idea de que la exotermia cubriera el calentamiento.
+
+⚠ **La corrección de Kirchhoff de esta reacción está sesgada, y se sabe por
+cuánto.** ΔCp_rxn sale de cuatro Cp, y los dos sólidos vienen de la misma
+correlación de Laštovka **pero con distinto trato**: el del ácido salicílico está
+**anclado** al valor medido (×1,113643 para pasar por los 160,9 J/mol·K de
+Rabinovich 1986) y el de la aspirina **no lo está**, porque cuando E1 lo cargó no
+había medición. Los dos entran en ΔCp con signo opuesto, así que el sesgo **no se
+cancela, se suma**:
+
+| Cp(aspirina, s) | ΔCp_rxn a 335 K | ΔH(373 K) |
+|---|---:|---:|
+| como está, sin anclar | −42,7 J/mol·K | **−5,97 kJ/mol** |
+| anclado con el factor del salicílico (×1,113643) | −18,5 | −4,19 |
+| anclado a los ~218 J/mol·K que E10 leyó del resumen de Xu | −10,6 | −3,59 |
+
+O sea que la dependencia con la temperatura está exagerada como en un factor dos,
+y por un hueco que el repo ya tiene anotado: la tarea **E11**, el Cp medido de la
+aspirina. Lo que E11 no decía es que el sesgo es **asimétrico** entre reactivo y
+producto. La acetanilida de E12 sí está anclada (×1,081433), así que R037 no tiene
+este problema. **No se cambió ningún número**: anclar la aspirina con el factor del
+salicílico sería estimar sobre una estimación, y los 218 son una cuenta sobre un
+resumen, que es justo lo que costó el ΔH de E1.
 
 > 📌 **Este ΔH cambió en E10, de −29,0 a −2,8 kJ/mol.** El ΔHf° de la aspirina que
 > usaba E1 era **derivado** del calor de hidrólisis que el NIST tabula de Nelander
