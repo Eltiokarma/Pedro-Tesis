@@ -837,3 +837,21 @@ resultado · qué quedó pendiente.
   es el único ejemplo que lee esta curva. 2 pruebas más en
   `tests/test_e2_solubilidad_curva.py`. **Karma lo zanjó el 2027-01-01**,
   preguntado entre las dos: se queda van't Hoff.
+
+- 2027-01-01 · E19 La prueba que faltaba, encontrada rompiendo el motor a
+  propósito · rama `claude/auditoria-prueba-que-faltaba` · con `scipy` instalado
+  (lo autorizó Karma) se pudo hacer lo que faltaba de la auditoría: romper cada
+  línea de motor del Frente E y ver si su prueba se pone roja. Siete de ocho
+  salieron rojas, y con las pruebas que les tocan por nombre: el lavado de E4
+  (8 rojas), su tope de agua (1), la lectura de la curva de E2 (9), la torta de E7
+  (21), su tope de licor (1), el parseo del `Tm:` (13) y el margen de 10 K del
+  secador (2). Y de paso, devolverle al filtro del ejemplo el `solids_recovery`
+  hilado a mano de antes de E7 pone 5 en rojo, así que ese número está vigilado.
+  **Sobrevivió una**: quitar el `skip_ports=_WASH_PORTS` de `_pick_feed`, que es
+  el arreglo que E4 anuncia en su commit, no rompe nada en los doce módulos que
+  tocan separadores (comparado contra main limpio: los mismos 4 fallos de PySide6
+  en los dos lados). La causa es de orden: `_pick_feed` coge la primera entrada
+  con masa y composición, y todas las fixturas meten el lavado después de la
+  alimentación. Con el lavado declarado primero, el filtro toma agua pura como
+  alimentación y sale en pass-through. Quedan 3 pruebas que lo cubren, verdes
+  sobre main y rojas con la rotura, por el motivo esperado. Solo pruebas.

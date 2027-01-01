@@ -189,3 +189,76 @@ def test_sin_solidos_avisa_que_el_lavado_queda_fuera_del_balance():
     msgs = solver.solve_separators(fs)
     assert "pass-through" in msgs[0]
     assert "NO entra en el balance" in msgs[0]
+
+
+# ── el agua de lavado NO es la alimentación ──────────────────────────
+# Añadido por la prueba de mutación de la auditoría (2027-01-01).  E4 arregló
+# que `_pick_feed` pudiera tomar el agua de lavado como alimentación del
+# separador, pero ninguna prueba lo cubría: quitarle el `skip_ports=_WASH_PORTS`
+# a la llamada dejaba la suite entera en verde.
+#
+# Por qué se escapaba: `_pick_feed` devuelve la PRIMERA entrada con masa y
+# composición, en el orden del diccionario de corrientes, y todas las fixturas
+# de este archivo (y los dos ejemplos del catálogo) meten el agua de lavado
+# DESPUÉS de la alimentación, así que la alimentación siempre gana por orden.
+# El fallo solo aparece cuando el agua de lavado se declara primero, que es
+# legítimo: el orden de las corrientes en el JSON no significa nada.
+
+def filtro_con_el_lavado_declarado_primero(eff=0.90, agua=50.0,
+                                           puerto="util_in"):
+    """Igual que `filtro()`, pero el agua de lavado entra en el diccionario
+    ANTES que la alimentación."""
+    fs = fm.Flowsheet()
+    fs.blocks[1] = fm.Block(
+        id=1, name="FL-101", eq_type="Filter — belt", S=1, separator_active=True,
+        solids_recovery=0.95, cake_moisture=0.30, wash_efficiency=eff,
+        solid_components=["acetylsalicylic_acid"])
+    fs.streams = {}
+    fs.streams[5] = fm.Stream(id=5, name="S-lavado", src=0, dst=1,
+                              mass_flow=agua, dst_port=puerto,
+                              composition={"water": 1.0})
+    fs.streams[2] = fm.Stream(id=2, name="S-slurry", src=0, dst=1, role="feed",
+                              mass_flow=100.0, dst_port="alimentacion",
+                              composition={"acetylsalicylic_acid": 0.20,
+                                           "acetic_acid": 0.30,
+                                           "salicylic_acid": 0.02,
+                                           "water": 0.48})
+    fs.streams[3] = fm.Stream(id=3, name="S-torta", src=1, dst=0,
+                              src_port="producto")
+    fs.streams[4] = fm.Stream(id=4, name="S-madre", src=1, dst=0,
+                              src_port="venteo")
+    return fs
+
+
+@pytest.mark.parametrize("puerto", ["util_in", "agua_lavado"])
+def test_el_agua_de_lavado_no_se_toma_como_alimentacion(puerto):
+    """Aunque se declare antes que la alimentación.
+
+    Sin el `skip_ports` de E4, `_pick_feed` tomaría las 50 unidades de agua
+    pura como alimentación del filtro: no tendría sólidos, el separador saldría
+    en pass-through y la torta se iría sin aspirina.
+    """
+    fs = filtro_con_el_lavado_declarado_primero(puerto=puerto)
+    msg, torta, madre = resolver(fs)
+
+    assert "pass-through" not in msg, (
+        "el filtro tomó el agua de lavado como alimentación: no ve sólidos")
+    # la torta lleva la aspirina que venía en el slurry, no agua sola
+    assert torta.composition.get("acetylsalicylic_acid", 0.0) > 0, torta.composition
+    assert torta.mass_flow > 0
+    # y el balance sigue cerrando sobre las dos entradas
+    assert torta.mass_flow + madre.mass_flow == pytest.approx(150.0, rel=1e-9)
+
+
+def test_el_orden_de_las_corrientes_no_cambia_el_resultado():
+    """Declarar el lavado primero o después tiene que dar lo mismo.
+
+    Es la forma más corta de decir lo mismo que la prueba de arriba: el orden
+    del diccionario de corrientes no es información del diagrama.
+    """
+    _, torta_a, madre_a = resolver(filtro())
+    _, torta_b, madre_b = resolver(filtro_con_el_lavado_declarado_primero())
+    assert torta_b.mass_flow == pytest.approx(torta_a.mass_flow, rel=1e-9)
+    assert madre_b.mass_flow == pytest.approx(madre_a.mass_flow, rel=1e-9)
+    for c, v in torta_a.composition.items():
+        assert torta_b.composition.get(c, 0.0) == pytest.approx(v, rel=1e-9)
