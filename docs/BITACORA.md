@@ -735,3 +735,22 @@ resultado · qué quedó pendiente.
   Ningún número se mueve. Tres encargos nuevos en `docs/TRABAJOS_SIN_ACCESO.md`,
   que se reordena por alcance, y la nota del metanol de D26.1 cerrada con el
   informe de Methanex abierto.
+
+- 2027-01-01 · C8 anotada: el gate de la red bifásica se cae solo de vez en cuando ·
+  rama `claude/prueba-inestable-del-ci` · `test_refinement_and_methods` reventó
+  contra el timeout de 90 s que el workflow pone por prueba, y no fue una
+  regresión: el mismo código había pasado en verde en la corrida anterior de la
+  misma rama, y de las últimas doce corridas del repo ésa fue la única que falló.
+  Medido acá, el check tarda **24 s** contra los 90, o sea 3,7 veces de margen, y
+  casi todo ese tiempo es una sola cosa: `check_methods_and_refinement` corre dos
+  casos por tres ajustes y **cada una de las seis corridas recalcula su
+  referencia**, un `solve_ivp` con Radau y `rtol=1e-12`. Una referencia sola tarda
+  5,33 s en `vent_pipe` y 2,53 en `vent_valve`, o sea **23,6 s de los 24**. Y dos
+  tercios sobran, porque `_vent_solution` solo lee la gravedad, el elemento, el
+  estado inicial del recipiente y el *header*, y `with_settings` solo cambia
+  `rtol` y `method`: la referencia es idéntica en los tres ajustes del mismo caso,
+  comprobado campo por campo. Cachearla por caso base bajaría a unos 8 s y el
+  margen a unas 11 veces, sin tocar método ni tolerancias. Queda anotado también
+  que `rerun-failed-jobs` devuelve 403 desde el entorno, así que una corrida
+  inestable solo se relanza empujando trabajo real o desde GitHub. Solo
+  documentación: ningún número se mueve.
