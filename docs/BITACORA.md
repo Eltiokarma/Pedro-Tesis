@@ -526,6 +526,20 @@ resultado · qué quedó pendiente.
   trabajo y del que solo se pudo leer el resumen; y por qué falla el camino
   derivado (Nelander, el salicílico de Sabbah y Le, u otra cosa), que es una
   inconsistencia real entre datos publicados.
+- 2026-12-31 · Lista de trabajos sin acceso · rama
+  `claude/lista-de-trabajos-sin-acceso` · `docs/TRABAJOS_SIN_ACCESO.md`, con los
+  cuatro artículos publicados que harían falta para cerrar tareas abiertas y que
+  el entorno de trabajo no pudo abrir: la curva de solubilidad de la acetanilida
+  (Pawar y Kale), el Cp sólido medido de la aspirina (Xu y col. 2004, del que sí
+  se sacó el resumen y con él se cerró E10), la solubilidad y sublimación de
+  Perlovich y col., y el trabajo de Held y col. 2018, que interesa por la
+  bibliografía que cita y no por sus predicciones. Cada entrada dice qué tarea
+  desbloquea, **qué dato exacto hace falta**, qué se consiguió ya y por dónde se
+  intentó, para no repetir la búsqueda. También quedan anotados los muros del
+  entorno: archive.org no acepta descargas pero sí lectura de página (así se
+  consiguió Seidell 1919, de dominio público), PubChem responde con comprobación
+  de navegador, y academia.edu, ResearchGate y Semantic Scholar rechazan siempre ·
+  pendiente: bajarlos con acceso institucional, en una sola sentada.
 - 2026-12-31 · E9 (primer paso) Aviso cuando un ejemplo no declara precios ·
   rama `claude/e9-aviso-sin-precios` · once de los 67 ejemplos no declaran precio
   de producto, así que su VPN es capex más gastos con signo menos, y el motor
