@@ -1401,3 +1401,27 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
   documento: el exceso de anhídrido sale sin hidrolizar, faltan el acetato de
   sodio y el clorhídrico, y la recristalización en agua caliente es justo la parte
   que sí necesita E14. Detalle en `docs/E15_EJEMPLO_ACETANILIDA.md`.
+
+- [x] ✅ 2027-01-01 **E17 El año base de costos: eran seis sitios a mano, no tres.**
+  Auditoría del Frente E. El PR #281 unificó el año base en
+  `econ_defaults.AÑO_BASE_DEFAULT` y dejó escrito que «ahora ésta es la única, y
+  la leen los tres», pero quedaron **seis** funciones del camino de costeo con el
+  año escrito a mano: `capex.compute_fci`, `capex.intercooler_cost`,
+  `flowsheet_export.collect_equipment_rows`,
+  `flowsheet_export.compute_turton_costing` y las dos llamadas de `export_xlsx`.
+  El grave es `compute_fci`, que es la única fuente de verdad del FCI: lo llaman
+  sin año `simulate_engine` (dos veces), `flowsheet_qt`, `montecarlo_headless` y
+  **`export_examples`, que es el que regenera el golden**, mientras que
+  `simulate_engine` lo llama una tercera vez CON año. O sea que el mismo módulo
+  podía costear en dos años distintos. Hoy no movía nada, porque el año a mano y
+  el de `econ_defaults` son los dos 2024; la trampa era para el día que alguien
+  suba el año base. Y se vería rotulada: el año va dentro del nombre de las
+  columnas del libro (`Cp USD (2024)`, `CBM USD (2024)`) y en la fila «Año CEPCI»,
+  así que el libro se habría rotulado solo con un año distinto del panel. Las
+  seis pasan a `None` y resuelven a `AÑO_BASE_DEFAULT`. Se respeta el 2001 de
+  `equipment_costs`, que no es el año base del repo sino el de las correlaciones
+  de Turton. 10 pruebas nuevas en `tests/test_ano_base_unico.py`, una de ellas
+  por módulo contra firmas con el año literal: fue la que encontró
+  `compute_fci`, que se le había escapado al grep porque su valor por defecto va
+  en su propia línea y con anotación de tipo. Ningún número se mueve: golden
+  intacto y cero fallos nuevos en el barrido.

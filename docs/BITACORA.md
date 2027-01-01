@@ -754,3 +754,22 @@ resultado · qué quedó pendiente.
   que `rerun-failed-jobs` devuelve 403 desde el entorno, así que una corrida
   inestable solo se relanza empujando trabajo real o desde GitHub. Solo
   documentación: ningún número se mueve.
+
+- 2027-01-01 · E17 El año base de costos estaba a mano en seis sitios ·
+  rama `claude/auditoria-ano-base-unico` · el PR #281 dejó escrito que
+  `econ_defaults.AÑO_BASE_DEFAULT` es «la única, y la leen los tres», y era
+  verdad de los tres que miró. Quedaban otros seis: `capex.compute_fci`,
+  `capex.intercooler_cost`, `flowsheet_export.collect_equipment_rows`,
+  `flowsheet_export.compute_turton_costing` y las dos llamadas de `export_xlsx`.
+  El que importa es `compute_fci`, la fuente de verdad del FCI, porque lo llaman
+  sin año `simulate_engine` (dos veces), `flowsheet_qt`, `montecarlo_headless` y
+  `export_examples` —el que regenera el golden— mientras `simulate_engine` lo
+  llama una tercera vez con año: dos años distintos en el mismo módulo en cuanto
+  el año base se mueva. Hoy coinciden los dos en 2024, así que no se mueve ningún
+  número; lo que se quita es la trampa, y una que se vería rotulada, porque el
+  año va dentro del nombre de las columnas del libro de Excel y en su fila «Año
+  CEPCI». Las seis pasan a `None` y resuelven a `AÑO_BASE_DEFAULT`; el 2001 de
+  `equipment_costs` se queda, que ése es el año de Turton y no el del repo.
+  10 pruebas en `tests/test_ano_base_unico.py`; la que barre firmas por módulo
+  fue la que encontró `compute_fci`, invisible al grep porque su default va en
+  línea aparte y con anotación de tipo. Golden intacto, cero fallos nuevos.
