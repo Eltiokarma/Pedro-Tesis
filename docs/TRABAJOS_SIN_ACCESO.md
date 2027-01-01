@@ -5,15 +5,17 @@ entorno de trabajo no pudo abrir. La idea es que se bajen **de una sentada**, co
 un acceso institucional, en vez de ir uno por uno cada vez que una tarea se
 topa con el mismo muro.
 
-**Van ordenados por lo que desbloquean frente a lo que cuesta conseguirlos.** El
-primero no pide acceso institucional, sino una suscripción de 99 centavos, y es
-el que más desbloquea de todos.
+**Van ordenados por lo que desbloquean frente a lo que cuesta conseguirlos.** Los
+tres primeros no piden acceso institucional: uno cuesta una suscripción de 99
+centavos, otro es dato público de un regulador y el tercero una cuenta gratuita.
+Entre los tres desbloquean el costo de capital y el de operación de los 68
+ejemplos. Del cuarto en adelante sí hacen falta artículos de revista.
 
 Cada entrada dice la referencia completa, qué tarea desbloquea, qué dato hace
 falta exactamente y por dónde se intentó. **Lo que ya se consiguió de cada uno
 está anotado**, para no volver a buscarlo.
 
-Última revisión: 2026-12-31.
+Última revisión: 2027-01-01.
 
 ---
 
@@ -49,7 +51,80 @@ y pide cuenta para el resto.
 
 ---
 
-## 2. El Cp sólido medido de la aspirina
+## 2. Los precios peruanos de electricidad y de gas natural
+
+> **Osinergmin, Gerencia de Regulación de Tarifas.** *Boletín de Mercado Libre*
+> (mensual, Depósito Legal 2013-10656), y los pliegos tarifarios de distribución
+> de gas natural por concesión.
+
+**Desbloquea:** los siete precios de utilidades de `econ_defaults.UTILITY_PRICES`,
+que hoy no tienen fuente ninguna, y con ellos el costo de operación de todo el
+catálogo. También `rankine`, `nuclear` y `gas_expander`, que esperan un precio de
+venta de electricidad para poder recibir un veredicto.
+
+**Qué dato hace falta, del año base de costos (2024):**
+
+- **Electricidad, dos precios y no uno**, porque la que una planta compra y la
+  que vende no valen lo mismo. Del boletín: el **precio medio libre**, el de la
+  **actividad industrial** que corresponda, y el **precio regulado en barra**. De
+  cada uno hay que anotar **qué cubre**: si es solo energía o generación, deja
+  fuera potencia, transmisión y peajes, y entonces no es comparable con lo que
+  paga una planta. Eso lo dice el propio boletín y hay que copiarlo.
+- **Gas natural**, que tampoco es un solo número: **boca de pozo**, **transporte**
+  y **distribución**. Del pliego de la concesión que corresponda, los tramos de
+  consumo mensual en m³ y el cargo unitario de cada tramo.
+
+**La base en que hacen falta:** costo entregado a la planta, con el capital
+dentro. Está explicada en `docs/E9_PRECIOS_DE_UTILIDADES.md`, junto con el único
+contraste que se pudo hacer sin fuente externa.
+
+**Por dónde se intentó:** www.osinergmin.gob.pe y www2.osinergmin.gob.pe, los dos
+rechazados por la red del entorno de trabajo. Un boletín de 2022 se pudo leer de
+una copia guardada del lector de páginas, que sirvió para ubicar la fuente y su
+formato, pero no sirve para traer cifras del año base.
+
+---
+
+## 3. Los valores unitarios de importación de la aspirina y sus materias primas
+
+> **U.S. International Trade Commission, DataWeb**, o **UN Comtrade**.
+
+**Desbloquea:** el veredicto del ejemplo `aspirin`. Hacen falta los tres juntos,
+porque un ejemplo no queda juzgado solo con el precio del producto.
+
+**Qué consulta hacer**, lista para copiar: importaciones para consumo, **año
+2024**, todos los países, **valor CIF** (o de aduana, pero el mismo en las tres),
+**cantidad en kg**, y pedir **valor y cantidad**, no solo el cociente. Los tres
+códigos, a diez dígitos:
+
+- **2918.22.10 00** — «O-Acetylsalicylic acid (Aspirin)». El producto. La partida
+  de seis dígitos es «O-Acetylsalicylic acid, its salts and esters», pero esta
+  línea estadística deja las sales y los ésteres aparte, en 2918.22.50 00, así
+  que el valor unitario de ésta es de aspirina sola.
+- **2918.21.10 00** — «Suitable for medicinal use», bajo «Salicylic acid and its
+  salts». La materia prima.
+- **2915.24** — «Acetic anhydride». La otra materia prima, partida limpia.
+
+**Ojo con qué es este número:** un valor unitario de importación es un **precio
+promedio de comercio**, no una cotización, y mezcla los grados y los orígenes que
+se hayan comerciado. Cuando se cargue, hay que decirlo así en la nota del
+ejemplo.
+
+**Lo que ya se consiguió:** los tres códigos, confirmados en el *Harmonized
+Tariff Schedule* de la USITC, capítulo 29.
+
+**Lo que no:** la acetanilida. El PDF del capítulo se corta en la partida 2918
+antes de llegar a la 2924, así que no se pudo confirmar su código. Por química
+debería caer en 2924.29, «otros» compuestos con función carboxiamida, que es una
+partida genérica cuyo valor unitario no serviría, pero **eso es razonamiento, no
+lectura de la nomenclatura**, y por eso no se escribe como hecho.
+
+**Por dónde se intentó:** DataWeb pide cuenta, y comtradeapi.un.org y
+www.usitc.gov están rechazados por la red del entorno de trabajo.
+
+---
+
+## 4. El Cp sólido medido de la aspirina
 
 > **Xu, F., Sun, L.-X., Tan, Z.-C., Liang, J.-G., Di, Y.-Y., Tian, Q.-F., y
 > Zhang, T. (2004).** «Low-temperature heat capacities and standard molar
@@ -78,7 +153,7 @@ rechazaron la petición.
 
 ---
 
-## 3. La curva de solubilidad de la acetanilida en agua
+## 5. La curva de solubilidad de la acetanilida en agua
 
 > **Pawar, R. R., y Kale, S. S.** «Solubility of acetanilide in pure and mixed
 > solvents at 288,15 to 313,15 K and its correlation with thermodynamic model».
@@ -105,7 +180,7 @@ imidazol). Ninguno respondió.
 
 ---
 
-## 4. Solubilidad y sublimación de paracetamol, acetanilida y fenacetina
+## 6. Solubilidad y sublimación de paracetamol, acetanilida y fenacetina
 
 > **Perlovich, G. L., y col.** «Towards an understanding of the molecular
 > mechanism of solvation of drug molecules: a thermodynamic approach by crystal
@@ -124,7 +199,7 @@ puede que haya copia abierta.
 
 ---
 
-## 5. Predicción de solubilidad de derivados de la acetanilida en agua
+## 7. Predicción de solubilidad de derivados de la acetanilida en agua
 
 > **Held, C., Brinkmann, J., Schroder, A.-D., Yagofarov, M. I., y Verevkin,
 > S. P. (2018).** «Solubility predictions of acetanilide derivatives in water:
@@ -156,3 +231,6 @@ transpiración) pero **ninguna solubilidad**.
   abre.
 - academia.edu, ResearchGate y Semantic Scholar rechazan la petición de forma
   sistemática. No vale la pena volver a intentarlos.
+- La red del entorno rechaza además `eia.gov`, `www.usitc.gov`,
+  `comtradeapi.un.org` y los dos hosts de `osinergmin.gob.pe`. Para esos no hay
+  vuelta que buscar: lo que haga falta de ellos va en esta lista.
