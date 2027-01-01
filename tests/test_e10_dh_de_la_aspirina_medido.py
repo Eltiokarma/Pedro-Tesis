@@ -157,7 +157,14 @@ def test_hess_con_el_valor_medido_da_el_numero_cargado():
 
 
 def test_la_reaccion_sigue_exotermica_en_todo_el_rango():
-    """Es lo que sostiene la marca de irreversible."""
+    """Guardia del VALOR CENTRAL, no una afirmación sobre el signo.
+
+    Con −2,8 ± 3,9 kJ/mol el cero cae dentro de una sigma, así que el signo de
+    R036 no está establecido y esta prueba no dice que lo esté: vigila que el
+    número cargado no cambie de signo por un error de carga o de conversión.  La
+    marca de irreversible no se apoya en esto — la propia entrada dice que se
+    apoya en la química y en la práctica industrial, no en un número.
+    """
     for T in (298.15, 333.15, 363.15, 373.0):
         dh = rdb.dh_rxn_kJ_mol("R036", T)
         assert dh is not None and dh < 0, T
@@ -173,3 +180,88 @@ def test_cada_sitio_aclara_que_el_rendimiento_no_cambia(clave):
     t = _texto_plano(clave).lower()
     assert "conversión declarada" in t, \
         f"{clave} no aclara que el ejemplo resuelve por conversión declarada"
+
+
+# ── la incertidumbre propagada, y lo que sí se sostiene ──────────────
+# Añadido por la auditoría del Frente E (2027-01-01).  Lo que vigila es que
+# ningún documento vuelva a llamar «firme» al signo de R036 sin decir que el
+# cero cae dentro de una sigma, y que quede escrito el sesgo asimétrico de la
+# corrección de Kirchhoff.
+
+_SIGMAS_R036 = {            # kJ/mol, las cuatro que declara la entrada R036
+    "C7H6O3 (s)":  1.30,
+    "C4H6O3 (l)":  3.40,
+    "C2H4O2 (l)":  0.36,
+    "C9H8O4 (s)":  1.30,
+}
+
+
+def test_la_incertidumbre_propagada_abarca_el_cero():
+    """−2,8 ± 3,9: el signo de R036 no está establecido.
+
+    No es una opinión: es la suma en cuadratura de las cuatro incertidumbres
+    que la propia entrada declara.  Si alguien carga un ΔH más exotérmico que
+    la sigma, esta prueba se pone verde sola y hay que revisarla.
+    """
+    import math
+    sigma = math.sqrt(sum(s * s for s in _SIGMAS_R036.values()))
+    assert sigma == pytest.approx(3.90, abs=0.02), sigma
+    dh = rdb.get("R036").dh_rxn_298_kJ_mol
+    assert abs(dh) < sigma, (
+        f"ΔH={dh} ya no cae dentro de ±{sigma:.2f}: revisar el texto de R036 y "
+        f"de E10, que dicen que el cero está dentro de una sigma")
+
+
+def test_la_entrada_no_llama_firme_al_signo():
+    """Decía «el signo [...] es firme» dos líneas debajo de declarar ±4."""
+    t = _texto_plano("la entrada R036")
+    assert "el signo, que es lo que importa para el diseño, es firme" \
+        not in t.lower()
+    assert "no está establecido" in t, \
+        "la entrada tiene que decir que el signo no está establecido"
+
+
+def test_e10_no_afirma_que_sigue_exotermica():
+    t = _texto_plano("el documento de E10").lower()
+    assert "sigue exotérmica en todo el rango" not in t
+
+
+@pytest.mark.parametrize("clave", ("la entrada R036", "el documento de E10"))
+def test_la_conclusion_de_diseno_no_depende_del_signo(clave):
+    """Lo que hay que poder decirle a quien diseñe el reactor."""
+    t = _texto_plano(clave).lower()
+    assert "0,2181" in t or "0.2181" in t, \
+        f"{clave} no dice cuánto mueve el duty un kJ/mol"
+    assert "calentar" in t
+
+
+@pytest.mark.parametrize("clave", ("la entrada R036", "el documento de E10"))
+def test_queda_escrito_el_sesgo_de_la_correccion_de_kirchhoff(clave):
+    """El Cp del salicílico está anclado y el de la aspirina no, y los dos
+    entran en ΔCp con signo opuesto: el sesgo se suma en vez de cancelarse."""
+    t = _texto_plano(clave).lower()
+    assert "anclad" in t, f"{clave} no dice que un Cp está anclado y el otro no"
+    assert "kirchhoff" in t
+
+
+def test_el_cp_del_salicilico_esta_anclado_y_el_de_la_aspirina_no():
+    """La asimetría que sesga ΔCp_rxn.  El día que E11 la cierre, esta prueba
+    se pone roja y hay que actualizar el texto y quitarla."""
+    import json
+    cc = json.load(open(os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        "data", "caloric_condensed.json"), encoding="utf-8"))
+    def anclado(entrada):
+        # los dos anclados lo dicen en `method`, aunque con distinta
+        # redacción: «measured anchor + estimated shape» el salicílico y
+        # «anchored to the measured Cp at 298.15 K» la acetanilida.
+        return "anchor" in entrada["method"].lower()
+
+    assert anclado(cc["salicylic_acid"]), \
+        "el salicílico dejó de estar anclado: revisar el texto del sesgo"
+    assert cc["salicylic_acid"].get("measured_anchor_J_mol_K") == 160.9
+    assert not anclado(cc["acetylsalicylic_acid"]), (
+        "la aspirina ya tiene Cp anclado: E11 está cerrada, hay que rehacer la "
+        "tabla del sesgo en R036 y en E10 y quitar esta prueba")
+    # y la acetanilida sí, que es por lo que R037 no tiene el problema
+    assert anclado(cc["acetanilide"])

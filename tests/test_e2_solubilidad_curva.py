@@ -212,3 +212,47 @@ def test_un_par_sin_curva_devuelve_nada_sin_romperse():
     assert td.aqueous_solubility("sodium_chloride", 25.0) == (None, None, False)
     assert td.aqueous_solubility("salicylic_acid", 25.0, "ethanol") == (None, None, False)
     assert td.solubility_curve("sucrose") is None
+
+
+# ── por qué la pendiente es la de van't Hoff ─────────────────────────
+# Añadido por la auditoría del Frente E (2027-01-01).  El mismo trabajo del que
+# sale el ancla mide 11,1 ± 0,6 kJ/mol por calorimetría y dice que difiere
+# significativamente de los 22,9 de van't Hoff que se cargaron.  La elección es
+# correcta —son magnitudes distintas— pero no estaba escrita, y un lector que
+# abra la fuente se encuentra el otro número sin explicación.
+
+def test_queda_escrito_por_que_no_se_uso_la_entalpia_calorimetrica():
+    import json
+    import os
+    raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    c = json.load(open(os.path.join(raiz, "data", "solubility_aqueous.json"),
+                       encoding="utf-8"))["acetylsalicylic_acid"]["water"]
+    aviso = c["data_quality_warning"]
+    assert "11,1" in aviso, \
+        "el aviso no menciona la entalpía calorimétrica del mismo trabajo"
+    assert "van't Hoff" in aviso
+
+    doc = open(os.path.join(raiz, "docs", "E2_SOLUBILIDAD_CURVA.md"),
+               encoding="utf-8").read()
+    assert "11,1" in doc and "calorim" in doc.lower(), \
+        "E2 no explica por qué se eligió la pendiente de van't Hoff"
+
+
+def test_la_pendiente_cargada_es_la_de_vant_hoff_no_la_calorimetrica():
+    """B = ΔH/R con la de van't Hoff, no con la calorimétrica.
+
+    Si alguien cambia B por la calorimétrica, el rendimiento del ejemplo
+    `aspirin` baja de 94,15 a 93,80 % sin que el cambio se vea en ningún golden
+    del catálogo, porque `aspirin` es el único que lee esta curva.
+    """
+    import json
+    import os
+    raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    c = json.load(open(os.path.join(raiz, "data", "solubility_aqueous.json"),
+                       encoding="utf-8"))["acetylsalicylic_acid"]["water"]
+    dh_vant_hoff = 22.9
+    dh_calorimetrica = 11.1
+    R = 8.314
+    assert c["B"] == pytest.approx(dh_vant_hoff * 1000.0 / R, rel=1e-4)
+    assert c["B"] != pytest.approx(dh_calorimetrica * 1000.0 / R, rel=1e-2)
+    assert c["dh_sol_kJ_mol"] == pytest.approx(dh_vant_hoff, abs=0.05)

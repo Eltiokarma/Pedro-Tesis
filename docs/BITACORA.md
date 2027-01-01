@@ -795,3 +795,45 @@ resultado · qué quedó pendiente.
   anual para 2024 aún», que es justo lo que el PR #280 desmintió (sí están
   publicados, tras suscripción); #280 arregló la cabecera del archivo y dejó el
   aviso. Ningún número se mueve, el golden no se toca, cero fallos nuevos.
+
+- 2027-01-01 · E18 El signo de R036 no está establecido, y la corrección de
+  Kirchhoff está sesgada · rama `claude/auditoria-incertidumbre-r036` ·
+  **PR sin mergear, espera decisión de Karma** · dos hallazgos de la auditoría
+  del Frente E, ninguno de los cuales cambia un número cargado. (1) La entrada
+  R036 declara ±4 kJ/mol de incertidumbre sobre un ΔH de −2,8 y dos líneas
+  después decía que «el signo [...] es firme». No lo es: sumando en cuadratura
+  las cuatro incertidumbres declaradas salen ±3,9, así que el cero cae dentro de
+  una sigma. E10 decía lo mismo con otras palabras («sigue exotérmica en todo el
+  rango»). Lo que sí se sostiene, y ahora está escrito, es que la conclusión de
+  diseño no depende del signo: a 0,2181 kW por kJ/mol, en todo el intervalo la
+  reacción va de 1,5 kW cedidos a 0,2 absorbidos contra los +7,75 kW que el
+  reactor necesita, así que hay que calentarlo en los dos extremos. La marca de
+  irreversible tampoco dependía del signo: la propia entrada dice que se apoya en
+  la química y en la práctica. (2) El ΔCp_rxn de R036 mezcla dos Cp de la misma
+  correlación con distinto trato: el del salicílico está anclado a su valor
+  medido (×1,113643) y el de la aspirina no, y entran con signo opuesto, así que
+  el sesgo se suma en lugar de cancelarse. ΔCp a 335 K: −42,7 J/mol·K como está,
+  −18,5 con la aspirina anclada por el factor del salicílico, −10,6 con el ~218
+  del resumen de Xu; ΔH(373 K) pasa de −5,97 a −4,19 o −3,59. O sea que la
+  dependencia con T está exagerada como en un factor dos. Es el hueco de E11, que
+  ya decía que movería la corrección de Kirchhoff pero no que el sesgo fuera
+  asimétrico. R037 no lo tiene, porque el Cp de la acetanilida sí está anclado.
+  **No se cambió ningún Cp**: anclar la aspirina con el factor del salicílico
+  sería estimar sobre una estimación, y los 218 son una cuenta sobre un resumen,
+  que es exactamente lo que costó el ΔH de E1. 7 pruebas nuevas en
+  `tests/test_e10_dh_de_la_aspirina_medido.py`, una de ellas se pondrá roja el día
+  que E11 cargue el Cp medido, para que nadie olvide rehacer la tabla.
+  (3) Tercer hallazgo del mismo tipo, en la curva de solubilidad de la aspirina:
+  el trabajo del que sale el ancla **mide** una entalpía de disolución de
+  11,1 ± 0,6 kJ/mol por calorimetría y dice que difiere significativamente de los
+  22,9 de van't Hoff que se cargaron como pendiente. La elección cargada es la
+  correcta, porque son magnitudes distintas —la de van't Hoff ES la pendiente de
+  ln(S) frente a 1/T y la calorimétrica es el calor de disolución a dilución
+  infinita, sin la dependencia con T de los coeficientes de actividad—, pero eso
+  no estaba escrito en ningún sitio, así que quien abriera la fuente se encontraba
+  el otro número sin explicación. Ahora está, con lo que cuesta: con 11,1 la curva
+  daría 2,872 g/L a 5 °C en vez de 2,040 y el rendimiento del ejemplo bajaría de
+  94,15 a 93,80 %, sin que ningún golden del catálogo lo delate, porque `aspirin`
+  es el único ejemplo que lee esta curva. 2 pruebas más en
+  `tests/test_e2_solubilidad_curva.py`. **Karma lo zanjó el 2027-01-01**,
+  preguntado entre las dos: se queda van't Hoff.

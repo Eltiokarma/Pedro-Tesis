@@ -1329,7 +1329,17 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
   número no se cargó**, porque es una cuenta sobre un resumen y no el valor que
   reporta el trabajo. Hay que conseguir el texto completo. Mueve el Cp de la
   aspirina en `caloric_condensed.json` y con él la corrección de Kirchhoff de
-  R036 y el duty de los equipos del ejemplo. Está en la lista de
+  R036 y el duty de los equipos del ejemplo. **Y el sesgo es asimétrico, que es lo
+  que faltaba aquí**: el Cp del ácido salicílico SÍ está anclado a su valor medido
+  (×1,113643) y el de la aspirina no, y los dos entran en ΔCp_rxn con signo
+  opuesto, así que el sesgo no se cancela sino que se suma. Medido: ΔCp_rxn vale
+  −42,7 J/mol·K como está y −18,5 con la aspirina anclada por el mismo factor que
+  el salicílico, o −10,6 si se le da el ~218 del resumen de Xu; ΔH(373 K) pasa de
+  −5,97 a −4,19 o −3,59 kJ/mol. O sea que la dependencia con T de R036 está
+  exagerada como en un factor dos hasta que entre este dato. No cambia ninguna
+  conclusión de diseño (hay que calentar el reactor en todo el intervalo), y la
+  acetanilida de E12 no tiene el problema porque su Cp sí está anclado. La tabla
+  está en la entrada R036 de `data/reactions_db.md`. Está en la lista de
   `docs/TRABAJOS_SIN_ACCESO.md`, con los otros que harían falta bajar de una
   sentada. *Requiere: Karma.*
 
@@ -1451,3 +1461,26 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
   arregló la cabecera del archivo pero no el texto del aviso. Solo notas, un
   docstring y un mensaje de aviso: ningún número se mueve, el golden no se toca y
   no hay fallos nuevos.
+
+- [x] ✅ 2027-01-01 **E18 El signo de R036 no está establecido, y su corrección de
+  Kirchhoff está sesgada.** Auditoría del Frente E; **PR sin mergear, espera a
+  Karma**. Dos cosas que el repo decía y que sus propios números no sostienen.
+  La entrada R036 declara ±4 kJ/mol sobre un ΔH de −2,8 y dos líneas después
+  afirmaba que el signo «es firme»; propagadas en cuadratura las cuatro
+  incertidumbres declaradas salen ±3,9, así que el cero cae dentro de una sigma y
+  el signo no está establecido. E10 lo decía igual («sigue exotérmica en todo el
+  rango»). Lo que sí se sostiene es la conclusión de diseño, que no depende del
+  signo: a 0,2181 kW por kJ/mol el reactor necesita calor en todo el intervalo.
+  Y el ΔCp de la reacción mezcla el Cp del salicílico, **anclado** a su valor
+  medido, con el de la aspirina, **sin anclar**, que entran con signo opuesto: el
+  sesgo se suma y la dependencia con T queda exagerada como en un factor dos
+  (ΔH(373 K) de −5,97 a −4,19 o −3,59 según cómo se ancle). Es el hueco de E11,
+  que no decía que el sesgo fuera asimétrico. No se cambió ningún Cp ni ningún
+  ΔH: solo se escribió lo que los números dicen, con la tabla de antes y después
+  en la entrada R036. R037 no tiene el problema. Y un tercero del mismo tipo: la
+  pendiente de la curva de solubilidad de la aspirina son los 22,9 kJ/mol de
+  van't Hoff, pero el mismo trabajo **mide** 11,1 ± 0,6 por calorimetría y dice que
+  difieren significativamente; la elección cargada es la correcta porque son
+  magnitudes distintas, pero no estaba escrita. Con 11,1 el rendimiento del
+  ejemplo bajaría de 94,15 a 93,80 %. 9 pruebas nuevas, una de ellas roja a
+  propósito el día que E11 cierre. *Requiere: Karma.*
