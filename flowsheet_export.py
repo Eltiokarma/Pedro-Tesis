@@ -122,9 +122,14 @@ def _material_origin(fs, block_id, material):
     return "heurística"
 
 
-def collect_equipment_rows(fs, year_target=2024):
+def collect_equipment_rows(fs, year_target=None):
     """Lista de dicts con la info de cada bloque del PFD, para
     escribir como pestaña 'Equipment' en el xlsx.
+
+    ``year_target=None`` toma ``econ_defaults.AÑO_BASE_DEFAULT``, que es el
+    único año base del repo.  No poner el año a mano acá: el nombre de las
+    columnas lo lleva dentro (``Cp USD (2024)``), así que un año distinto del
+    que usa el motor haría que el libro se rotule solo con otro año.
 
     Incluye specs operacionales (T_op, P_op, duty, ΔP, η) y de unit
     op (reacciones, column LK/HK, flash T/P, splitter fractions) +
@@ -136,6 +141,9 @@ def collect_equipment_rows(fs, year_target=2024):
     SS316, H2 a alta P → SS304, etc.).  Override manual via
     block.material (string).
     """
+    if year_target is None:
+        import econ_defaults as _ed
+        year_target = _ed.AÑO_BASE_DEFAULT
     rows = []
     for b in sorted(fs.blocks.values(), key=lambda b: b.name):
         if getattr(b, "auto_aux", False):
@@ -255,7 +263,7 @@ def collect_equipment_rows(fs, year_target=2024):
 
 
 def compute_turton_costing(fs, df_variable, df_fixed, fci_musd,
-                            year_target=2024):
+                            year_target=None):
     """Calcula resumen de costing Turton para sheet 'Costing Turton'.
 
     Reúne:
@@ -267,7 +275,13 @@ def compute_turton_costing(fs, df_variable, df_fixed, fci_musd,
       · SENSIBILIDAD ±25 % en CAPEX y OPEX (AACE Class 4 estimate)
       · RENTABILIDAD: revenue, gross/net profit, payback, ROI,
         NPV (10 yr / 10 %) e IRR
+
+    ``year_target=None`` toma ``econ_defaults.AÑO_BASE_DEFAULT``, que es el
+    único año base del repo.
     """
+    if year_target is None:
+        import econ_defaults as _ed
+        year_target = _ed.AÑO_BASE_DEFAULT
     # CBM agregado por categoría — con material auto-detectado
     by_cat = {}     # cat → [cbm_usd, n_equipos, material_pred]
     sum_cp = 0.0
@@ -1640,10 +1654,10 @@ def write_project_xlsx(path, fs, isbl, feeds, products, base_xlsx=None):
     # escribir xlsx con 3 secciones + pestañas Equipment, Streams,
     # Costing Turton (resumen CBM por categoría + COM Eq 8.2) +
     # Income Statement año por año (P&L Turton Ch 9-10)
-    equipment_rows = collect_equipment_rows(fs, year_target=2024)
+    equipment_rows = collect_equipment_rows(fs)
     stream_rows    = collect_stream_rows(fs)
     costing_data   = compute_turton_costing(
-        fs, df_variable, df_fixed, fci_musd=isbl, year_target=2024)
+        fs, df_variable, df_fixed, fci_musd=isbl)
     _prof = costing_data["profit"]
     income_rows    = compute_income_statement(
         revenue_usd_yr=costing_data["revenue"],

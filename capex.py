@@ -54,12 +54,18 @@ def _block_material(fs, block_id, default="CS"):
     return eq.suggested_material(comps, p_op_bar=p_op, eq_type=b.eq_type)
 
 
-def intercooler_cost(fs, block, year_target=2024, p_op=None, material=None):
+def intercooler_cost(fs, block, year_target=None, p_op=None, material=None):
     """Costo Turton de los interenfriadores de un compresor multietapa
     (``equipment_sizing.intercooler_units``), o None si no tiene o si su
     área no se puede calcular.  dict(n, area_m2, eq_type, categoria, Cp,
     CBM), ya multiplicado por el número de interenfriadores y por
-    ``block.n``."""
+    ``block.n``.
+
+    ``year_target=None`` toma ``econ_defaults.AÑO_BASE_DEFAULT``, que es el
+    único año base del repo."""
+    if year_target is None:
+        import econ_defaults as _ed
+        year_target = _ed.AÑO_BASE_DEFAULT
     try:
         import equipment_sizing as _es
         units = _es.intercooler_units(fs, block)
@@ -92,7 +98,7 @@ def intercooler_cost(fs, block, year_target=2024, p_op=None, material=None):
 
 
 def compute_fci(fs,
-                year_target:        int   = 2024,
+                year_target:        Optional[int] = None,
                 isbl_override_usd:  Optional[float] = None,
                 contingency_frac:   Optional[float] = None,
                 aux_facilities_frac:Optional[float] = None,
@@ -101,7 +107,13 @@ def compute_fci(fs,
 
     Args:
         fs:                  Flowsheet con .blocks y .streams.
-        year_target:         Año CEPCI destino (default 2024).
+        year_target:         Ano CEPCI destino.  None toma
+                              econ_defaults.AÑO_BASE_DEFAULT, que es el
+                              unico ano base del repo.  No escribirlo a mano:
+                              simulate_engine llama a esta funcion con y sin
+                              ano, asi que un default propio haria que dos
+                              llamadas del mismo modulo costearan en anos
+                              distintos.
         isbl_override_usd:   Si el user provee ISBL ya estimado, se
                               usa ESE valor como ΣCBM (sobreescribe
                               el costing por bloque).  En USD.
@@ -123,6 +135,9 @@ def compute_fci(fs,
             by_category:            {cat: (cbm, n, materials_set)}
             isbl_override_used:     bool
     """
+    if year_target is None:
+        import econ_defaults as _ed
+        year_target = _ed.AÑO_BASE_DEFAULT
     if contingency_frac is None or aux_facilities_frac is None or \
        working_capital_frac is None:
         try:
