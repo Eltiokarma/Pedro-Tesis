@@ -73,10 +73,11 @@ CEPCI = {
 }
 
 
-# Año por defecto para escalar costos del proyecto.  Si tu
-# análisis requiere el año actual, sobreescribir o pasarlo
-# como year_target en las funciones de costing.
-AÑO_BASE_DEFAULT = 2024
+# El año base de costos vive en econ_defaults.AÑO_BASE_DEFAULT,
+# que es donde viven los valores económicos editables.  Acá había
+# una copia que nadie leía; se sacó el 2026-12-31 para que haya
+# una sola.  Para un año distinto, pasarlo como year_target en las
+# funciones de costing.
 
 
 def _valor_cepci(año):

@@ -29,9 +29,22 @@ import copy
 
 
 # ─────────────────────────────────────────────────────────────
-# CEPCI year target (escalado de costos desde 2001 Turton)
+# AÑO BASE de costos (escalado CEPCI desde 2001 Turton)
 # ─────────────────────────────────────────────────────────────
-CEPCI_YEAR_TARGET = 2026
+# Año al que se llevan los costos de capital, y también el año del
+# que deben venir los precios de producto, para que precio e
+# inversión queden en el mismo año.
+#
+# Hasta 2026-12-31 acá decía CEPCI_YEAR_TARGET = 2026 y en cepci.py
+# decía AÑO_BASE_DEFAULT = 2024, y NINGUNA DE LAS DOS SE LEÍA: el año
+# estaba a mano, 2024, en simulate_engine.py, flowsheet_qt.py y
+# economics_panel.py.  O sea que el 2026 no escalaba nada y hacía
+# creer lo contrario.  Ahora ésta es la única, y la leen los tres.
+#
+# OJO: el CEPCI no tiene cargado valor anual para 2024, así que
+# cepci._valor_cepci(2024) devuelve el de 2023 (797.9) con warning.
+# Ver la cabecera de cepci.py y docs/TRABAJOS_SIN_ACCESO.md.
+AÑO_BASE_DEFAULT = 2024
 
 
 # ─────────────────────────────────────────────────────────────

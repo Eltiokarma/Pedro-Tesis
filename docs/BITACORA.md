@@ -644,6 +644,19 @@ resultado · qué quedó pendiente.
   la única parte que necesita la curva; y modelar la hidrólisis del exceso de
   anhídrido, que hoy sale como anhídrido sin reaccionar.
 
+- 2026-12-31 · Una sola constante del año base, que además ahora se lee · rama
+  `claude/ano-base-una-sola-constante` · al ir a confirmar en qué año están los
+  precios salió que el año base estaba escrito tres veces y **ninguna de las dos
+  constantes se leía**: `econ_defaults.CEPCI_YEAR_TARGET = 2026` y
+  `cepci.AÑO_BASE_DEFAULT = 2024`, las dos con cero usos fuera de su propia línea.
+  El año que usaba de verdad el motor era 2024, a mano, en `simulate_engine.py`,
+  `flowsheet_qt.py` y `economics_panel.py`. Lo malo no era la repetición sino el
+  2026: hacía creer que los costos estaban escalados a 2026 cuando en realidad
+  están clavados al índice de 2023, que es el último cargado. Queda una sola,
+  `econ_defaults.AÑO_BASE_DEFAULT = 2024`, y la leen los tres sitios. **No mueve
+  ningún número**, y está comprobado: `gate_examples.py` 68/68, el VPN de
+  `salt_crystal` idéntico al céntimo, y el corte económico de la suite con los
+  mismos 26 fallos previos que main, cero nuevos y cero arreglados.
 - 2026-12-31 · E9 Corrección del precio de la sal: la columna de 2024 · rama
   `claude/e9-sal-valor-2024` · al volver a la misma ficha del USGS para confirmar
   el año base salieron dos errores míos, uno de número y uno de cita. El de

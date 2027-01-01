@@ -210,15 +210,17 @@ def _economics(fs, econ_inputs):
         fin = ed.get_financial()
         d_years, d_tax, d_disc = (fin["project_years"], fin["tax_rate"],
                                   fin["discount_rate"])
+        d_year_base = ed.AÑO_BASE_DEFAULT
     except Exception:
         d_years, d_tax, d_disc = 10, 0.30, 0.10
+        d_year_base = 2024
 
     years   = int(econ_inputs.get("project_life",
                                   econ_inputs.get("years_op", d_years)))
     tax     = float(econ_inputs.get("tax_rate", d_tax))
     disc    = float(econ_inputs.get("discount_rate", d_disc))
     useful  = int(econ_inputs.get("useful_life", years))
-    year_t  = int(econ_inputs.get("year_target", 2024))
+    year_t  = int(econ_inputs.get("year_target", d_year_base))
     isbl_override = econ_inputs.get("isbl_override_usd")  # None → desde bloques
     # Depreciación: 'straight_line' (default, no cambia nada) o 'macrs'.
     dep_method = str(econ_inputs.get("dep_method", "straight_line"))

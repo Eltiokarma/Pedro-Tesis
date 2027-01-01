@@ -7801,8 +7801,9 @@ class FlowsheetMainWindow(QMainWindow):
             ]
             with warnings.catch_warnings(record=True) as caught:
                 warnings.simplefilter("always")
+                import econ_defaults as ed
                 res = eq.lang_fci(equipos, plant_type="Fluid processing",
-                                  year_target=2024)
+                                  year_target=ed.AÑO_BASE_DEFAULT)
             isbl_mm = eq.isbl_implicito(res["FCI_MMUSD"], 0.30, 0.10, 0.10)
             feeds    = [s for s in self.fs.streams.values() if s.role == "feed"]
             products = [s for s in self.fs.streams.values() if s.role == "product"]
