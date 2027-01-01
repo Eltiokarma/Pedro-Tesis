@@ -1,22 +1,28 @@
 """Frente E, tarea E6 — el ejemplo de la aspirina de punta a punta.
 
-Seis bloques que encadenan todo lo que cargaron E1 a E5: la reacción R036 por
-conversión declarada, la curva de solubilidad leída por el cristalizador, el
-lavado de torta del filtro y el tope de temperatura del secador.
+Cinco bloques de proceso y tres bombas que encadenan todo lo que cargaron E1 a
+E5: la reacción R036 por conversión declarada, la curva de solubilidad leída por
+el cristalizador, el lavado de torta del filtro y el tope de temperatura del
+secador.  El sexto bloque de proceso, el tanque de magma, desapareció con E7,
+que hizo que el cristalizador descargue la torta directamente.
 
 Lo que estas pruebas vigilan de verdad no es que el ejemplo «corra», sino tres
 cosas que pueden romperse en silencio:
 
-  1. Que el reparto del cristalizador lo fije la CURVA y no un escalar puesto a
-     mano, y que el filtro no lo pise.  El motor trata como sólido todo el
-     componente listado en `solid_components`, disuelto o no, así que la
-     recuperación del filtro se derivó de la curva: si alguien la cambia por un
-     número redondo, el filtro devuelve al producto la aspirina que la curva
-     manda al licor madre y el rendimiento sube sin que nadie lo note.
+  1. Que el reparto del producto lo fije la CURVA y no un escalar puesto a mano.
+     Desde E7 el cristalizador descarga la torta y manda el licor madre directo a
+     residuo, así que el filtro lleva `solids_recovery` en 1 y no inventa ninguna
+     pérdida: toda la pérdida la calcula la curva.  Antes de E7, con el tanque de
+     magma, todo el licor pasaba por el filtro y había que derivar su recuperación
+     de la curva, porque el motor trata como sólido todo lo listado en
+     `solid_components`, disuelto o no.  Si alguien devuelve el ejemplo a un
+     escalar puesto a mano, o le pone al filtro una recuperación menor que 1, el
+     rendimiento se mueve sin que nadie lo note.
   2. Que el lavado del filtro siga bajando la impureza de la torta.
   3. Que los avisos de `property_model` de E1 sigan saliendo.  Son correctos: el
-     Cp sólido de la aspirina es estimado y su entalpía de formación derivada.
-     Un ejemplo de la aspirina SIN esos avisos estaría mintiendo.
+     Cp sólido de la aspirina es estimado.  Su entalpía de formación ya no: desde
+     E10 es el valor medido de Xu y col. 2004.  Un ejemplo de la aspirina SIN el
+     aviso del Cp estaría mintiendo.
 """
 import os
 import sys
