@@ -73,6 +73,24 @@ frente a los 3,0 g/L que citan Sigma-Aldrich y la monografía Biowaiver de la
 FIP: un 13 % de diferencia, dentro de la incertidumbre del ancla. Ese cotejo
 con una fuente independiente es toda la validación que tiene.
 
+**Por qué la pendiente es la de van't Hoff y no la calorimétrica.** Hay que
+decirlo, porque el mismo trabajo del que sale el ancla **mide** una entalpía de
+disolución de 11,1 ± 0,6 kJ/mol por calorimetría, menos de la mitad de los 22,9,
+y sus autores escriben que las dos «differ significantly». Se carga la de van't
+Hoff **a propósito**, y no por descuido ni por preferir el número grande: son dos
+magnitudes distintas. La de van't Hoff es, por definición, la pendiente de
+ln(S) frente a 1/T, que es exactamente lo que esta curva tiene que reproducir;
+la calorimétrica es el calor de disolución a dilución infinita, que no lleva
+dentro cómo cambian con la temperatura los coeficientes de actividad de una
+disolución saturada. Para alimentar un cristalizador hace falta la primera.
+
+Lo que cuesta la elección, medido sobre el ejemplo `aspirin`, por si alguien
+quiere rehacerlo con la otra: con 22,9 la curva da 2,040 g/L a 5 °C, se van 12,24
+t/año disueltas y el rendimiento sale 94,15 %; con 11,1, anclada en el mismo
+punto, daría 2,872 g/L, se irían 17,23 t/año y el rendimiento sería 93,80 %. O
+sea **0,35 puntos de rendimiento**, y ningún veredicto se mueve. La elección está
+hecha por el argumento de arriba, no por el tamaño del efecto.
+
 **Y aquí está el hallazgo que conviene no perder de vista.** La solubilidad
 acuosa de la aspirina está mal establecida en la literatura: va de 3 a 4,6 g/L
 cerca de 25 °C según la fuente. La monografía de la FIP da la causa, y es

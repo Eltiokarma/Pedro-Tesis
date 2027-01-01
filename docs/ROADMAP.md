@@ -1477,5 +1477,10 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
   (ΔH(373 K) de −5,97 a −4,19 o −3,59 según cómo se ancle). Es el hueco de E11,
   que no decía que el sesgo fuera asimétrico. No se cambió ningún Cp ni ningún
   ΔH: solo se escribió lo que los números dicen, con la tabla de antes y después
-  en la entrada R036. R037 no tiene el problema. 7 pruebas nuevas, una de ellas
-  roja a propósito el día que E11 cierre. *Requiere: Karma.*
+  en la entrada R036. R037 no tiene el problema. Y un tercero del mismo tipo: la
+  pendiente de la curva de solubilidad de la aspirina son los 22,9 kJ/mol de
+  van't Hoff, pero el mismo trabajo **mide** 11,1 ± 0,6 por calorimetría y dice que
+  difieren significativamente; la elección cargada es la correcta porque son
+  magnitudes distintas, pero no estaba escrita. Con 11,1 el rendimiento del
+  ejemplo bajaría de 94,15 a 93,80 %. 9 pruebas nuevas, una de ellas roja a
+  propósito el día que E11 cierre. *Requiere: Karma.*

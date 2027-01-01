@@ -823,3 +823,16 @@ resultado · qué quedó pendiente.
   que es exactamente lo que costó el ΔH de E1. 7 pruebas nuevas en
   `tests/test_e10_dh_de_la_aspirina_medido.py`, una de ellas se pondrá roja el día
   que E11 cargue el Cp medido, para que nadie olvide rehacer la tabla.
+  (3) Tercer hallazgo del mismo tipo, en la curva de solubilidad de la aspirina:
+  el trabajo del que sale el ancla **mide** una entalpía de disolución de
+  11,1 ± 0,6 kJ/mol por calorimetría y dice que difiere significativamente de los
+  22,9 de van't Hoff que se cargaron como pendiente. La elección cargada es la
+  correcta, porque son magnitudes distintas —la de van't Hoff ES la pendiente de
+  ln(S) frente a 1/T y la calorimétrica es el calor de disolución a dilución
+  infinita, sin la dependencia con T de los coeficientes de actividad—, pero eso
+  no estaba escrito en ningún sitio, así que quien abriera la fuente se encontraba
+  el otro número sin explicación. Ahora está, con lo que cuesta: con 11,1 la curva
+  daría 2,872 g/L a 5 °C en vez de 2,040 y el rendimiento del ejemplo bajaría de
+  94,15 a 93,80 %, sin que ningún golden del catálogo lo delate, porque `aspirin`
+  es el único ejemplo que lee esta curva. 2 pruebas más en
+  `tests/test_e2_solubilidad_curva.py`.
