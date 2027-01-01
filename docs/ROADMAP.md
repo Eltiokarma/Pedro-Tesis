@@ -617,6 +617,34 @@ que los propios documentos dejaron escritos:
     `steady_states` sin validar), dos no confirmados; gates sin cambios
     numéricos (PR #213).
 
+- [ ] C8 El gate de la red bifásica recalcula tres veces la misma referencia, y
+  por eso se cae solo de vez en cuando. `test_refinement_and_methods`, en
+  `tests/test_dynamic_phase_network_benchmarks.py`, reventó el 2027-01-01 contra
+  el **timeout de 90 s** que el workflow pone por prueba. No fue una regresión: el
+  mismo código había pasado en verde en la corrida anterior de la misma rama, y de
+  las últimas doce corridas del repo, en todas las ramas, ésa fue la única que
+  falló. Esa corrida tardó 49 minutos contra 40 la anterior, o sea runner lento, y
+  el CI además fija `OPENBLAS_NUM_THREADS=1` y `OMP_NUM_THREADS=1`.
+  **Medido en el entorno de trabajo:** el check entero tarda **24 s** contra el
+  límite de 90, un margen de 3,7 veces. Y casi todo ese tiempo es una sola cosa:
+  `check_methods_and_refinement` corre dos casos por tres ajustes, y **cada una de
+  las seis corridas recalcula su referencia**, que es un `solve_ivp` con `Radau` y
+  `rtol=1e-12`. Una referencia sola, ya caliente, tarda 5,33 s en `vent_pipe` y
+  2,53 s en `vent_valve`; por tres ajustes cada una son 23,6 s de los 24 del
+  check. **Dos tercios son redundantes:** `_vent_solution` solo lee del caso la
+  gravedad, el elemento, el estado inicial del recipiente y el *header*, y
+  `with_settings` solo cambia `rtol` y `method`, así que la referencia es idéntica
+  en los tres ajustes del mismo caso base, comprobado campo por campo.
+  - [ ] C8a El arreglo: cachear la referencia por caso base. Bajaría de unos 24 s
+    a unos 8, y el margen pasaría de 3,7 a unas 11 veces. **No tocar el método ni
+    las tolerancias:** el problema no es la exactitud, es repetir la misma cuenta
+    tres veces. *Requiere: C8.*
+  - [ ] C8b Mientras tanto, no se puede relanzar desde el entorno de trabajo.
+    `rerun-failed-jobs` devuelve 403, porque el integrador no tiene ese permiso, y
+    no se empuja un commit vacío para disparar el CI. Así que cuando vuelva a
+    fallar así, o se empuja trabajo real, o lo relanza Karma desde GitHub.
+    *Requiere: Karma.*
+
 ## 6. Frente D — Límites del motor estacionario
 
 - [x] ✅ 2026-12-24 (PR #183) **D1** Entalpía residual a alta presión: el
