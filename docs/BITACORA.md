@@ -773,3 +773,21 @@ resultado · qué quedó pendiente.
   10 pruebas en `tests/test_ano_base_unico.py`; la que barre firmas por módulo
   fue la que encontró `compute_fci`, invisible al grep porque su default va en
   línea aparte y con anotación de tipo. Golden intacto, cero fallos nuevos.
+
+- 2027-01-01 · E16 Las notas de dos ejemplos contradecían al propio repo ·
+  rama `claude/auditoria-notas-desactualizadas` · auditando el Frente E
+  aparecieron cuatro afirmaciones que el repo ya había corregido en otro sitio y
+  que se quedaron sin corregir donde el usuario las lee. En
+  `data/examples/aspirin.json`: «seis bloques de proceso» (cinco desde E7),
+  «~1,3 kg/h» de filtrado saturado (1,3 t/año, y por eso es el 0,1 % que la nota
+  dice) y la entalpía de formación «derivada del calor de hidrólisis de Nelander
+  1964», que es exactamente lo que E10 desmintió al cargar el valor **medido** de
+  Xu y col. 2004. El docstring de `tests/test_e6_ejemplo_aspirina.py` arrastraba
+  las dos últimas y además avisaba contra darle al filtro un `solids_recovery`
+  «redondo», que es lo que el diseño de E7 hace a propósito. En
+  `data/examples/salt_crystal.json`, la nota seguía afirmando que el diagrama «no
+  puede pagar su propia salmuera» aunque el PR #279 lo retractó por escrito en
+  esta misma bitácora y en `docs/E9_AVISO_SIN_PRECIOS.md`, y aunque
+  `test_si_paga_su_materia_prima` afirma lo contrario desde entonces. Ninguna es
+  un error de cálculo: las cuatro son documentación que no siguió al código.
+  Ningún número se mueve, el golden no se toca, cero fallos nuevos.

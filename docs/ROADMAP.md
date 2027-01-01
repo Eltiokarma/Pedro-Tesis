@@ -1425,3 +1425,24 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
   `compute_fci`, que se le había escapado al grep porque su valor por defecto va
   en su propia línea y con anotación de tipo. Ningún número se mueve: golden
   intacto y cero fallos nuevos en el barrido.
+
+- [x] ✅ 2027-01-01 **E16 Las notas de dos ejemplos contradecían lo que el repo ya
+  había corregido.** Auditoría del Frente E. Tres afirmaciones en
+  `data/examples/aspirin.json` se quedaron en la versión anterior a E7 y E10: que
+  el tren tiene «seis bloques de proceso» (son cinco desde que E7 quitó el tanque
+  de magma), que un filtrado saturado se llevaría «1,3 kg/h» (son 1,3 t/año, que
+  es lo que hace que sean el 0,1 % del producto que la misma nota declara), y que
+  la entalpía de formación de la aspirina «es derivada del calor de hidrólisis de
+  Nelander 1964», que es justo lo que E10 vino a desmentir: desde E10 se carga el
+  valor medido de Xu y col. 2004. El mismo descuadre estaba en el docstring de
+  `tests/test_e6_ejemplo_aspirina.py`, que además avisaba contra poner al filtro
+  «un número redondo» en `solids_recovery` cuando el diseño de E7 lo lleva
+  justamente en 1. Y en `data/examples/salt_crystal.json`, la nota seguía diciendo
+  que el diagrama «no puede pagar su propia salmuera», que el PR #279 ya había
+  retractado por escrito en la bitácora y en `docs/E9_AVISO_SIN_PRECIOS.md` («era
+  falso, y era mi error»): con la base buena de la salmuera, 52 000 USD/año de
+  ingresos contra 27 456, la paga casi dos veces, y hay una prueba que lo afirma,
+  `test_si_paga_su_materia_prima`. O sea que el repo llevaba a la vez la
+  corrección y lo corregido, y la copia que el usuario ve en el simulador era la
+  equivocada. Solo notas y un docstring: ningún número se mueve, el golden no se
+  toca y no hay fallos nuevos.
