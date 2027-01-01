@@ -105,12 +105,13 @@ def _valor_cepci(año):
         return CEPCI[años[0]]
     if año > años[-1]:
         warnings.warn(
-            f"CEPCI: año {año} > último valor oficial ({años[-1]}).  "
+            f"CEPCI: año {año} > último valor cargado ({años[-1]}).  "
             f"Usando valor de {años[-1]} = {CEPCI[años[-1]]} "
-            f"(nearest-neighbor; Chemical Engineering Magazine no ha "
-            f"publicado promedio anual para {año} aún).  "
-            f"Para precisión, sobreescribir CEPCI[{año}] con un valor "
-            f"mensual reciente.",
+            f"(nearest-neighbor).  Los promedios anuales de 2024 y 2025 SÍ "
+            f"están publicados, pero tras suscripción, así que acá no hay "
+            f"valor; ver la cabecera de este archivo y "
+            f"docs/TRABAJOS_SIN_ACCESO.md.  Para precisión, sobreescribir "
+            f"CEPCI[{año}] con el promedio anual o un valor mensual reciente.",
             stacklevel=2,
         )
         return CEPCI[años[-1]]

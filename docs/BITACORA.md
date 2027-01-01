@@ -790,4 +790,8 @@ resultado · qué quedó pendiente.
   esta misma bitácora y en `docs/E9_AVISO_SIN_PRECIOS.md`, y aunque
   `test_si_paga_su_materia_prima` afirma lo contrario desde entonces. Ninguna es
   un error de cálculo: las cuatro son documentación que no siguió al código.
-  Ningún número se mueve, el golden no se toca, cero fallos nuevos.
+  Y una quinta, la peor situada, porque el usuario la lee en cada costeo: el aviso
+  de `cepci._valor_cepci` sigue diciendo que CE Magazine «no ha publicado promedio
+  anual para 2024 aún», que es justo lo que el PR #280 desmintió (sí están
+  publicados, tras suscripción); #280 arregló la cabecera del archivo y dejó el
+  aviso. Ningún número se mueve, el golden no se toca, cero fallos nuevos.

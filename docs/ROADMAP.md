@@ -1444,5 +1444,10 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
   ingresos contra 27 456, la paga casi dos veces, y hay una prueba que lo afirma,
   `test_si_paga_su_materia_prima`. O sea que el repo llevaba a la vez la
   corrección y lo corregido, y la copia que el usuario ve en el simulador era la
-  equivocada. Solo notas y un docstring: ningún número se mueve, el golden no se
-  toca y no hay fallos nuevos.
+  equivocada. Y un quinto, del mismo tipo, en el aviso que el usuario ve en cada
+  costeo: `cepci._valor_cepci` sigue diciendo que «Chemical Engineering Magazine no
+  ha publicado promedio anual para 2024 aún», cuando el PR #280 averiguó que los
+  promedios de 2024 y 2025 **sí** están publicados, sólo que tras suscripción, y
+  arregló la cabecera del archivo pero no el texto del aviso. Solo notas, un
+  docstring y un mensaje de aviso: ningún número se mueve, el golden no se toca y
+  no hay fallos nuevos.
