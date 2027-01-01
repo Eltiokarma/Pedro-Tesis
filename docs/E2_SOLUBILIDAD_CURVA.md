@@ -83,6 +83,9 @@ ln(S) frente a 1/T, que es exactamente lo que esta curva tiene que reproducir;
 la calorimétrica es el calor de disolución a dilución infinita, que no lleva
 dentro cómo cambian con la temperatura los coeficientes de actividad de una
 disolución saturada. Para alimentar un cristalizador hace falta la primera.
+**Karma lo zanjó el 2027-01-01**, preguntado entre las dos: se queda van't Hoff.
+Queda escrito para que nadie vuelva a recorrer el camino al abrir la fuente y
+encontrarse el otro número.
 
 Lo que cuesta la elección, medido sobre el ejemplo `aspirin`, por si alguien
 quiere rehacerlo con la otra: con 22,9 la curva da 2,040 g/L a 5 °C, se van 12,24

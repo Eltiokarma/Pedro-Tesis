@@ -835,4 +835,5 @@ resultado · qué quedó pendiente.
   daría 2,872 g/L a 5 °C en vez de 2,040 y el rendimiento del ejemplo bajaría de
   94,15 a 93,80 %, sin que ningún golden del catálogo lo delate, porque `aspirin`
   es el único ejemplo que lee esta curva. 2 pruebas más en
-  `tests/test_e2_solubilidad_curva.py`.
+  `tests/test_e2_solubilidad_curva.py`. **Karma lo zanjó el 2027-01-01**,
+  preguntado entre las dos: se queda van't Hoff.
