@@ -29,9 +29,22 @@ import copy
 
 
 # ─────────────────────────────────────────────────────────────
-# CEPCI year target (escalado de costos desde 2001 Turton)
+# AÑO BASE de costos (escalado CEPCI desde 2001 Turton)
 # ─────────────────────────────────────────────────────────────
-CEPCI_YEAR_TARGET = 2026
+# Año al que se llevan los costos de capital, y también el año del
+# que deben venir los precios de producto, para que precio e
+# inversión queden en el mismo año.
+#
+# Hasta 2026-12-31 acá decía CEPCI_YEAR_TARGET = 2026 y en cepci.py
+# decía AÑO_BASE_DEFAULT = 2024, y NINGUNA DE LAS DOS SE LEÍA: el año
+# estaba a mano, 2024, en simulate_engine.py, flowsheet_qt.py y
+# economics_panel.py.  O sea que el 2026 no escalaba nada y hacía
+# creer lo contrario.  Ahora ésta es la única, y la leen los tres.
+#
+# OJO: el CEPCI no tiene cargado valor anual para 2024, así que
+# cepci._valor_cepci(2024) devuelve el de 2023 (797.9) con warning.
+# Ver la cabecera de cepci.py y docs/TRABAJOS_SIN_ACCESO.md.
+AÑO_BASE_DEFAULT = 2024
 
 
 # ─────────────────────────────────────────────────────────────
@@ -54,13 +67,38 @@ LABOR = {
 # Las propiedades térmicas (delta_h, T_range, efficiency) están en
 # equipment_ports.UTILITIES por ser leyes físicas, no economía.
 # ─────────────────────────────────────────────────────────────
+# NINGUNO DE LOS SIETE TIENE FUENTE.  Están marcados uno por uno abajo.  La base
+# en que hay que ponerlos, el contraste del agua y el encargo de lo que falta
+# conseguir están en docs/E9_PRECIOS_DE_UTILIDADES.md.
+#
+# BASE: costo entregado a la planta, con el capital dentro cuando la utilidad se
+# compra de fuera.  NO el costo de generarla.  La diferencia llega a un factor
+# de cuatro, así que cualquier precio publicado que reemplace a uno de éstos
+# tiene que venir en esta base o convertirse a ella.
 UTILITY_PRICES = {
+    # SIN FUENTE.  Derivables de fuel_gas y electricity una vez que ésos la
+    # tengan; mientras tanto, los tres son valores heredados sin respaldo.
     "steam_LP":      {"price": 20.0,  "unit": "tm"},   # vapor 5 barg
     "steam_MP":      {"price": 25.0,  "unit": "tm"},   # vapor 11 barg
     "steam_HP":      {"price": 28.0,  "unit": "tm"},   # vapor 40 barg
+
+    # SIN FUENTE.  Hace falta el gas natural peruano, que no es un solo número:
+    # boca de pozo, transporte y distribución.  Encargado en
+    # docs/TRABAJOS_SIN_ACCESO.md.
     "fuel_gas":      {"price": 300.0, "unit": "tm"},   # gas natural
+
+    # SIN FUENTE, pero es el único contrastado contra el propio motor: la torre
+    # de `cw_natural` entrega agua circulante a entre 0,26 y 0,33 USD/t según el
+    # plazo de amortización, así que 0,30 queda dentro de esa horquilla.  Eso es
+    # compatible, no una validación.  La cuenta está en el documento.
     "cooling_water": {"price": 0.30,  "unit": "tm"},   # agua enfriamiento
+
+    # SIN FUENTE.  Derivable de electricity.
     "refrigeration": {"price": 8.0,   "unit": "tm"},   # refrigerante
+
+    # SIN FUENTE.  El comentario decía «tarifa industrial PE» y sigue sin
+    # respaldo.  Hacen falta DOS precios, no uno: la electricidad que una planta
+    # compra y la que vende no valen lo mismo.  Encargado en el mismo documento.
     "electricity":   {"price": 0.08,  "unit": "kWh"},  # tarifa industrial PE
 }
 

@@ -157,7 +157,7 @@ class EconomicsPanel(QDialog):
 
         self.spin_year = QSpinBox()
         self.spin_year.setRange(1990, 2100)
-        self.spin_year.setValue(2024)
+        self.spin_year.setValue(ed.AÑO_BASE_DEFAULT)
         self.spin_year.setToolTip("Año base CEPCI para el costing de capital.")
         form.addRow("Año CEPCI:", self.spin_year)
 

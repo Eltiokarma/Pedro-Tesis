@@ -1243,17 +1243,54 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
     de paila abierta, y **11 USD/t** de sal en salmuera. El diagrama evapora
     salmuera y cristaliza, así que su producto es de esa categoría y no de la
     solar (150) ni de la de roca (54); hay una prueba que lo vigila. Con el precio
-    bueno el veredicto dice algo: 52 062 USD/año de ingresos contra 110 000 de
-    salmuera, o sea que **no paga ni su materia prima**, y no por el precio sino
-    porque es un diagrama de un solo paso que tira el licor madre con el 26,4 % de
-    sal y recupera el 7,7 % del cloruro. Ningún número físico se movió. 10 pruebas
-    en `tests/test_e9_precio_salt_crystal.py`.
-  - [ ] **Los otros diez.** Dos no necesitan precio de producto (`reformer_whb` y
-    `steam_turbine` viven de un ahorro, y el aviso ya lo dice). De los ocho que
-    quedan, cinco son equipos de servicio y lo que les falta es un precio de
-    electricidad o de agua de enfriamiento (`axial_compressor`, `gas_expander`,
-    `cw_natural`, `rankine`, `nuclear`); con producto de mercado quedan `aspirin`
-    y `agitated_blend`. *Requiere: Karma.*
+    bueno el veredicto dice algo. Ningún número físico se movió.
+    10 pruebas en `tests/test_e9_precio_salt_crystal.py`.
+    **Corregido el 2027-01-01, tres errores de esta misma entrada**, al volver a
+    la ficha para confirmar el año base: la columna de 2025 es la única que la
+    ficha marca como estimada, así que van los **259,69** y **10,56** de 2024, que
+    es además el año base del motor; la cita decía «f.o.b. planta» y la tabla dice
+    **f.o.b. mina y planta**; y el peor, la **base de la salmuera**, porque el
+    *Minerals Yearbook* dice que los datos de salmuera «representan sólo el
+    contenido de sal anhidra y no el peso del agua», así que los 10,56 son por
+    tonelada de **sal contenida** y a una corriente de salmuera al 26 % le toca
+    10,56 × 0,26 = **2,7456 USD/t**. Con eso **cae lo que decía esta entrada**: el
+    diagrama **sí paga su materia prima**, casi dos veces, 52 000 USD/año contra
+    27 456. Lo que lo hunde es la **mano de obra**, 700 000 USD/año, catorce veces
+    sus ingresos, con una inversión de 400 719. El diagnóstico de fondo no cambia,
+    sigue siendo el diseño de un solo paso que recupera el 7,7 % del cloruro, pero
+    ahora se ve por dónde: es demasiado chico para el personal que necesita.
+    12 pruebas, una de ellas una guardia para que nadie ponga los 10,56 en crudo.
+  - [x] ✅ 2027-01-01 **No son diez precios que faltan.** Mirando los once uno
+    por uno, el planteo original de esta tarea estaba mal. Reparto de verdad:
+    **SIN JUICIO es la respuesta final**, no un hueco, para `agitated_blend`, que
+    es la demostración del agitador y cuyo producto es un jarabe intermedio sin
+    mercado, y para `lazo_vapor_lacteo`, que es un lazo de calentamiento donde
+    entra leche cruda y sale la misma leche a 72 °C. **SIN JUICIO es provisional**
+    para `rankine`, `nuclear` y `gas_expander`, porque producir trabajo es su
+    razón de ser y podrán recibir veredicto en cuanto haya precio de **venta** de
+    electricidad, que no es el mismo que el de compra. **Son servicios internos**
+    `cw_natural` y `axial_compressor`, y ahí lo útil no son ingresos ficticios
+    sino el costo unitario del servicio, que el motor ya da: 0,33 USD/t de agua
+    circulante y 4,35 USD/t de aire, con el 89 % de lo segundo en electricidad.
+    **Quedan como están** `reformer_whb` y `steam_turbine`. Así que los precios de
+    producto que de verdad faltan son **dos**, `aspirin` y `acetanilide`, y los dos
+    esperan datos de fuera.
+  - [x] ✅ 2027-01-01 **La base de los siete precios de utilidades.** Ninguno tiene
+    fuente. Queda fijada la base en que hay que ponerlos, costo **entregado** a la
+    planta con el capital dentro, que no es lo mismo que el costo de generarla y
+    la diferencia llega a un factor de cuatro. El agua de enfriamiento es la única
+    contrastable sin fuente externa, porque `cw_natural` es una torre: entrega
+    agua circulante a entre **0,26 y 0,33 USD/t** según el plazo, así que el 0,30
+    del default queda dentro de la horquilla, lo que es compatible con él y no una
+    validación. Se buscó **doble cobro** en los 68 y no hay: los que tienen torre
+    pagan la electricidad de mover el agua, no el agua, y `boiler_ft` compra
+    combustible para su caldera, que es lo que hace una caldera. Ningún precio se
+    movió. Detalle en `docs/E9_PRECIOS_DE_UTILIDADES.md`.
+  - [ ] **Lo que espera datos de fuera.** Los precios peruanos de electricidad y
+    de gas natural, y los valores unitarios de importación de la aspirina y sus dos
+    materias primas, con los códigos ya confirmados. Los tres encargos están en
+    `docs/TRABAJOS_SIN_ACCESO.md` con la consulta lista para copiar.
+    *Requiere: Karma.*
 
 - [ ] **E11 El Cp sólido medido de la aspirina.** El que está cargado es
   **estimado** con la correlación de Laštovka-Fulem-Becerra-Shaw, y E1 ya avisa de
