@@ -399,8 +399,15 @@ resultado · qué quedó pendiente.
 - 2026-12-31 · D26.1 Metanol a 355 USD/t · PR #264 · `methanol` e `industrial`
   venden al precio medio realizado por Methanex en 2024 y pasan a INVIABLE; las
   cifras se leyeron en extractos de un buscador: abrir el documento original
-  antes de citarlas en la tesis · pendiente: el resto de D26 y D19.4 (calor de
-  absorción y desorción de la amina en `gas_sweet`).
+  antes de citarlas en la tesis · **documento abierto el 2027-01-01 y la cifra
+  confirmada**: Methanex Corporation, *Management's Discussion and Analysis*
+  (Exhibit 99.2) del informe anual 2024, «Our average realized price in 2024 was
+  $355 per tonne compared to $333 per tonne in 2023», y la misma cifra en su
+  tabla de Financial Highlights. Moneda: «We use the United States dollar as our
+  reporting currency». El precio medio realizado lo define como ingresos entre
+  volumen total de ventas. O sea que el número estaba bien y ya se puede citar ·
+  pendiente: el resto de D26 y D19.4 (calor de absorción y desorción de la amina
+  en `gas_sweet`).
 - 2026-12-31 · B22 Guardar una corriente no borra lo guardado en otros equipos · PR #263 · rama `claude/keen-keller-9sos5i-ui-huecos2` · el inspector de corriente usaba una foto del diagrama tomada al abrirse: una conexión inválida, o Ctrl+Z tras guardar, borraba lo guardado mientras tanto en otros equipos; ahora el «antes» se toma al guardar y una conexión rechazada deja el inspector abierto con lo escrito; la X del inspector de bloque pregunta; prueba `tests/test_ui4_guardar_y_cerrar.py` (7 de 9 fallan en `main`, las otras 2 cuidan que no pregunte de más).
 - 2026-12-31 · E1 Componentes de la aspirina (frente nuevo) · PR #265 · rama
   `claude/e1-componentes-aspirina` · Ácido salicílico y ácido acetilsalicílico
@@ -707,3 +714,24 @@ resultado · qué quedó pendiente.
   desbloquea frente a lo que cuesta**, porque éste cuesta 99 centavos y desbloquea
   el capital de los 68 ejemplos a la vez, que hoy corren clavados al índice de
   2023 con warning.
+
+
+- 2027-01-01 · E9 replanteada: la base de las utilidades y el reparto de los once ·
+  rama `claude/e9-base-de-utilidades` · dos cosas. **Los once SIN JUICIO no son
+  once precios que faltan.** Mirándolos uno por uno: `agitated_blend` y
+  `lazo_vapor_lacteo` no tienen producto de mercado y SIN JUICIO es su respuesta
+  final; `rankine`, `nuclear` y `gas_expander` lo tienen provisional hasta que haya
+  precio de **venta** de electricidad, que no es el de compra; `cw_natural` y
+  `axial_compressor` son servicios internos, y ahí lo útil es el costo unitario
+  que el motor ya da; `reformer_whb` y `steam_turbine` quedan como están. Los
+  precios de producto que faltan de verdad son **dos**. **Y los siete precios de
+  utilidades no tienen fuente ninguna**, así que queda fijada la base, costo
+  entregado con capital dentro, y escrito el único contraste que no necesita
+  fuente externa: la torre de `cw_natural` entrega agua circulante a entre 0,26 y
+  0,33 USD/t según el plazo, contra el default de 0,30, lo que es compatible y no
+  una validación. Se buscó doble cobro en los 68 y **no hay**. Queda contado
+  también el error de la primera versión de esa cuenta, que dio 0,0852 y la
+  conclusión contraria por comparar un costo de operación con uno completo.
+  Ningún número se mueve. Tres encargos nuevos en `docs/TRABAJOS_SIN_ACCESO.md`,
+  que se reordena por alcance, y la nota del metanol de D26.1 cerrada con el
+  informe de Methanex abierto.
