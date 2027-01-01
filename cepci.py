@@ -16,11 +16,21 @@
 #              Magazine (https://www.chemengonline.com).
 #   2023:      promedio anual oficial publicado en CE Magazine
 #              (consultado 2025-02).
-#   2024+:     NO hay valor anual oficial publicado al momento.
-#              Se utiliza nearest-neighbor (último anual oficial
-#              conocido) con warning explícito.  El usuario puede
-#              sobreescribir CEPCI[año] con un valor de mercado
-#              actualizado.
+#   2024-2025: SÍ están publicados, pero detrás de suscripción, así
+#              que acá no hay valor.  Jenkins, S., "Inflationary
+#              pressures push 2025 CEPCI annual average higher than
+#              2024", Chemical Engineering, 2 de abril de 2026
+#              (consultado 2026-12-31).  De lo abierto sólo se lee
+#              que el promedio de 2025 quedó 1,6 % sobre el de 2024,
+#              revirtiendo dos años de bajadas; los valores en sí
+#              piden cuenta.  NO se derivan: sin el de 2024 no sale
+#              ninguno de los dos.  Están anotados en
+#              docs/TRABAJOS_SIN_ACCESO.md, primeros de la lista.
+#   2026+:     sin promedio anual todavía, que es lo normal.
+#
+#   Mientras falten, se utiliza nearest-neighbor (último anual
+#   oficial cargado) con warning explícito.  El usuario puede
+#   sobreescribir CEPCI[año] con un valor de mercado actualizado.
 # ======================================================
 
 import warnings
@@ -56,9 +66,10 @@ CEPCI = {
     2021: 708.0,    # final anual oficial CE Mag
     2022: 816.0,    # final anual oficial CE Mag
     2023: 797.9,    # final anual oficial CE Mag (consultado 2025-02)
-    # 2024+: SIN VALOR OFICIAL DISPONIBLE.  Cuando CE publique el
-    # promedio anual, agregar acá.  Mientras tanto _valor_cepci
-    # devuelve el último conocido (2023 = 797.9) con warning.
+    # 2024 y 2025: publicados por CE Magazine, pero tras suscripción,
+    # así que no están cargados.  Ver la cabecera y
+    # docs/TRABAJOS_SIN_ACCESO.md.  Mientras falten, _valor_cepci
+    # devuelve el último cargado (2023 = 797.9) con warning.
 }
 
 

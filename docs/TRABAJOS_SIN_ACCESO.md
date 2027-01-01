@@ -5,6 +5,10 @@ entorno de trabajo no pudo abrir. La idea es que se bajen **de una sentada**, co
 un acceso institucional, en vez de ir uno por uno cada vez que una tarea se
 topa con el mismo muro.
 
+**Van ordenados por lo que desbloquean frente a lo que cuesta conseguirlos.** El
+primero no pide acceso institucional, sino una suscripción de 99 centavos, y es
+el que más desbloquea de todos.
+
 Cada entrada dice la referencia completa, qué tarea desbloquea, qué dato hace
 falta exactamente y por dónde se intentó. **Lo que ya se consiguió de cada uno
 está anotado**, para no volver a buscarlo.
@@ -13,30 +17,35 @@ está anotado**, para no volver a buscarlo.
 
 ---
 
-## 1. La curva de solubilidad de la acetanilida en agua
+## 1. Los promedios anuales del CEPCI de 2024 y de 2025
 
-> **Pawar, R. R., y Kale, S. S.** «Solubility of acetanilide in pure and mixed
-> solvents at 288,15 to 313,15 K and its correlation with thermodynamic model».
+> **Jenkins, S. (2026).** «Inflationary pressures push 2025 CEPCI annual average
+> higher than 2024». *Chemical Engineering*, 2 de abril de 2026 (modificado el 16
+> de abril). chemengonline.com.
 
-**Desbloquea:** E14, y con ella el diagrama del laboratorio de la acetanilida.
+**Desbloquea:** el costo de capital de **los 68 ejemplos a la vez**. Hoy todos
+corren clavados al índice de 2023, con warning, porque es el último valor anual
+que hay cargado.
 
-**Qué dato hace falta:** la tabla de solubilidad en **agua** contra temperatura,
-de 288,15 a 313,15 K, con sus unidades.
+**Qué dato hace falta:** el promedio anual del CEPCI de **2024** y el de **2025**,
+los dos números.
 
-**Por qué no sirve lo que hay.** Los únicos puntos medidos que se consiguieron
-son tres, compilados en Seidell 1919, de tres laboratorios distintos entre 1894 y
-1907, y **sus pendientes no concuerdan**: la van't Hoff por tramos da un ΔH de
-disolución de +11,05 kJ/mol entre 16 y 25 °C y de +36,85 entre 25 y 30 °C. Con
-dos pendientes incompatibles no hay tramo que ajustar. El detalle, con fuentes,
-está en `docs/E12_COMPONENTES_ACETANILIDA.md`.
+**Lo que cuesta:** no es acceso institucional. La revista ofrece suscripción por
+99 centavos. Es, de lejos, lo más barato de esta lista y lo que más desbloquea.
 
-**Lo que sí quedó firme:** el valor a 25 °C, **5,4 g/L**, con tres fuentes
-independientes que coinciden (Holleman y Antusch 1894 vía Seidell; HSDB 2000 vía
-el expediente de la OCDE; y Rytting 2005 vía Chemeo).
+**Lo que ya se consiguió, de lo abierto:** una sola cifra, que el promedio anual
+de 2025 quedó **1,6 % por encima del de 2024**, y que con eso revierte dos años
+seguidos de bajadas.
 
-**Por dónde se intentó:** academia.edu, Semantic Scholar y el PDF de la revista
-(ijsrset.com, que resultó ser otro trabajo de los mismos autores, sobre
-imidazol). Ninguno respondió.
+**Por qué no se deriva.** Se podría intentar: 797,9 es el oficial de 2023, «dos
+años de bajadas» dice que el de 2024 está por debajo, y el de 2025 sería el de
+2024 por 1,016. Pero sin el valor de 2024 no sale ninguno de los dos, y rellenar
+el hueco con una cuenta hecha sobre un resumen es exactamente lo que costó el
+ΔfH° de la aspirina, que estuvo 26,2 kJ/mol fuera durante meses. Queda como dato
+que falta.
+
+**Por dónde se intentó:** la propia página de la revista, que muestra el resumen
+y pide cuenta para el resto.
 
 ---
 
@@ -69,7 +78,34 @@ rechazaron la petición.
 
 ---
 
-## 3. Solubilidad y sublimación de paracetamol, acetanilida y fenacetina
+## 3. La curva de solubilidad de la acetanilida en agua
+
+> **Pawar, R. R., y Kale, S. S.** «Solubility of acetanilide in pure and mixed
+> solvents at 288,15 to 313,15 K and its correlation with thermodynamic model».
+
+**Desbloquea:** E14, y con ella el diagrama del laboratorio de la acetanilida.
+
+**Qué dato hace falta:** la tabla de solubilidad en **agua** contra temperatura,
+de 288,15 a 313,15 K, con sus unidades.
+
+**Por qué no sirve lo que hay.** Los únicos puntos medidos que se consiguieron
+son tres, compilados en Seidell 1919, de tres laboratorios distintos entre 1894 y
+1907, y **sus pendientes no concuerdan**: la van't Hoff por tramos da un ΔH de
+disolución de +11,05 kJ/mol entre 16 y 25 °C y de +36,85 entre 25 y 30 °C. Con
+dos pendientes incompatibles no hay tramo que ajustar. El detalle, con fuentes,
+está en `docs/E12_COMPONENTES_ACETANILIDA.md`.
+
+**Lo que sí quedó firme:** el valor a 25 °C, **5,4 g/L**, con tres fuentes
+independientes que coinciden (Holleman y Antusch 1894 vía Seidell; HSDB 2000 vía
+el expediente de la OCDE; y Rytting 2005 vía Chemeo).
+
+**Por dónde se intentó:** academia.edu, Semantic Scholar y el PDF de la revista
+(ijsrset.com, que resultó ser otro trabajo de los mismos autores, sobre
+imidazol). Ninguno respondió.
+
+---
+
+## 4. Solubilidad y sublimación de paracetamol, acetanilida y fenacetina
 
 > **Perlovich, G. L., y col.** «Towards an understanding of the molecular
 > mechanism of solvation of drug molecules: a thermodynamic approach by crystal
@@ -88,7 +124,7 @@ puede que haya copia abierta.
 
 ---
 
-## 4. Predicción de solubilidad de derivados de la acetanilida en agua
+## 5. Predicción de solubilidad de derivados de la acetanilida en agua
 
 > **Held, C., Brinkmann, J., Schroder, A.-D., Yagofarov, M. I., y Verevkin,
 > S. P. (2018).** «Solubility predictions of acetanilide derivatives in water:
