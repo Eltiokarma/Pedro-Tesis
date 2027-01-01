@@ -643,3 +643,20 @@ resultado · qué quedó pendiente.
   pendiente: E14 sigue abierta para la recristalización en agua caliente, que es
   la única parte que necesita la curva; y modelar la hidrólisis del exceso de
   anhídrido, que hoy sale como anhídrido sin reaccionar.
+
+- 2026-12-31 · El CEPCI de 2024 y 2025 sí está publicado, tras suscripción · rama
+  `claude/cepci-anos-publicados` · el comentario de `cepci.py` decía «2024+: NO hay
+  valor anual oficial publicado al momento», y estaba mal, no sólo viejo: lo
+  consultado era de 2025-02 y estamos a fines de 2026. Chemical Engineering
+  publicó los promedios anuales de 2024 y de 2025; lo que pasa es que piden
+  cuenta. Jenkins, S., «Inflationary pressures push 2025 CEPCI annual average
+  higher than 2024», 2 de abril de 2026. De lo abierto se lee una sola cifra: el
+  promedio de 2025 quedó **1,6 % sobre el de 2024**, revirtiendo dos años de
+  bajadas. **No se derivan**: se podría intentar con el 797,9 oficial de 2023 y
+  ese 1,6 %, pero sin el valor de 2024 no sale ninguno de los dos, y rellenar con
+  una cuenta sobre un resumen es lo que costó el ΔfH° de la aspirina. Así que no
+  cambia ningún número: cambia lo que el archivo dice de sí mismo. Entran
+  primeros de `docs/TRABAJOS_SIN_ACCESO.md`, que ahora va **ordenado por lo que
+  desbloquea frente a lo que cuesta**, porque éste cuesta 99 centavos y desbloquea
+  el capital de los 68 ejemplos a la vez, que hoy corren clavados al índice de
+  2023 con warning.
