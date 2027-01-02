@@ -1484,3 +1484,22 @@ datos. Por eso el frente empieza por la base de componentes y no por bloques.
   magnitudes distintas, pero no estaba escrita. Con 11,1 el rendimiento del
   ejemplo bajaría de 94,15 a 93,80 %. 9 pruebas nuevas, una de ellas roja a
   propósito el día que E11 cierre. *Requiere: Karma.*
+
+- [x] ✅ 2027-01-01 **E19 La prueba que faltaba: el agua de lavado no es la
+  alimentación.** Prueba de mutación del Frente E, hecha con `scipy` instalado
+  (lo autorizó Karma). Se rompió a propósito, una por una, cada línea de motor que
+  el frente tocó, para ver si la prueba que dice cubrirla se pone roja. Siete de
+  ocho roturas salieron rojas con las pruebas que les tocan por nombre. **La que
+  sobrevivió**: quitarle el `skip_ports=_WASH_PORTS` a la llamada de `_pick_feed`
+  en `solve_separators` —justo el arreglo que E4 anuncia en su propio mensaje de
+  commit— dejaba en verde los doce módulos que tocan separadores, comparados
+  contra main limpio. Por qué se escapaba: `_pick_feed` devuelve la PRIMERA
+  entrada con masa y composición, en el orden del diccionario, y todas las
+  fixturas de E4 y los dos ejemplos del catálogo meten el agua de lavado DESPUÉS
+  de la alimentación, así que la alimentación gana por orden y el arreglo nunca se
+  ejercita. Con el lavado declarado primero —que es legítimo, el orden del JSON no
+  significa nada— el filtro toma las 50 unidades de agua pura como alimentación,
+  no ve sólidos, sale en pass-through y la torta se va sin producto. 3 pruebas
+  nuevas en `tests/test_e4_lavado_de_torta.py`, comprobadas en los dos sentidos:
+  verdes sobre main y rojas con la rotura puesta, por el motivo esperado. Solo
+  pruebas: ningún número se mueve.
